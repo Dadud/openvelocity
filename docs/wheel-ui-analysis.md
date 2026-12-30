@@ -56,6 +56,12 @@ The archived PS5 comparison base carries the same **1,444-byte** HID descriptor 
 
 A read-only collection (`GENERIC_READ` handle only; no report was ever sent) gathered 24 unsolicited input frames while the wheel sat idle. Every frame carried report ID `0x67` in a 57-byte Windows buffer — matching the descriptor table's 55-byte payload plus ID and one pad byte — and all 24 frames were byte-identical, arriving on a steady 2.851–2.863 s cadence (median ≈2.857 s). No `0x01` joystick traffic flowed at idle, so the joystick report is not periodic at rest; `0x67` is a periodic status heartbeat. The heartbeat payload bytes are recorded locally but their meaning is unknown; do not assign field semantics from idle content alone (EV-062).
 
+### ARM container personality and telemetry builder
+
+The ARM container is not padding: it carries the wheel's USB identity. Well-formed UTF-16 string descriptors — `Turtle Beach` (0x678f2), `VelocityOne Race` (0x67910), and the Microsoft OS descriptor `MSFT100` with vendor-request byte 0x90 (0x67a40) — appear twice, the second copy at 0x6dc32/0x6dc50/0x6dca0, all inside the ARM slice. Together with the HID descriptors already tied to the adjacent configuration, this marks the ARM firmware as the USB-facing application processor, distinct from the RISC-V region, which contains no such strings (EV-064).
+
+Its decompiled `FUN_08010cbe` builds display telemetry text: `%02d:%02d:%02d` (0x08010fd8) and `%02d:%02d:%03d` (0x08010fec) format minutes/seconds/millis from counter calls, a float renders via `FUN_0802c530`, and results are packed at fixed offsets (8, 0x12, 0x1c, 0x24, 0x2c, 0x30, 0x34) through `FUN_08010c96`. The formats match the shape of defaults stored in the bundled display config (`01:58:329`, `22:42:04`), corroborating the wheel-to-dashboard text path across provenance sets; the byte-offset field order remains inferred (EV-065). Decompile labels are lab names at the verified 0x08010000 slice base, not vendor symbols.
+
 ### Bound icon references
 
 `python -m openvelocity.dgus_bindings SHOW_CATALOG --library N=ICL_CATALOG` checks each icon-range reference against the bundled catalog indexes: 1,047 complete, 46 sparse, one empty slot (page 1, library 16, slot 1999). A sparse range is not assumed to be a runtime error. See EV-057.

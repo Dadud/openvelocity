@@ -231,7 +231,13 @@ handle right-aligned size fields — it would have failed against the real archi
 - EV-063: new dgus_pages module joins per-page controls with text defaults across the bundled 59-page set; classified every widget type and recovered stored default strings including a V1.0.0 version text. Interpretations remain inferred.
 - Verified: 80 tests, 37 archive entries, and the page inventory under generated/firmware-ui/tuner-embedded/pages.json.
 
-## ## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)
+## ## Wheel checkpoint — ARM container personality
+
+- EV-064: USB string descriptors (Turtle Beach, VelocityOne Race, MSFT100 WCID with vendor request 0x90) found twice inside the ARM slice; ARM firmware identified as the USB-facing application processor.
+- EV-065: decompiled ARM function builds dashboard text with mm:ss(+ms) and clock formats matching bundled config defaults; cross-provenance corroboration of the wheel-to-display text path.
+- Verified: 80 tests, 37 archive entries; no vendor binaries committed.
+
+## ## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)
 
 1. Collect an owner-approved passive Tuner trace and use it to validate report IDs,
    lengths, and field layout before adding typed decoders.
