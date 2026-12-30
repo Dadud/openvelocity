@@ -22,6 +22,7 @@ Add one line per change under **Unreleased**, in the section for your area (see
 - QingKe Xwchc memory-operation decoder (`xwchc`) and a separate Ghidra QingKe language with headless scripts (`tools/native-analysis/`).
 
 ### protocol
+- ARM USB command path mapped statically: receive/dispatcher/main-loop functions and the device-state record accesses (evidence EV-070).
 
 - Read-timeout option for the read-only input collector (`tools/hid-inspector/read_input.py`).
 

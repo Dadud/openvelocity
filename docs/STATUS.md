@@ -16,8 +16,8 @@ so parallel branches don't edit the same lines.
 | Phase | Phase 0 (evidence baseline) done; Phase 1 (passive protocol evidence) in progress |
 | Gate 1 | Open. Needs a real, owner-approved passive Tuner trace and known report layouts |
 | Hardware posture | Read-only. No device writes, flashing or motor tests (see [safety](safety.md)) |
-| Last verified | 89 tests pass; 37/37 archive entries match; evidence register up to EV-069 |
-| Full history | [Checkpoint log, 2026-12-29 to 2026-12-30](checkpoints/2026-12-30-phase0-to-component-peripherals.md) |
+| Last verified | 89 tests pass; 37/37 archive entries match; evidence register up to EV-070 |
+| Full history | [Checkpoint log, 2026-12-29 to 2026-12-30](checkpoints/2026-12-30-phase0-to-component-peripherals.md), [ARM USB command path](checkpoints/2026-12-30-arm-usb-command-path.md) |
 
 ## Open blockers
 
