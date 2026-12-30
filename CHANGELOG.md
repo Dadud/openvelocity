@@ -20,6 +20,7 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 ### native
 
+- Two base images decompiled for the first time: the likely motor controller and the likely control panel (EV-095, EV-096). `SeedArmImage` takes any STM32 flash base and seeds the interrupt handlers.
 - QingKe Xwchc memory-operation decoder (`xwchc`) and a separate Ghidra QingKe language with headless scripts (`tools/native-analysis/`).
 
 ### protocol

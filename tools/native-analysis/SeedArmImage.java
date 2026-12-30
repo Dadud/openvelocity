@@ -1,4 +1,5 @@
-// Seed Thumb analysis of an archived ARM component image imported at its verified base.
+// Seed Thumb analysis of an archived ARM component image imported at its verified base,
+// including every handler in the first 48 vectors that points into the image.
 // Args: reset address (with Thumb bit), initial stack pointer. Offline only.
 import ghidra.app.script.GhidraScript;
 import ghidra.program.model.address.Address;
@@ -11,7 +12,7 @@ public class SeedArmImage extends GhidraScript {
         var base = currentProgram.getMinAddress();
         long reset = Long.decode(args[0]);
         long sp = Long.decode(args[1]);
-        if (base.getOffset() != 0x08010000)
+        if (base.getOffset() < 0x08000000L || base.getOffset() >= 0x08100000L)
             throw new IllegalArgumentException("unexpected import base");
         if (Long.decode(args[1]) == 0)
             throw new IllegalArgumentException("missing stack pointer");
@@ -29,6 +30,17 @@ public class SeedArmImage extends GhidraScript {
         if (getInstructionAt(entry) == null) throw new IllegalArgumentException("no Thumb instruction at reset");
         if (getFunctionAt(entry) == null) createFunction(entry, "reset_handler");
         currentProgram.getSymbolTable().addExternalEntryPoint(entry);
-        println("ARM_IMAGE_SEEDED " + entry);
+        int handlers = 0;
+        for (int i = 2; i < 48; i++) {
+            long vector = memory.getInt(base.add(4L * i)) & 0xffffffffL;
+            if ((vector & 1) == 0 || !memory.contains(toAddr(vector & ~1L))) continue;
+            var handler = toAddr(vector & ~1L);
+            disassemble(handler);
+            if (getInstructionAt(handler) != null && getFunctionAt(handler) == null) {
+                createFunction(handler, "vector_" + i);
+                handlers++;
+            }
+        }
+        println("ARM_IMAGE_SEEDED " + entry + " handlers " + handlers);
     }
 }

@@ -25,7 +25,7 @@ touches the wheel still waits for the evidence and recovery gates in the
 |---|---|---|
 | Companion | Read versions, health, controls, profile and setting changes; preview skins | Works on Windows (owner-tested) |
 | Firmware | 1. Work out the stock update protocol from the Tuner, offline | [Sequence known](docs/protocol/firmware-update.md); checks on the wheel unknown |
-| Firmware | 2. Find which board runs the menus and the panel buttons | Open |
+| Firmware | 2. Find which board runs the menus and the panel buttons | Panel image found (EV-096); menu code open |
 | Firmware | 3. Simulated updater with fault tests; no device access | Open |
 | Firmware | 4. Prove recovery: stock image back onto spare hardware | Needs spare hardware |
 | Firmware | 5. First small custom change, on spare hardware, then restore stock | Needs 1 to 4 and the owner's approval |

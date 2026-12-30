@@ -47,3 +47,4 @@ without editing the same lines.
 - [2026-12-30: cli, setting changes in monitor and the wheel test list](2026-12-30-cli-monitor-settings.md)
 - [2026-12-30: protocol, panel dials and the K-Drive button](2026-12-30-protocol-panel-dials.md)
 - [2026-12-30: tuner, stock firmware update sequence](2026-12-30-tuner-update-sequence.md)
+- [2026-12-30: native, the four base images](2026-12-30-native-base-parts.md)

@@ -16,7 +16,7 @@ so parallel branches don't edit the same lines.
 | Research phase | Phase 0 (evidence baseline) done; Phase 1 (passive protocol evidence) in progress |
 | Gate 1 | Open. Needs a real, owner-approved passive Tuner trace and known report layouts. |
 | Hardware posture | Read-only. No device writes, flashing or motor tests (see [safety](safety.md)) |
-| Last verified | 187 tests pass; 37/37 archive entries match; evidence register up to EV-094 |
+| Last verified | 187 tests pass; 37/37 archive entries match; evidence register up to EV-098 |
 | Full history | [Checkpoint index](checkpoints/README.md) |
 
 ## Open blockers
@@ -40,7 +40,8 @@ Pick one of these or an open GitHub issue, and claim it before you start (see
 
 1. Finish the [update sequence](protocol/firmware-update.md): look for a check on the wheel's
    side and how boot mode is entered. (`native`, `protocol`)
-2. Find which board and image run the menus and the panel buttons. (`native`)
+2. Match the panel image's inputs to the real buttons (EV-096), and find the menu handling in
+   the USB image. (`native`)
 3. A simulated updater with fault tests; no device access. (`protocol`)
 4. Owner: is there spare hardware to prove recovery on? (Owner-run only.)
 5. Owner-run: the passive Tuner capture in the [capture runbook](protocol/capture-plan.md).
