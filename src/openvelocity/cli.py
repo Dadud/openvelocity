@@ -4,6 +4,7 @@ There is deliberately NO command that writes to hardware. Subcommands:
   devices          enumerate VelocityOne USB devices (read-only, sanitized)
   info             connected wheel and the versions it reports
   doctor           environment / archive / device health report
+  monitor          live steering, pedals and buttons (listens only)
   manifest verify  re-hash archive payloads against MANIFEST.txt
   manifest json    machine-readable component inventory
   inspect FILES    firmware-image inspection (entropy/strings/decoders)
@@ -61,6 +62,24 @@ def cmd_doctor(args) -> int:
     report = health.run(args.archive)
     _emit(report, args.json, health.render(report))
     return 0 if report["ok"] else 1
+
+
+def cmd_monitor(args) -> int:
+    from . import monitor, wheel
+
+    live = sys.stdout.isatty() and not args.json
+    try:
+        found = wheel.find_wheel()
+        if not args.json:
+            print("listening; move a control. Ctrl+C stops.", file=sys.stderr)
+        reports = wheel.read_reports(found, timeout_ms=100)
+        try:
+            count = monitor.run(reports, sys.stdout, seconds=args.seconds, as_json=args.json, raw=args.raw, live=live)
+        finally:
+            getattr(reports, "close", lambda: None)()
+    except wheel.WheelError as exc:
+        return _fail(str(exc))
+    return 0 if count else _fail("no control reports arrived", 1)
 
 
 def cmd_manifest(args) -> int:
@@ -164,6 +183,13 @@ def cmd_netmeta(args) -> int:
     return 0
 
 
+def _positive_seconds(text: str) -> float:
+    value = float(text)
+    if not 0 < value < float("inf"):
+        raise argparse.ArgumentTypeError("must be a positive number")
+    return value
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="openvelocity",
@@ -182,6 +208,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("doctor", help="environment / archive / device health")
     s.set_defaults(fn=cmd_doctor)
+
+    s = sub.add_parser("monitor", help="live steering, pedals and buttons (listens only)")
+    s.add_argument("--seconds", type=_positive_seconds, help="stop after this long; default: until Ctrl+C")
+    s.add_argument("--raw", action="store_true", help="show raw field values instead of percentages")
+    s.set_defaults(fn=cmd_monitor)
 
     s = sub.add_parser("manifest", help="archive manifest operations")
     s.add_argument("manifest_cmd", choices=["verify", "json"])

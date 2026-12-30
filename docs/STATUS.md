@@ -38,9 +38,8 @@ Pick one of these or an open GitHub issue, and claim it before you start (see
 
 **Toward v0.1 (no capture needed)**
 
-1. Input report `0x01` field decoder from the [report layouts](protocol/tuner-report-layouts.md), with synthetic tests, and
-   a read-only `monitor` command on top of the existing collector. (`protocol`, then `cli`)
-2. Owner-run: move each control once with the monitor running and record which field
+1. Owner-run: check `info`, `doctor` and `monitor` on the connected wheel. (Owner-run only.)
+2. Owner-run: move each control once with `monitor` running and record which field
    moved. (Owner-run only.)
 3. Linux device enumeration (sysfs or hidraw, read-only) next to the Windows path. (`protocol`)
 4. `dash preview` command: render a skin package to an image using the existing encoders

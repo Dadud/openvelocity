@@ -10,7 +10,17 @@ python -m openvelocity capture replay fixtures/synthetic-race-input.jsonl
 python -m openvelocity --help
 ```
 
-The replay example needs neither a wheel nor a firmware archive. It classifies synthetic input reports and does not transmit anything. `devices` and `info` use Windows PnP; only the offline toolkit is included in cross-platform CI. The project does not claim Linux hardware or console compatibility.
+The replay example needs neither a wheel nor a firmware archive. It classifies synthetic input reports and does not transmit anything. `devices`, `info`, `doctor` and `monitor` need Windows for now; only the offline toolkit is included in cross-platform CI. The project does not claim Linux hardware or console compatibility.
+
+## With a wheel connected (Windows)
+
+```sh
+python -m openvelocity info       # versions the wheel reports
+python -m openvelocity doctor     # health check
+python -m openvelocity monitor    # live steering, pedals and buttons; Ctrl+C stops
+```
+
+These only listen to what the wheel sends. Field names in `monitor` come from the stock Tuner's code and still need confirming on a real wheel. Put `--json` before the command for machine-readable output.
 
 ## Optional local inputs
 
