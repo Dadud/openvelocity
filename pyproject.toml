@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "openvelocity"
-version = "0.0.1"
-description = "Independent, read-first toolkit for the Turtle Beach VelocityOne Race (OpenVelocity Phase 0)"
+version = "0.1.0"
+description = "Independent, read-only companion for the Turtle Beach VelocityOne Race"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { file = "LICENSE" }

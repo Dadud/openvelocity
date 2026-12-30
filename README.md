@@ -1,6 +1,6 @@
 # OpenVelocity
 
-Independent, read-only research tools for the original Turtle Beach VelocityOne Race (PC/Xbox model). Not affiliated with Turtle Beach. This is an early developer preview, **not** a replacement tuner, firmware installer, or recovery utility.
+Independent, read-only research tools for the original Turtle Beach VelocityOne Race (PC/Xbox model). Not affiliated with Turtle Beach. This is an early release, **not** a replacement tuner, firmware installer, or recovery utility.
 
 ## Get started
 

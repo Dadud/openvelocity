@@ -85,7 +85,8 @@ listening only (EV-079 to EV-082). Base 1.92, display 1.20.
   button bit. That was D3 (EV-089, EV-090).
 - **Panel dials act on the wheel, not as game buttons, in the owner's setup:** D1 changes the
   profile slot, D2 is assigned to K-Drive with no visible effect, D3 changes game volume.
-- **K-Drive button:** a short tap sends nothing; holding it turns the wheel off (EV-089, EV-091).
+- **K-Drive button:** a short tap sends nothing; holding it turned the wheel off (EV-089, EV-091).
+  It is separate from the power button (EV-092).
 - **Profile slot changes arrive unasked too.** The status message carried the new slot at
   once, followed by that slot's pages 1 and 0 (EV-087).
 - **Power button:** a short press sends nothing and does nothing on the wheel (EV-085).

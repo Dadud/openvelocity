@@ -12,11 +12,11 @@ so parallel branches don't edit the same lines.
 
 | | |
 |---|---|
-| Release | v0.0.1 developer preview. Next: **v0.1 read-only companion** ([roadmap](../ROADMAP.md)) |
+| Release | v0.0.1 developer preview. **v0.1 read-only companion** is ready and waits for the owner to publish it ([roadmap](../ROADMAP.md)) |
 | Research phase | Phase 0 (evidence baseline) done; Phase 1 (passive protocol evidence) in progress |
 | Gate 1 | Open. Needs a real, owner-approved passive Tuner trace and known report layouts. v0.1 does not wait on it |
 | Hardware posture | Read-only. No device writes, flashing or motor tests (see [safety](safety.md)) |
-| Last verified | 187 tests pass; 37/37 archive entries match; evidence register up to EV-091 |
+| Last verified | 187 tests pass; 37/37 archive entries match; evidence register up to EV-092 |
 | Full history | [Checkpoint index](checkpoints/README.md) |
 
 ## Open blockers
@@ -38,7 +38,8 @@ Pick one of these or an open GitHub issue, and claim it before you start (see
 
 **Toward v0.1 (no capture needed)**
 
-1. Owner-run: the [wheel test list](wheel-test-v0.1.md), of which only Linux and the optional shifter are left. (Owner-run only.)
+1. Publish v0.1. (Owner's call.) Two [wheel tests](wheel-test-v0.1.md) are left and don't
+   block it: Linux with a real wheel, and the shifter.
 
 **Toward v0.2 and v0.3**
 

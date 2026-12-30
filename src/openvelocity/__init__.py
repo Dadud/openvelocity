@@ -1,8 +1,8 @@
 """OpenVelocity — independent, read-first toolkit for the Turtle Beach VelocityOne Race.
 
-Phase 0 scope: offline archive inventory/verification, firmware image inspection,
-.NET metadata reconnaissance, capture parsing, and a read-only CLI. No hardware
+Scope: a read-only CLI for a connected wheel (versions, health, live monitor), dash skin
+preview, archive verification, firmware image inspection and capture parsing. No hardware
 write paths exist in this package by design; see docs/safety.md.
 """
 
-__version__ = "0.0.1"
+__version__ = "0.1.0"

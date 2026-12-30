@@ -7,7 +7,7 @@ first and keep hands off the rim.
 buttons, the panel dials and the K-Drive button. Results are in the
 [report layouts](protocol/tuner-report-layouts.md#confirmed-on-hardware).
 
-**Left:**
+**Left, and not blocking v0.1** (the owner has no Linux PC, so a contributor could do the first):
 
 | Do this | Expect | Undo |
 |---|---|---|

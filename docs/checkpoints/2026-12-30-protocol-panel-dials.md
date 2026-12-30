@@ -6,4 +6,5 @@ Date: 2026-12-30 · Branch: `main` (owner's choice until v0.1 works) · Author: 
   short K-Drive tap do nothing visible and send nothing. Holding K-Drive powers off.
 - Found: the codes in a profile's button mapping follow the order of the wheel's own labels
   (EV-090).
-- Open: the shifter, Linux with a real wheel, and whether power and K-Drive are one button.
+- Power and K-Drive are two buttons (EV-092).
+- Open: the shifter, and Linux with a real wheel.

@@ -5,6 +5,15 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 ## Unreleased
 
+## 0.1.0 — Read-only companion
+
+See what your wheel is doing, without changing anything on it.
+
+- `info`, `doctor` and `monitor` read versions, health, steering, pedals, buttons, and profile and setting changes.
+- `dash preview` draws dash skin pages to an image.
+- Tested on a real PC/Xbox wheel on Windows. Linux passes automated tests but has **not** been tried with a real wheel. The shifter is untested.
+- There is no way to write to the wheel: no settings changes, no firmware updates.
+
 ### display
 
 - `tools/dashboard/build_demo.py` uses the configured archive and takes `--archive`, `--embedded` and `--out`; Pillow is now the `dashboard` extra (decision 0004).
