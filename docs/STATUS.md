@@ -214,6 +214,13 @@ handle right-aligned size fields — it would have failed against the real archi
 - EV-058: proved the base image also contains an ARM firmware container at file 0x48000 (vector SP 0x2000f720, reset 0x08022c68, Thumb code at 0x08022c68) and produced pseudocode for 648 discovered functions in that slice. No hardware actions.
 - Verified: 74 tests, 37 archive entries, the icon binding report, and the read-only ARM Ghidra export.
 
+## Display checkpoint — corrected bitmap length model
+
+- EV-059: record region length equals the header fields at +4 and +6 exactly across all 1,764 records; the earlier mismatch was a probe artifact, now guarded by dgus_icl.
+- EV-060: the zero bytes after each region's last JPEG marker are entropy-stream tail required for decoding; Start-of-Scan normalization remains required for most records; representative artwork visually verified as complete dashboard art.
+- EV-061: retrying the four remaining RISC-V base functions produced no new bodies (two bad-p-code upstream faults, two decompiler crashes); assembly listings stay the fallback.
+- Verified: 77 tests, 37 archive entries, regenerated catalogs under the stricter invariant.
+
 ## Next highest-priority tasks (P1)
 
 1. Collect an owner-approved passive Tuner trace and use it to validate report IDs,

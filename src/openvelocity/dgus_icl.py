@@ -27,9 +27,13 @@ def catalog(data: bytes) -> dict:
         width, height, u16, u32 = struct.unpack_from('>HHHI', data, start)
         if not width or not height:
             raise ValueError(f'invalid image dimensions in slot {item_id}')
+        if u16 + u32 != end - jpeg:
+            raise ValueError(f'record region disagrees with header length in slot {item_id}')
+        eoi = data.rfind(b'\xff\xd9', jpeg, end)
         entries.append({'id': item_id, 'offset': start, 'end_offset': end,
                         'width': width, 'height': height, 'raw_u16': u16,
-                        'raw_u32': u32, 'jpeg_offset': jpeg})
+                        'raw_u32': u32, 'jpeg_offset': jpeg,
+                        'trailing_zero_bytes': end - (eoi + 2)})
     return {'slot_count': slots, 'entries': entries}
 
 
