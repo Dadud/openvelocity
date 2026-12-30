@@ -114,10 +114,10 @@ At the end of W1–W7 every question below is `verified` (with EV ID),
 | 6 | ARM heartbeat/settings-persistence/feature reports | W3 partial: flash API + persistence candidates (EV-123), dispatcher IDs (EV-124), register writer (EV-125); heartbeat/feature reports open | W3 |
 | 7 | Display VP map and menu flows | partial | W7 |
 | 8 | Power button path and hook points | open (menu state machine unresolved; EV-124/125 partial) | W3/W6 |
-| 9 | Motor MCU control architecture | unread | W4 |
-| 10 | Rim input pipeline and link | unread | W4 |
-| 11 | Pedals/shifter/radio semantics | unread | W4 |
-| 12 | Embedded 24 KB image, PS5 diffs | unknown | W5 |
+| 9 | Motor MCU control architecture | W4 partial: TIM1/TIM8/TIM4 owners identified (EV-126); PWM/ADC/protection semantics open | W4 |
+| 10 | Rim input pipeline and link | W4 partial: TIM2/3/4 + ADC1 literals found (EV-126); channel map/link open | W4 |
+| 11 | Pedals/shifter/radio semantics | W4 partial: ADC owners, timer owners, radio literals (EV-126); semantics open | W4 |
+| 12 | Embedded 24 KB image, PS5 diffs | W5: embedded = pedals-family (same reset, 63% match); PS5 = separate builds, pedals identical (EV-127) | W5 |
 | 13 | Tuner app UI↔command map | partial | W6 |
 | 14 | Device-side authentication / image checks (EV-104) | unknown | record as needs owner or keep unknown |
 | 15 | Live reply/ACK semantics (Gate 2) | needs owner capture | stays `needs owner` |
