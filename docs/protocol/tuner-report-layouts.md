@@ -82,10 +82,10 @@ listening only (EV-079 to EV-082). Base 1.92, display 1.20.
 - **Reports arrive only on change.** An idle wheel sends just the status message.
 - **Settings changed on the wheel arrive unasked.** A dial turned one click and back sent
   profile pages 1 and 0 twice, with only byte 35 (game volume) changing. It set no
-  button bit. Which dial it was is unknown: it was not E2, which the
-  owner says scrolls through the on-screen settings. A panel dial D1–D3 is likely, since the
-  wheel's mapping menu can assign one to volume (EV-084). A second session saw the same
-  thing on another profile (EV-087).
+  button bit. That was D3 (EV-089, EV-090).
+- **Panel dials act on the wheel, not as game buttons, in the owner's setup:** D1 changes the
+  profile slot, D2 is assigned to K-Drive with no visible effect, D3 changes game volume.
+- **K-Drive button:** a short tap sends nothing; holding it turns the wheel off (EV-089, EV-091).
 - **Profile slot changes arrive unasked too.** The status message carried the new slot at
   once, followed by that slot's pages 1 and 0 (EV-087).
 - **Power button:** a short press sends nothing and does nothing on the wheel (EV-085).
@@ -93,7 +93,7 @@ listening only (EV-079 to EV-082). Base 1.92, display 1.20.
   (the owner names a power and a K-Drive button on the panel) can't be remapped in the
   wheel's own menu (EV-084).
 
-Not tested: the K-Drive button, GUIDE, D1–D3 (panel dials; none of their numbers appeared), ENGINE, the MAP, ERS and TC dials, the
+Not tested: GUIDE, D1–D3 as game buttons, ENGINE, the MAP, ERS and TC dials, the
 shifter gears, Y, Slider, and the names from RADIO to TALK, UP2 to RIGHT2 and BBAL to F1_B1.
 
 ## Input report `0x67`: messages (EV-074)
@@ -142,6 +142,12 @@ EN1+, B1 to B6, T1 to T5, D1−, D1+, D2−, D2+, D3−, D3+. Then byte 51 LP an
 
 The input type is `Latched` or `Pulse` (Tuner `InputTypeEnum`), so the stock firmware appears
 to latch these inputs on the wheel. The list has no D-pad, SELECT, BACK or E2 entry (EV-083).
+
+Mapping codes follow the order of the labels on the wheel's own mapping screen (EV-090):
+0 no mapping, 1–4 A B X Y, 5–6 gear up and down, 7–10 LSB RSB LT RT, 11–13 VIEW MENU SHARE,
+14–17 up down left right, 18–19 volume +/−, 20–21 chat mix +/−, 22 mic on/off, 23–24 mic
+monitoring +/−, 25–26 EQ mode +/−, 27–28 profile slot +/−, 29–30 K-Drive +/−, 31 live dash,
+32 game button. Only 18, 19 and 27–30 have been seen; the rest are inferred.
 
 **Page 1.**
 

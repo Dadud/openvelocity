@@ -41,7 +41,7 @@ this way.
   option but doesn't cover SELECT, BACK, the D-pad or E2 (EV-083), so on the wheel this needs
   our own firmware (v1.x). A PC dash window (v0.2) can offer it for its own pages earlier.
 - **Power button: a long press powers off, a short press can be bound in games.** A short
-  press sends nothing to the PC and the stock menu can't remap the button (EV-084, EV-085), so
+  press sends nothing to the PC, holding K-Drive already turns the wheel off (EV-091), and the stock menu can't remap the button (EV-084, EV-085), so
   this needs our own firmware (v1.x). Until then T1, the covered switch, can serve as an
   ignition or engine-start button, because it already reaches the PC.
 

@@ -16,7 +16,7 @@ so parallel branches don't edit the same lines.
 | Research phase | Phase 0 (evidence baseline) done; Phase 1 (passive protocol evidence) in progress |
 | Gate 1 | Open. Needs a real, owner-approved passive Tuner trace and known report layouts. v0.1 does not wait on it |
 | Hardware posture | Read-only. No device writes, flashing or motor tests (see [safety](safety.md)) |
-| Last verified | 187 tests pass; 37/37 archive entries match; evidence register up to EV-088 |
+| Last verified | 187 tests pass; 37/37 archive entries match; evidence register up to EV-091 |
 | Full history | [Checkpoint index](checkpoints/README.md) |
 
 ## Open blockers
@@ -38,7 +38,7 @@ Pick one of these or an open GitHub issue, and claim it before you start (see
 
 **Toward v0.1 (no capture needed)**
 
-1. Owner-run: the [wheel test list](wheel-test-v0.1.md), including Linux. (Owner-run only.)
+1. Owner-run: the [wheel test list](wheel-test-v0.1.md), of which only Linux and the optional shifter are left. (Owner-run only.)
 
 **Toward v0.2 and v0.3**
 

@@ -45,3 +45,4 @@ without editing the same lines.
 - [2026-12-30: docs, write path design and no-write tripwire](2026-12-30-docs-write-path-design.md)
 - [2026-12-30: cli, dash preview and Linux support](2026-12-30-cli-preview-and-linux.md)
 - [2026-12-30: cli, setting changes in monitor and the wheel test list](2026-12-30-cli-monitor-settings.md)
+- [2026-12-30: protocol, panel dials and the K-Drive button](2026-12-30-protocol-panel-dials.md)

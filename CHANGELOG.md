@@ -24,6 +24,7 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 ### protocol
 
+- Confirmed what the panel dials and the K-Drive button do, and decoded the button-mapping codes (EV-089 to EV-091).
 - Recorded that a short press of the power button is not reported, and what the wheel's own mapping menu can assign (EV-084, EV-085).
 - `devices`, `info`, `doctor` and `monitor` work on Linux through read-only hidraw (`hid_linux`); not yet run on a wheel there.
 - Steering, pedals, paddles and most buttons confirmed on a real wheel (EV-079 to EV-082); controls the wheel reports twice are named once in `monitor`.
