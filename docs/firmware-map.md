@@ -23,7 +23,7 @@ both display files in `RaceFirmwareViewModel2::UpdateRMD`.
 | rim (`Update`) | `VelocityOneTuner_Wheel_Firmware.bin` | 51,172 | `102` → 1.02 | RISC-V JAL → +0x462E; head-4KB entropy 0.37; CH32V20x lib v1.1 | none on CDN |
 | pedals (PedalsViewModel::DownloadFirmware, EV-030) | `VelocityOneTuner_Pedals_Firmware.bin` | 64,100 | `104` → 1.04 | Cortex-M vectors SP 0x20006460, reset 0x08010304, base≈0x08010000 | ✅ MD5 |
 | shifter (UpdateFirmware) | `VelocityOneTuner_Shift_Firmware.bin` | 39,428 | `111` → 1.11 | Cortex-M vectors SP 0x200051D0, reset 0x080147D0, base≈0x08014000 | ✅ MD5 |
-| rmd_display_ui (`UpdateRMD`) | `14ShowFile.bin` | 56,416 | — (marker: UI_Version `120` → 1.20, method `LoadUIVersion`) | DGUS-II sig ✓; 4-byte periodic VP-like records 0x4000–0x7FFF; naive walk rejected | none on CDN |
+| rmd_display_ui (`UpdateRMD`) | `14ShowFile.bin` | 56,416 | — (marker: UI_Version `120` → 1.20, method `LoadUIVersion`) | DGUS-II; compact directory and 32-byte records decoded in [wheel/UI analysis](wheel-ui-analysis.md) | none on CDN |
 | rmd_display_ui (`UpdateRMD`) | `22_Config.bin` | 131,076 | — | 128 KiB+4 sparse config (entropy 0.10) | ✅ MD5 |
 | f1_addon | `tb_v1_f1_pan_firmware.bin` | 60,488 | `100` → 1.00 | RISC-V JAL → +0x5770; CH32V20x lib v1.1 | none on CDN |
 | companion_app | — | — | `Race_Connect_Version` = `19` | no payload archived (92 MB `Race Connect.exe` URL exists on CDN; not fetched) | — |

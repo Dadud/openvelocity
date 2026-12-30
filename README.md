@@ -29,7 +29,7 @@ python -m openvelocity netmeta /path/to/local-assembly.dll --xref
 
 - [Roadmap](ROADMAP.md) and [detailed milestone gates](docs/VelocityOne_Race_Roadmap.md)
 - [Project status](docs/STATUS.md), [hardware matrix](docs/hardware-matrix.md), and [evidence register](docs/evidence.tsv)
-- [Firmware archive map](docs/firmware-map.md) and [capture plan](docs/protocol/capture-plan.md)
+- [Firmware archive map](docs/firmware-map.md), [native wheel and RMD analysis](docs/wheel-ui-analysis.md), and [capture plan](docs/protocol/capture-plan.md)
 - [Safety](docs/safety.md), [recovery boundaries](docs/recovery.md), and [contributing](CONTRIBUTING.md)
 - [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
 

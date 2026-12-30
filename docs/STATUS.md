@@ -132,10 +132,21 @@ handle right-aligned size fields — it would have failed against the real archi
   does not imply a receive-only query. No device request was constructed or sent.
 - This is a static call-site list, not a runtime trace or an ordering guarantee.
 
+## Native firmware checkpoint — wheelbase, rim, and RMD
+
+- [Wheel/UI analysis](wheel-ui-analysis.md): Ghidra produced pseudocode for 952/956
+  discovered base functions and 129/129 discovered rim functions after following the
+  startup handoffs. Native coverage and semantics remain incomplete.
+- The base image contains a 1,475-byte HID descriptor corroborated by the live Windows
+  profile, yielding report-specific lengths. No vendor packet semantics are inferred.
+- The RMD catalog decodes 58 candidate page groups / 1,236 control headers and enumerates
+  520 nonzero initialized variable words on PC/Xbox. The UI resources are not panel code.
+- Raw outputs stay ignored; no binaries or captures were committed. No hardware actions.
+
 ## Next highest-priority tasks (P1)
 
 1. Collect an owner-approved passive Tuner trace and use it to validate report IDs,
    lengths, and field layout before adding typed decoders.
 2. Keep static version/status findings separate from any captured transactions.
-3. Improve DGUS probe against DWIN DGUS-II documented file grammar (offline docs only).
+3. Map DGUS control-specific fields and validate descriptor-declared joystick usages against read-only input captures.
 4. Rust `velocity-core` scaffolding decision record when transport work starts (Phase 1).
