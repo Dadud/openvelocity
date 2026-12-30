@@ -247,7 +247,12 @@ handle right-aligned size fields — it would have failed against the real archi
 - EV-067: dashboard.py encoders author show/init/ICL packages from scratch; first demo build caught a real VP-overlap collision (text spans four VPs) now guarded. Demo package validated by all repository parsers plus visual preview; panel acceptance unverified, no device write.
 - Verified: 86 tests, 37 archive entries; artifacts local under generated/firmware-ui/custom-dashboard/.
 
-## ## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)
+## ## Wheel checkpoint — pedals and shifter decompiled
+
+- EV-068: pedals (269 functions) and shifter (251 functions) fully decompiled with zero failures at verified reset vectors; no embedded strings; shifter shows packet-parser-like byte comparisons (observation only).
+- Verified: 86 tests, 37 archive entries; exports local.
+
+## ## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)
 
 1. Collect an owner-approved passive Tuner trace and use it to validate report IDs,
    lengths, and field layout before adding typed decoders.
