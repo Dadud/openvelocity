@@ -10,14 +10,31 @@ _SIGNATURE = b'\x14DGUS_2\x10'
 _RECORD_SIZE = 32
 _DIRECTORY_OFFSET = 16
 _FIRST_RECORD = 0x4000
-_TYPE_NAMES = {0x00: 'variable icon', 0x10: 'numeric data', 0x11: 'text'}
+_TYPE_NAMES = {0x00: 'variable icon', 0x02: 'slider', 0x04: 'image animation',
+               0x05: 'icon rotation', 0x10: 'numeric data', 0x11: 'text'}
 
 
 def _control_details(data: bytes, offset: int, kind: int) -> dict:
-    # T5L DGUSII guide sections 7.2.1, 7.12.1 and 7.13.1. Only label
-    # fields whose positions are corroborated; retain ranges as raw words.
+    # T5L DGUSII guide sections 7.2, 7.4, 7.6, 7.7, 7.12 and 7.13.
+    # Preserve endpoint order; a descending axis is valid.
     if kind not in _TYPE_NAMES:
         return {}
+    if kind == 0x02:
+        v0, v1, q0, q1, icon, secondary = struct.unpack_from('>6H', data, offset + 8)
+        mode = data[offset + 0x15]
+        return {'input_value_endpoints_raw': [v0, v1], 'travel_endpoints_raw': [q0, q1],
+                'icon_id': icon, 'secondary_position': secondary,
+                'axis': {0: 'horizontal', 1: 'vertical'}.get(mode, 'unknown'),
+                'mode_raw': mode, 'icon_library': data[offset + 0x16]}
+    if kind == 0x04:
+        begin, end, ticks, library, end_pic = struct.unpack_from('>HHBBH', data, offset + 8)
+        return {'picture_bounds': [begin, end], 'frame_ms': ticks * 8,
+                'picture_library': library, 'end_picture_raw': end_pic}
+    if kind == 0x05:
+        icon, ix, iy, px, py, v0, v1, a0, a1, mode, lib = struct.unpack_from('>9HBB', data, offset + 8)
+        return {'icon_id': icon, 'icon_center': [ix, iy], 'page_center': [px, py],
+                'input_value_endpoints_raw': [v0, v1], 'angle_endpoints_half_degrees': [a0, a1],
+                'vp_mode_raw': mode, 'icon_library': lib}
     x, y = struct.unpack_from('>HH', data, offset + 8)
     detail = {'origin': [x, y]}
     if kind == 0x00:

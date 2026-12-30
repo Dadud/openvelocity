@@ -52,6 +52,24 @@ def test_variable_icon_details_keep_asset_reference():
     assert icon == {"origin": [20, 44], "value_bounds_raw": [0, 10], "icon_bounds": [120, 130], "icon_library": 7}
 
 
+@pytest.mark.parametrize('kind, payload, expected', [
+    (2, '0000 0064 0014 00c8 0007 0030 0001 1700',
+     {'icon_id': 7, 'axis': 'vertical', 'travel_endpoints_raw': [20, 200], 'icon_library': 23}),
+    (4, '0005 0008 0a17 0002',
+     {'picture_bounds': [5, 8], 'frame_ms': 80, 'picture_library': 23, 'end_picture_raw': 2}),
+    (5, '0003 0004 0005 0069 0050 0000 0064 0000 02d0 0017',
+     {'icon_id': 3, 'icon_center': [4, 5], 'page_center': [105, 80],
+      'angle_endpoints_half_degrees': [0, 720], 'icon_library': 23}),
+])
+def test_uncommon_display_controls(kind, payload, expected):
+    data = sample()
+    data[0x4001] = kind
+    raw = bytes.fromhex(payload)
+    data[0x4008:0x4008+len(raw)] = raw
+    detail = dgus_catalog.parse_show(data, include_details=True)['pages'][0]['controls'][0]['details']
+    assert all(detail[k] == v for k, v in expected.items())
+
+
 def test_initialization_map_does_not_treat_trailer_as_variable():
     data = bytearray(0x20004)
     data[0x2004:0x2006] = b"\x01\x02"

@@ -154,6 +154,12 @@ handle right-aligned size fields — it would have failed against the real archi
   are not recovered. Local output: `generated/firmware-ui/*-details.json`.
 - Verified: 57 tests passed, both real catalogs built, and all 37 archive entries matched.
 
+## Native checkpoint — corrected rim decompilation and six DGUS control types
+
+- EV-039: a separate QingKe Ghidra language passed eight synthetic mnemonic and memory-width checks. The corrected rim pass emitted 180/180 function bodies. The timer routine produces two byte-sized snapshot differences every 11 calls; the consumers and physical channel labels are unresolved. The base remains on the generic baseline.
+- EV-040: all 1,236 PC/Xbox and 1,086 comparison controls now have decoded fields for their respective types. Catalogs: `generated/firmware-ui/*-details-r2.json`. Panel executable, stock assets, and runtime VP meanings remain unverified.
+- Verified: 60 Python tests, both real catalogs, all 37 archive entries. No hardware actions.
+
 ## Next highest-priority tasks (P1)
 
 1. Collect an owner-approved passive Tuner trace and use it to validate report IDs,
