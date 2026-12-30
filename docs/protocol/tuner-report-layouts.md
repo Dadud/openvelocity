@@ -226,3 +226,20 @@ capture before anything here powers a write (decision 0003).
   exposes this without sending a report.
 - Product IDs the Tuner looks for: `0x7077` (normal), `0x7092` (PS5), `0x7078` (boot mode)
   and `0x7093` (PS5 boot mode).
+
+## Live D1/POWER/K-DRIVE session (EV-144)
+
+Owner turned D1/D2/D3 one detent each way and pressed POWER and K-DRIVE while a
+passive HID capture ran (generated/captures/panel-dials-power-2.jsonl, local):
+
+- **D1** one detent changed the active profile slot 0 -> 1: the heartbeat's
+  **byte 17** changed 0x00 -> 0x01 for the until-back detent; the Tuner (open)
+  re-read the slot pages (`67 81 e0 01 <page>`), and on the return detent re-read
+  `67 81 e0 00 <page>`. Slot-1 pages differ from slot 0 (page1
+  `84 03 00 19 03 50 01 32 01 32 01 00 c8 c8 00 64 …`; page3 `2d 00` ×10).
+- **D2, D3, POWER, K-DRIVE**: no report 0x01 frame and no heartbeat change
+  appeared during the session (all 100 frames were 0x67; heartbeats byte-identical
+  apart from the slot byte). They are invisible to these two HID reports.
+
+So the profile-slot field is heartbeat byte 17 (index from report ID). Dials and
+POWER/K-DRIVE act device-side only.

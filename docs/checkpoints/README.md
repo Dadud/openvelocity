@@ -68,3 +68,4 @@ without editing the same lines.
 - [2026-12-30: protocol, USART3 RX handler and 55-byte composite frame](2026-12-30-protocol-usart3-rx-handler.md)
 - [2026-12-30: protocol, CH58x radio UART protocol](2026-12-30-protocol-ch58x-uart-protocol.md)
 - [2026-12-30: protocol, 0x123 family in the pedals firmware](2026-12-30-protocol-pedals-0x123-family.md)
+- [2026-12-30: protocol, D1-D3 / POWER / K-DRIVE live session](2026-12-30-protocol-dials-power-live.md)
