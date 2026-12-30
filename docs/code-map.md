@@ -1,0 +1,52 @@
+# Code map
+
+Where each part of OpenVelocity lives, grouped by area. Use the area name in branch names,
+checkpoint file names and issue titles, so parallel work is easy to tell apart.
+
+## Areas
+
+| Area | What it covers | Code | Tests | Main docs |
+|---|---|---|---|---|
+| `archive` | Private firmware archive: manifest parsing, hash verification, inventory | `src/openvelocity/inventory.py`, `config.py`, `tools/inventory/` | `test_inventory.py` | [firmware-map](firmware-map.md) |
+| `image` | Offline firmware image inspection: entropy, strings, vector tables, RISC-V jumps, byte compare | `src/openvelocity/image_inspector.py`, `tools/image-inspector/` | `test_image_inspector.py` | [firmware-map](firmware-map.md) |
+| `native` | Ghidra-based decompilation of base, rim, pedals and shifter; QingKe Xwchc decoding | `src/openvelocity/xwchc.py`, `tools/native-analysis/` | `test_xwchc.py` | [wheel-ui-analysis](wheel-ui-analysis.md), [native-analysis README](../tools/native-analysis/README.md) |
+| `tuner` | Static .NET analysis of the Tuner app: metadata, literal xrefs, call sites, embedded resources | `src/openvelocity/netmeta.py`, `tuner_assets.py` | `test_netmeta.py`, `test_tuner_assets.py` | [wheel-ui-analysis](wheel-ui-analysis.md) |
+| `protocol` | Windows device enumeration, cached HID caps, capture container, synthetic replay | `src/openvelocity/devices.py`, `capture.py`, `replay.py`, `tools/hid-inspector/`, `tools/capture-decoder/`, `fixtures/` | `test_devices.py`, `test_capture.py`, `test_replay.py` | [capture plan](protocol/capture-plan.md), [no-reboot capture](protocol/windows-no-reboot.md), [hardware matrix](hardware-matrix.md) |
+| `display` | RMD display (DWIN DGUS) resources: show/init catalogs, page inventory, icon libraries, bindings, authored dashboard packages | `src/openvelocity/dgus_catalog.py`, `dgus_pages.py`, `dgus_icl.py`, `dgus_bindings.py`, `dashboard.py`, `tools/dashboard/` | `test_dgus_*.py`, `test_dashboard.py` | [wheel-ui-analysis](wheel-ui-analysis.md) |
+| `cli` | The `openvelocity` command and its subcommands | `src/openvelocity/cli.py`, `__main__.py` | `test_cli.py` | [README](../README.md) |
+| `docs` | Process and project docs | `docs/`, `README.md`, `CONTRIBUTING.md`, `AGENTS.md` | `test_docs.py` | this file |
+| `ci` | GitHub Actions and packaging | `.github/`, `pyproject.toml` | — | — |
+
+## Shared files that many changes touch
+
+These are where parallel branches are most likely to collide. Keep edits to them small and
+follow the rule in each row.
+
+| File | Rule |
+|---|---|
+| `docs/evidence.tsv` | Append rows only; never rewrite merged rows. See [CONTRIBUTING](../CONTRIBUTING.md#evidence-ids). |
+| `docs/STATUS.md` | Snapshot only. Update it when the current state changes, not for every checkpoint. |
+| `src/openvelocity/cli.py` | One subcommand per change. Put the logic in its own module and keep `cli.py` to argument wiring. |
+| `CHANGELOG.md` | Add one line under **Unreleased** in the section for your area. |
+| `tests/conftest.py` | Add new shared fixtures at the end; prefer fixtures local to your test file. |
+
+## Running modules directly
+
+The `display` and `tuner` modules that aren't in the CLI yet can be run as modules. Each
+takes `--help`:
+
+```sh
+python -m openvelocity.dgus_catalog --help    # show + initialization file catalog
+python -m openvelocity.dgus_pages --help      # per-page inventory from a catalog JSON
+python -m openvelocity.dgus_icl --help        # icon library records, optional JPEG export
+python -m openvelocity.dgus_bindings --help   # which icon references resolve
+python -m openvelocity.tuner_assets --help    # extract embedded RMD resources
+```
+
+They read local, locally authorized files only. Keep their output under `generated/`,
+which is gitignored.
+
+`tools/dashboard/build_demo.py` takes no arguments yet. It needs Pillow, which isn't in
+any `pyproject.toml` extra, and it reads the archive from a hard-coded
+`D:/Projects/velocityone-firmware/firmware` path rather than the usual `--archive` /
+`OPENVELOCITY_ARCHIVE` setting. Both are open cleanup items.

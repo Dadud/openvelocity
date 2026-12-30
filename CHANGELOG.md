@@ -1,5 +1,36 @@
 # Changelog
 
+Add one line per change under **Unreleased**, in the section for your area (see
+[the code map](docs/code-map.md#areas)). Sections are cut into a version at release.
+
+## Unreleased
+
+### display
+
+- DGUS show and initialization catalogs with decoded fields for every control type (`dgus_catalog`).
+- Per-page widget inventory joined with text defaults (`dgus_pages`).
+- Icon library record index and bounded JPEG normalization for local viewing copies (`dgus_icl`).
+- Icon reference audit against local libraries (`dgus_bindings`).
+- Encoders that author show, initialization and icon-library packages, plus a demo build (`dashboard`, `tools/dashboard/build_demo.py`). Checked by the repository parsers only; no device writes.
+
+### tuner
+
+- Extraction of the named RMD resources from a locally supplied Tuner assembly (`tuner_assets`).
+
+### native
+
+- QingKe Xwchc memory-operation decoder (`xwchc`) and a separate Ghidra QingKe language with headless scripts (`tools/native-analysis/`).
+
+### protocol
+
+- Read-timeout option for the read-only input collector (`tools/hid-inspector/read_input.py`).
+
+### docs
+
+- Split the single STATUS log into a one-page snapshot plus one file per checkpoint under `docs/checkpoints/`.
+- Contributor and agent guidance for parallel work: claiming, branch names, evidence IDs and pull requests; code map; `CLAUDE.md` pointing to `AGENTS.md`; issue template.
+- Test that evidence IDs are unique and well formed.
+
 ## 0.0.1 — Developer preview
 
 - Offline archive inventory, SHA-256 verification, and image comparison and inspection.

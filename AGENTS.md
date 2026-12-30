@@ -1,7 +1,9 @@
 # AGENTS.md — operating rules for any coding agent working in this repo
 
-Read `docs/STATUS.md` first, then `git status`. Work one coherent change at a time; run
-`python -m pytest` before committing; update `docs/STATUS.md` at every checkpoint.
+Other agents and people may be working in this repository at the same time as you. Read
+`docs/STATUS.md` first, then `docs/code-map.md`, then `git status`. Follow
+[CONTRIBUTING.md](CONTRIBUTING.md) for claiming work, branches, evidence IDs, checkpoints
+and pull requests.
 
 ## Hard rules
 
@@ -9,8 +11,9 @@ Read `docs/STATUS.md` first, then `git status`. Work one coherent change at a ti
    bootloader/update mode, never write device configuration. The package has no write
    path by design — do not add one without a separately approved safety review
    (`docs/safety.md`).
-2. **The firmware archive is read-only.** `D:/Projects/velocityone-firmware/` is evidence.
-   Never modify, move, or re-flash anything in it. Copy nothing binary into this repo.
+2. **The firmware archive is read-only.** The owner's local archive (set by `--archive`,
+   `OPENVELOCITY_ARCHIVE` or `config.local.toml`) is evidence. Never modify, move, or
+   re-flash anything in it. Copy nothing binary into this repo.
 3. **No proprietary material in git.** No vendor binaries, decompiled source, device
    serials, capture files, or machine secrets. Hashes, sizes, string literals, and
    independently authored analyses are fine. Capture/device data is masked by default
@@ -28,6 +31,21 @@ Read `docs/STATUS.md` first, then `git status`. Work one coherent change at a ti
 8. **Motor safety.** Any motor-control work stays in simulation/unpowered analysis until
    the Phase 6 hard safety gate is met. Never perform energized motor tests autonomously.
 
+## Working alongside other agents
+
+- **Claim before you start.** Take an open issue or a P1 item from `docs/STATUS.md`, and
+  comment on the issue with your branch name. Don't start work someone else has claimed.
+- **One area, one branch, one PR.** Name branches `<area>/<short-topic>` using the areas
+  in `docs/code-map.md`. Branch from the latest `origin/main`; never commit to `main`.
+- **Don't edit shared logs in place.** Record progress in a new file under
+  `docs/checkpoints/`. Touch `docs/STATUS.md` only when the current state changes.
+- **Evidence IDs:** take the next free `EV-NNN` after the highest on `main`; if it
+  collides after a rebase, renumber only your own new rows.
+- **Rebase and retest before opening a PR.** Run `python -m pytest`. Leave merging to the
+  owner.
+- **Stop and hand back** anything that needs the physical wheel or the private archive;
+  describe the exact command for the owner to run.
+
 ## Commands
 
 ```bash
@@ -37,13 +55,20 @@ python -m openvelocity manifest verify             # re-hash archive vs MANIFEST
 python -m openvelocity --json manifest json        # machine-readable inventory
 python -m openvelocity inspect FILE [FILE...]      # image inspection
 python -m openvelocity capture decode CAP.jsonl    # strict capture decode
+python -m openvelocity capture replay CAP.jsonl    # offline input-only replay
 python -m openvelocity netmeta DLL [--xref]        # .NET facts (needs dnfile)
 tools/inventory/run_inventory.py --json generated/inventory.json
 ```
 
+Display and Tuner-resource modules not yet in the CLI are listed in
+[`docs/code-map.md`](docs/code-map.md#running-modules-directly).
+
 ## Where things live
 
+- Current state and priorities: `docs/STATUS.md`
+- Code areas, tests and docs per area: `docs/code-map.md`
+- Checkpoint history: `docs/checkpoints/` (one file per checkpoint)
 - Evidence register: `docs/evidence.tsv` (append rows; never rewrite old ones)
 - Architecture facts + unknowns: `docs/hardware-matrix.md`, `docs/firmware-map.md`
-- Session log: `docs/STATUS.md`; decision records: `docs/decisions/`
+- Decision records: `docs/decisions/`
 - Analysis outputs: `generated/` (gitignored, regenerable)

@@ -25,10 +25,28 @@ python -m openvelocity netmeta /path/to/local-assembly.dll --xref
 
 `netmeta` reports static references, not runtime behavior. For a development checkout, install `'.[dev]'` and run `python -m pytest`.
 
+## Display resource tools
+
+The RMD display (DWIN DGUS) tools work on locally supplied show, initialization and icon-library files. They aren't in the `openvelocity` command yet; run them as modules, each with `--help`:
+
+```sh
+python -m openvelocity.dgus_catalog --help    # catalog the show and initialization files
+python -m openvelocity.dgus_pages --help      # per-page widget inventory
+python -m openvelocity.dgus_icl --help        # icon library records, optional JPEG export
+python -m openvelocity.dgus_bindings --help   # check icon references against libraries
+python -m openvelocity.tuner_assets --help    # extract RMD resources from a local Tuner assembly
+```
+
+`src/openvelocity/dashboard.py` authors show, initialization and icon-library packages from scratch, and `tools/dashboard/build_demo.py` builds a demo package. Authored packages are checked only by this project's parsers; nothing is sent to a device, and whether the panel accepts them is unverified.
+
+## Contributing
+
+Several people and agents can work on OpenVelocity at once. [CONTRIBUTING](CONTRIBUTING.md) covers setup, claiming work, branches, evidence IDs and pull requests; agents should also follow [AGENTS.md](AGENTS.md). The [code map](docs/code-map.md) shows where each area lives.
+
 ## Project documentation
 
 - [Roadmap](ROADMAP.md) and [detailed milestone gates](docs/VelocityOne_Race_Roadmap.md)
-- [Project status](docs/STATUS.md), [hardware matrix](docs/hardware-matrix.md), and [evidence register](docs/evidence.tsv)
+- [Project status](docs/STATUS.md), [checkpoint history](docs/checkpoints/README.md), [code map](docs/code-map.md), [hardware matrix](docs/hardware-matrix.md), and [evidence register](docs/evidence.tsv)
 - [Firmware archive map](docs/firmware-map.md), [native wheel and RMD analysis](docs/wheel-ui-analysis.md), and [capture plan](docs/protocol/capture-plan.md)
 - [Safety](docs/safety.md), [recovery boundaries](docs/recovery.md), and [contributing](CONTRIBUTING.md)
 - [Changelog](CHANGELOG.md) · [MIT license](LICENSE)

@@ -1,7 +1,97 @@
 # Contributing
 
-Start with [the roadmap](ROADMAP.md), [status](docs/STATUS.md), and [safety boundaries](docs/safety.md). Keep changes small. Add a synthetic regression fixture where practical and run `python -m pip install -e '.[dev]'` followed by `python -m pytest`.
+OpenVelocity is set up so several people and coding agents can work at once. This page
+covers setup, how to pick up work without overlapping someone else, and how to land it.
+Agents should also read [AGENTS.md](AGENTS.md), which holds the hard rules.
 
-For hardware claims, give the exact variant, OS, reproduction steps, and evidence reference. Distinguish observations from hypotheses and static references from runtime behavior. Do not post vendor binaries, device serials or instance paths, credentials, decompiled source, or raw captures. Use synthetic fixtures and sanitized summaries instead. Do not collect evidence by flashing firmware, guessing writes, or running powered motor tests.
+Before anything else, read [STATUS](docs/STATUS.md) (where the project stands), the
+[roadmap](ROADMAP.md), the [safety boundaries](docs/safety.md) and the
+[code map](docs/code-map.md) (where each area lives).
 
-The initial implementation used AI assistance. Contributors should disclose substantive AI assistance in their change description and review and test the resulting work.
+## Setup
+
+Python 3.10 or newer. No hardware and no firmware archive are needed for the test suite.
+
+```sh
+python -m venv .venv
+. .venv/bin/activate            # Windows: .venv\Scripts\activate
+python -m pip install -e '.[dev]'
+python -m pytest                # synthetic fixtures only
+python -m openvelocity capture replay fixtures/synthetic-race-input.jsonl
+```
+
+Install `'.[dotnet]'` for `netmeta`. Commands that read the private archive need
+`--archive PATH`, `OPENVELOCITY_ARCHIVE`, or a `config.local.toml` copied from
+[`config.example.toml`](config.example.toml). `devices` and `info` need Windows.
+
+## Picking up work
+
+1. **Find something.** Open GitHub issues, or the P1 list in [STATUS](docs/STATUS.md).
+   If what you want to do has no issue yet, open one with the **Work item** template.
+2. **Claim it.** Assign yourself or comment on the issue before you start, with the
+   branch name you'll use. Agents working for the owner do this too. One owner per
+   issue; if a claimed issue has had no branch activity for a few days, ask on the issue
+   before taking it over.
+3. **Keep it to one area.** Use one area from [the code map](docs/code-map.md#areas) per
+   change. If work spans areas (say a new parser plus a CLI command), split it into
+   separate issues and PRs, and land the lower layer first.
+4. **Branch from the latest `main`:** `git switch -c <area>/<short-topic> origin/main`,
+   for example `protocol/usbpcap-converter` or `display/page-cli`.
+
+Work that needs the physical wheel or the private archive is **owner-run only**. Agents
+and outside contributors prepare tools and synthetic tests for it; the owner runs it and
+records the result.
+
+## Making the change
+
+- Keep changes small: one coherent change per PR.
+- Put logic in its own module under `src/openvelocity/` and keep `cli.py` to argument
+  wiring. Prefer the standard library; pin any extra dependency in a `pyproject.toml`
+  extra and record why in `docs/decisions/`.
+- Add a synthetic regression fixture where practical. Tests must never need vendor files
+  or hardware.
+- Run `python -m pytest` before every push.
+
+### Evidence IDs
+
+Every protocol or architecture claim gets a row in [`docs/evidence.tsv`](docs/evidence.tsv)
+with artifact hash, offset or frame, command and confidence (`verified`, `observed`,
+`inferred` or `unknown`).
+
+- Append rows at the end; never edit or renumber merged rows. To correct one, add a new
+  row that says which ID it supersedes.
+- Take the next number after the highest ID on `main` when you start.
+- If `main` gains the same ID before you merge, renumber **your own new rows** (and their
+  mentions in your branch) to follow the new highest ID. `tests/test_docs.py` fails on
+  duplicate IDs, so CI catches a collision.
+
+### Recording progress
+
+- Add a checkpoint file under [`docs/checkpoints/`](docs/checkpoints/README.md) in the
+  same branch: one file per checkpoint, never appended to someone else's.
+- Update [`docs/STATUS.md`](docs/STATUS.md) only if the current state changed (a gate, a
+  blocker, the P1 list or the "Last verified" counts).
+- Add one line to `CHANGELOG.md` under **Unreleased**, in your area's section.
+
+## Landing it
+
+1. Rebase on the latest `main` (`git fetch origin && git rebase origin/main`) and rerun
+   the tests. Resolve conflicts in shared files by keeping both sides; see the rules in
+   [the code map](docs/code-map.md#shared-files-that-many-changes-touch).
+2. Open a pull request and fill in the template, linking the issue (`Closes #N`).
+3. CI ("Offline checks") must pass on Ubuntu and Windows.
+4. The owner reviews and merges. Don't merge your own PR or push to `main` directly.
+
+## What never goes in the repository
+
+For hardware claims, give the exact variant, OS, reproduction steps and evidence reference.
+Distinguish observations from hypotheses and static references from runtime behavior.
+
+Do not post vendor binaries, device serials or instance paths, credentials, decompiled
+source or raw captures. Use synthetic fixtures and sanitized summaries instead. Do not
+collect evidence by flashing firmware, guessing writes or running powered motor tests.
+
+## AI assistance
+
+The initial implementation used AI assistance. Contributors should disclose substantive AI
+assistance in their change description and review and test the resulting work.

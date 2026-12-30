@@ -1,0 +1,33 @@
+# Checkpoints
+
+One file per checkpoint, so several people or agents can record work at the same time
+without editing the same lines.
+
+## Adding one
+
+1. Create `docs/checkpoints/YYYY-MM-DD-<area>-<short-topic>.md` in the same branch as the
+   work, for example `2027-01-04-protocol-usbpcap-converter.md`. Use an area from
+   [the code map](../code-map.md#areas).
+2. Use this shape:
+
+   ```markdown
+   # <Area> checkpoint — <what changed>
+
+   Date: YYYY-MM-DD · Branch/PR: <link or branch name> · Author: <name or agent>
+
+   - EV-NNN: <what was found, and its confidence>
+   - Changed: <modules, tools or docs touched>
+   - Verified: <N tests>, <archive check result>, <anything else run>
+   - Open: <what is still unknown or unfinished>
+   ```
+
+3. Don't edit another checkpoint file except to fix a broken link. If a later finding
+   corrects an earlier one, say so in your new file and in a new evidence row.
+4. Update [`STATUS.md`](../STATUS.md) only if the current state changed: a gate, a
+   blocker, the P1 list or the "Last verified" counts.
+
+## Existing files
+
+- [2026-12-29 to 2026-12-30: Phase 0 through component peripheral inventories](2026-12-30-phase0-to-component-peripherals.md)
+  (the original single-file session log, moved here)
+- [2026-12-30: docs, guidance for parallel contributors and agents](2026-12-30-docs-multi-contributor-guide.md)
