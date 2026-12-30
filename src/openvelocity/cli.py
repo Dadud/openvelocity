@@ -79,7 +79,7 @@ def cmd_monitor(args) -> int:
             getattr(reports, "close", lambda: None)()
     except wheel.WheelError as exc:
         return _fail(str(exc))
-    return 0 if count else _fail("no control reports arrived", 1)
+    return 0 if count else _fail("no control reports arrived; the wheel sends them only when a control moves", 1)
 
 
 def cmd_manifest(args) -> int:

@@ -3,7 +3,8 @@
 How the stock Windows Tuner (`VelocityOneTuner.dll`, SHA-256 `987a51c9…02fc`, app 1.1.13.0)
 unpacks what the wheel sends. This is static analysis of the app, checked where possible
 against the archived HID descriptor (EV-035, EV-056) and the idle capture (EV-062). **No
-Tuner exchange has been captured yet**, so treat names as the Tuner's, not as tested behavior.
+Tuner exchange has been captured yet**, so treat names as the Tuner's, not as tested behavior,
+unless they are listed under [Confirmed on hardware](#confirmed-on-hardware).
 
 Byte offsets include the report ID: byte 0 is the ID. Multi-byte values are little-endian.
 This page describes parsing. It doesn't permit any write; see [safety](../safety.md).
@@ -12,17 +13,17 @@ This page describes parsing. It doesn't permit any write; see [safety](../safety
 
 | Bytes | Tuner name | HID usage | Notes |
 |---|---|---|---|
-| 1–2 | X | X `0x30` | Presumably steering; confirm on hardware |
+| 1–2 | X | X `0x30` | Steering, confirmed. Left is negative |
 | 3–4 | Y | Y `0x31` | |
-| 5–6 | Z | Z `0x32` | |
-| 7–8 | Throttle | Rx `0x33` | |
-| 9–10 | Brake | Ry `0x34` | |
-| 11–12 | Clutch | Rz `0x35` | |
+| 5–6 | Z | Z `0x32` | Follows the right analog paddle |
+| 7–8 | Throttle | Rx `0x33` | Confirmed. 0 at rest |
+| 9–10 | Brake | Ry `0x34` | Confirmed. 0 at rest |
+| 11–12 | Clutch | Rz `0x35` | Confirmed. 0 at rest. Also follows the left analog paddle |
 | 13–14 | Slider | Slider `0x36` | |
 | 15 | DPAD | Hat `0x39` | |
 | 16–19 | buttons | Buttons 1–36 run from byte 16 to byte 20, bit 3 | |
-| 21–22 | LP | none (constant field) | Presumably left analog paddle |
-| 23–24 | RP | none (constant field) | Presumably right analog paddle |
+| 21–22 | LP | none (constant field) | Left analog paddle, confirmed |
+| 23–24 | RP | none (constant field) | Right analog paddle, confirmed |
 | 38–39 | buttons | Button range starts at byte 37 | Shifter gears |
 | 49–53 | buttons | none (constant field) | Rim controls |
 | 54, 55, 56 | MAP, ERS, TC | none (constant field) | Presumably F1 rim dials |
@@ -57,6 +58,35 @@ The Tuner numbers a button `byte * 8 + bit`. HID button 1 is therefore number 12
 The list is shared with other rims the app supports. Not every name exists on the Race rim.
 Numbers 160 to 163 fall in byte 20, which the Tuner's button loop doesn't reach (it covers
 bytes 16–19, 38–39 and 49–53). The descriptor does declare them, as HID buttons 33 to 36.
+
+### Confirmed on hardware
+
+An owner session on 2026-12-30 recorded each control with the PC/Xbox wheel in normal mode,
+listening only (EV-079 to EV-082). Base 1.92, display 1.20.
+
+- **Axes:** steering, throttle, brake, clutch and both analog paddles, over their full range
+  except steering, which was turned about a quarter turn each way.
+- **Shift paddles:** left is GEAR_DOWN (132), right is GEAR_UP (133).
+- **Buttons:** D-pad, A, B, X, Y, VIEW, MENU, LT, RT, BACK, SELECT.
+- **Control panel and back of the rim:** LSB, RSB (back of the rim), B1–B4, T1–T5 (control
+  panel) and SHARE each registered alone when
+  pressed in turn. The owner accepted these names as a set;
+  they were not matched to printed labels one by one. On the control panel, T is toggle, D is
+  dial and B is button, per the owner. T1–T5 last about 20 ms.
+- **Direction pairs:** RS1, RS2 and E1, both directions. The owner checked the names overall,
+  not each direction in writing.
+- **Reported twice:** A, B, X, Y (128–131 and 402–405), LSB, RSB, LT, RT (134–137 and 398–401), and RS1,
+  RS2, E1 (138–143 and 392–397). The D-pad sets the hat and 416–419.
+- **Paddles share game axes:** the left analog paddle also drives the clutch field and the
+  right one drives Z. This may depend on the wheel's paddle setting.
+- **Reports arrive only on change.** An idle wheel sends just the status message.
+- **Settings changed on the wheel arrive unasked.** A dial turned one click and back sent
+  profile pages 1 and 0 twice, with only byte 35 (game volume) changing. It set no
+  button bit. Which dial it was is unknown: the owner suggested E2 on the rim, and the panel
+  dials D1–D3 are also possible.
+
+Not tested: GUIDE, D1–D3 (panel dials; none of their numbers appeared), ENGINE, the MAP, ERS and TC dials, the
+shifter gears, Y, Slider, and the names from RADIO to TALK, UP2 to RIGHT2 and BBAL to F1_B1.
 
 ## Input report `0x67`: messages (EV-074)
 

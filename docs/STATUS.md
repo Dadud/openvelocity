@@ -16,7 +16,7 @@ so parallel branches don't edit the same lines.
 | Research phase | Phase 0 (evidence baseline) done; Phase 1 (passive protocol evidence) in progress |
 | Gate 1 | Open. Needs a real, owner-approved passive Tuner trace and known report layouts. v0.1 does not wait on it |
 | Hardware posture | Read-only. No device writes, flashing or motor tests (see [safety](safety.md)) |
-| Last verified | 105 tests pass; 37/37 archive entries match; evidence register up to EV-078 |
+| Last verified | 105 tests pass; 37/37 archive entries match; evidence register up to EV-082 |
 | Full history | [Checkpoint index](checkpoints/README.md) |
 
 ## Open blockers
@@ -24,9 +24,9 @@ so parallel branches don't edit the same lines.
 - **No stock Tuner traffic captured yet.** USBPcap needs a reboot to activate on the
   development machine; starting a native USB ETW session from the shell was denied. Only
   an idle 24-frame read-only capture exists (EV-062). Blocks v0.3 and later, not v0.1.
-- **Physical control mapping for input report `0x01` is unverified.** The Tuner's
-  code names the axes and buttons ([report layouts](protocol/tuner-report-layouts.md),
-  EV-075); a short owner-run, read-only session still has to confirm them.
+- **Part of the `0x01` control mapping is untested.** Steering, pedals, paddles and most
+  buttons are confirmed (EV-079 to EV-082). The shifter and the controls listed as
+  not tested in the [report layouts](protocol/tuner-report-layouts.md#confirmed-on-hardware) are not.
 - **Unknown:** device-side authentication, bootloader entry, the installed rim version, and
   the panel executable for the RMD display. Base reads as 1.92; the heartbeat gives display
   1.20 and, by inference, pedals 1.04 (EV-073, EV-074).
@@ -38,16 +38,15 @@ Pick one of these or an open GitHub issue, and claim it before you start (see
 
 **Toward v0.1 (no capture needed)**
 
-1. Owner-run: check `info`, `doctor` and `monitor` on the connected wheel. (Owner-run only.)
-2. Owner-run: move each control once with `monitor` running and record which field
-   moved. (Owner-run only.)
-3. Linux device enumeration (sysfs or hidraw, read-only) next to the Windows path. (`protocol`)
-4. `dash preview` command: render a skin package to an image using the existing encoders
+1. Owner-run: run `monitor` with the shifter attached, and for the untested controls.
+   (Owner-run only.)
+2. Linux device enumeration (sysfs or hidraw, read-only) next to the Windows path. (`protocol`)
+3. `dash preview` command: render a skin package to an image using the existing encoders
    and parsers, plus the display modules in the CLI. (`display`, then `cli`)
 
 **Toward v0.2 and v0.3**
 
-5. Telemetry schema and a BeamNG OutGauge reader with recorded fixtures. (`telemetry`)
-6. Owner-run: the passive Tuner capture in the [capture runbook](protocol/capture-plan.md);
+4. Telemetry schema and a BeamNG OutGauge reader with recorded fixtures. (`telemetry`)
+5. Owner-run: the passive Tuner capture in the [capture runbook](protocol/capture-plan.md);
    the USBPcap and usbmon converter is ready for it. (Owner-run only.)
-7. A `capture convert` CLI subcommand on top of `openvelocity.usb_capture`. (`cli`)
+6. A `capture convert` CLI subcommand on top of `openvelocity.usb_capture`. (`cli`)

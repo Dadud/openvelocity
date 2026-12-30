@@ -1,7 +1,7 @@
 """Live steering, pedal and button monitor for the `monitor` command. Listens only.
 
-Field names come from the stock Tuner's code (EV-075). Until the owner confirms them on a
-real wheel, treat them as labels for report fields, not proven physical controls.
+Field names come from the stock Tuner's code (EV-075). An owner session confirmed the ones
+listed in docs/protocol/tuner-report-layouts.md; the rest are labels, not proven controls.
 """
 
 from __future__ import annotations
@@ -12,6 +12,9 @@ from collections.abc import Iterable, Iterator
 from typing import TextIO
 
 from . import race_reports
+
+
+_DPAD_BUTTONS = {"UP1", "DOWN1", "LEFT1", "RIGHT1"}
 
 
 def updates(reports: Iterable[tuple[float, bytes | None]], seconds: float | None = None
@@ -43,7 +46,9 @@ def as_line(controls: race_reports.Controls, raw: bool = False) -> str:
     fields = [("steer", "steering"), ("thr", "throttle"), ("brk", "brake"), ("clu", "clutch"),
               ("LP", "left_paddle"), ("RP", "right_paddle")]
     parts = [f"{label} {show(name)}" for label, name in fields]
-    pressed = controls.button_names + ([f"hat:{controls.hat}"] if controls.hat else [])
+    pressed = controls.button_names
+    if controls.hat:  # the D-pad also sets four button bits; show it once
+        pressed = [n for n in pressed if n not in _DPAD_BUTTONS] + [f"hat:{controls.hat}"]
     return "  ".join(parts) + "  " + (" ".join(pressed) or "-")
 
 

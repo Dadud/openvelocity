@@ -2,7 +2,7 @@
 
 Layouts come from static analysis of the stock Tuner and the archived HID descriptor
 (docs/protocol/tuner-report-layouts.md, EV-074, EV-075). Offsets include the report ID.
-Which physical control moves which field is not yet confirmed on hardware.
+Steering, pedals, paddles and most rim controls are confirmed on hardware (EV-079 to EV-082).
 """
 
 from __future__ import annotations
@@ -35,8 +35,8 @@ def _names(start: int, text: str) -> dict[int, str]:
 
 
 BUTTONS = {
-    **_names(130, "X Y"),
-    **_names(132, "GEAR_DOWN GEAR_UP"),
+    # Bits 128-131 and 134-143 repeat rim controls that also have a number in 392-405 (EV-081, EV-082).
+    **_names(128, "A B X Y GEAR_DOWN GEAR_UP LSB RSB LT RT RS1- RS1+ RS2- RS2+ E1- E1+"),
     **_names(144, "GUIDE VIEW SHARE MENU T1 T2 T3 T4 T5 B1 B2 B3 B4 D1- D1+ D2- D2+ D3- D3+ ENGINE"),
     **_names(305, "GEAR_1 GEAR_2 GEAR_3 GEAR_4 GEAR_5 GEAR_6 GEAR_7 GEAR_R GEAR_PLUS GEAR_MINUS"),
     **_names(392, "RS1- RS1+ RS2- RS2+ E1- E1+ LSB RSB LT RT A B X Y"),
@@ -55,7 +55,8 @@ class Controls:
 
     @property
     def button_names(self) -> list[str]:
-        return [button_name(n) for n in self.buttons]
+        """Names of pressed buttons, each once even when the wheel reports it in two places."""
+        return list(dict.fromkeys(button_name(n) for n in self.buttons))
 
 
 def button_name(number: int) -> str:

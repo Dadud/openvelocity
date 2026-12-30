@@ -37,6 +37,12 @@ def test_text_lines():
     assert "-32767" in out.getvalue()
 
 
+def test_dpad_is_shown_once():
+    out = io.StringIO()
+    monitor.run([(0.0, controls_report(hat=2, buttons=(416, 419, 402)))], out)
+    assert out.getvalue().split()[-2:] == ["A", "hat:up-right"]
+
+
 def test_live_line_always_ends_on_the_last_state():
     out = io.StringIO()
     monitor.run(STREAM[2:5], out, live=True, clock=lambda: 0.0)

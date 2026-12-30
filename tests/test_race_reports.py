@@ -59,9 +59,19 @@ def test_pedals_scale_to_one():
 
 def test_buttons_hat_and_dials():
     got = rr.decode_controls(controls_report(buttons=(128, 132, 163, 305, 402, 430), hat=3, map=7))
-    assert got.button_names == ["#128", "GEAR_DOWN", "ENGINE", "GEAR_1", "A", "SELECT"]
+    assert got.button_names == ["A", "GEAR_DOWN", "ENGINE", "GEAR_1", "SELECT"]
     assert got.hat == "right" and got.dials["map"] == 7
     assert rr.decode_controls(controls_report(hat=0)).hat is None
+
+
+@pytest.mark.parametrize("pair, name", [
+    ((128, 402), "A"), ((129, 403), "B"), ((130, 404), "X"), ((131, 405), "Y"),
+    ((134, 398), "LSB"), ((135, 399), "RSB"), ((136, 400), "LT"), ((137, 401), "RT"), ((138, 392), "RS1-"), ((139, 393), "RS1+"),
+    ((140, 394), "RS2-"), ((141, 395), "RS2+"), ((142, 396), "E1-"), ((143, 397), "E1+"),
+])
+def test_controls_reported_twice_are_named_once(pair, name):
+    got = rr.decode_controls(controls_report(buttons=pair))
+    assert got.buttons == pair and got.button_names == [name]
 
 
 def test_constant_bits_outside_known_fields_are_not_buttons():
