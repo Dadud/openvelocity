@@ -56,5 +56,5 @@ without editing the same lines.
 - [2026-12-30: protocol, W1 inter-MCU bus topology](2026-12-30-protocol-bus-topology.md)
 - [2026-12-30: docs, W2 build path and flash layout](2026-12-30-docs-firmware-build.md)
 - [2026-12-30: protocol, W3 ARM semantics](2026-12-30-protocol-arm-semantics.md)
-- [2026-12-30: firmware, W4 other images](2026-12-30-firmware-other-images.md)
-- [2026-12-30: firmware, W5 variants](2026-12-30-firmware-variants.md)
+- [2026-12-30: firmware, W4 other images](2026-12-30-protocol-other-images.md)
+- [2026-12-30: firmware, W5 variants](2026-12-30-archive-variants.md)
