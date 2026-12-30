@@ -133,3 +133,26 @@ The simulator now implements the decoded protocol byte-for-byte and is the
 reference for an owner-run bench test: boot-mode entry, per-part erase →
 56-byte blocks → finish, with the expected device states 3 → 0x14 (EV-109).
 Hardware testing stays owner-run per docs/safety.md (never on the only unit).
+
+## Follow-up 4: what arms the update gate (EV-111)
+
+- The flag byte the `67 64` handler checks (`0x20000218`, `*DAT_08021524`) is
+  NOT armed by a wire packet: the main loop (FUN_080106d4) sets it at STARTUP
+  from a persistent marker (`0x2000c631`, pool DAT_080109a4+1): marker == 1 →
+  flag = 1 (accept `67 64`), else flag = 2. So `67 64` is only honoured in a
+  boot session that came up with the marker already set (and the marker
+  survives the reset).
+- The marker writer is FUN_0801479e: with `pcVar4[0x2e] != 0` and the sign bit
+  of `*(DAT_08014bcc + 4)` set, after a counter passes 3000 it runs the SAME
+  core sequence as FUN_080212b8 — FUN_08024de2, page-erase helper
+  FUN_08024e56, marker = 1, a 0xff byte, the 120-byte copy FUN_0801f85a,
+  FUN_08014e94.
+- INFERRED: FUN_0801479e's trigger is a host-independent candidate for the
+  "power-on entry into boot mode" unknown (a held condition for ~3000 ticks).
+  What drives `pcVar4[0x2e]` and the sign-bit flag is not yet identified.
+
+## Open after this pass
+
+- FUN_0801479e trigger source: who drives `pcVar4[0x2e]` and the sign-bit flag
+  (power-on entry candidate); frame-bit→button-name table (live-gated);
+  device-side authentication (EV-104); reply semantics (wire-gated).
