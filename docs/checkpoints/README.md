@@ -63,3 +63,4 @@ without editing the same lines.
 - [2026-12-30: protocol, USART3 frames and state-struct join](2026-12-30-protocol-usart3-frames.md)
 - [2026-12-30: protocol, USART2 bridge and $Z sub-parser](2026-12-30-protocol-usart2-bridge.md)
 - [2026-12-30: tuner, live walk with device connected](2026-12-30-tuner-live-walk.md)
+- [2026-12-30: protocol, panel press confirmation (live)](2026-12-30-protocol-panel-press-live.md)

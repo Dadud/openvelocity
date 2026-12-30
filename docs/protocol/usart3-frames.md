@@ -68,3 +68,29 @@ seen on the USART3 buffers — **or** whose first bytes are ASCII-class:
 {'A','E','F',0x86}. So the same link family carries both the numeric-header
 frames and a P/Q/R/S-prefixed class. No decompiled caller was found
 (indirect/pointer use). Still open: which physical device this link carries.
+
+## Live press confirmation (EV-138)
+
+Owner pressed the panel controls one at a time while a passive HID capture ran
+(generated/captures/panel-press-1.jsonl, local): T1-T5 toggles up then down,
+then B1-B4 pressed once each. Each action produced the expected single-bit
+change in report 0x01 and nothing else changed:
+
+| Action | Report byte (incl. ID) | Bit | Button number |
+|---|---|---|---|
+| T1 | 18 | 4 | 148 |
+| T2 | 18 | 5 | 149 |
+| T3 | 18 | 6 | 150 |
+| T4 | 18 | 7 | 151 |
+| T5 | 19 | 0 | 152 |
+| B1 | 19 | 1 | 153 |
+| B2 | 19 | 2 | 154 |
+| B3 | 19 | 3 | 155 |
+| B4 | 19 | 4 | 156 |
+
+Combined with EV-131 (state+0x23 bits 0-7 -> report bits for T1-T4/T5/B1-B3,
+state+0x12 bit0 -> B4) the name chain is closed on the ARM side:
+state+0x23 bit0..7 = T1,T2,T3,T4,T5,B1,B2,B3 and state+0x12 bit0 = B4.
+The remaining link is still the frame header question: if the 0x3680 block is
+the part-3 frame, then part-3 frame[2] bit k = that same name in bit order
+(PB14/..., see EV-107 pin table).
