@@ -48,7 +48,7 @@ python -m openvelocity.usb_capture --help     # USBPcap/usbmon capture -> JSONL 
 They read local, locally authorized files only. Keep their output under `generated/`,
 which is gitignored.
 
-`tools/dashboard/build_demo.py` takes no arguments yet. It needs Pillow, which isn't in
-any `pyproject.toml` extra, and it reads the archive from a hard-coded
-`D:/Projects/velocityone-firmware/firmware` path rather than the usual `--archive` /
-`OPENVELOCITY_ARCHIVE` setting. Both are open cleanup items.
+`tools/dashboard/build_demo.py` builds the demo dashboard. It needs Pillow
+(`python -m pip install -e '.[dashboard]'`) and finds the archive the usual way:
+`--archive`, `OPENVELOCITY_ARCHIVE` or `config.local.toml`. `--embedded` and `--out` change
+the other two folders.

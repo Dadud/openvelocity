@@ -14,7 +14,8 @@ dependencies = []
 
 [project.optional-dependencies]
 dotnet = ["dnfile==0.18.0", "dncil==1.0.2"]
-dev = ["pytest>=7", "dncil==1.0.2"]
+dashboard = ["Pillow>=10,<14"]
+dev = ["pytest>=7", "dncil==1.0.2", "Pillow>=10,<14"]
 
 [project.scripts]
 openvelocity = "openvelocity.cli:main"

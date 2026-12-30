@@ -40,3 +40,4 @@ without editing the same lines.
 - [2026-12-30: cli, installed versions in info](2026-12-30-cli-info-versions.md)
 - [2026-12-30: cli, wheel health checks in doctor](2026-12-30-cli-doctor-health.md)
 - [2026-12-30: cli, live input monitor](2026-12-30-cli-live-monitor.md)
+- [2026-12-30: display, demo dashboard dependency and archive path](2026-12-30-display-demo-pillow-archive.md)

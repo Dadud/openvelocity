@@ -7,6 +7,7 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 ### display
 
+- `tools/dashboard/build_demo.py` uses the configured archive and takes `--archive`, `--embedded` and `--out`; Pillow is now the `dashboard` extra (decision 0004).
 - DGUS show and initialization catalogs with decoded fields for every control type (`dgus_catalog`).
 - Per-page widget inventory joined with text defaults (`dgus_pages`).
 - Icon library record index and bounded JPEG normalization for local viewing copies (`dgus_icl`).
