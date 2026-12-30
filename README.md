@@ -48,7 +48,7 @@ Several people and agents can work on OpenVelocity at once. [CONTRIBUTING](CONTR
 - [Roadmap](ROADMAP.md) and [detailed milestone gates](docs/VelocityOne_Race_Roadmap.md)
 - [Project status](docs/STATUS.md), [checkpoint history](docs/checkpoints/README.md), [code map](docs/code-map.md), [hardware matrix](docs/hardware-matrix.md), and [evidence register](docs/evidence.tsv)
 - [Firmware archive map](docs/firmware-map.md), [native wheel and RMD analysis](docs/wheel-ui-analysis.md), and [capture plan](docs/protocol/capture-plan.md)
-- [Safety](docs/safety.md), [recovery boundaries](docs/recovery.md), and [contributing](CONTRIBUTING.md)
+- [Safety](docs/safety.md), [security and safety reports](SECURITY.md), [recovery boundaries](docs/recovery.md), and [contributing](CONTRIBUTING.md)
 - [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
 
 No hardware writes, firmware flashing, calibration, force-feedback output, or motor tests are supported. Vendor binaries, captures, and device identifiers stay local.

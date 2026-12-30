@@ -35,3 +35,4 @@ without editing the same lines.
 - [2026-12-30: docs, staged release roadmap](2026-12-30-docs-staged-release-roadmap.md)
 - [2026-12-30: CI, Python 3.10 and docs checks](2026-12-30-ci-python310-and-docs-checks.md)
 - [2026-12-30: protocol, USB capture converter and capture runbook](2026-12-30-protocol-usbpcap-converter.md)
+- [2026-12-30: docs, write path design and no-write tripwire](2026-12-30-docs-write-path-design.md)

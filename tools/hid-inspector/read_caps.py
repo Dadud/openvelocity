@@ -28,7 +28,6 @@ kernel32 = ctypes.WinDLL("kernel32")
 # Explicit prototypes — without these, 64-bit HDEVINFO/HANDLE values are
 # truncated to 32-bit ints and later calls fail with ERROR_INVALID_HANDLE.
 GENERIC_READ = 0x80000000
-GENERIC_WRITE = 0x40000000
 OPEN_EXISTING = 3
 FILE_SHARE_READ = 1
 FILE_SHARE_WRITE = 2

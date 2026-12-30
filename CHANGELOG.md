@@ -37,6 +37,7 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 ### docs
 
+- Proposed design for a single allowlisted write path (decision 0003), a CI tripwire for device write APIs, and `SECURITY.md` for private safety reports.
 - Roadmap rewritten as staged releases toward presets, dash skins, game telemetry, LEDs and our own updater, with v0.1 as a read-only companion (decision 0002); STATUS priorities and hardware matrix updated to match.
 - Split the single STATUS log into a one-page snapshot plus one file per checkpoint under `docs/checkpoints/`.
 - Contributor and agent guidance for parallel work: claiming, branch names, evidence IDs and pull requests; code map; `CLAUDE.md` pointing to `AGENTS.md`; issue template.
