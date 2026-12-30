@@ -42,6 +42,19 @@ codes inside packets, not the descriptor's report IDs.
 - Open: which registered callback produces the 0x67 heartbeat — needs the
   registration site or an endpoint-attributed live capture.
 
+## Follow-up 2 (same session): twin descriptor handlers (EV-071 addendum)
+
+- `FUN_08020194` and `FUN_080315e8` are identical GET_STATUS/GET_DESCRIPTOR
+  handlers over two separate class instances (descriptor-table pointers at
+  class+0x1c device / +0x20 config / +0x24 string, class request handler at
+  +0x18). This explains why USB string and descriptor tables appear TWICE in the
+  image (0x678f2… and 0x6dc32…): two compiled USB personality instances, not a
+  data duplicate.
+- No direct `+0x18 = FUN_…` stores exist in the decompiled output: TX callbacks
+  are installed indirectly (config table or class-struct chain). Heartbeat
+  attribution therefore needs a deeper data-flow pass or an endpoint-attributed
+  live capture; further quick static passes have hit diminishing returns.
+
 ## Reproduce
 
 ```sh
