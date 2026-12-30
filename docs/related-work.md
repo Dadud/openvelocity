@@ -43,3 +43,62 @@ about the wheel remain ours (EV-101, EV-102) unless a project states otherwise.
    changing across `bcdDevice` values.
 3. The settings-write confirmation experiment (read-only monitor during one
    stock-Tuner settings change) stays the plan; no public source replaces it.
+
+## Chip-ecosystem projects to learn from (2026-12-30)
+
+Researched for the chip families on the Race's boards (EV-112/113). Each entry
+offers a concrete tool or reference for a chip we need to build or recover on.
+
+### WCH CH58x BLE (base part 1, tag 0xc0)
+
+- **[cnlohr/ch32fun](https://github.com/cnlohr/ch32fun)** — minimal open-source
+  C stack + `minichlink` flasher for WCH RISC-V chips; CH5xx BLE family (incl.
+  CH58x: CH581-585) support documented. Gives us a tiny toolchain and a
+  USB-ISP flash path without the vendor IDE. (Issue #700 tracks CH5xx/minichlink
+  flashing quirks — read before relying on it for recovery.)
+- **[CH582Duino](https://mgndler2.github.io/CH582Duino/)** — Arduino core for
+  CH582 with USB CDC + IAP/ISP flow notes (Zadig/libusbK binding for ISP mode);
+  a working model for "app + bootloader via USB" on this family.
+- **[CompoundDev CH582 HID gist](https://gist.github.com/nickfox-taterli/a9c076998a7c2d8fc161c5120e54e6a4)**
+  — CH58x composite USB HID keyboard+mouse example (the radio shares the base's
+  USB composite descriptors family; HID-on-CH58x references).
+- **[ch32-rs/wchisp](https://github.com/ch32-rs/wchisp)** — Rust CLI version of
+  WCHISPTool (USB-ISP flash, `wchisp info` chip ID); issue #104 covers a
+  CH32V203 unprotect quirk we should know for the rim.
+
+### WCH CH32V20x (rim)
+
+- **[mtkos/ch32v203-minimal](https://github.com/mtkos/ch32v203-minimal)**,
+  **[xorbit/CH32V203-makefile-example](https://github.com/xorbit/CH32V203-makefile-example)**
+  — bare-metal CH32V203 build examples.
+- **[lennox-13/USB-Mass-Storage-UDISK-fw-for-CH32V203](https://github.com/lennox-13/USB-Mass-Storage-UDISK-fw-for-CH32V203)**
+  — minimal USB mass-storage firmware on CH32V203 (USB device code for the rim
+  family; the "drag to flash" style device model).
+- **[cheyao/comu](https://github.com/cheyao/comu)** — tiny bare-metal RISC-V
+  USB board; trimming patterns for small builds.
+
+### STM32F1-class MCUs (parts 2/3/4)
+
+- Standard open paths: libopencm3 / STM32duino / PlatformIO, `stlink` +
+  OpenOCD, `stm32flash` over USART1 bootloader. A Raspberry Pi Pico running
+  **debugprobe** firmware is a cheap CMSIS-DAP adapter for SWD backup/recovery.
+- Clone caution: a GD32F103 pin-compatible part can't be ruled out from the
+  binary; keep STM32F1 code within the shared register set and verify flash
+  timing before trusting timing-dependent code.
+
+### Force feedback and USB HID (protocol/architecture to learn from)
+
+- **[Ultrawipf/OpenFFBoard](https://github.com/Ultrawipf/OpenFFBoard)** —
+  open-source force-feedback firmware/hardware: HID PID descriptor layout,
+  effect handling and motor-control architecture. Different MCU (STM32F4), but
+  the direct reference for our FFB and HID work.
+
+### DWIN DGUS II display (report-`0x24` bridge, show-file tooling)
+
+- **[edward1987/opendgus](https://github.com/edward1987/opendgus)** —
+  open-source DGUS II (T5L) designer: visual editor, emulator, UART upload;
+  an independent implementation of show-file authoring we can compare our
+  `dashboard.py` encoders against.
+- **[ginge/libdgus_ii](https://github.com/ginge/libdgus_ii)** — C library for
+  DGUS II serial displays; useful protocol cross-check for the `5a a5` frames
+  the wheelbase forwards (EV-102).
