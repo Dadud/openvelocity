@@ -23,6 +23,7 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 ### protocol
 
+- Input report decoder for controls and device state (`race_reports`) and a read-only wheel reader (`wheel`, `hid_windows`); the HID inspector tools now share that code.
 - Report layouts for controls, device state and profiles read from the stock Tuner (EV-074 to EV-078); installed base version and heartbeat offsets corrected (EV-073, EV-074); capture runbook no longer calls opening the Tuner read-only, drops the firmware page and works without Wireshark.
 - Converter from USBPcap (Windows) and usbmon (Linux) pcap/pcapng captures to the JSONL container, keeping one device's interrupt and HID report traffic (`usb_capture`); container fields for endpoint, transfer type and SETUP packet; capture plan rewritten as an owner runbook.
 - ARM USB command path mapped statically: receive/dispatcher/main-loop functions and the device-state record accesses (evidence EV-070).

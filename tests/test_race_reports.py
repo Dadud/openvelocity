@@ -1,0 +1,111 @@
+"""Race input report decoding, on frames built here from the documented layout."""
+
+import os
+import struct
+from pathlib import Path
+
+import pytest
+
+from openvelocity import capture, race_reports as rr
+
+
+def controls_report(length=rr.FULL_LENGTH, buttons=(), **fields):
+    data = bytearray(length)
+    data[0] = 0x01
+    for name, value in fields.items():
+        if name in rr.AXES:
+            offset, signed = rr.AXES[name]
+            struct.pack_into("<h" if signed else "<H", data, offset, value)
+        elif name in rr.PADDLES:
+            struct.pack_into("<H", data, rr.PADDLES[name], value)
+        elif name == "hat":
+            data[15] = value
+        else:
+            data[rr.DIALS[name]] = value
+    for number in buttons:
+        data[number // 8] |= 1 << (number % 8)
+    return bytes(data)
+
+
+def state_report(ui_state=1, shifter=(0, 0)):
+    data = bytearray(rr.FULL_LENGTH)
+    data[:5] = bytes([0x67, 0x81, 0x01, 92, 1])
+    data[14], data[17], data[22] = 1, 2, ui_state
+    data[18:20] = (120).to_bytes(2, "little")
+    data[23:25] = bytes([4, 1])
+    data[25:27] = bytes(shifter)
+    return bytes(data)
+
+
+def test_axes_use_documented_offsets():
+    report = bytearray(rr.FULL_LENGTH)
+    report[0] = 1
+    report[1:13] = struct.pack("<hhHHHH", -2, 3, 4, 5, 6, 7)
+    report[21:25] = struct.pack("<HH", 8, 9)
+    raw = rr.decode_controls(bytes(report)).raw
+    assert (raw["steering"], raw["throttle"], raw["brake"], raw["clutch"]) == (-2, 5, 6, 7)
+    assert (raw["left_paddle"], raw["right_paddle"]) == (8, 9)
+
+
+@pytest.mark.parametrize("value, scaled", [(-32768, -1.0), (-32767, -1.0), (0, 0.0), (32767, 1.0)])
+def test_steering_is_signed_and_centered(value, scaled):
+    assert rr.decode_controls(controls_report(steering=value)).scaled["steering"] == scaled
+
+
+def test_pedals_scale_to_one():
+    got = rr.decode_controls(controls_report(throttle=65535, brake=0)).scaled
+    assert got["throttle"] == 1.0 and got["brake"] == 0.0
+
+
+def test_buttons_hat_and_dials():
+    got = rr.decode_controls(controls_report(buttons=(128, 132, 163, 305, 402, 430), hat=3, map=7))
+    assert got.button_names == ["#128", "GEAR_DOWN", "ENGINE", "GEAR_1", "A", "SELECT"]
+    assert got.hat == "right" and got.dials["map"] == 7
+    assert rr.decode_controls(controls_report(hat=0)).hat is None
+
+
+def test_constant_bits_outside_known_fields_are_not_buttons():
+    data = bytearray(controls_report())
+    data[20] |= 0xF0
+    data[25:37] = b"\xff" * 12
+    assert rr.decode_controls(bytes(data)).buttons == ()
+
+
+def test_short_report_has_no_dials_or_rim_buttons():
+    got = rr.decode_controls(controls_report(length=rr.SHORT_LENGTH, buttons=(305,)))
+    assert got.dials is None and got.button_names == ["GEAR_1"]
+
+
+@pytest.mark.parametrize("report", [b"", b"\x01", b"\x02" + bytes(56), b"\x01" + bytes(55)])
+def test_other_reports_are_not_controls(report):
+    assert rr.decode_controls(report) is None
+
+
+def test_state_versions():
+    got = rr.decode_state(state_report())
+    assert (got.base_version, got.display_version, got.pedals_version) == ("1.92", "1.20", "1.04")
+    assert got.shifter_version is None and got.active_slot == 2
+    assert rr.decode_state(state_report(ui_state=0)).display_version is None
+    assert rr.decode_state(state_report(shifter=(11, 1))).shifter_version == "1.11"
+
+
+@pytest.mark.parametrize("report", [b"", b"\x67\x81\x01", b"\x67\x81\x10" + bytes(54), controls_report()])
+def test_other_reports_are_not_state(report):
+    assert rr.decode_state(report) is None
+
+
+def test_release_version_is_hex():
+    assert rr.release_version(0x0192) == "1.92"
+
+
+def test_local_idle_capture():
+    """Owner machine only: OPENVELOCITY_IDLE_CAPTURE points at the private passive-rest.jsonl."""
+    path = os.environ.get("OPENVELOCITY_IDLE_CAPTURE")
+    if not path:
+        pytest.skip("no private idle capture configured")
+    frames, errors = capture.parse_jsonl(Path(path).read_text(encoding="utf-8"))
+    assert frames and not errors
+    states = {rr.decode_state(f.data) for f in frames}
+    assert len(states) == 1
+    state = states.pop()
+    assert (state.base_version, state.display_version, state.pedals_version) == ("1.92", "1.20", "1.04")

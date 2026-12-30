@@ -36,3 +36,4 @@ without editing the same lines.
 - [2026-12-30: CI, Python 3.10 and docs checks](2026-12-30-ci-python310-and-docs-checks.md)
 - [2026-12-30: protocol, USB capture converter and capture runbook](2026-12-30-protocol-usbpcap-converter.md)
 - [2026-12-30: protocol, Tuner report layouts and evidence corrections](2026-12-30-protocol-tuner-static-layouts.md)
+- [2026-12-30: protocol, input report decoder and read-only reader](2026-12-30-protocol-race-report-reader.md)

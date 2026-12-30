@@ -1,0 +1,89 @@
+"""Find the connected wheel and read what it sends. Read-only on every path.
+
+A thin layer over the platform code, so commands and tests don't touch ctypes. Windows is
+the only platform implemented so far.
+"""
+
+from __future__ import annotations
+
+import sys
+from collections.abc import Iterator
+from contextlib import closing
+from dataclasses import dataclass, field
+
+from . import race_reports
+
+VENDOR_ID = 0x10F5
+RACE_PID = 0x7077
+# Product IDs the stock Tuner looks for (EV-077).
+PRODUCT_MODES = {
+    RACE_PID: "normal",
+    0x7092: "ps5",
+    0x7078: "boot",
+    0x7093: "ps5-boot",
+}
+
+
+class WheelError(RuntimeError):
+    """The wheel can't be found or read. The message is safe to show."""
+
+
+@dataclass(frozen=True)
+class Wheel:
+    path: str = field(repr=False)  # contains identifiers; never print it
+    product_id: int
+    base_version: str              # from the USB device release number
+    input_length: int
+
+
+def _platform():
+    if sys.platform != "win32":
+        raise WheelError("reading the wheel needs Windows for now")
+    from . import hid_windows
+
+    return hid_windows
+
+
+def usb_modes() -> list[str]:
+    """Modes of every connected VelocityOne Race product ID, e.g. ["normal"]."""
+    hid = _platform()
+    return [mode for pid, mode in PRODUCT_MODES.items() if hid.hid_device_paths(VENDOR_ID, pid)]
+
+
+def find_wheel() -> Wheel:
+    """The one connected PC/Xbox Race in normal mode. Opens it with query access only."""
+    hid = _platform()
+    found = []
+    for path in hid.hid_device_paths(VENDOR_ID, RACE_PID):
+        info = hid.query_caps(path)
+        caps, attributes = info.get("caps", {}), info.get("attributes")
+        joystick = caps.get("usage_page", "").startswith("0x0001") and caps.get("usage") == "0x0004"
+        if joystick and attributes:
+            found.append(Wheel(path, RACE_PID, race_reports.release_version(attributes["version_number"]),
+                               caps["input_report_byte_length"]))
+    if len(found) != 1:
+        raise WheelError("no VelocityOne Race found (USB 10F5:7077)" if not found else
+                         f"found {len(found)} wheels; connect only one")
+    if found[0].input_length not in (race_reports.SHORT_LENGTH, race_reports.FULL_LENGTH):
+        raise WheelError(f"unknown input report length {found[0].input_length}; not reading it")
+    return found[0]
+
+
+def read_reports(wheel: Wheel, timeout_ms: int = 1000) -> Iterator[tuple[float, bytes | None]]:
+    """Yield (seconds, report) for each input report, or (seconds, None) on each timeout."""
+    hid = _platform()
+    try:
+        with closing(hid.read_reports(wheel.path, wheel.input_length, timeout_ms)) as reports:
+            yield from reports
+    except OSError as exc:
+        raise WheelError(f"reading the wheel failed: {exc.strerror or 'I/O error'}") from exc
+
+
+def read_state(wheel: Wheel, wait_s: float = 4.0) -> race_reports.DeviceState | None:
+    """Wait for the next device-state heartbeat (about every 2.9 s), or return None."""
+    with closing(read_reports(wheel, timeout_ms=250)) as reports:
+        for elapsed, report in reports:
+            state = race_reports.decode_state(report) if report else None
+            if state or elapsed >= wait_s:
+                return state
+    return None

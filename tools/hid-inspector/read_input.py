@@ -1,74 +1,23 @@
 #!/usr/bin/env python3
 """Collect unsolicited wheel input with GENERIC_READ only; never send reports."""
 import argparse
-import ctypes as c
-from ctypes import wintypes as w
 import json
 from collections import Counter
 from pathlib import Path
-import time
 
-from read_caps import hid_device_paths, query_caps
-
-
-class Overlapped(c.Structure):
-    _fields_ = [('internal', c.c_size_t), ('internal_high', c.c_size_t),
-                ('offset', w.DWORD), ('offset_high', w.DWORD), ('event', w.HANDLE)]
+from read_caps import hid_device_paths, query_caps  # also puts src/ on sys.path
+from openvelocity.hid_windows import read_reports
 
 
 def collect(path, size, limit, timeout_ms=1000):
-    kernel = c.WinDLL('kernel32', use_last_error=True)
-    h, d, p = w.HANDLE, w.DWORD, c.c_void_p
-    ovp, dp = c.POINTER(Overlapped), c.POINTER(d)
-    for name, result, args in (
-        ('CreateFileW', h, [w.LPCWSTR, d, d, p, d, d, h]),
-        ('CreateEventW', h, [p, w.BOOL, w.BOOL, w.LPCWSTR]),
-        ('CloseHandle', w.BOOL, [h]), ('ResetEvent', w.BOOL, [h]),
-        ('ReadFile', w.BOOL, [h, p, d, dp, ovp]),
-        ('GetOverlappedResultEx', w.BOOL, [h, ovp, dp, d, w.BOOL]),
-        ('GetOverlappedResult', w.BOOL, [h, ovp, dp, w.BOOL]),
-        ('CancelIoEx', w.BOOL, [h, ovp]),
-    ):
-        fn = getattr(kernel, name)
-        fn.restype, fn.argtypes = result, args
-    handle = kernel.CreateFileW(path, 0x80000000, 3, None, 3, 0x40000000, None)
-    if handle == p(-1).value:
-        raise c.WinError(c.get_last_error())
-    try:
-        event = kernel.CreateEventW(None, True, False, None)
-        if not event:
-            raise c.WinError(c.get_last_error())
-        try:
-            frames = []
-            start = time.monotonic()
-            for _ in range(limit):
-                kernel.ResetEvent(event)
-                op = Overlapped(event=event)
-                buf, done = c.create_string_buffer(size), d()
-                if not kernel.ReadFile(handle, buf, size, c.byref(done), c.byref(op)):
-                    error = c.get_last_error()
-                    if error != 997:  # ERROR_IO_PENDING
-                        raise c.WinError(error)
-                    try:
-                        ok = kernel.GetOverlappedResultEx(handle, c.byref(op), c.byref(done), timeout_ms, False)
-                        error = c.get_last_error() if not ok else 0
-                    finally:
-                        # Drain the asynchronous operation before releasing its buffers.
-                        kernel.CancelIoEx(handle, c.byref(op))
-                        kernel.GetOverlappedResult(handle, c.byref(op), c.byref(done), True)
-                    if error == 258:  # WAIT_TIMEOUT
-                        break
-                    if error:
-                        raise c.WinError(error)
-                if not done.value:
-                    break
-                frames.append({'dir': 'in', 'data': buf.raw[:done.value].hex(),
-                               'ts': round(time.monotonic() - start, 6)})
-            return frames
-        finally:
-            kernel.CloseHandle(event)
-    finally:
-        kernel.CloseHandle(handle)
+    frames = []
+    for ts, report in read_reports(path, size, timeout_ms):
+        if report is None:
+            break
+        frames.append({'dir': 'in', 'data': report.hex(), 'ts': ts})
+        if len(frames) >= limit:
+            break
+    return frames
 
 
 def main():
