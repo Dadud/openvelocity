@@ -113,6 +113,21 @@ def test_text_default_does_not_read_reserved_words_or_trailer():
     assert result[0]['ascii_preview'] is None
 
 
+def test_sp_initializers_distinguish_zero_nonzero_and_outside_window():
+    show = sample()
+    struct.pack_into('>H', show, 0x4002, 0x2200)
+    init = bytearray(0x20004)
+    init[0x440f] = 1
+    show = dgus_catalog.parse_show(show)
+    assert dgus_catalog.sp_initializers(show, init) == [
+        {'sp': 0x2100, 'description_words': 10, 'state': 'zero', 'control_offsets': [0x4020]},
+        {'sp': 0x2200, 'description_words': 8, 'state': 'nonzero', 'control_offsets': [0x4000]}]
+    show['pages'][0]['controls'][0]['sp'] = 0xfffe
+    assert dgus_catalog.sp_initializers(show, init)[-1]['state'] == 'out-of-window'
+    show['pages'][0]['controls'][0]['sp'] = 0xffff
+    assert len(dgus_catalog.sp_initializers(show, init)) == 1
+
+
 def test_initialization_map_does_not_treat_trailer_as_variable():
     data = bytearray(0x20004)
     data[0x2004:0x2006] = b"\x01\x02"

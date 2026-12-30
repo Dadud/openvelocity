@@ -178,6 +178,12 @@ handle right-aligned size fields — it would have failed against the real archi
 - EV-046: classified the full pre-control directory through file `0x4000`; all unused entries point to the single erased terminator. Both real `generated/firmware-ui/*-details-r5.json` catalogs verified.
 - Verified: 65 tests, 37 archive entries, both catalogs, and the read-only Ghidra pass.
 
+## Native checkpoint — recovered sampler and display description ranges
+
+- EV-047: recovered the rim sampler by supplying its switch edges. Corrected EV-041: nonzero input on the inspected path clears state before rejoining the timer call; it does not skip the call. Isolated averaging loops and related ADC/DMA setup without claiming the sample layout is settled.
+- EV-048: checked description ranges for every non-sentinel DGUS SP. The detailed `*-details-r6.json` catalogs show zero-filled file-22 backing for all ranges. Runtime writes to those ranges remain unobserved.
+- Verified: 66 Python tests, both real catalogs, all 37 archive entries, and the read-only Ghidra sampler export.
+
 ## Next highest-priority tasks (P1)
 
 1. Collect an owner-approved passive Tuner trace and use it to validate report IDs,

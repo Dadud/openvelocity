@@ -135,6 +135,24 @@ def text_defaults(show: dict, data: bytes) -> list[dict]:
     return rows
 
 
+def sp_initializers(show: dict, data: bytes) -> list[dict]:
+    """Classify archived initialization bytes behind non-sentinel SPs, not runtime memory."""
+    refs: dict[tuple[int, int], list[int]] = {}
+    for page in show['pages']:
+        for control in page['controls']:
+            if control['sp'] != 0xffff:
+                key = (control['sp'], control['description_words'])
+                refs.setdefault(key, []).append(control['offset'])
+    rows = []
+    for (sp, words), offsets in sorted(refs.items()):
+        start, end = 2 * sp, 2 * (sp + words)
+        state = 'out-of-window'
+        if 0x2000 <= start < end <= min(0x20000, len(data)):
+            state = 'nonzero' if any(data[start:end]) else 'zero'
+        rows.append({'sp': sp, 'description_words': words, 'state': state, 'control_offsets': offsets})
+    return rows
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('show', type=Path)
@@ -147,6 +165,7 @@ def main() -> None:
         initialization = parse_initialization(b)
         if args.details:
             initialization['text_defaults'] = text_defaults(show, b)
+            initialization['sp_initializers'] = sp_initializers(show, b)
         print(json.dumps({'show_sha256': hashlib.sha256(a).hexdigest(), 'init_sha256': hashlib.sha256(b).hexdigest(),
                           'show': show, 'initialization': initialization}, indent=2))
     except (OSError, ValueError) as exc:
