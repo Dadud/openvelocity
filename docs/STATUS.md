@@ -160,6 +160,12 @@ handle right-aligned size fields — it would have failed against the real archi
 - EV-040: all 1,236 PC/Xbox and 1,086 comparison controls now have decoded fields for their respective types. Catalogs: `generated/firmware-ui/*-details-r2.json`. Panel executable, stock assets, and runtime VP meanings remain unverified.
 - Verified: 60 Python tests, both real catalogs, all 37 archive entries. No hardware actions.
 
+## Native checkpoint — directory correction and rim call site
+
+- EV-041: the rim counter routine has a direct call at file `0xb462`, conditional on four bytes being zero. Its parent function and the sample consumers remain unresolved.
+- EV-042: both DGUS archives have one extra populated directory entry beyond the former loop limit. Corrected totals: 59 groups / 1,250 PC controls, 58 / 1,099 PS5 comparison controls. Both regenerated catalogs end in one 32-byte terminator; the panel executable remains unavailable.
+- Verified: 62 tests, 37 archive entries, and both `generated/firmware-ui/*-details-r3.json` catalogs.
+
 ## Next highest-priority tasks (P1)
 
 1. Collect an owner-approved passive Tuner trace and use it to validate report IDs,

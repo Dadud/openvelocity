@@ -70,6 +70,17 @@ def test_uncommon_display_controls(kind, payload, expected):
     assert all(detail[k] == v for k, v in expected.items())
 
 
+@pytest.mark.parametrize('terminal_padding, expected_groups', [(0xff, 3), (0, 2)])
+def test_last_directory_entry_needs_both_offset_and_erased_terminator(terminal_padding, expected_groups):
+    data = sample()[:0x4040] + bytearray(64)
+    struct.pack_into('>BBHBBH', data, 24, 1, 0, 0x4040, 0, 0, 0x4060)
+    struct.pack_into('>BBHHH', data, 0x4040, 0x5a, 0x02, 0xffff, 9, 0x1300)
+    data[0x4060:] = bytes([terminal_padding]) * 32
+    result = dgus_catalog.parse_show(data)
+    assert result['group_count'] == result['control_count'] == expected_groups
+    assert result['trailing_bytes'] == (32 if expected_groups == 3 else 64)
+
+
 def test_initialization_map_does_not_treat_trailer_as_variable():
     data = bytearray(0x20004)
     data[0x2004:0x2006] = b"\x01\x02"

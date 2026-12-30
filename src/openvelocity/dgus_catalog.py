@@ -65,9 +65,20 @@ def parse_show(data: bytes, *, include_details: bool = False) -> dict:
         raise ValueError('invalid group count')
     pages, totals = [], Counter()
     expected = _FIRST_RECORD
-    for i in range(count):
-        length, reserved, start = struct.unpack_from('>BBH', data, _DIRECTORY_OFFSET + 4*i)
+    for i in range(count + 1):
+        entry = _DIRECTORY_OFFSET + 4*i
+        if entry + 4 > _FIRST_RECORD:
+            break
+        length, reserved, start = struct.unpack_from('>BBH', data, entry)
         end = start + length * _RECORD_SIZE
+        # Both archived files have an extra populated entry at index `count`,
+        # then an empty entry pointing at exactly one erased record at EOF.
+        if i == count:
+            if (not length or reserved or start != expected or entry + 8 > _FIRST_RECORD
+                    or end + _RECORD_SIZE != len(data)
+                    or struct.unpack_from('>BBH', data, entry + 4) != (0, 0, end)
+                    or data[end:] != b'\xff' * _RECORD_SIZE):
+                break
         if reserved or start != expected or end > len(data):
             raise ValueError(f'bad record span in group {i}')
         controls = []
@@ -82,7 +93,8 @@ def parse_show(data: bytes, *, include_details: bool = False) -> dict:
             controls.append(control)
         pages.append({'index': i, 'offset': start, 'controls': controls})
         expected = end
-    return {'group_count': count, 'control_count': sum(totals.values()), 'pages': pages,
+    return {'group_count': len(pages), 'directory_header_word': count,
+            'control_count': sum(totals.values()), 'pages': pages,
             'type_counts': {f'0x{k:02x}': v for k, v in sorted(totals.items())},
             'known_type_names': {f'0x{k:02x}': v for k, v in _TYPE_NAMES.items()},
             'trailing_bytes': len(data) - expected}
