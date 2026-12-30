@@ -5,6 +5,13 @@ project will convert USBPcap/JSONL captures into, parses it with strict bounds
 checks, and refuses to guess semantics. It never emits packets anywhere: this
 is decode/replay-only. Container: JSONL, one frame per line:
     {"dir": "in"|"out"|"feature", "data": "<hex>", "ts": 123.4, "note": "..."}
+
+Optional USB fields (container v2), written by converters from native USB captures
+(see usb_capture.py) and validated strictly when present:
+    "ep": 0-255        endpoint address, bit 0x80 set for device-to-host
+    "xfer": "control" | "interrupt" | "bulk" | "isoch"
+    "setup": "<16 hex>" the 8-byte control SETUP packet (control transfers only)
+Unknown extra keys are kept as-is in Frame.extra.
 """
 
 from __future__ import annotations
@@ -15,6 +22,7 @@ from dataclasses import dataclass, field
 
 MAX_FRAME_BYTES = 65536
 VALID_DIRECTIONS = {"in", "out", "feature"}
+VALID_TRANSFERS = {"control", "interrupt", "bulk", "isoch"}
 
 
 @dataclass
@@ -25,6 +33,9 @@ class Frame:
     ts: float | None = None
     note: str = ""
     extra: dict = field(default_factory=dict)
+    endpoint: int | None = None
+    transfer: str | None = None
+    setup: bytes | None = None
 
     def report_id_guess(self) -> int | None:
         """First-byte report-ID guess. HID report IDs are a plausible but
@@ -72,8 +83,12 @@ def parse_jsonl(text: str) -> tuple[list[Frame], list[ParseError]]:
         if len(data) > MAX_FRAME_BYTES:
             errors.append(ParseError(lineno, f"frame too large: {len(data)}"))
             continue
-        known = {"dir", "data", "ts", "note"}
+        known = {"dir", "data", "ts", "note", "ep", "xfer", "setup"}
         extra = {k: v for k, v in obj.items() if k not in known}
+        usb, problem = _parse_usb_fields(obj)
+        if problem:
+            errors.append(ParseError(lineno, problem))
+            continue
         ts = obj.get("ts")
         if ts is not None:
             try:
@@ -91,9 +106,35 @@ def parse_jsonl(text: str) -> tuple[list[Frame], list[ParseError]]:
                 ts=ts,
                 note=str(obj.get("note", "")),
                 extra=extra,
+                **usb,
             )
         )
     return frames, errors
+
+
+def _parse_usb_fields(obj: dict) -> tuple[dict, str | None]:
+    usb: dict = {}
+    if "ep" in obj:
+        ep = obj["ep"]
+        if type(ep) is not int or not 0 <= ep <= 0xFF:
+            return {}, "ep must be an integer 0-255"
+        usb["endpoint"] = ep
+    if "xfer" in obj:
+        if obj["xfer"] not in VALID_TRANSFERS:
+            return {}, f"bad xfer: {obj['xfer']!r}"
+        usb["transfer"] = obj["xfer"]
+    if "setup" in obj:
+        raw = obj["setup"]
+        try:
+            setup = bytes.fromhex(raw) if isinstance(raw, str) else None
+        except ValueError:
+            setup = None
+        if setup is None or len(setup) != 8:
+            return {}, "setup must be 8 bytes of hex"
+        if usb.get("transfer") not in (None, "control"):
+            return {}, "setup is only valid on control transfers"
+        usb["setup"] = setup
+    return usb, None
 
 
 def summarize(frames: list[Frame]) -> dict:
@@ -108,8 +149,15 @@ def summarize(frames: list[Frame]) -> dict:
         rid = f.report_id_guess()
         key = "none" if rid is None else f"0x{rid:02X}"
         rid_hist[key] = rid_hist.get(key, 0) + 1
+    by_ep: dict[str, int] = {}
+    for f in frames:
+        if f.endpoint is not None:
+            key = f"0x{f.endpoint:02X}/{f.transfer or '?'}"
+            by_ep[key] = by_ep.get(key, 0) + 1
+    extra = {"by_endpoint": by_ep} if by_ep else {}
     return {
         "frames": len(frames),
+        **extra,
         "by_direction": by_dir,
         "length_min": min(lengths),
         "length_max": max(lengths),
@@ -128,8 +176,9 @@ def decode_lines(frames: list[Frame], limit: int = 200) -> list[str]:
     for f in frames[:limit]:
         rid = f.report_id_guess()
         rid_s = "-" if rid is None else f"0x{rid:02X}?"
+        ep_s = "" if f.endpoint is None else f"ep=0x{f.endpoint:02X} "
         out.append(
-            f"#{f.index:>4} {f.direction:<7} len={len(f.data):<5} rid={rid_s} "
+            f"#{f.index:>4} {f.direction:<7} {ep_s}len={len(f.data):<5} rid={rid_s} "
             f"{f.data.hex(' ')}  |{_printable_preview(f.data)}"
         )
     if len(frames) > limit:
@@ -145,6 +194,12 @@ def to_jsonl(frames: list[Frame]) -> str:
             obj["ts"] = f.ts
         if f.note:
             obj["note"] = f.note
+        if f.endpoint is not None:
+            obj["ep"] = f.endpoint
+        if f.transfer is not None:
+            obj["xfer"] = f.transfer
+        if f.setup is not None:
+            obj["setup"] = f.setup.hex()
         obj.update(f.extra)
         lines.append(json.dumps(obj))
     return "\n".join(lines) + "\n"

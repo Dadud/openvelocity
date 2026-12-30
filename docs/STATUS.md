@@ -24,9 +24,6 @@ so parallel branches don't edit the same lines.
 - **No stock Tuner traffic captured yet.** USBPcap needs a reboot to activate on the
   development machine; starting a native USB ETW session from the shell was denied. Only
   an idle 24-frame read-only capture exists (EV-062). Blocks v0.3 and later, not v0.1.
-- **No converter from a native USB capture to the project JSONL format,** and the JSONL
-  container has no endpoint or setup-packet fields yet. See
-  [the capture plan](protocol/capture-plan.md), step 5.
 - **Physical control mapping for input report `0x01` is unverified.** The descriptor
   layout is known (EV-056); which field is steering, each pedal and each button needs a
   short owner-run, read-only session.
@@ -51,6 +48,6 @@ Pick one of these or an open GitHub issue, and claim it before you start (see
 **Toward v0.2 and v0.3**
 
 5. Telemetry schema and a BeamNG OutGauge reader with recorded fixtures. (`telemetry`)
-6. Capture container v2 (endpoint, transfer type, setup packet) and a USBPcap-to-JSONL
-   converter, so the owner's first Tuner trace decodes right away. (`protocol`)
-7. Owner-run: one short passive Tuner capture following the capture plan. (Owner-run only.)
+6. Owner-run: the passive Tuner capture in the [capture runbook](protocol/capture-plan.md);
+   the USBPcap and usbmon converter is ready for it. (Owner-run only.)
+7. A `capture convert` CLI subcommand on top of `openvelocity.usb_capture`. (`cli`)

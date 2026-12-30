@@ -59,6 +59,7 @@ python -m openvelocity --json manifest json        # machine-readable inventory
 python -m openvelocity inspect FILE [FILE...]      # image inspection
 python -m openvelocity capture decode CAP.jsonl    # strict capture decode
 python -m openvelocity capture replay CAP.jsonl    # offline input-only replay
+python -m openvelocity.usb_capture CAP.pcapng OUT.jsonl  # native USB capture -> JSONL
 python -m openvelocity netmeta DLL [--xref]        # .NET facts (needs dnfile)
 tools/inventory/run_inventory.py --json generated/inventory.json
 ```
