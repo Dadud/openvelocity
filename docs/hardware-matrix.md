@@ -5,6 +5,9 @@ artifact) / **inferred** (interpretation) / **unknown**. Evidence IDs refer to
 `docs/evidence.tsv`. Hashes live in the archive MANIFEST.txt; nothing vendor-provided is
 committed here.
 
+Public projects touching this wheel (kernel pidff support, the SimRig Linux app,
+Multi-Shift drivers) are surveyed in [`related-work.md`](related-work.md).
+
 | Subsystem | Evidence | Confidence | Unknown / next |
 |---|---|---|---|
 | **USB identity** | VID 10F5 PID 7077 composite: MI_00 HID game controller (GenericDesktop/Joystick 0x04), MI_01 USB audio. Live PnP + live HID caps: input 57 B, output 64 B, feature 5 B; 142 input idx / 74 output idx / 22 feature idx (EV-016, EV-027). Device release `0x0192`, so installed base firmware is 1.92 (EV-073). The Tuner treats PID 7078 as boot mode (EV-077) | verified; boot PID observed in static code only | raw report descriptor bytes (not user-retrievable, EV-029); live confirmation of the boot-mode identity |
