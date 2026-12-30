@@ -52,3 +52,4 @@ without editing the same lines.
 - [2026-12-30: reconciliation audit and the offline updater simulator](2026-12-30-protocol-reconciliation-and-updater-sim.md)
 - [2026-12-30: cli, the companion web app (T3)](2026-12-30-cli-companion-app.md)
 - [2026-12-30: native, the panel input pipeline (T2, in progress)](2026-12-30-native-menu-panel-handling.md)
+- [2026-12-30: docs, Race hardware and recovery research](2026-12-30-docs-hardware-recovery.md)

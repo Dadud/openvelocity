@@ -48,7 +48,7 @@ blocked / next task.
 | T2 | Menu and panel-button handling | hermes (in progress: EV-105 to EV-111) | Named functions + evidence rows for menu switching in part 4 and panel inputs in part 3 | Distinguish verified from inferred per function | EV-095/096 (met) |
 | T3 | Companion app interface | hermes | `openvelocity companion` — local web app on existing modules | Landed: versions, live controls, setting changes, health, dash at `/dash.png`; owner usability check pending | USBPcap capture not needed |
 | T4 | Passive Tuner capture | owner (+hermes tooling) | `captures/tuner-trace.pcapng` converted to JSONL | Handshake matches EV-076; converter runs | USBPcap reboot |
-| T5 | Owner: spare hardware for recovery | owner | Bench wheel confirmed | Recovery proof possible (roadmap milestone 4) | none |
+| T5 | Owner: spare hardware for recovery | owner | Bench wheel confirmed | Recovery proof possible (roadmap milestone 4); recovery research in docs/hardware-recovery.md (EV-112/113) | none |
 | T6 | Settings-write allowlist entry (profile name) | hermes | `writer.py` + simulator tests (draft landed, e86dca1) | Simulator round trip green; hardware transport deferred to Gate-2 PR | Gate 2 for hardware use |
 
 In order:
