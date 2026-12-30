@@ -47,3 +47,31 @@
 
 - Trace the debounce-copy indirection for the pin→button table, or attribute the
   `67 64` handler; both offline.
+
+## Follow-up (same session): pin-to-frame-bit table verified (EV-107, EV-108)
+
+- The frame packer's ten button variables are **the same RAM bytes** as ten of
+  the sample slots (pool targets match: 0x2000007c..0x20000085) — no copy
+  stage. Exact pin→frame-bit table (part-3 panel frame):
+  frame[2] bit0 = PB14 (active-high), bit1..4 = PB4/PB5/PB6/PB7 (active-low),
+  bit5 = PB13, bit6 = PB8, bit7 = PA15; frame[3] bit0 = PB3 (active-low),
+  bit7 = a var the sampler never writes (set externally).
+- Three sampled inputs are unpacked into the 10-byte frame: PA10, PB15 and
+  PB12 (state bytes 0x86/0x87/0x88) — candidates for the three D-dials or
+  power/K-Drive.
+- The dispatcher switches on message-type byte 1 (0x81 read; 0x41/0xfd write)
+  with message IDs in byte 2 (6, 9, 10, 0x23, 0x24, 0x26, 0x30, 0xa0, 0xb0,
+  0xf0 observed). Value 100 (`67 64`) has no case — its handler is elsewhere
+  (boot-mode entry point still unidentified).
+- The dispatcher writes DGUS display variables directly via FUN_08012568
+  (observed VP pair 0x32/0x33): Tuner commands drive display VPs, confirming
+  the wheelbase is the display's variable source.
+- Corrects EV-105's "13 GPIOB pins": the sampler reads 11 GPIOB pins, PA15 and
+  PA10 (12 reads, one pin re-read), across GPIOB and GPIOA.
+
+## Open
+
+- Frame-bit → button-name table: needs the byte-2/3 bit order correlated with
+  the owner's button names (one press-at-a-time live session) — statically the
+  pack order is bit0..bit9 but which bit is T1 is not provable offline.
+- `67 64` device handler; erase/finish wire bytes.
