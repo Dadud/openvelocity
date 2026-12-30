@@ -184,6 +184,12 @@ handle right-aligned size fields — it would have failed against the real archi
 - EV-048: checked description ranges for every non-sentinel DGUS SP. The detailed `*-details-r6.json` catalogs show zero-filled file-22 backing for all ranges. Runtime writes to those ranges remain unobserved.
 - Verified: 66 Python tests, both real catalogs, all 37 archive entries, and the read-only Ghidra sampler export.
 
+## Native checkpoint — ADC bounds and Tuner RMD transport
+
+- EV-049: transfer flags and the sampler’s immediate were independently decoded. Only the first six of the sampler’s 30 strided pairs fit the observed 60-halfword DMA window. Do not label the averages as a direct ADC channel demultiplex until another writer or runtime configuration is identified.
+- EV-050: inspected the archived Tuner’s async RMD methods and confirmed that piece, flush, block, and completion operations reach the HID wrapper. Static call inventory: `generated/firmware-ui/tuner-rmd-routing.json` and `tuner-rmd-writesync.json`. The downstream panel transport is not established.
+- Verified: 66 tests, all 37 archive entries, and 16 selected RMD managed methods plus the separate wrapper boundary method decoded without failures.
+
 ## Next highest-priority tasks (P1)
 
 1. Collect an owner-approved passive Tuner trace and use it to validate report IDs,
