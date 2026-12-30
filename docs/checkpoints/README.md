@@ -67,3 +67,4 @@ without editing the same lines.
 - [2026-12-30: protocol, 0x3680 header from the .data initializer](2026-12-30-protocol-frame-header-from-data-init.md)
 - [2026-12-30: protocol, USART3 RX handler and 55-byte composite frame](2026-12-30-protocol-usart3-rx-handler.md)
 - [2026-12-30: protocol, CH58x radio UART protocol](2026-12-30-protocol-ch58x-uart-protocol.md)
+- [2026-12-30: protocol, 0x123 family in the pedals firmware](2026-12-30-protocol-pedals-0x123-family.md)
