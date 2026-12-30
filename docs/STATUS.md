@@ -242,7 +242,12 @@ handle right-aligned size fields — it would have failed against the real archi
 - EV-066: idle heartbeat byte pairs match base 1.92 (offset 1), pedals 1.04 (offset 0x15) and UI marker 120 (offset 0x11); rim 1.02/shifter 1.11 absent. Version-broadcast reading recorded as hypothesis; base also carries WCH BLE DIS revision strings on the RISC-V side.
 - Verified: 80 tests, 37 archive entries; capture stays local.
 
-## ## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)
+## ## Display checkpoint — authored dashboard package
+
+- EV-067: dashboard.py encoders author show/init/ICL packages from scratch; first demo build caught a real VP-overlap collision (text spans four VPs) now guarded. Demo package validated by all repository parsers plus visual preview; panel acceptance unverified, no device write.
+- Verified: 86 tests, 37 archive entries; artifacts local under generated/firmware-ui/custom-dashboard/.
+
+## ## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)
 
 1. Collect an owner-approved passive Tuner trace and use it to validate report IDs,
    lengths, and field layout before adding typed decoders.
