@@ -46,14 +46,17 @@ D-pad latch at part 4.
    and DMA1 (17), with WWDG present and no ADC constants. TIM1 is the STM32
    advanced motor-control timer — consistent with part 4 also gating motor outputs;
    reading that as motor control is inferred, not established.
-2. **Image check in the parts:** the ARM slice contains no MD5, CRC32 or SHA-256
-   constants, and the app sends none (EV-094). The base update path therefore shows
-   no cryptographic integrity check on either side; a simple additive sum is not
-   excluded by this scan.
-3. **Boot mode entry:** the ARM dispatcher's 0xa0 payload sets a state flag (+0x20),
-   snapshots a tick (+0x5c), sets +0x24 = 3 and delays 500 ms (EV-070) — consistent
-   with the Tuner's wait for product 7078. Power-on entry into boot mode is still
-   unverified.
+2. **Image check in the parts:** no MD5, CRC32 or SHA-256 constants exist in ANY
+   flashed image — parts 1-4, the skipped range and the rim (EV-104, superseding
+   the ARM-slice-only EV-100) — and the app sends none (EV-094). Standard-hash
+   integrity checks are absent from everything shipped; whether the wheel checks
+   images at all, by other means, in its boot ROM or outside the flashed images,
+   remains unknown (device-side authentication: open).
+3. **Boot mode entry (corrected):** the host command is `67 64` after an unlock
+   call (EV-101). The device-side handler for that payload is NOT among the
+   dispatcher cases identified so far (0x06/0x23/0x24/0x26/0x30/0xa0/0xb0/0xf0);
+   the earlier 0xa0 reading was a plausible but unverified candidate. Power-on
+   entry into boot mode is unverified.
 
 Also confirmed this session: the skipped range [0x42000,0x48000) is a 24,576-byte
 pedals-family build (same reset vector 0x08010305, SP 0x20006458 vs the shipped

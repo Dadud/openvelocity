@@ -8,42 +8,57 @@ moves, a blocker clears, the priorities change, or the verified counts below go 
 history of each piece of work goes in its own file under [`docs/checkpoints/`](checkpoints/),
 so parallel branches don't edit the same lines.
 
+**Course correction 2026-12-30:** the primary objective is custom firmware plus a
+companion app (decision 0005). The authoritative task queue is the table below — one
+agent per task, do not duplicate. Checkpoints report: implemented / verified / unknown /
+blocked / next task.
+
 ## Where things stand
 
 | | |
 |---|---|
-| Release | v0.0.1 developer preview. The next release needs custom firmware **and** a companion app ([decision 0005](decisions/0005-release-needs-firmware-and-app.md)) |
-| Research phase | Phase 0 (evidence baseline) done; Phase 1 (passive protocol evidence) in progress |
-| Gate 1 | Open. Needs a real, owner-approved passive Tuner trace and known report layouts. |
-| Hardware posture | Read-only. No device writes, flashing or motor tests (see [safety](safety.md)) |
-| Last verified | 187 tests pass; 37/37 archive entries match; evidence register up to EV-102 |
+| Release | No release until custom firmware **and** a companion app ship together ([decision 0005](decisions/0005-release-needs-firmware-and-app.md)) |
+| Research phase | Phase 0 done; Phase 1 (passive protocol evidence) in progress |
+| Gate 1 | Open. Owner-run passive Tuner trace ([capture runbook](protocol/capture-plan.md)) |
+| Gate 2 | Open. Settings writes blocked until a live capture confirms transaction semantics |
+| Hardware posture | Read-only. No device writes, flashing or motor tests ([safety](safety.md)) |
+| Last verified | 196 tests pass; 37/37 archive entries match; evidence register up to EV-104 |
 | Full history | [Checkpoint index](checkpoints/README.md) |
 
 ## Open blockers
 
-- **No stock Tuner traffic captured yet.** USBPcap needs a reboot to activate on the
-  development machine; starting a native USB ETW session from the shell was denied. Only
-  an idle 24-frame read-only capture exists (EV-062). Blocks writing settings.
-- **Part of the `0x01` control mapping is untested.** Steering, pedals, paddles and most
-  buttons are confirmed (EV-079 to EV-082). The shifter and the controls listed as
-  not tested in the [report layouts](protocol/tuner-report-layouts.md#confirmed-on-hardware) are not.
-- **Unknown:** device-side authentication, bootloader entry, the installed rim version, and
-  the panel executable for the RMD display. Base reads as 1.92; the heartbeat gives display
-  1.20 and, by inference, pedals 1.04 (EV-073, EV-074).
+- **No stock Tuner traffic captured yet.** USBPcap is installed but its driver needs the
+  owner's one-time reboot; only an idle 24-frame read-only capture exists (EV-062).
+  Blocks write-path acceptance (Gate 2), not simulator work.
+- **Device-side authentication and image checks are unknown** (EV-104 supersedes EV-100:
+  no standard hash constants in any shipped image, but non-standard checks remain
+  possible). Boot mode is entered by host command `67 64`; its device-side handler is not
+  yet identified.
+- **Owner-run only:** spare hardware for recovery tests; the passive Tuner capture.
+- **Unknown:** bootloader entry at power-on, the installed rim version, panel kernel
+  (factory DWIN kernel — no panel executable ships in the distribution).
 
 ## Next priorities
 
-Pick one of these or an open GitHub issue, and claim it before you start (see
-[CONTRIBUTING](../CONTRIBUTING.md#picking-up-work)).
+**Task queue (authoritative — one agent per task, do not duplicate):**
 
-**Toward custom firmware**
+| # | Task | Agent | Deliverable | Acceptance | Dependencies |
+|---|---|---|---|---|---|
+| T1 | Offline updater simulator | hermes | `openvelocity.updater_sim` + fault tests | Deterministic virtual device; strict stock package validation; component targeting; interrupted/missing-block/wrong-variant/disconnect/verify-fail tests green | EV-093/094/097 (met) |
+| T2 | Menu and panel-button handling | claude | Named functions + evidence rows for menu switching in part 4 and panel inputs in part 3 | Distinguish verified from inferred per function | EV-095/096 (met) |
+| T3 | Companion app interface | claude | Usable UI on existing modules (info, monitor, doctor, dash preview) | Owner can read versions/controls and preview a dash | none |
+| T4 | Passive Tuner capture | owner (+hermes tooling) | `captures/tuner-trace.pcapng` converted to JSONL | Handshake matches EV-076; converter runs | USBPcap reboot |
+| T5 | Owner: spare hardware for recovery | owner | Bench wheel confirmed | Recovery proof possible (roadmap milestone 4) | none |
+| T6 | Settings-write allowlist entry (profile name) | hermes | `writer.py` + simulator tests (draft landed, e86dca1) | Simulator round trip green; hardware transport deferred to Gate-2 PR | Gate 2 for hardware use |
 
-1. Finish the [update sequence](protocol/firmware-update.md): look for a check on the wheel's
-   side and how boot mode is entered. (`native`, `protocol`)
-2. Match the panel image's inputs to the real buttons (EV-096), and find the menu handling in
-   the USB image. (`native`)
-3. A simulated updater with fault tests; no device access. (`protocol`)
-4. Owner: is there spare hardware to prove recovery on? (Owner-run only.)
-5. Owner-run: the passive Tuner capture in the [capture runbook](protocol/capture-plan.md).
+In order:
 
-**Companion, not urgent:** the two [wheel tests](wheel-test-v0.1.md) that are left.
+1. **P0** — T1 offline updater simulator. No real device transport.
+2. **P1** — T2 menu/panel-button handling; prioritize the owner's button requests
+   (SELECT latch, power button) as first custom-firmware targets.
+3. **P2** — T3 companion application interface.
+4. Deferred: Linux ecosystem surveys, telemetry integrations, cosmetic repository work,
+   release preparation, unrelated device support, research without an engineering
+   question.
+
+Deferred items stay recorded in `docs/related-work.md` and the changelog history.
