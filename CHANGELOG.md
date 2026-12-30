@@ -33,6 +33,10 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 - CI tests Python 3.10 (the declared minimum), 3.12 and 3.14; runs once per pull request; Dependabot keeps the pinned actions current; docs checks for STATUS shape, checkpoint names and index, and new evidence rows.
 
+### cli
+
+- `info` shows the base, display, pedals and shifter versions the wheel reports. It prints text by default; use `--json` for the full record.
+
 ### archive
 
 - On Python 3.10, a found `config.local.toml` is reported as ignored instead of skipped silently.

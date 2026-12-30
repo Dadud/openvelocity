@@ -2,7 +2,7 @@
 
 There is deliberately NO command that writes to hardware. Subcommands:
   devices          enumerate VelocityOne USB devices (read-only, sanitized)
-  info             detail the known composite device + expected components
+  info             connected wheel and the versions it reports
   doctor           environment / archive / device health report
   manifest verify  re-hash archive payloads against MANIFEST.txt
   manifest json    machine-readable component inventory
@@ -45,26 +45,13 @@ def cmd_devices(args) -> int:
 
 
 def cmd_info(args) -> int:
-    result = devices.enumerate_velocityone(mask=True)
-    if not result["ok"]:
-        return _fail(f"enumeration failed: {result['error']}")
-    wheel = [d for d in result["devices"] if devices.velocityone_present({"devices": [d]})]
-    info = {
-        "known_device": {"vid": "10F5", "pid": "7077", "name": "VelocityOne Race"},
-        "present": bool(wheel),
-        "interfaces": wheel,
-        "expected_components": {
-            "MI_00": "HID game controller (input; flash channel hypothesized, unverified)",
-            "MI_01": "USB Audio (headset pass-through)",
-        },
-        "unknowns": [
-            "vendor HID report protocol",
-            "bootloader/update re-enumeration identity",
-            "firmware versions installed on device (not queried: no vendor query protocol verified)",
-        ],
-        "note": "read-only enumeration; this tool issues no HID reports",
-    }
-    _emit(info, args.json)
+    from . import wheel, wheel_info
+
+    try:
+        info = wheel_info.collect()
+    except wheel.WheelError as exc:
+        return _fail(str(exc))
+    _emit(info, args.json, wheel_info.render(info))
     return 0
 
 
@@ -218,7 +205,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--no-mask", action="store_true", help="do not mask serials (owner machine only)")
     s.set_defaults(fn=cmd_devices)
 
-    s = sub.add_parser("info", help="known-device detail and expected component layout")
+    s = sub.add_parser("info", help="connected wheel and the versions it reports")
     s.set_defaults(fn=cmd_info)
 
     s = sub.add_parser("doctor", help="environment / archive / device health")
