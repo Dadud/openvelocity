@@ -58,3 +58,4 @@ without editing the same lines.
 - [2026-12-30: protocol, W3 ARM semantics](2026-12-30-protocol-arm-semantics.md)
 - [2026-12-30: firmware, W4 other images](2026-12-30-protocol-other-images.md)
 - [2026-12-30: firmware, W5 variants](2026-12-30-archive-variants.md)
+- [2026-12-30: tuner, W6 Tuner app map](2026-12-30-tuner-app-map.md)
