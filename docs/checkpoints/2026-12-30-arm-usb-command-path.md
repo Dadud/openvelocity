@@ -55,6 +55,21 @@ codes inside packets, not the descriptor's report IDs.
   attribution therefore needs a deeper data-flow pass or an endpoint-attributed
   live capture; further quick static passes have hit diminishing returns.
 
+
+## Follow-up 3 (same session): part-4 peripherals, hash absence, boot flow (EV-099/100)
+
+- Literal-pool scan of the ARM slice: USB 51, GPIOB 29, TIM4 21, GPIOD 17, DMA1 17,
+  TIM1 15, USART1 15, UART4 14, SPI2 13, SCB 11, RCC 8, WWDG 4; no ADC constants.
+  Part 4 owns USB, the panel serial links and TIM1/TIM4; TIM1-as-motor-PWM inferred.
+- No MD5/CRC32/SHA-256 constants in the ARM slice: with EV-094, the base update path
+  shows no cryptographic integrity check on either side (simple sums not excluded).
+- Boot mode entry (device side): dispatcher 0xa0 payload sets +0x20, snapshots tick to
+  +0x5c, sets +0x24 = 3, delays 500 ms — consistent with the Tuner's wait for PID 7078.
+  Power-on entry still unverified.
+- Skipped range [0x42000,0x48000): 24,576-byte pedals-family build (reset 0x08010305,
+  SP 0x20006458, 63.5% byte-equal to the shipped pedals image), present in PC/Xbox and
+  PS5 base files alike — corroborates EV-097.
+
 ## Reproduce
 
 ```sh

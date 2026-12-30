@@ -38,8 +38,24 @@ D-pad latch at part 4.
 - A wheel in boot mode shows up as product 7078. Whether it can always get back there after a
   failed update is unknown, and is the main recovery question.
 
-## Next, offline
+## Next, offline — answered 2026-12-30 (EV-099, EV-100)
 
-1. Match part 3's 18 inputs to the panel's controls, and find how it reports them to part 4.
-2. Find where part 4 handles SELECT, BACK, the D-pad and E2 for the menus.
-3. Look for an image check in the parts, and for how boot mode is entered at power-on.
+1. **Which part runs the menus and panel buttons:** part 3 (EV-096). Part 4 (ARM,
+   EV-071) additionally drives the panel link itself: its literal pools hold USART1
+   (15 refs) and UART4 (14 refs) alongside USB (51), TIM4 (21), TIM1 (15), SPI2 (13)
+   and DMA1 (17), with WWDG present and no ADC constants. TIM1 is the STM32
+   advanced motor-control timer — consistent with part 4 also gating motor outputs;
+   reading that as motor control is inferred, not established.
+2. **Image check in the parts:** the ARM slice contains no MD5, CRC32 or SHA-256
+   constants, and the app sends none (EV-094). The base update path therefore shows
+   no cryptographic integrity check on either side; a simple additive sum is not
+   excluded by this scan.
+3. **Boot mode entry:** the ARM dispatcher's 0xa0 payload sets a state flag (+0x20),
+   snapshots a tick (+0x5c), sets +0x24 = 3 and delays 500 ms (EV-070) — consistent
+   with the Tuner's wait for product 7078. Power-on entry into boot mode is still
+   unverified.
+
+Also confirmed this session: the skipped range [0x42000,0x48000) is a 24,576-byte
+pedals-family build (same reset vector 0x08010305, SP 0x20006458 vs the shipped
+pedals' 0x20006460; 63.5% byte-equal), carried in both the PC/Xbox and PS5 base
+files but never flashed by this flow — an independent corroboration of EV-097.
