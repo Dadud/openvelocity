@@ -1,0 +1,9 @@
+# Keeps the SHA-pinned GitHub Actions in ci.yml current. Python dependencies are pinned by
+# hand in pyproject.toml extras (see docs/decisions/), so only actions are tracked here.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    labels: [ci]

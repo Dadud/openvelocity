@@ -37,10 +37,13 @@ and pull requests.
   comment on the issue with your branch name. Don't start work someone else has claimed.
 - **One area, one branch, one PR.** Name branches `<area>/<short-topic>` using the areas
   in `docs/code-map.md`. Branch from the latest `origin/main`; never commit to `main`.
+  This holds for agents on the owner's own machine with push access too.
 - **Don't edit shared logs in place.** Record progress in a new file under
   `docs/checkpoints/`. Touch `docs/STATUS.md` only when the current state changes.
 - **Evidence IDs:** take the next free `EV-NNN` after the highest on `main`; if it
   collides after a rebase, renumber only your own new rows.
+- **CI checks the shared files:** `tests/test_docs.py` fails on a malformed STATUS,
+  an unindexed or badly named checkpoint, or an incomplete new evidence row.
 - **Rebase and retest before opening a PR.** Run `python -m pytest`. Leave merging to the
   owner.
 - **Stop and hand back** anything that needs the physical wheel or the private archive;

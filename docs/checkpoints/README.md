@@ -33,3 +33,4 @@ without editing the same lines.
 - [2026-12-30: docs, guidance for parallel contributors and agents](2026-12-30-docs-multi-contributor-guide.md)
 - [2026-12-30: ARM USB command path, driver architecture and twin descriptor handlers](2026-12-30-arm-usb-command-path.md)
 - [2026-12-30: docs, staged release roadmap](2026-12-30-docs-staged-release-roadmap.md)
+- [2026-12-30: CI, Python 3.10 and docs checks](2026-12-30-ci-python310-and-docs-checks.md)

@@ -58,6 +58,8 @@ Every protocol or architecture claim gets a row in [`docs/evidence.tsv`](docs/ev
 with artifact hash, offset or frame, command and confidence (`verified`, `observed`,
 `inferred` or `unknown`).
 
+- Fill all ten columns. Start the confidence cell with `verified`, `observed`,
+  `inferred` or `unknown`; add detail after it if needed. Dates are `YYYY-MM-DD`.
 - Append rows at the end; never edit or renumber merged rows. To correct one, add a new
   row that says which ID it supersedes.
 - Take the next number after the highest ID on `main` when you start.
@@ -79,7 +81,7 @@ with artifact hash, offset or frame, command and confidence (`verified`, `observ
    the tests. Resolve conflicts in shared files by keeping both sides; see the rules in
    [the code map](docs/code-map.md#shared-files-that-many-changes-touch).
 2. Open a pull request and fill in the template, linking the issue (`Closes #N`).
-3. CI ("Offline checks") must pass on Ubuntu and Windows.
+3. CI ("Offline checks") must pass on Ubuntu and Windows, Python 3.10 to 3.14.
 4. The owner reviews and merges. Don't merge your own PR or push to `main` directly.
 
 ## What never goes in the repository

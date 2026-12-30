@@ -26,6 +26,14 @@ Add one line per change under **Unreleased**, in the section for your area (see
 - ARM USB command path mapped statically: receive/dispatcher/main-loop functions and the device-state record accesses (evidence EV-070).
 - Read-timeout option for the read-only input collector (`tools/hid-inspector/read_input.py`).
 
+### ci
+
+- CI tests Python 3.10 (the declared minimum), 3.12 and 3.14; runs once per pull request; Dependabot keeps the pinned actions current; docs checks for STATUS shape, checkpoint names and index, and new evidence rows.
+
+### archive
+
+- On Python 3.10, a found `config.local.toml` is reported as ignored instead of skipped silently.
+
 ### docs
 
 - Roadmap rewritten as staged releases toward presets, dash skins, game telemetry, LEDs and our own updater, with v0.1 as a read-only companion (decision 0002); STATUS priorities and hardware matrix updated to match.

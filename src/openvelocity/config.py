@@ -23,6 +23,12 @@ CONFIG_FILENAME = "config.local.toml"
 
 def _load_toml(path: Path) -> dict:
     if tomllib is None:
+        # Python 3.10 has no tomllib. Say so rather than silently ignoring the file.
+        print(
+            f"openvelocity: {path} ignored: reading it needs Python 3.11 or newer; "
+            "use --archive or OPENVELOCITY_ARCHIVE instead",
+            file=sys.stderr,
+        )
         return {}
     try:
         with open(path, "rb") as fh:
