@@ -81,6 +81,17 @@ def test_last_directory_entry_needs_both_offset_and_erased_terminator(terminal_p
     assert result['trailing_bytes'] == (32 if expected_groups == 3 else 64)
 
 
+def test_catalog_recognizes_only_exact_terminal_directory_fill():
+    data = sample()[:0x4040] + bytearray(32)
+    struct.pack_into('>H', data, 8, 1)
+    data[24:0x4000] = struct.pack('>BBH', 0, 0, 0x4040) * ((0x4000 - 24) // 4)
+    data[0x4040:] = b'\xff' * 32
+    expected = {'offset': 24, 'entry_count': (0x4000 - 24) // 4, 'target_offset': 0x4040}
+    assert dgus_catalog.parse_show(data)['terminal_directory_fill'] == expected
+    data[0x3ffe] ^= 1
+    assert dgus_catalog.parse_show(data)['terminal_directory_fill'] is None
+
+
 def test_text_defaults_use_word_addresses_and_preserve_bytes_after_nul():
     show = sample()
     struct.pack_into('>H', show, 0x4020 + 22, 4)

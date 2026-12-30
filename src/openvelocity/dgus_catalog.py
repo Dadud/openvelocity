@@ -93,7 +93,14 @@ def parse_show(data: bytes, *, include_details: bool = False) -> dict:
             controls.append(control)
         pages.append({'index': i, 'offset': start, 'controls': controls})
         expected = end
+    fill = None
+    fill_offset = _DIRECTORY_OFFSET + len(pages) * 4
+    fill_count = (_FIRST_RECORD - fill_offset) // 4
+    if (fill_count and expected <= 0xffff and data[expected:] == b'\xff' * _RECORD_SIZE
+            and data[fill_offset:_FIRST_RECORD] == struct.pack('>BBH', 0, 0, expected) * fill_count):
+        fill = {'offset': fill_offset, 'entry_count': fill_count, 'target_offset': expected}
     return {'group_count': len(pages), 'directory_header_word': count,
+            'terminal_directory_fill': fill,
             'control_count': sum(totals.values()), 'pages': pages,
             'type_counts': {f'0x{k:02x}': v for k, v in sorted(totals.items())},
             'known_type_names': {f'0x{k:02x}': v for k, v in _TYPE_NAMES.items()},

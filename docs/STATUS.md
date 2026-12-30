@@ -172,6 +172,12 @@ handle right-aligned size fields — it would have failed against the real archi
 - EV-044: linked all archived text controls to their 18 distinct initialization byte ranges; both variants have identical values for those ranges. Detailed catalogs: `generated/firmware-ui/*-details-r4.json`. These values do not recover the panel program.
 - Verified: 64 tests, 37 archive entries, both catalogs. No hardware activity.
 
+## Native checkpoint — rim link address and DGUS directory fill
+
+- EV-045: reconciled the rim’s absolute launch references and decoded a 12-entry selector jump table using link base `0x8000`. Rebased QingKe decompilation emitted 234 bodies. The selector byte is part of the timer gate, but its physical labels and the downstream delta consumer remain unknown.
+- EV-046: classified the full pre-control directory through file `0x4000`; all unused entries point to the single erased terminator. Both real `generated/firmware-ui/*-details-r5.json` catalogs verified.
+- Verified: 65 tests, 37 archive entries, both catalogs, and the read-only Ghidra pass.
+
 ## Next highest-priority tasks (P1)
 
 1. Collect an owner-approved passive Tuner trace and use it to validate report IDs,
