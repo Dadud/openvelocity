@@ -45,7 +45,7 @@ blocked / next task.
 | # | Task | Agent | Deliverable | Acceptance | Dependencies |
 |---|---|---|---|---|---|
 | T1 | Offline updater simulator | hermes | `openvelocity.updater_sim` + fault tests | Deterministic virtual device; strict stock package validation; component targeting; interrupted/missing-block/wrong-variant/disconnect/verify-fail tests green | EV-093/094/097 (met) |
-| T2 | Menu and panel-button handling | claude | Named functions + evidence rows for menu switching in part 4 and panel inputs in part 3 | Distinguish verified from inferred per function | EV-095/096 (met) |
+| T2 | Menu and panel-button handling | hermes (in progress: EV-105/106) | Named functions + evidence rows for menu switching in part 4 and panel inputs in part 3 | Distinguish verified from inferred per function | EV-095/096 (met) |
 | T3 | Companion app interface | hermes | `openvelocity companion` — local web app on existing modules | Landed: versions, live controls, setting changes, health, dash at `/dash.png`; owner usability check pending | USBPcap capture not needed |
 | T4 | Passive Tuner capture | owner (+hermes tooling) | `captures/tuner-trace.pcapng` converted to JSONL | Handshake matches EV-076; converter runs | USBPcap reboot |
 | T5 | Owner: spare hardware for recovery | owner | Bench wheel confirmed | Recovery proof possible (roadmap milestone 4) | none |
