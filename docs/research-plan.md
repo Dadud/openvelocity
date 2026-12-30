@@ -106,9 +106,9 @@ At the end of W1–W7 every question below is `verified` (with EV ID),
 
 | # | Question | Now | Target |
 |---|---|---|---|
-| 1 | What links which MCU to which (full bus map)? | partial (part 3→USART2, radio=UART4 Wi-Fi, USART1 partner unknown) | W1 |
+| 1 | What links which MCU to which (full bus map)? | W1: named ARM UART4=Wi-Fi, part3 USART2 TX; unknown 0x124/0x125 partner, ARM USART2 peer (EV-119) | W1/W4 |
 | 2 | Pin ↔ button-name table for the panel | pins verified, names open | W1 |
-| 3 | Which device speaks 0x124/0x125? | unknown | W1 |
+| 3 | Which device speaks 0x124/0x125? | unknown (carrier decoded, sender open; EV-119) | W1/W4 |
 | 4 | Can a stock image be rebuilt with an open toolchain? | unknown | W2 |
 | 5 | Flash layout, free space, hook areas | partial | W2 |
 | 6 | ARM heartbeat/settings-persistence/feature reports | unknown | W3 |
