@@ -5,7 +5,7 @@ title: "<area>: <short description>"
 labels: []
 ---
 
-**Area:** <!-- one of: archive, image, native, tuner, protocol, display, cli, docs, ci (see docs/code-map.md) -->
+**Area:** <!-- one of: archive, image, native, tuner, protocol, display, telemetry, cli, docs, ci (see docs/code-map.md) -->
 
 **What and why:**
 

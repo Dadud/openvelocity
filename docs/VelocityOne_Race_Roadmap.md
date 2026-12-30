@@ -1,6 +1,12 @@
 # OpenVelocity — VelocityOne Race firmware overhaul
 **Development roadmap • 2026-12-29 • Working project name**
 
+> This is the research roadmap: its phases and gates decide what is **safe** to do. What ships
+> in which release is decided by [ROADMAP.md](../ROADMAP.md) ([decision 0002](decisions/0002-staged-releases.md)).
+> Sections 2 and 3 describe the owner's original private archive and launch layout; paths
+> there are the owner's machine, not requirements. Configure your own archive with
+> `--archive`, `OPENVELOCITY_ARCHIVE` or `config.local.toml`.
+
 ## 1. Mission
 
 Build an independent, open-source software and firmware ecosystem for the Turtle Beach VelocityOne Race. Preserve the original hardware and recovery options, improve configuration and telemetry, and progressively replace proprietary components only when their interfaces and safety behavior are understood.
@@ -233,12 +239,6 @@ Links are starting points, not compatibility guarantees.
 
 Each session: read `docs/STATUS.md`, inspect git status, select the next highest-priority unblocked task, work on one coherent change, run applicable tests, document new evidence and unresolved issues, and update STATUS.md with the next action. Never mark untested hardware behavior as working. Preserve user changes and avoid sweeping rewrites.
 
-Suggested early milestones:
-- **v0.0.1:** verified archive inventory + evidence register.
-- **v0.0.2:** offline image and HID capture inspection toolkit.
-- **v0.1:** read-only CLI and protocol specification.
-- **v0.2:** independent tuner with proven configuration support (after controlled hardware validation).
-- **v0.3:** custom RMD assets and telemetry, initially in simulator.
-- **v0.4+:** recovery tooling and per-component feasibility work.
+Release milestones are in [ROADMAP.md](../ROADMAP.md). The list that stood here (v0.0.1 to v0.4+) is superseded by [decision 0002](decisions/0002-staged-releases.md).
 
 These are deliverable milestones, not calendar commitments. Later stages depend on hardware access and verified recovery. All unproven or unapproved physical tests remain blocked, not completed by assumption.

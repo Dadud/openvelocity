@@ -12,36 +12,45 @@ so parallel branches don't edit the same lines.
 
 | | |
 |---|---|
-| Release | v0.0.1 developer preview |
-| Phase | Phase 0 (evidence baseline) done; Phase 1 (passive protocol evidence) in progress |
-| Gate 1 | Open. Needs a real, owner-approved passive Tuner trace and known report layouts |
+| Release | v0.0.1 developer preview. Next: **v0.1 read-only companion** ([roadmap](../ROADMAP.md)) |
+| Research phase | Phase 0 (evidence baseline) done; Phase 1 (passive protocol evidence) in progress |
+| Gate 1 | Open. Needs a real, owner-approved passive Tuner trace and known report layouts. v0.1 does not wait on it |
 | Hardware posture | Read-only. No device writes, flashing or motor tests (see [safety](safety.md)) |
-| Last verified | 89 tests pass; 37/37 archive entries match; evidence register up to EV-070 |
-| Full history | [Checkpoint log, 2026-12-29 to 2026-12-30](checkpoints/2026-12-30-phase0-to-component-peripherals.md), [ARM USB command path](checkpoints/2026-12-30-arm-usb-command-path.md) |
+| Last verified | 89 tests pass; 37/37 archive entries match; evidence register up to EV-072 |
+| Full history | [Checkpoint index](checkpoints/README.md) |
 
 ## Open blockers
 
 - **No stock Tuner traffic captured yet.** USBPcap needs a reboot to activate on the
   development machine; starting a native USB ETW session from the shell was denied. Only
-  an idle 24-frame read-only capture exists (EV-062).
-- **No converter from a native USB capture to the project JSONL format.** See
+  an idle 24-frame read-only capture exists (EV-062). Blocks v0.3 and later, not v0.1.
+- **No converter from a native USB capture to the project JSONL format,** and the JSONL
+  container has no endpoint or setup-packet fields yet. See
   [the capture plan](protocol/capture-plan.md), step 5.
+- **Physical control mapping for input report `0x01` is unverified.** The descriptor
+  layout is known (EV-056); which field is steering, each pedal and each button needs a
+  short owner-run, read-only session.
 - **Unknown:** device-side authentication, bootloader entry, installed firmware versions,
   and the panel executable for the RMD display.
 
-## Native checkpoint — ARM USB driver architecture
-
-- EV-071: mapped the ARM USB stack structure (8-endpoint IRQ poll, state-machine handlers, SETUP dispatch, TX engine with per-endpoint data-source callbacks, BTABLE/PMA helpers). Heartbeat attribution to a specific callback is open, pending registration-site analysis or endpoint-attributed capture.
-- Verified: 89 tests, 37/37 archive entries; checkpoint file `docs/checkpoints/2026-12-30-arm-usb-command-path.md` extended this stream.
-
-## ## Next priorities (P1)## Next priorities (P1)
+## Next priorities
 
 Pick one of these or an open GitHub issue, and claim it before you start (see
 [CONTRIBUTING](../CONTRIBUTING.md#picking-up-work)).
 
-1. Collect an owner-approved passive Tuner trace and use it to validate report IDs,
-   lengths, and field layout before adding typed decoders. (Owner-run only.)
-2. Keep static version/status findings separate from any captured transactions.
-3. Map DGUS control-specific fields and validate descriptor-declared joystick usages
-   against read-only input captures.
-4. Rust `velocity-core` scaffolding decision record when transport work starts (Phase 1).
+**Toward v0.1 (no capture needed)**
+
+1. Input report `0x01` field decoder from the descriptor layout, with synthetic tests, and
+   a read-only `monitor` command on top of the existing collector. (`protocol`, then `cli`)
+2. Owner-run: move each control once with the monitor running and record which field
+   moved. (Owner-run only.)
+3. Linux device enumeration (sysfs or hidraw, read-only) next to the Windows path. (`protocol`)
+4. `dash preview` command: render a skin package to an image using the existing encoders
+   and parsers, plus the display modules in the CLI. (`display`, then `cli`)
+
+**Toward v0.2 and v0.3**
+
+5. Telemetry schema and a BeamNG OutGauge reader with recorded fixtures. (`telemetry`)
+6. Capture container v2 (endpoint, transfer type, setup packet) and a USBPcap-to-JSONL
+   converter, so the owner's first Tuner trace decodes right away. (`protocol`)
+7. Owner-run: one short passive Tuner capture following the capture plan. (Owner-run only.)

@@ -31,3 +31,5 @@ without editing the same lines.
 - [2026-12-29 to 2026-12-30: Phase 0 through component peripheral inventories](2026-12-30-phase0-to-component-peripherals.md)
   (the original single-file session log, moved here)
 - [2026-12-30: docs, guidance for parallel contributors and agents](2026-12-30-docs-multi-contributor-guide.md)
+- [2026-12-30: ARM USB command path, driver architecture and twin descriptor handlers](2026-12-30-arm-usb-command-path.md)
+- [2026-12-30: docs, staged release roadmap](2026-12-30-docs-staged-release-roadmap.md)

@@ -22,12 +22,13 @@ Add one line per change under **Unreleased**, in the section for your area (see
 - QingKe Xwchc memory-operation decoder (`xwchc`) and a separate Ghidra QingKe language with headless scripts (`tools/native-analysis/`).
 
 ### protocol
-- ARM USB command path mapped statically: receive/dispatcher/main-loop functions and the device-state record accesses (evidence EV-070).
 
+- ARM USB command path mapped statically: receive/dispatcher/main-loop functions and the device-state record accesses (evidence EV-070).
 - Read-timeout option for the read-only input collector (`tools/hid-inspector/read_input.py`).
 
 ### docs
 
+- Roadmap rewritten as staged releases toward presets, dash skins, game telemetry, LEDs and our own updater, with v0.1 as a read-only companion (decision 0002); STATUS priorities and hardware matrix updated to match.
 - Split the single STATUS log into a one-page snapshot plus one file per checkpoint under `docs/checkpoints/`.
 - Contributor and agent guidance for parallel work: claiming, branch names, evidence IDs and pull requests; code map; `CLAUDE.md` pointing to `AGENTS.md`; issue template.
 - Test that evidence IDs are unique and well formed.
