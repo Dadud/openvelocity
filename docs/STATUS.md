@@ -196,6 +196,12 @@ handle right-aligned size fields — it would have failed against the real archi
 - EV-052: the PS5 rim contains byte-identical copies of the sampler’s two averaging loops and the DMA helper flag setup at shifted offsets. The F1 image matches the setup block but not that sampler sequence. Scope remains offline and comparison-only.
 - Verified: 67 tests, 37 original archive entries, four extracted asset hashes, and the embedded catalog. Vendor resources remain local.
 
+## Native checkpoint — indexed ICL artwork and base descriptor comparison
+
+- EV-053: independently parsed the PS5 comparison base’s two identical 1,444-byte HID descriptor copies. One reuses the PC/Xbox PID, but its report `0x01` input length is 48 bytes rather than 57. PID alone cannot select the PC input decoder.
+- EV-054: indexed all 1,764 embedded artwork records, checked their dimensions against embedded JPEG headers, and resolved three concrete bundled widget-to-asset references. Pixel decoding is still partial; no stock binaries were committed.
+- Verified: 72 tests, 37 archive entries, both ICL catalogs, and three HID descriptor parses.
+
 ## Next highest-priority tasks (P1)
 
 1. Collect an owner-approved passive Tuner trace and use it to validate report IDs,
