@@ -208,6 +208,12 @@ handle right-aligned size fields — it would have failed against the real archi
 - EV-056: exact descriptor-level difference in joystick report `0x01` is a second hat byte and 64 constant bits at the end of the PC payload. No claim about physical control labels or a live PS5 mode.
 - Verified: 73 local tests, 37 archive entries, both bitmap sets, and descriptor bit accounting.
 
+## Display checkpoint — icon binding audit and ARM slice
+
+- EV-057: checked every icon-range reference in the bundled 1.20 show against the embedded library indexes.
+- EV-058: proved the base image also contains an ARM firmware container at file 0x48000 (vector SP 0x2000f720, reset 0x08022c68, Thumb code at 0x08022c68) and produced pseudocode for 648 discovered functions in that slice. No hardware actions.
+- Verified: 74 tests, 37 archive entries, the icon binding report, and the read-only ARM Ghidra export.
+
 ## Next highest-priority tasks (P1)
 
 1. Collect an owner-approved passive Tuner trace and use it to validate report IDs,

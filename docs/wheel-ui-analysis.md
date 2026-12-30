@@ -52,6 +52,10 @@ A read-only Ghidra cross-reference scan recorded no direct references to the thr
 
 The archived PS5 comparison base carries the same **1,444-byte** HID descriptor twice (at file `0x61416` and `0x644ea`), under device records with PIDs `0x7092` and `0x7077`, respectively. Each adjacent 225-byte configuration advertises HID and audio and declares that descriptor length. Its ID `0x01` input is **48 bytes**, not the PC/Xbox archive’s **57 bytes**, even under the overlapping PID. The `0x24` and `0x67` report lengths agree, which does not establish matching command semantics. Use the live report layout or a verified descriptor fingerprint to select a decoder; VID/PID alone is insufficient. Neither PS5 descriptor is claimed to be the live active mode (EV-053). Comparing main input items for report `0x01` shows the layouts agree through payload bit 375: seven 16-bit values, one hat byte, a 36-button range, 132 constant bits and an 88-button range. The PC descriptor then adds another 8-bit hat usage and 64 constant bits. This accounts for the entire nine-byte difference without assigning physical control labels (EV-056).
 
+### Bound icon references
+
+`python -m openvelocity.dgus_bindings SHOW_CATALOG --library N=ICL_CATALOG` checks each icon-range reference against the bundled catalog indexes: 1,047 complete, 46 sparse, one empty slot (page 1, library 16, slot 1999). A sparse range is not assumed to be a runtime error. See EV-057.
+
 ### Native limits
 
 Counts are the result of this static analysis configuration, not a proven function census. Generic RISC-V can decode data as code; some returned pseudocode has unresolved-instruction or overlapping-symbol warnings. Four base entries (`0x5f52a`, `0x5f5a8`, `0x5f8f0`, `0x5f9f8`) failed; the first-pass assembly listings are not yet verified as real code. There is no reliable full call graph, complete hardware map, or proof of what runs the motor-control loop. Any separate motor controller's code is not identified in this archive.
