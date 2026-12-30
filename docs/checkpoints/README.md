@@ -42,3 +42,4 @@ without editing the same lines.
 - [2026-12-30: cli, live input monitor](2026-12-30-cli-live-monitor.md)
 - [2026-12-30: display, demo dashboard dependency and archive path](2026-12-30-display-demo-pillow-archive.md)
 - [2026-12-30: protocol, controls confirmed on the wheel](2026-12-30-protocol-confirmed-controls.md)
+- [2026-12-30: docs, write path design and no-write tripwire](2026-12-30-docs-write-path-design.md)

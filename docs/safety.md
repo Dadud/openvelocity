@@ -23,7 +23,13 @@ for any human or agent working on OpenVelocity.
 - Failed peripheral flashes can leave boards unbootable; recovery tooling does not exist yet.
 - PS5/KD3 payloads are for comparison only — cross-flashing is destructive.
 
+`tests/test_no_write_paths.py` fails CI if any module or tool names a device write API.
+Report safety problems privately, see [SECURITY](../SECURITY.md).
+
 ## Path out of these prohibitions (roadmap gates)
+
+- The shape of any future write path is set in
+  [decision 0003](decisions/0003-allowlisted-write-path.md) (proposed).
 
 - Protocol writes become permissible only after: verified transaction understanding from
   owner-supplied captures, typed allowlisted reports, unit-tested parser, dry-run mode,
