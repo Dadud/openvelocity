@@ -74,6 +74,6 @@ def test_read_errors_become_wheel_errors(fake):
 
 
 def test_other_platforms_get_a_clear_message(monkeypatch):
-    monkeypatch.setattr(wheel.sys, "platform", "linux")
-    with pytest.raises(wheel.WheelError, match="needs Windows"):
+    monkeypatch.setattr(wheel.sys, "platform", "darwin")
+    with pytest.raises(wheel.WheelError, match="needs Windows or Linux"):
         wheel.find_wheel()

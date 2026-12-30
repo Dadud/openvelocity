@@ -1,7 +1,7 @@
 """Find the connected wheel and read what it sends. Read-only on every path.
 
-A thin layer over the platform code, so commands and tests don't touch ctypes. Windows is
-the only platform implemented so far.
+A thin layer over the platform code (hid_windows, hid_linux), so commands and tests don't
+touch it.
 """
 
 from __future__ import annotations
@@ -37,11 +37,15 @@ class Wheel:
 
 
 def _platform():
-    if sys.platform != "win32":
-        raise WheelError("reading the wheel needs Windows for now")
-    from . import hid_windows
+    if sys.platform == "win32":
+        from . import hid_windows
 
-    return hid_windows
+        return hid_windows
+    if sys.platform.startswith("linux"):
+        from . import hid_linux
+
+        return hid_linux
+    raise WheelError("reading the wheel needs Windows or Linux")
 
 
 def usb_modes() -> list[str]:

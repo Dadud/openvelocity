@@ -82,8 +82,8 @@ listening only (EV-079 to EV-082). Base 1.92, display 1.20.
 - **Reports arrive only on change.** An idle wheel sends just the status message.
 - **Settings changed on the wheel arrive unasked.** A dial turned one click and back sent
   profile pages 1 and 0 twice, with only byte 35 (game volume) changing. It set no
-  button bit. Which dial it was is unknown: the owner suggested E2 on the rim, and the panel
-  dials D1–D3 are also possible.
+  button bit. Which dial it was is unknown: it was not E2, which the
+  owner says scrolls through the on-screen settings. The panel dials D1–D3 are possible.
 
 Not tested: GUIDE, D1–D3 (panel dials; none of their numbers appeared), ENGINE, the MAP, ERS and TC dials, the
 shifter gears, Y, Slider, and the names from RADIO to TALK, UP2 to RIGHT2 and BBAL to F1_B1.
@@ -131,6 +131,9 @@ the Race. The rim version hasn't been located.
 **Page 0.** Pairs of (input, input type) from byte 5 for RS1−, RS1+, RS2−, RS2+, EN1−,
 EN1+, B1 to B6, T1 to T5, D1−, D1+, D2−, D2+, D3−, D3+. Then byte 51 LP and byte 52 RP
 (both stored minus 128), and byte 53 ENGINE.
+
+The input type is `Latched` or `Pulse` (Tuner `InputTypeEnum`), so the stock firmware appears
+to latch these inputs on the wheel. The list has no D-pad, SELECT, BACK or E2 entry (EV-083).
 
 **Page 1.**
 

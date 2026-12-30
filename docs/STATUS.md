@@ -16,7 +16,7 @@ so parallel branches don't edit the same lines.
 | Research phase | Phase 0 (evidence baseline) done; Phase 1 (passive protocol evidence) in progress |
 | Gate 1 | Open. Needs a real, owner-approved passive Tuner trace and known report layouts. v0.1 does not wait on it |
 | Hardware posture | Read-only. No device writes, flashing or motor tests (see [safety](safety.md)) |
-| Last verified | 105 tests pass; 37/37 archive entries match; evidence register up to EV-082 |
+| Last verified | 183 tests pass; 37/37 archive entries match; evidence register up to EV-083 |
 | Full history | [Checkpoint index](checkpoints/README.md) |
 
 ## Open blockers
@@ -40,13 +40,11 @@ Pick one of these or an open GitHub issue, and claim it before you start (see
 
 1. Owner-run: run `monitor` with the shifter attached, and for the untested controls.
    (Owner-run only.)
-2. Linux device enumeration (sysfs or hidraw, read-only) next to the Windows path. (`protocol`)
-3. `dash preview` command: render a skin package to an image using the existing encoders
-   and parsers, plus the display modules in the CLI. (`display`, then `cli`)
+2. Owner-run: `info`, `doctor` and `monitor` on Linux with the wheel. (Owner-run only.)
 
 **Toward v0.2 and v0.3**
 
-4. Telemetry schema and a BeamNG OutGauge reader with recorded fixtures. (`telemetry`)
-5. Owner-run: the passive Tuner capture in the [capture runbook](protocol/capture-plan.md);
+3. Telemetry schema and a BeamNG OutGauge reader with recorded fixtures. (`telemetry`)
+4. Owner-run: the passive Tuner capture in the [capture runbook](protocol/capture-plan.md);
    the USBPcap and usbmon converter is ready for it. (Owner-run only.)
-6. A `capture convert` CLI subcommand on top of `openvelocity.usb_capture`. (`cli`)
+5. A `capture convert` CLI subcommand on top of `openvelocity.usb_capture`. (`cli`)

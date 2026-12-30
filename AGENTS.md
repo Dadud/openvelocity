@@ -35,6 +35,9 @@ and pull requests.
 
 - **Claim before you start.** Take an open issue or a P1 item from `docs/STATUS.md`, and
   comment on the issue with your branch name. Don't start work someone else has claimed.
+- **For now, the owner works straight on `main` without pull requests** (decided 2026-12-30,
+  until v0.1 works). An agent the owner has told to do so may commit and push to `main` with
+  tests green. Everyone else, and everyone once this line is removed, follows the rules below.
 - **One area, one branch, one PR.** Name branches `<area>/<short-topic>` using the areas
   in `docs/code-map.md`. Branch from the latest `origin/main`; never commit to `main`.
   This holds for agents on the owner's own machine with push access too.

@@ -10,6 +10,7 @@ There is deliberately NO command that writes to hardware. Subcommands:
   inspect FILES    firmware-image inspection (entropy/strings/decoders)
   compare A B      byte-level image comparison
   capture decode   parse/decode a capture container (JSONL)
+  dash preview DIR draw a dash skin page to an image (offline)
   netmeta DLL      .NET assembly facts (P/Invoke, name matches, string xrefs)
 """
 
@@ -165,6 +166,23 @@ def cmd_capture(args) -> int:
     return 0
 
 
+def cmd_dash(args) -> int:
+    from . import skin_preview
+
+    out = Path(args.out)
+    if out.exists():
+        return _fail(f"output already exists: {out}")
+    try:
+        package = skin_preview.load(args.package)
+        image, notes = skin_preview.render(package, args.page)
+        image.save(out)
+    except (OSError, ValueError) as exc:
+        return _fail(str(exc))
+    result = {"out": str(out), "page": args.page, "pages": len(package.pages), "notes": notes}
+    _emit(result, args.json, "\n".join([f"wrote {out} (page {args.page} of 0 to {len(package.pages) - 1})", *notes]))
+    return 0
+
+
 def cmd_netmeta(args) -> int:
     from . import netmeta
     path = Path(args.dll)
@@ -231,6 +249,13 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("capture_cmd", choices=["decode", "replay"])
     s.add_argument("file")
     s.set_defaults(fn=cmd_capture)
+
+    s = sub.add_parser("dash", help="dash skin packages (offline)")
+    s.add_argument("dash_cmd", choices=["preview"])
+    s.add_argument("package", help="folder with 14*.bin, 22*.bin and *.icl files")
+    s.add_argument("--page", type=int, default=0, help="page number, from 0")
+    s.add_argument("--out", required=True, help="new image file, such as page.png")
+    s.set_defaults(fn=cmd_dash)
 
     s = sub.add_parser("netmeta", help=".NET assembly facts")
     s.add_argument("dll")

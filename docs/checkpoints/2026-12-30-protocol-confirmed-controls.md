@@ -9,4 +9,4 @@ Date: 2026-12-30 · Branch: `protocol/confirmed-controls` · Author: Claude (AI 
   because the wheel reports them in two places.
 - Evidence: EV-079 to EV-082. The recordings stay in the ignored `generated/captures/`.
 - Open: shifter and the other controls listed there as not tested; a label-by-label check
-  of LSB, RSB, SHARE, B1–B4 and T1–T5; which dial changes game volume (E2 or a panel D dial).
+  of LSB, RSB, SHARE, B1–B4 and T1–T5; which dial changes game volume (not E2, per the owner).

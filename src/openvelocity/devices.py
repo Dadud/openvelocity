@@ -1,4 +1,4 @@
-"""Read-only USB device enumeration via Windows PnP (PowerShell).
+"""Read-only USB device enumeration via Windows PnP (PowerShell) or Linux sysfs.
 
 This module never opens the device and never sends reports. It filters the
 PNP device tree for the vendor ID observed in the handoff (10F5) and parses
@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import re
 import subprocess
+import sys
 
 VENDOR_ID = "10F5"
 _POWERSHELL = "powershell.exe"
@@ -66,7 +67,14 @@ def parse_pnp_json(text: str) -> list[dict]:
 
 
 def enumerate_velocityone(mask: bool = True) -> dict:
-    """Live, read-only enumeration. Returns {ok, devices, error}."""
+    """Live, read-only enumeration. Returns {ok, devices, error}. Linux never reads serials."""
+    if sys.platform.startswith("linux"):
+        from . import hid_linux
+
+        try:
+            return {"ok": True, "devices": hid_linux.enumerate_devices(int(VENDOR_ID, 16)), "error": None}
+        except OSError as e:
+            return {"ok": False, "devices": [], "error": f"{type(e).__name__}: {e}"}
     try:
         proc = subprocess.run(
             [_POWERSHELL, "-NoProfile", "-NonInteractive", "-Command", _PNP_QUERY],

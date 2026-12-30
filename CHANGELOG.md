@@ -24,6 +24,7 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 ### protocol
 
+- `devices`, `info`, `doctor` and `monitor` work on Linux through read-only hidraw (`hid_linux`); not yet run on a wheel there.
 - Steering, pedals, paddles and most buttons confirmed on a real wheel (EV-079 to EV-082); controls the wheel reports twice are named once in `monitor`.
 - Input report decoder for controls and device state (`race_reports`) and a read-only wheel reader (`wheel`, `hid_windows`); the HID inspector tools now share that code.
 - Report layouts for controls, device state and profiles read from the stock Tuner (EV-074 to EV-078); installed base version and heartbeat offsets corrected (EV-073, EV-074); capture runbook no longer calls opening the Tuner read-only, drops the firmware page and works without Wireshark.
@@ -37,6 +38,7 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 ### cli
 
+- `dash preview` draws a page of a dash skin package to an image, offline (`skin_preview`).
 - `monitor` shows steering, pedals, paddles and buttons live, as percentages, raw values or JSON lines. It only listens.
 - `doctor` checks the wheel's USB mode, input access and versions, prints text by default, and treats the firmware archive as optional unless one is configured.
 - `info` shows the base, display, pedals and shifter versions the wheel reports. It prints text by default; use `--json` for the full record.

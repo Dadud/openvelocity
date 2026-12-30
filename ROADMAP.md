@@ -34,6 +34,16 @@ this way.
 | v1.x — Our own firmware, one part at a time | Rim (buttons, LEDs), shifter, pedals, then display menus and on-device settings navigation, then base communication firmware | Per-component Gate 5 | Gate 5 per component |
 | Later, maybe never — Motor control | Custom force-feedback firmware | Phase 6 hard safety gate and an independent safety review | Gate 6. A report recommending against it is a valid outcome |
 
+### Owner requests: button behavior
+
+- **Choose which buttons drive the on-screen display**, for example a latch on SELECT that
+  switches the D-pad between the wheel's screen and the game. The stock mapping has a latch
+  option but doesn't cover SELECT, BACK, the D-pad or E2 (EV-083), so on the wheel this needs
+  our own firmware (v1.x). A PC dash window (v0.2) can offer it for its own pages earlier.
+- **Power button: a long press powers off, a short press can be bound in games.** First check,
+  listening only, whether the wheel reports the button at all. If it does, the PC can use a
+  short press. Changing when the wheel powers off needs our own base firmware (v1.x).
+
 Until motor firmware is in scope, "better force feedback" means host-side presets within
 the factory limits and game-side settings. Torque-limit overrides and protection changes
 are out of scope at every stage ([safety](docs/safety.md)).

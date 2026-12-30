@@ -10,9 +10,9 @@ python -m openvelocity capture replay fixtures/synthetic-race-input.jsonl
 python -m openvelocity --help
 ```
 
-The replay example needs neither a wheel nor a firmware archive. It classifies synthetic input reports and does not transmit anything. `devices`, `info`, `doctor` and `monitor` need Windows for now; only the offline toolkit is included in cross-platform CI. The project does not claim Linux hardware or console compatibility.
+The replay example needs neither a wheel nor a firmware archive. It classifies synthetic input reports and does not transmit anything. `devices`, `info`, `doctor` and `monitor` run on Windows and Linux. They are tested on a real wheel on Windows only; the Linux path has passed automated tests but has not met a wheel yet. Console compatibility is not claimed.
 
-## With a wheel connected (Windows)
+## With a wheel connected
 
 ```sh
 python -m openvelocity info       # versions the wheel reports
@@ -21,6 +21,21 @@ python -m openvelocity monitor    # live steering, pedals and buttons; Ctrl+C st
 ```
 
 These only listen to what the wheel sends. The wheel reports a control only when it moves, so `monitor` stays quiet until you touch something. Steering, pedals, paddles and most buttons are confirmed on a real wheel; the [report layouts](docs/protocol/tuner-report-layouts.md#confirmed-on-hardware) list which. Put `--json` before the command for machine-readable output.
+
+On Linux, reading the wheel needs permission for its `hidraw` device. Create `/etc/udev/rules.d/70-openvelocity.rules` with this line, then replug the wheel:
+
+```
+KERNEL=="hidraw*", ATTRS{idVendor}=="10f5", ATTRS{idProduct}=="7077", TAG+="uaccess"
+```
+
+## Preview a dash skin
+
+```sh
+python -m pip install -e '.[dashboard]'
+python -m openvelocity dash preview /path/to/skin --page 0 --out page.png
+```
+
+The folder needs one `14*.bin` show file, one `22*.bin` initialization file and the numbered `.icl` icon libraries. The image is an approximation: it uses a stand-in font, initial values and no animation. Nothing is sent to the wheel.
 
 ## Optional local inputs
 
@@ -37,7 +52,7 @@ python -m openvelocity netmeta /path/to/local-assembly.dll --xref
 
 ## Display resource tools
 
-The RMD display (DWIN DGUS) tools work on locally supplied show, initialization and icon-library files. They aren't in the `openvelocity` command yet; run them as modules, each with `--help`:
+The RMD display (DWIN DGUS) tools work on locally supplied show, initialization and icon-library files. Apart from `dash preview`, they aren't in the `openvelocity` command yet; run them as modules, each with `--help`:
 
 ```sh
 python -m openvelocity.dgus_catalog --help    # catalog the show and initialization files
