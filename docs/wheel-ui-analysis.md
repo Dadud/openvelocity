@@ -64,6 +64,17 @@ The ARM container is not padding: it carries the wheel's USB identity. Well-form
 
 Its decompiled `FUN_08010cbe` builds display telemetry text: `%02d:%02d:%02d` (0x08010fd8) and `%02d:%02d:%03d` (0x08010fec) format minutes/seconds/millis from counter calls, a float renders via `FUN_0802c530`, and results are packed at fixed offsets (8, 0x12, 0x1c, 0x24, 0x2c, 0x30, 0x34) through `FUN_08010c96`. The formats match the shape of defaults stored in the bundled display config (`01:58:329`, `22:42:04`), corroborating the wheel-to-dashboard text path across provenance sets; the byte-offset field order remains inferred (EV-065). Decompile labels are lab names at the verified 0x08010000 slice base, not vendor symbols.
 
+### Pedals and shifter peripheral inventories
+
+Literal-pool constants in the code sections give each component's peripheral usage (verified structural observation; role interpretations are inferred):
+
+| Component | Heavy | Present | Notable absences |
+|---|---|---|---|
+| Pedals | USB (58 refs), GPIOB (21), RCC (21), SCB (15) | DMA1, TIM1, TIM5, SPI2, USART1, USART3, WWDG, GPIOD | **no ADC1/ADC2 constants** |
+| Shifter | TIM5 (11), USB (17), GPIOB (14) | DMA1, TIM1, USART1/3, SPI2, WWDG, RCC | no ADC constants |
+
+Both carry WWDG window-watchdog constants (recovery-relevant) and a USB peripheral — suggesting the pedal/shifter links to the base are USB-peripheral-style rather than plain UART, with USART1/3 also present. Pedals sensing with no on-chip ADC references points to an external converter over SPI2 or PWM/timer-capture sensing via TIM1/TIM5; that reading is a hypothesis for future verification (EV-069).
+
 ### Pedals and shifter decompiled
 
 The two ARM component images decompile cleanly: pedals 269 functions and shifter 251, zero failures — the cleanest Ghidra runs of the project — each seeded at its verified reset vector (pedals 0x08010304, shifter 0x080147d0) under stack pointers 0x20006460 and 0x200051d0. Neither image embeds printable strings; the shifter's decompiled code shows byte comparisons against small constants (0x01–0x10) in list-walking patterns consistent with a command-packet parser, recorded as an observation without a protocol claim. Exports stay local under `generated/` (EV-068).

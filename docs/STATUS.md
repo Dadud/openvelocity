@@ -252,7 +252,12 @@ handle right-aligned size fields — it would have failed against the real archi
 - EV-068: pedals (269 functions) and shifter (251 functions) fully decompiled with zero failures at verified reset vectors; no embedded strings; shifter shows packet-parser-like byte comparisons (observation only).
 - Verified: 86 tests, 37 archive entries; exports local.
 
-## ## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)
+## ## Wheel checkpoint — component peripheral inventories
+
+- EV-069: literal-pool scan identifies each component's peripheral set (pedals USB-heavy with WWDG and no on-chip ADC; shifter TIM5-heavy). Sensing-over-SPI/capture hypothesis recorded for future verification.
+- Verified: 86 tests, 37 archive entries.
+
+## ## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)
 
 1. Collect an owner-approved passive Tuner trace and use it to validate report IDs,
    lengths, and field layout before adding typed decoders.
