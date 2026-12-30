@@ -52,11 +52,11 @@ D-pad latch at part 4.
    integrity checks are absent from everything shipped; whether the wheel checks
    images at all, by other means, in its boot ROM or outside the flashed images,
    remains unknown (device-side authentication: open).
-3. **Boot mode entry (corrected):** the host command is `67 64` after an unlock
-   call (EV-101). The device-side handler for that payload is NOT among the
-   dispatcher cases identified so far (0x06/0x23/0x24/0x26/0x30/0xa0/0xb0/0xf0);
-   the earlier 0xa0 reading was a plausible but unverified candidate. Power-on
-   entry into boot mode is unverified.
+3. **Boot mode entry (identified, EV-109):** the host command is `67 64` after
+   an unlock call (EV-101); the device handler is FUN_080212b8, which requires
+   the unlock flag, then erases application pages and system-resets (AIRCR)
+   into the on-chip updater state machine (FUN_080106d4). Power-on entry into
+   boot mode remains unverified.
 
 Also confirmed this session: the skipped range [0x42000,0x48000) is a 24,576-byte
 pedals-family build (same reset vector 0x08010305, SP 0x20006458 vs the shipped

@@ -75,3 +75,31 @@
   the owner's button names (one press-at-a-time live session) — statically the
   pack order is bit0..bit9 but which bit is T1 is not provable offline.
 - `67 64` device handler; erase/finish wire bytes.
+
+## Follow-up 2: the 67 64 boot-mode handler identified (EV-109)
+
+- `FUN_080212b8` receives EP2 and, gated on the unlock flag
+  (`*DAT_08021524 == 1`, set by the preceding `0x23`-family unlock packet —
+  matching the Tuner's unlock-then-SwitchBootMode sequence 0x060009ca(1) →
+  0x9e2) and payload `67 64` at buffer offsets 4–5, runs:
+  state = 3 → three flash-handshake rounds (FUN_08024b32/08024bf4) →
+  state = 0x14 → a 120-byte snapshot (FUN_0801f85a, 0x78) → FUN_08024de2 →
+  a page-erase loop at 0x800 (2 KB) stride → FUN_0801e678 = **AIRCR system
+  reset** (verified: writes 0xE000ED0C via pool 0x801ea6c).
+- The AIRCR reset wrapper family: FUN_08024c68 writes AIRCR with a reason code
+  (callers FUN_080106d4, FUN_08020e94); FUN_080106d4 is the early-boot updater
+  state machine that consumes the boot request at reset.
+- The neighbouring FUN_0802135c parses a 64-byte packet buffer — the boot-mode
+  block receiver lives in the same early-code region.
+- The skipped base-file range [0x42000,0x48000) is 95.6% nonzero code with a
+  vector table (SP 0x20006458, reset 0x08010305) and IWDG/RCC/USART1 pools —
+  a distinct pedals-family variant embedded in the base file, not flashed by
+  the updater (EV-097) and byte-different from every archived image.
+
+## Closed / still open
+
+- CLOSED: 67 64 device handler (was "unidentified"). Post-reset boot-mode
+  enumeration details (PID 7078 descriptors are absent from the app slice and
+  likely patched at runtime — the 120-byte snapshot) remain open.
+- OPEN: frame-bit→button-name table (needs one live press-at-a-time session);
+  erase/finish wire bytes; device-side authentication (EV-104).

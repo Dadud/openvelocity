@@ -32,8 +32,8 @@ blocked / next task.
   Blocks write-path acceptance (Gate 2), not simulator work.
 - **Device-side authentication and image checks are unknown** (EV-104 supersedes EV-100:
   no standard hash constants in any shipped image, but non-standard checks remain
-  possible). Boot mode is entered by host command `67 64`; its device-side handler is not
-  yet identified.
+  possible). Boot mode entry is identified: `67 64` after an unlock, handled by
+  FUN_080212b8 (EV-109); power-on entry remains unverified.
 - **Owner-run only:** spare hardware for recovery tests; the passive Tuner capture.
 - **Unknown:** bootloader entry at power-on, the installed rim version, panel kernel
   (factory DWIN kernel — no panel executable ships in the distribution).
@@ -45,7 +45,7 @@ blocked / next task.
 | # | Task | Agent | Deliverable | Acceptance | Dependencies |
 |---|---|---|---|---|---|
 | T1 | Offline updater simulator | hermes | `openvelocity.updater_sim` + fault tests | Deterministic virtual device; strict stock package validation; component targeting; interrupted/missing-block/wrong-variant/disconnect/verify-fail tests green | EV-093/094/097 (met) |
-| T2 | Menu and panel-button handling | hermes (in progress: EV-105 to EV-108) | Named functions + evidence rows for menu switching in part 4 and panel inputs in part 3 | Distinguish verified from inferred per function | EV-095/096 (met) |
+| T2 | Menu and panel-button handling | hermes (in progress: EV-105 to EV-109) | Named functions + evidence rows for menu switching in part 4 and panel inputs in part 3 | Distinguish verified from inferred per function | EV-095/096 (met) |
 | T3 | Companion app interface | hermes | `openvelocity companion` — local web app on existing modules | Landed: versions, live controls, setting changes, health, dash at `/dash.png`; owner usability check pending | USBPcap capture not needed |
 | T4 | Passive Tuner capture | owner (+hermes tooling) | `captures/tuner-trace.pcapng` converted to JSONL | Handshake matches EV-076; converter runs | USBPcap reboot |
 | T5 | Owner: spare hardware for recovery | owner | Bench wheel confirmed | Recovery proof possible (roadmap milestone 4) | none |
