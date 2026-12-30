@@ -38,3 +38,4 @@ without editing the same lines.
 - [2026-12-30: protocol, Tuner report layouts and evidence corrections](2026-12-30-protocol-tuner-static-layouts.md)
 - [2026-12-30: protocol, input report decoder and read-only reader](2026-12-30-protocol-race-report-reader.md)
 - [2026-12-30: cli, installed versions in info](2026-12-30-cli-info-versions.md)
+- [2026-12-30: cli, wheel health checks in doctor](2026-12-30-cli-doctor-health.md)

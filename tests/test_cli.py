@@ -35,11 +35,13 @@ def test_capture_decode_json(capsys, tmp_path):
     assert data["parse_errors"] == 0
 
 
-def test_doctor_reports_unusable_archive(capsys, tmp_path):
+def test_doctor_reports_unusable_archive(capsys, tmp_path, monkeypatch):
+    monkeypatch.setattr("openvelocity.health.wheel_checks", lambda wait_s: [])
     rc = main(["--archive", str(tmp_path / "does-not-exist"), "--json", "doctor"])
     assert rc == 1
     data = json.loads(capsys.readouterr().out)
-    assert data["checks"]["archive"]["usable"] is False
+    archive = next(c for c in data["checks"] if c["name"] == "archive")
+    assert archive["status"] == "fail" and "not found" in archive["detail"]
 
 
 def test_inspect_json(capsys, synthetic_archive):

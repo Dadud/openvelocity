@@ -35,6 +35,7 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 ### cli
 
+- `doctor` checks the wheel's USB mode, input access and versions, prints text by default, and treats the firmware archive as optional unless one is configured.
 - `info` shows the base, display, pedals and shifter versions the wheel reports. It prints text by default; use `--json` for the full record.
 
 ### archive

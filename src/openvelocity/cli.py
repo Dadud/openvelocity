@@ -56,39 +56,11 @@ def cmd_info(args) -> int:
 
 
 def cmd_doctor(args) -> int:
-    checks: dict = {}
-    checks["python"] = sys.version.split()[0]
-    try:
-        import pytest  # noqa: F401
+    from . import health
 
-        checks["pytest"] = "available"
-    except ImportError:
-        checks["pytest"] = "missing"
-    try:
-        import dnfile  # noqa: F401
-
-        checks["dnfile"] = "available"
-    except ImportError:
-        checks["dnfile"] = "missing (optional; needed for netmeta)"
-    archive = config.resolve_archive(args.archive)
-    problem = config.archive_error(archive)
-    checks["archive"] = {"path": archive, "usable": problem is None, "problem": problem}
-    if problem is None:
-        report = inventory.verify_archive(archive)
-        checks["archive"]["verify_ok"] = report["ok"]
-        checks["archive"]["verified_count"] = len(report["verified"])
-        checks["archive"]["mismatch_count"] = len(report["mismatch"])
-        checks["archive"]["missing_count"] = len(report["missing"])
-    enum = devices.enumerate_velocityone()
-    checks["enumeration"] = {"ok": enum["ok"], "wheel_present": devices.velocityone_present(enum)}
-    checks["safety"] = "read-only build; no hardware write paths exist"
-    ok = (
-        checks["archive"]["usable"]
-        and checks["archive"].get("verify_ok", False)
-        and checks["enumeration"]["ok"]
-    )
-    _emit({"ok": ok, "checks": checks}, args.json)
-    return 0 if ok else 1
+    report = health.run(args.archive)
+    _emit(report, args.json, health.render(report))
+    return 0 if report["ok"] else 1
 
 
 def cmd_manifest(args) -> int:
