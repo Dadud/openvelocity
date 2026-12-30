@@ -29,7 +29,12 @@ so parallel branches don't edit the same lines.
 - **Unknown:** device-side authentication, bootloader entry, installed firmware versions,
   and the panel executable for the RMD display.
 
-## Next priorities (P1)
+## Native checkpoint — ARM USB driver architecture
+
+- EV-071: mapped the ARM USB stack structure (8-endpoint IRQ poll, state-machine handlers, SETUP dispatch, TX engine with per-endpoint data-source callbacks, BTABLE/PMA helpers). Heartbeat attribution to a specific callback is open, pending registration-site analysis or endpoint-attributed capture.
+- Verified: 89 tests, 37/37 archive entries; checkpoint file `docs/checkpoints/2026-12-30-arm-usb-command-path.md` extended this stream.
+
+## ## Next priorities (P1)## Next priorities (P1)
 
 Pick one of these or an open GitHub issue, and claim it before you start (see
 [CONTRIBUTING](../CONTRIBUTING.md#picking-up-work)).

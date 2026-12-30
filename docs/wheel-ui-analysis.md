@@ -64,6 +64,16 @@ The ARM container is not padding: it carries the wheel's USB identity. Well-form
 
 Its decompiled `FUN_08010cbe` builds display telemetry text: `%02d:%02d:%02d` (0x08010fd8) and `%02d:%02d:%03d` (0x08010fec) format minutes/seconds/millis from counter calls, a float renders via `FUN_0802c530`, and results are packed at fixed offsets (8, 0x12, 0x1c, 0x24, 0x2c, 0x30, 0x34) through `FUN_08010c96`. The formats match the shape of defaults stored in the bundled display config (`01:58:329`, `22:42:04`), corroborating the wheel-to-dashboard text path across provenance sets; the byte-offset field order remains inferred (EV-065). Decompile labels are lab names at the verified 0x08010000 slice base, not vendor symbols.
 
+### ARM USB driver architecture
+
+The interrupt-poll and event-handler layer confirms an STM32-class USB device stack (lab names):
+
+- `FUN_08020548` polls up to 8 endpoints, reading endpoint registers at a base + 0xc00 stride-4 table and testing CTR_TX/CTR_RX (0x80/0x8000) — the STM32 USBFS endpoint-register layout.
+- `FUN_080203da`/`FUN_08020428` are event handlers over a per-endpoint state byte (states 2–8): reset calls `FUN_08020000`, SETUP dispatches `FUN_0802009e` (SET_ADDRESS via `FUN_0802039e`, SET_CONFIGURATION via `FUN_0801fd6a`, descriptor requests), IN events pull transmit data through `FUN_08020466`.
+- `FUN_08020466` is the TX engine: each endpoint structure carries remaining (+0x10), max (+0x14) and a **data-source callback pointer (+0x18)** that the stack calls to fetch packet chunks into the packet-memory area. `FUN_08020b40` encodes the BTABLE count word (BL_SIZE/BL_NUM — the 0x8000 block bit appears for lengths ≥ 0x3f), `FUN_0802075c`/`FUN_08020344` copy PMA↔buffer, `FUN_08020b9e`/`FUN_08020aec`/`FUN_08020ad6` read RX counts and buffer addresses from a stride-8-word endpoint table.
+
+Consequence for captures: the heartbeat (report `0x67`) is produced by an application data-source callback registered at +0x18 of its endpoint structure, not by a linear builder — identifying which callback belongs to which report ID needs either the registration site or a live capture with endpoint attribution (EV-071).
+
 ### Pedals and shifter peripheral inventories
 
 Literal-pool constants in the code sections give each component's peripheral usage (verified structural observation; role interpretations are inferred):

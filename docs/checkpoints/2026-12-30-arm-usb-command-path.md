@@ -28,6 +28,20 @@ Command-path structure verified statically; payload-byte meanings and the state-
 layout are inferred and not yet tied to live captures. These payload bytes are command
 codes inside packets, not the descriptor's report IDs.
 
+## Follow-up (same session): USB driver architecture (EV-071)
+
+- IRQ poll `FUN_08020548` scans 8 endpoints; endpoint registers at base + 0xc00,
+  CTR_TX/CTR_RX = 0x80/0x8000 (STM32 USBFS EPnR layout).
+- Event handlers `FUN_080203da` / `FUN_08020428` run a per-endpoint state byte
+  (states 2–8): reset → `FUN_08020000`, SETUP → `FUN_0802009e` (SET_ADDRESS via
+  `FUN_0802039e`, SET_CONFIGURATION via `FUN_0801fd6a`), IN → TX engine.
+- TX engine `FUN_08020466` pulls packet chunks through a per-endpoint data-source
+  callback at +0x18 (remaining at +0x10, max at +0x14). BTABLE count encoding in
+  `FUN_08020b40` (BL_SIZE bit 0x8000 for lengths ≥ 0x3f); PMA copies
+  `FUN_0802075c` / `FUN_08020344`.
+- Open: which registered callback produces the 0x67 heartbeat — needs the
+  registration site or an endpoint-attributed live capture.
+
 ## Reproduce
 
 ```sh
