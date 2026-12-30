@@ -50,6 +50,7 @@ blocked / next task.
 | T4 | Passive Tuner capture | owner (+hermes tooling) | `captures/tuner-trace.pcapng` converted to JSONL | Handshake matches EV-076; converter runs | USBPcap reboot |
 | T5 | Owner: spare hardware for recovery | owner | Bench wheel confirmed | Recovery proof possible (roadmap milestone 4); recovery research in docs/hardware-recovery.md (EV-112/113) | none |
 | T6 | Settings-write allowlist entry (profile name) | hermes | `writer.py` + simulator tests (draft landed, e86dca1) | Simulator round trip green; hardware transport deferred to Gate-2 PR | Gate 2 for hardware use |
+| T7 | Autonomous research completion (W1-W7) | hermes | `docs/research-plan.md` closure table: topology, build path, ARM semantics, other images, variants, app map, VP map | Every closure row verified, inferred, or needs-owner; evidence + checkpoints per workstream | none (static only) |
 
 In order:
 
