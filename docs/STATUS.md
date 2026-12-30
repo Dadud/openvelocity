@@ -237,7 +237,12 @@ handle right-aligned size fields — it would have failed against the real archi
 - EV-065: decompiled ARM function builds dashboard text with mm:ss(+ms) and clock formats matching bundled config defaults; cross-provenance corroboration of the wheel-to-display text path.
 - Verified: 80 tests, 37 archive entries; no vendor binaries committed.
 
-## ## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)
+## ## Wheel checkpoint — heartbeat version correlation
+
+- EV-066: idle heartbeat byte pairs match base 1.92 (offset 1), pedals 1.04 (offset 0x15) and UI marker 120 (offset 0x11); rim 1.02/shifter 1.11 absent. Version-broadcast reading recorded as hypothesis; base also carries WCH BLE DIS revision strings on the RISC-V side.
+- Verified: 80 tests, 37 archive entries; capture stays local.
+
+## ## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)
 
 1. Collect an owner-approved passive Tuner trace and use it to validate report IDs,
    lengths, and field layout before adding typed decoders.
