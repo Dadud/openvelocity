@@ -10,6 +10,7 @@ There is deliberately NO command that writes to hardware. Subcommands:
   inspect FILES    firmware-image inspection (entropy/strings/decoders)
   compare A B      byte-level image comparison
   capture decode   parse/decode a capture container (JSONL)
+  capture convert  turn a USBPcap or usbmon file into that container
   dash preview DIR draw a dash skin page to an image (offline)
   netmeta DLL      .NET assembly facts (P/Invoke, name matches, string xrefs)
 """
@@ -121,6 +122,17 @@ def cmd_compare(args) -> int:
 
 
 def cmd_capture(args) -> int:
+    if args.capture_cmd == "convert":
+        from . import usb_capture
+
+        if not args.out:
+            return _fail("capture convert needs --out FILE")
+        if Path(args.out).exists():
+            return _fail(f"output already exists: {args.out}")
+        device = [] if args.device is None else ["--device", str(args.device)]
+        return usb_capture.main([args.file, args.out, *device])
+    if args.out or args.device is not None:
+        return _fail("--out and --device are only for capture convert")
     try:
         with Path(args.file).open(encoding="utf-8") as handle:
             limit = 4 * 1024 * 1024
@@ -246,8 +258,10 @@ def build_parser() -> argparse.ArgumentParser:
     s.set_defaults(fn=cmd_compare)
 
     s = sub.add_parser("capture", help="capture container operations")
-    s.add_argument("capture_cmd", choices=["decode", "replay"])
+    s.add_argument("capture_cmd", choices=["decode", "replay", "convert"])
     s.add_argument("file")
+    s.add_argument("--out", help="new JSONL file for convert (keep it under captures/)")
+    s.add_argument("--device", type=int, help="USB device address for convert, if the wheel isn't found by itself")
     s.set_defaults(fn=cmd_capture)
 
     s = sub.add_parser("dash", help="dash skin packages (offline)")

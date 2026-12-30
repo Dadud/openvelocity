@@ -39,6 +39,8 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 ### cli
 
+- `monitor` shows profile and setting changes made on the wheel, by name.
+- `capture convert` runs the USBPcap and usbmon converter.
 - `dash preview` draws a page of a dash skin package to an image, offline (`skin_preview`).
 - `monitor` shows steering, pedals, paddles and buttons live, as percentages, raw values or JSON lines. It only listens.
 - `doctor` checks the wheel's USB mode, input access and versions, prints text by default, and treats the firmware archive as optional unless one is configured.

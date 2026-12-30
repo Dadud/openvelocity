@@ -20,7 +20,7 @@ python -m openvelocity doctor     # health check
 python -m openvelocity monitor    # live steering, pedals and buttons; Ctrl+C stops
 ```
 
-These only listen to what the wheel sends. The wheel reports a control only when it moves, so `monitor` stays quiet until you touch something. Steering, pedals, paddles and most buttons are confirmed on a real wheel; the [report layouts](docs/protocol/tuner-report-layouts.md#confirmed-on-hardware) list which. Put `--json` before the command for machine-readable output.
+These only listen to what the wheel sends. The wheel reports a control only when it moves, so `monitor` stays quiet until you touch something. It also names profile and setting changes you make on the wheel. Steering, pedals, paddles and most buttons are confirmed on a real wheel; the [report layouts](docs/protocol/tuner-report-layouts.md#confirmed-on-hardware) list which. Put `--json` before the command for machine-readable output.
 
 On Linux, reading the wheel needs permission for its `hidraw` device. Create `/etc/udev/rules.d/70-openvelocity.rules` with this line, then replug the wheel:
 

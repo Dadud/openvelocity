@@ -79,3 +79,43 @@ def test_command_reports_a_missing_wheel(monkeypatch, capsys):
     assert main(["monitor"]) == 2
     with pytest.raises(SystemExit):
         main(["monitor", "--seconds", "0"])
+
+
+def settings_report(slot, volume):
+    data = bytearray(57)
+    data[:5] = bytes([0x67, 0x81, 0xE0, slot, 1])
+    data[35] = volume
+    return bytes(data)
+
+
+def state_on(slot):
+    data = bytearray(state_report())
+    data[17] = slot
+    return bytes(data)
+
+
+CHANGES = [(0.0, state_on(0)), (1.0, state_on(1)), (1.1, settings_report(1, 5)), (2.0, state_on(1)),
+           (3.0, settings_report(1, 5)), (4.0, settings_report(1, 6))]
+
+
+def test_profile_and_setting_changes_are_shown_by_name():
+    out = io.StringIO()
+    assert monitor.run(CHANGES, out) == 3
+    lines = out.getvalue().splitlines()
+    assert lines[0] == "profile slot 0 -> 1" and lines[2] == "slot 1: game_volume 5 -> 6"
+    out = io.StringIO()
+    monitor.run(CHANGES, out, as_json=True)
+    assert json.loads(out.getvalue().splitlines()[2]) == {"t": 4.0, "slot": 1, "changed": {"game_volume": [5, 6]}}
+
+
+def test_setting_changes_do_not_overwrite_the_live_line():
+    out = io.StringIO()
+    monitor.run([(0.0, LEFT), *CHANGES, (5.0, REST)], out, live=True, clock=lambda: 0.0)
+    assert "\nprofile slot 0 -> 1\n" in out.getvalue()
+    assert "steer   +0.0%" in out.getvalue().split("\r")[-1]
+
+
+def test_other_profile_pages_and_short_messages_are_ignored():
+    page0 = bytearray(settings_report(0, 5))
+    page0[4] = 0
+    assert list(monitor.updates([(0.0, bytes(page0)), (0.1, settings_report(0, 5)[:40])])) == []

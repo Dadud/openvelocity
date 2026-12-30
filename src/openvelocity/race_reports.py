@@ -116,6 +116,27 @@ def decode_state(report: bytes) -> DeviceState | None:
     )
 
 
+# Settings page of a profile message (67 81 e0 <slot> 01): name -> byte. Names come from the
+# Tuner (EV-078); only game_volume has been seen to change on hardware (EV-082, EV-087).
+SETTINGS = {
+    "tuning": 7, "tuning_custom": 8, "strength": 9, "strength_custom": 10, "spring": 11,
+    "spring_custom": 12, "damping": 13, "damping_custom": 14, "output_style": 15,
+    "rpm_indicator": 16, "game_volume": 35, "chat_mix": 36, "mic_monitoring": 37, "mic_mute": 38,
+    "eq": 40, "clutch_deadzone": 41, "brake_deadzone": 42, "throttle_deadzone": 43,
+    "clutch_sensitivity": 44, "brake_sensitivity": 45, "throttle_sensitivity": 46,
+    "clutch_bite_point": 49, "screen_brightness": 51, "screen_timeout": 52, "wheel_deadzone": 53,
+    "telemetry_unit": 54,
+}
+
+
+def decode_settings(report: bytes) -> tuple[int, dict[str, int]] | None:
+    """(profile slot, raw settings) from a settings page, or None for anything else."""
+    if len(report) < 55 or report[:3] != b"\x67\x81\xe0" or report[4] != 1:
+        return None
+    values = {"rotation": int.from_bytes(report[5:7], "little")}
+    return report[3], values | {name: report[offset] for name, offset in SETTINGS.items()}
+
+
 def release_version(bcd_device: int) -> str:
     """USB bcdDevice as the Tuner shows it: 0x0192 -> 1.92 (EV-073)."""
     return f"{bcd_device >> 8:X}.{bcd_device & 0xFF:02X}"

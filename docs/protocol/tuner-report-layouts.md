@@ -84,9 +84,12 @@ listening only (EV-079 to EV-082). Base 1.92, display 1.20.
   profile pages 1 and 0 twice, with only byte 35 (game volume) changing. It set no
   button bit. Which dial it was is unknown: it was not E2, which the
   owner says scrolls through the on-screen settings. A panel dial D1–D3 is likely, since the
-  wheel's mapping menu can assign one to volume (EV-084).
+  wheel's mapping menu can assign one to volume (EV-084). A second session saw the same
+  thing on another profile (EV-087).
+- **Profile slot changes arrive unasked too.** The status message carried the new slot at
+  once, followed by that slot's pages 1 and 0 (EV-087).
 - **Power button:** a short press sends nothing and does nothing on the wheel (EV-085).
-- **T1** is the covered switch at the top left of the panel, per the owner (EV-086). The two round buttons beside it
+- **T1** is the covered switch at the top left of the panel. It is labeled T1 and reports as T1 (EV-086, EV-087). The two round buttons beside it
   (the owner names a power and a K-Drive button on the panel) can't be remapped in the
   wheel's own menu (EV-084).
 

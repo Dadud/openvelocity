@@ -173,3 +173,17 @@ def test_truncated_files_fail_cleanly():
             uc.convert(uc.events_from_file(blob[:cut]))
         except (uc.CaptureFormatError, struct.error):
             pass
+
+
+def test_capture_convert_command(tmp_path, capsys):
+    from openvelocity.cli import main
+
+    src, out = tmp_path / "in.pcapng", tmp_path / "out.jsonl"
+    src.write_bytes(pcapng(windows_session()))
+    assert main(["capture", "convert", str(src), "--out", str(out)]) == 0
+    before = out.read_bytes()
+    assert before and main(["capture", "convert", str(src), "--out", str(out)]) == 2
+    assert out.read_bytes() == before
+    assert main(["capture", "convert", str(src)]) == 2
+    assert main(["capture", "decode", str(out), "--out", "x"]) == 2
+    capsys.readouterr()
