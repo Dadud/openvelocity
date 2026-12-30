@@ -65,3 +65,4 @@ without editing the same lines.
 - [2026-12-30: tuner, live walk with device connected](2026-12-30-tuner-live-walk.md)
 - [2026-12-30: protocol, panel press confirmation (live)](2026-12-30-protocol-panel-press-live.md)
 - [2026-12-30: protocol, 0x3680 header from the .data initializer](2026-12-30-protocol-frame-header-from-data-init.md)
+- [2026-12-30: protocol, USART3 RX handler and 55-byte composite frame](2026-12-30-protocol-usart3-rx-handler.md)
