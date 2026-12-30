@@ -190,6 +190,12 @@ handle right-aligned size fields — it would have failed against the real archi
 - EV-050: inspected the archived Tuner’s async RMD methods and confirmed that piece, flush, block, and completion operations reach the HID wrapper. Static call inventory: `generated/firmware-ui/tuner-rmd-routing.json` and `tuner-rmd-writesync.json`. The downstream panel transport is not established.
 - Verified: 66 tests, all 37 archive entries, and 16 selected RMD managed methods plus the separate wrapper boundary method decoded without failures.
 
+## Native checkpoint — embedded RMD assets and rim comparison
+
+- EV-051: extracted four named RMD resources from the managed Tuner archive. The embedded show/config differ from the CDN pair. The embedded libraries provide background and icon payloads; their partial JPEG compatibility is not complete image decoding.
+- EV-052: the PS5 rim contains byte-identical copies of the sampler’s two averaging loops and the DMA helper flag setup at shifted offsets. The F1 image matches the setup block but not that sampler sequence. Scope remains offline and comparison-only.
+- Verified: 67 tests, 37 original archive entries, four extracted asset hashes, and the embedded catalog. Vendor resources remain local.
+
 ## Next highest-priority tasks (P1)
 
 1. Collect an owner-approved passive Tuner trace and use it to validate report IDs,

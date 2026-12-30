@@ -58,6 +58,16 @@ Counts are the result of this static analysis configuration, not a proven functi
 
 DWIN's [T5L DGUS II guide](https://ecdn6.globalso.com/upload/p/1355/source/2024-07/T5L_DGUSII-Application-Development-Guide-V2.9-0701.pdf), chapters 3.3.2.4 and 7, documents the role of file 22 (variable initialization) and file 14 (32-byte display-control instructions). These are resources interpreted by the display; neither is a dump of the panel's executable firmware. The guide corroborates the `0x5a`, type, SP, description length, and VP fields. It does not establish the vendor's exact panel model or every field in its compact directory.
 
+### Bundled display assets recovered from the Tuner
+
+The archived `VelocityOneTuner.dll` embeds four display resources in the managed `VelocityOneTuner.g.resources` set: `assets/images/14showfile.bin`, `22_config.bin`, `16_bg.icl`, and `23_icon.icl` (all under `assets/images/`). The extracted show/config pair differs byte-for-byte from the archived CDN pair associated with the 1.20 marker. The embedded show file parses as 59 groups and 1,217 controls; its version is unverified. Treat the embedded assets as a separate provenance set, not as a matching 1.20 package.
+
+```sh
+python -m openvelocity.tuner_assets /path/to/VelocityOneTuner.dll generated/firmware-ui/tuner-embedded
+```
+
+The two `DGUS_3` ICL libraries have a big-endian offset table starting at byte `0x10`. For these samples the big-endian word at `0x0d` plus one gives the slot count (2,193 for library 16 and 2,009 for library 23). All 429 and 1,335 nonzero unique offsets point to records with a JPEG-like marker at record offset `+10`. Pillow could read all dimensions, including 59 backgrounds at 854×480, but decoded pixels for only 26 backgrounds and 283 icons from the unmodified JPEG-like slices. The remaining image encoding and whether these assets match CDN UI 1.20 are unverified. No panel executable was identified. The four binaries, their hash manifest and catalog are local-only under `generated/firmware-ui/tuner-embedded/`. See EV-051.
+
 ### Tuner-to-display boundary
 
 The archived Tuner’s async `UpdateRMD` callback calls `WriteRMD` and has a separate `WriteUIComplete` call. Its `WriteRMD` state machine has call sites for `WriteUIPiece`, `WriteUIFlush`, a delay, and `WriteUIBlock`. Piece, flush, completion, and the async block path reach `RaceDevice::WriteSync`, which calls `HidApiWarpper.HidDevice::Write`. This establishes a host-side HID path for the update resources, not the wheelbase-to-panel protocol, runtime timing, or a panel executable. No update was initiated. See EV-050.
