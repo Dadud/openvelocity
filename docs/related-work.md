@@ -102,3 +102,45 @@ offers a concrete tool or reference for a chip we need to build or recover on.
 - **[ginge/libdgus_ii](https://github.com/ginge/libdgus_ii)** — C library for
   DGUS II serial displays; useful protocol cross-check for the `5a a5` frames
   the wheelbase forwards (EV-102).
+
+## Licences and attribution (how we use what we learn)
+
+This repo is MIT (see LICENSE). Learning from a project does not copy its
+licence, but copying any of its code does — so the rules are:
+
+- **Cite in docs.** Every project we learn from is credited here with author,
+  URL and licence. Protocol or behaviour facts are written in our own words
+  from our own evidence; the source is a pointer, not a paste.
+- **Code we may reuse:** MIT, BSD-2/3-Clause, Apache-2.0, ISC — permitted with
+  the original copyright notice kept (LICENSE/NOTICE or in-file header) and a
+  CREDITS line. BSD/MIT require preserving the copyright notice and licence
+  text for copied parts.
+- **GPL/LGPL projects:** used as **tools or references only**, never copied
+  or linked into this MIT codebase. Running a GPL tool (e.g. wchisp,
+  opendgus, SimRig) is fine; ideas learned from reading them are
+  re-implemented independently. If we ever want to derive code from a
+  copyleft project, that is a separate licensing decision (it would bind the
+  combined work).
+- **Tools used but not redistributed** (ST-Link tools, OpenOCD, WCHISPTool,
+  minichlink, picoprobe) are credited in docs/hardware-recovery.md when
+  referenced; no binaries are vendored.
+- **Unknown or unverified licences** are flagged; nothing is copied from them
+  until checked.
+
+| Project | Licence (SPDX, GitHub API 2026-12-30) | How we use it |
+|---|---|---|
+| cnlohr/ch32fun + minichlink | MIT | reference / tool for CH58x + WCH build/flash |
+| ch32-rs/wchisp | GPL-2.0 | tool (run, never copy/link) |
+| mgndler2/CH582Duino | LGPL-2.1 | reference only |
+| mtkos/ch32v203-minimal | MIT | reference |
+| xorbit/CH32V203-makefile-example | BSD-2-Clause | reference (keep notice if copied) |
+| cheyao/comu | no licence detected | reference only; nothing copied |
+| Ultrawipf/OpenFFBoard | MIT | reference for HID PID/FFB architecture |
+| edward1987/opendgus | GPL-3.0 | tool / protocol cross-check; never copied |
+| ginge/libdgus_ii | MIT | reference; keep notice if copied |
+| Adiakys/SimRig | GPL-3.0 | tool / reference only |
+| mtorromeo/hid-velocityone-multi-shift | GPL-2.0 | reference only |
+| systemik/keychain-wave | MIT | reference |
+| lennox-13/USB-Mass-Storage-UDISK-fw-for-CH32V203 | not resolvable via API (404 on 2026-12-30) | reference only until checked |
+| MisterK-QwQ/FreeRtos-Ch32v203 | not resolvable via API (404 on 2026-12-30) | reference only until checked |
+| mtorromeo/hid-tbvoms | not resolvable via API (404 on 2026-12-30) | reference only until checked |

@@ -74,6 +74,6 @@ Several people and agents can work on OpenVelocity at once. [CONTRIBUTING](CONTR
 - [Project status](docs/STATUS.md), [checkpoint history](docs/checkpoints/README.md), [code map](docs/code-map.md), [hardware matrix](docs/hardware-matrix.md), and [evidence register](docs/evidence.tsv)
 - [Firmware archive map](docs/firmware-map.md), [native wheel and RMD analysis](docs/wheel-ui-analysis.md), and [capture plan](docs/protocol/capture-plan.md)
 - [Safety](docs/safety.md), [security and safety reports](SECURITY.md), [recovery boundaries](docs/recovery.md), and [contributing](CONTRIBUTING.md)
-- [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
+- [Changelog](CHANGELOG.md) · [MIT license](LICENSE) · [Credits, prior art and licences](docs/related-work.md#licences-and-attribution-how-we-use-what-we-learn)
 
 No hardware writes, firmware flashing, calibration, force-feedback output, or motor tests are supported. Vendor binaries, captures, and device identifiers stay local.
