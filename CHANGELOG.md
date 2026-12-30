@@ -44,6 +44,7 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 ### cli
 
+- `openvelocity companion`: local web app with versions, live controls, setting changes, health and dash preview — reads only (`companion.py`).
 - `monitor` shows profile and setting changes made on the wheel, by name.
 - `capture convert` runs the USBPcap and usbmon converter.
 - `dash preview` draws a page of a dash skin package to an image, offline (`skin_preview`).

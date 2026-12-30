@@ -1,0 +1,200 @@
+"""Local web companion: versions, live controls, health and dash preview. Listens only.
+
+Stdlib server on 127.0.0.1; every device interaction is a HID read via the same
+code path as the `monitor` command. There is no device write anywhere in this
+module (tests/test_no_write_paths.py guards that).
+"""
+from __future__ import annotations
+
+import json
+import threading
+from collections import deque
+from collections.abc import Iterable, Iterator
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from . import monitor, wheel
+from . import race_reports
+
+
+class Latest:
+    """Thread-safe snapshot of the newest decoded controls and setting changes."""
+
+    def __init__(self, change_limit: int = 20):
+        self._lock = threading.Lock()
+        self.controls: dict | None = None
+        self.changes: deque[str] = deque(maxlen=change_limit)
+        self.error: str | None = None
+
+    def record(self, rec: dict) -> None:
+        with self._lock:
+            if "text" in rec:
+                self.changes.appendleft(rec["text"])
+            else:
+                self.controls = rec
+
+    def set_error(self, message: str) -> None:
+        with self._lock:
+            self.error = message
+
+    def snapshot(self) -> dict:
+        with self._lock:
+            return {"controls": self.controls, "changes": list(self.changes),
+                    "error": self.error}
+
+
+class ReaderThread(threading.Thread):
+    """Feeds `latest` from a (elapsed, report) iterator. Daemon by default."""
+
+    def __init__(self, reports: Iterable[tuple[float, bytes | None]], latest: Latest):
+        super().__init__(daemon=True)
+        self._reports = reports
+        self._latest = latest
+        self._stop = False
+
+    def stop(self) -> None:
+        self._stop = True
+
+    def run(self) -> None:
+        for elapsed, report in self._reports:
+            if self._stop:
+                return
+            controls = race_reports.decode_controls(report) if report else None
+            if controls is not None and (rec := monitor.as_record(elapsed, controls)):
+                self._latest.record(rec)
+                continue
+            if report:
+                state = race_reports.decode_state(report)
+                if state:
+                    self._latest.record({"t": elapsed, "text":
+                                         f"state: base {state.base_version}, display "
+                                         f"{state.display_version}, slot {state.active_slot}"})
+                    continue
+                change = monitor_change(report)
+                if change:
+                    self._latest.record(change)
+
+
+def monitor_change(report: bytes) -> dict | None:
+    """Setting/profile changes the wheel announced by itself (EV-087/EV-089)."""
+    from .monitor import _Settings
+
+    if not hasattr(monitor_change, "_settings"):
+        monitor_change._settings = _Settings()  # type: ignore[attr-defined]
+    change = monitor_change._settings.feed(report)  # type: ignore[attr-defined]
+    if change is None:
+        return None
+    return {"t": 0.0, "text": change.text, **change.record}
+
+
+def _versions_payload(info_fn) -> tuple[int, bytes]:
+    try:
+        return 200, json.dumps(info_fn()).encode()
+    except wheel.WheelError as exc:
+        return 503, json.dumps({"error": str(exc)}).encode()
+
+
+class Companion:
+    """Pure request handlers, independent of the HTTP plumbing."""
+
+    def __init__(self, latest: Latest, info_fn, health_fn,
+                 dash_png: Path | None = None):
+        self.latest = latest
+        self.info_fn = info_fn
+        self.health_fn = health_fn
+        self.dash_png = dash_png
+
+    def handle(self, path: str) -> tuple[int, str, bytes]:
+        if path in ("/", "/index.html"):
+            return 200, "text/html; charset=utf-8", build_html().encode()
+        if path == "/api/state":
+            return 200, "application/json", json.dumps(self.latest.snapshot()).encode()
+        if path == "/api/info":
+            status, body = _versions_payload(self.info_fn)
+            return status, "application/json", body
+        if path == "/api/health":
+            try:
+                return 200, "application/json", json.dumps(self.health_fn(None)).encode()
+            except Exception as exc:  # health inspects the archive; stay serving
+                return 503, "application/json", json.dumps({"error": str(exc)}).encode()
+        if path == "/dash.png":
+            if self.dash_png is not None and Path(self.dash_png).exists():
+                return 200, "image/png", Path(self.dash_png).read_bytes()
+            return 404, "application/json", b'{"error": "no dash preview built"}'
+        return 404, "application/json", b'{"error": "not found"}'
+
+
+def build_html() -> str:
+    return """<!doctype html>
+<html><head><meta charset="utf-8"><title>OpenVelocity Companion</title>
+<style>
+ body{background:#12141a;color:#e8eaed;font-family:system-ui,sans-serif;margin:0;padding:1.2rem}
+ h1{font-size:1.3rem;margin:0 0 1rem} h2{font-size:1rem;color:#9fd0a8}
+ .grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;max-width:60rem}
+ .card{background:#1b1e26;border:1px solid #2a2e3a;border-radius:8px;padding:0.9rem}
+ .bar{height:10px;background:#2a2e3a;border-radius:5px;overflow:hidden;margin:2px 0 8px}
+ .bar>div{height:100%;background:#5aa56a}
+ .neg>div{background:#c05a5a}
+ .chips span{display:inline-block;background:#242835;border-radius:4px;padding:2px 8px;margin:2px}
+ .change{color:#c8d8c8;font-size:0.9rem}
+ .err{color:#e08080}
+ img{max-width:100%;border-radius:6px}
+</style></head><body>
+<h1>OpenVelocity Companion <small style="color:#777;font-size:0.8rem">listens only</small></h1>
+<div class="grid">
+ <div class="card"><h2>Versions</h2><pre id="info">loading…</pre></div>
+ <div class="card"><h2>Live controls</h2><div id="live">waiting for a control…</div>
+  <h2 style="margin-top:1rem">Setting changes</h2><div id="changes" class="change">—</div></div>
+ <div class="card"><h2>Health</h2><pre id="health">loading…</pre></div>
+ <div class="card"><h2>Dash preview</h2><img id="dash" src="/dash.png" alt="no dash preview"></div>
+</div>
+<script>
+async function j(u){const r=await fetch(u);return {ok:r.ok,body:await r.json()}}
+async function tick(){
+ try{const {ok,body}=await j('/api/state');const L=document.getElementById('live');
+  if(body.error){L.innerHTML='<span class="err">'+body.error+'</span>'}
+  else if(body.controls){
+   const s=body.controls.scaled;let h='';
+   for(const k of ['steering','throttle','brake','clutch']){const v=s[k]??0;
+    h+=k+': '+(v*100).toFixed(0)+'%<div class="bar'+(v<0?' neg':'')+'"><div style="width:'+
+    Math.abs(v)*100+'%"></div></div>'}
+   h+='<div class="chips">'+(body.controls.buttons||[]).join(' ')+'</div>';
+   if(body.controls.hat)h+='<div>hat: '+body.controls.hat+'</div>';
+   L.innerHTML=h;
+   document.getElementById('changes').textContent=body.changes.join(' | ')||'—';
+  }}catch(e){}
+}
+async function once(){
+ try{const {ok,body}=await j('/api/info');
+  document.getElementById('info').textContent=ok?JSON.stringify(body,null,1):body.error}
+ catch(e){document.getElementById('info').textContent='wheel error'}
+ try{const {ok,body}=await j('/api/health');
+  document.getElementById('health').textContent=ok?JSON.stringify(body,null,1):body.error}
+ catch(e){}
+}
+tick();once();setInterval(tick,1000);
+</script></body></html>"""
+
+
+class _Handler(BaseHTTPRequestHandler):
+    companion: Companion
+
+    def do_GET(self) -> None:  # noqa: N802 (http.server API)
+        status, ctype, body = self.companion.handle(self.path.split("?", 1)[0])
+        self.send_response(status)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args) -> None:  # keep the console quiet
+        pass
+
+
+def make_server(companion: Companion, host: str = "127.0.0.1", port: int = 8765
+                ) -> ThreadingHTTPServer:
+    handler = type("Handler", (BaseHTTPRequestHandler,), {"companion": companion,
+                                                          "do_GET": _Handler.do_GET,
+                                                          "log_message": _Handler.log_message})
+    server = ThreadingHTTPServer((host, port), handler)
+    return server

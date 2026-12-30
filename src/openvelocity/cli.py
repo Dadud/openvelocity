@@ -66,6 +66,39 @@ def cmd_doctor(args) -> int:
     return 0 if report["ok"] else 1
 
 
+def cmd_companion(args) -> int:
+    from . import companion, health, wheel, wheel_info
+    from pathlib import Path
+
+    latest = companion.Latest()
+    reader = None
+    try:
+        found = wheel.find_wheel()
+    except wheel.WheelError:
+        found = None
+    if found is not None:
+        reader = companion.ReaderThread(
+            lambda: wheel.read_reports(found, timeout_ms=100), latest)
+        reader.start()
+    else:
+        latest.set_error("wheel not connected; versions and health still work")
+    dash = Path(args.dash) if args.dash else None
+    app = companion.Companion(latest, info_fn=wheel_info.collect,
+                              health_fn=health.run, dash_png=dash)
+    url = f"http://127.0.0.1:{args.port}/"
+    print(f"companion on {url} (listens only; Ctrl+C stops)", file=sys.stderr)
+    server = companion.make_server(app, "127.0.0.1", args.port)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+        if reader is not None:
+            reader.stop()
+    return 0
+
+
 def cmd_monitor(args) -> int:
     from . import monitor, wheel
 
@@ -243,6 +276,11 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--seconds", type=_positive_seconds, help="stop after this long; default: until Ctrl+C")
     s.add_argument("--raw", action="store_true", help="show raw field values instead of percentages")
     s.set_defaults(fn=cmd_monitor)
+
+    s = sub.add_parser("companion", help="local web app: versions, live controls, health, dash (listens only)")
+    s.add_argument("--port", type=int, default=8765, help="local port; default 8765")
+    s.add_argument("--dash", metavar="PNG", help="dash preview image to serve at /dash.png")
+    s.set_defaults(fn=cmd_companion)
 
     s = sub.add_parser("manifest", help="archive manifest operations")
     s.add_argument("manifest_cmd", choices=["verify", "json"])

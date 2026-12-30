@@ -50,3 +50,4 @@ without editing the same lines.
 - [2026-12-30: native, the four base images](2026-12-30-native-base-parts.md)
 - [2026-12-30: tuner, the complete write command set](2026-12-30-tuner-write-protocol.md)
 - [2026-12-30: reconciliation audit and the offline updater simulator](2026-12-30-protocol-reconciliation-and-updater-sim.md)
+- [2026-12-30: cli, the companion web app (T3)](2026-12-30-cli-companion-app.md)
