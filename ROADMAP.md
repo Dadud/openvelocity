@@ -42,7 +42,7 @@ this way.
   our own firmware (v1.x). A PC dash window (v0.2) can offer it for its own pages earlier.
 - **Power button: a long press powers off, a short press can be bound in games.** A short
   press sends nothing to the PC and the stock menu can't remap the button (EV-084, EV-085), so
-  this needs our own firmware (v1.x). Until then T5, the covered switch, can serve as an
+  this needs our own firmware (v1.x). Until then T1, the covered switch, can serve as an
   ignition or engine-start button, because it already reaches the PC.
 
 Until motor firmware is in scope, "better force feedback" means host-side presets within
