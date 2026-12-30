@@ -243,3 +243,8 @@ passive HID capture ran (generated/captures/panel-dials-power-2.jsonl, local):
 
 So the profile-slot field is heartbeat byte 17 (index from report ID). Dials and
 POWER/K-DRIVE act device-side only.
+
+Operator note (EV-146): the second slot-flip pair at t~119 s in
+panel-dials-power-3 was the owner re-running the whole sequence ~1 minute
+later. So D1 is the slot dial; D2 does not touch the slot; D2/D3/POWER/K-DRIVE
+remain invisible to report 0x01 and 0x67.
