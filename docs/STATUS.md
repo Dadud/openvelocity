@@ -143,6 +143,17 @@ handle right-aligned size fields — it would have failed against the real archi
   520 nonzero initialized variable words on PC/Xbox. The UI resources are not panel code.
 - Raw outputs stay ignored; no binaries or captures were committed. No hardware actions.
 
+## Native checkpoint — QingKe instructions and display controls
+
+- EV-037: decoded all eight Xwchc memory opcodes for known instruction boundaries.
+  This corrects the generic rim decompiler at `0x5888`; call sites in `0x3f5e` read
+  two timer counters and accumulate wrap-corrected deltas. Physical pin assignments
+  and the rest of the native code remain open.
+- EV-038: DGUS `--details` interprets known fields in 1,232 PC controls and 1,083 PS5
+  controls. Exact libraries are referenced by ID; asset contents and live meaning
+  are not recovered. Local output: `generated/firmware-ui/*-details.json`.
+- Verified: 57 tests passed, both real catalogs built, and all 37 archive entries matched.
+
 ## Next highest-priority tasks (P1)
 
 1. Collect an owner-approved passive Tuner trace and use it to validate report IDs,
