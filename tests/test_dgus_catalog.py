@@ -81,6 +81,27 @@ def test_last_directory_entry_needs_both_offset_and_erased_terminator(terminal_p
     assert result['trailing_bytes'] == (32 if expected_groups == 3 else 64)
 
 
+def test_text_defaults_use_word_addresses_and_preserve_bytes_after_nul():
+    show = sample()
+    struct.pack_into('>H', show, 0x4020 + 22, 4)
+    init = bytearray(0x20004)
+    init[0x246c:0x2470] = b'A\x00\xffB'
+    parsed = dgus_catalog.parse_show(show, include_details=True)
+    assert dgus_catalog.text_defaults(parsed, init) == [
+        {'vp': 0x1236, 'length_bytes': 4, 'initial_hex': '4100ff42', 'ascii_preview': 'A',
+         'control_offsets': [0x4020]}]
+
+
+def test_text_default_does_not_read_reserved_words_or_trailer():
+    show = sample()
+    struct.pack_into('>HH', show, 0x4020 + 4, 10, 0xffff)
+    struct.pack_into('>H', show, 0x4020 + 22, 4)
+    parsed = dgus_catalog.parse_show(show, include_details=True)
+    result = dgus_catalog.text_defaults(parsed, bytes(0x20004))
+    assert result[0]['initial_hex'] is None
+    assert result[0]['ascii_preview'] is None
+
+
 def test_initialization_map_does_not_treat_trailer_as_variable():
     data = bytearray(0x20004)
     data[0x2004:0x2006] = b"\x01\x02"

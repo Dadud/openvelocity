@@ -166,6 +166,12 @@ handle right-aligned size fields — it would have failed against the real archi
 - EV-042: both DGUS archives have one extra populated directory entry beyond the former loop limit. Corrected totals: 59 groups / 1,250 PC controls, 58 / 1,099 PS5 comparison controls. Both regenerated catalogs end in one 32-byte terminator; the panel executable remains unavailable.
 - Verified: 62 tests, 37 archive entries, and both `generated/firmware-ui/*-details-r3.json` catalogs.
 
+## Native checkpoint — rim input bits and RMD text defaults
+
+- EV-043: located the rim input sampling path at `0xb04a`; its GPIO input helper and RAM writes connect actual sampled bits to the timer gate. Physical labels and the packet consumer are still unknown.
+- EV-044: linked all archived text controls to their 18 distinct initialization byte ranges; both variants have identical values for those ranges. Detailed catalogs: `generated/firmware-ui/*-details-r4.json`. These values do not recover the panel program.
+- Verified: 64 tests, 37 archive entries, both catalogs. No hardware activity.
+
 ## Next highest-priority tasks (P1)
 
 1. Collect an owner-approved passive Tuner trace and use it to validate report IDs,

@@ -109,6 +109,25 @@ def parse_initialization(data: bytes) -> dict:
             'trailing_bytes': len(data) - 0x20000}
 
 
+def text_defaults(show: dict, data: bytes) -> list[dict]:
+    """Join text controls to file-22 bytes, not live strings or field labels."""
+    references: dict[tuple[int, int], list[int]] = {}
+    for page in show['pages']:
+        for control in page['controls']:
+            if control['type'] == 0x11 and 'details' in control:
+                key = (control['vp'], control['details']['text_length_bytes'])
+                references.setdefault(key, []).append(control['offset'])
+    rows = []
+    for (vp, length), offsets in sorted(references.items()):
+        start, end = vp * 2, vp * 2 + length
+        raw = data[start:end] if length and 0x2000 <= start < end <= min(0x20000, len(data)) else None
+        leading = raw.split(b'\x00', 1)[0] if raw is not None else b''
+        preview = leading.decode('ascii') if leading and all(32 <= byte < 127 for byte in leading) else None
+        rows.append({'vp': vp, 'length_bytes': length, 'initial_hex': None if raw is None else raw.hex(),
+                     'ascii_preview': preview, 'control_offsets': offsets})
+    return rows
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('show', type=Path)
@@ -117,8 +136,12 @@ def main() -> None:
     args = parser.parse_args()
     try:
         a, b = args.show.read_bytes(), args.initialization.read_bytes()
+        show = parse_show(a, include_details=args.details)
+        initialization = parse_initialization(b)
+        if args.details:
+            initialization['text_defaults'] = text_defaults(show, b)
         print(json.dumps({'show_sha256': hashlib.sha256(a).hexdigest(), 'init_sha256': hashlib.sha256(b).hexdigest(),
-                          'show': parse_show(a, include_details=args.details), 'initialization': parse_initialization(b)}, indent=2))
+                          'show': show, 'initialization': initialization}, indent=2))
     except (OSError, ValueError) as exc:
         parser.exit(1, f'{exc}\n')
 
