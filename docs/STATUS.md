@@ -202,6 +202,12 @@ handle right-aligned size fields — it would have failed against the real archi
 - EV-054: indexed all 1,764 embedded artwork records, checked their dimensions against embedded JPEG headers, and resolved three concrete bundled widget-to-asset references. Pixel decoding is still partial; no stock binaries were committed.
 - Verified: 72 tests, 37 archive entries, both ICL catalogs, and three HID descriptor parses.
 
+## Native checkpoint — bundled artwork decode and exact HID layout delta
+
+- EV-055: isolated zero padding in the JPEG scan header and implemented a bounded normalization for local viewing copies. Pillow fully decoded 429/429 backgrounds and 1,335/1,335 icons. Originals and exports stay local.
+- EV-056: exact descriptor-level difference in joystick report `0x01` is a second hat byte and 64 constant bits at the end of the PC payload. No claim about physical control labels or a live PS5 mode.
+- Verified: 73 local tests, 37 archive entries, both bitmap sets, and descriptor bit accounting.
+
 ## Next highest-priority tasks (P1)
 
 1. Collect an owner-approved passive Tuner trace and use it to validate report IDs,

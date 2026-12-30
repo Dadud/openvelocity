@@ -23,6 +23,18 @@ def test_reads_sparse_slots_and_bounded_image_metadata():
                                'height': 36, 'raw_u16': 10, 'raw_u32': 4, 'jpeg_offset': 38}]
 
 
+def test_normalizes_only_zero_padding_in_jpeg_scan_header():
+    head = bytes.fromhex('ffd8 ffe00006 ffda0011')  # fake SOS bytes inside APP0
+    scan_fields = bytes.fromhex('01 0100 003f00')
+    scan_data = bytes.fromhex('11ff0022 ffd9')
+    padded = head + bytes.fromhex('ffda000a') + scan_fields + b'\x00\x00' + scan_data
+    expected = head + bytes.fromhex('ffda0008') + scan_fields + scan_data
+    assert dgus_icl.normalize_jpeg(padded) == expected
+    assert dgus_icl.normalize_jpeg(expected) == expected
+    with pytest.raises(ValueError, match='padding'):
+        dgus_icl.normalize_jpeg(padded[:len(head)+11] + b'\x01' + padded[len(head)+12:])
+
+
 @pytest.mark.parametrize('offset,value', [(11, 0), (19, 24), (23, 28), (40, 0)])
 def test_rejects_bad_length_bad_table_alias_and_missing_marker(offset, value):
     data = sample()
