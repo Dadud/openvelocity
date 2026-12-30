@@ -58,3 +58,13 @@ decompiled writers go). Candidate link, not proven.
   bytes never written in part 3), and mapping the two frame[3] bits
   (frame[3] bit0 / bit7) to their report consumers (state+0x24 is not read
   by the builder in the text found).
+
+## Frame classifier (EV-133)
+
+`FUN_08018e94(ptr)` returns 1 for a frame whose first u16 is one of
+{0x0124, 0x0224, 0x0A24, 0x0123, 0x1123, 0x3680} — the numeric frame family
+seen on the USART3 buffers — **or** whose first bytes are ASCII-class:
+`'P'` with byte1==0x01, `'Q'`/`'R'` with byte1<8, `'S'` with byte1 in
+{'A','E','F',0x86}. So the same link family carries both the numeric-header
+frames and a P/Q/R/S-prefixed class. No decompiled caller was found
+(indirect/pointer use). Still open: which physical device this link carries.
