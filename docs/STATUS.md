@@ -221,7 +221,12 @@ handle right-aligned size fields — it would have failed against the real archi
 - EV-061: retrying the four remaining RISC-V base functions produced no new bodies (two bad-p-code upstream faults, two decompiler crashes); assembly listings stay the fallback.
 - Verified: 77 tests, 37 archive entries, regenerated catalogs under the stricter invariant.
 
-## Next highest-priority tasks (P1)
+## Protocol checkpoint — passive rest capture
+
+- EV-062: 24-frame read-only idle capture shows report 0x67 as a byte-identical ~2.857 s heartbeat and no 0x01 traffic at rest; descriptor lengths corroborated against live frames. Collection used GENERIC_READ only; no reports were sent.
+- Verified: 77 tests, 37 archive entries; the capture file and tool timeout option are local.
+
+## ## Next highest-priority tasks (P1)## Next highest-priority tasks (P1)
 
 1. Collect an owner-approved passive Tuner trace and use it to validate report IDs,
    lengths, and field layout before adding typed decoders.

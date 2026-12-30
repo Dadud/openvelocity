@@ -16,7 +16,7 @@ class Overlapped(c.Structure):
                 ('offset', w.DWORD), ('offset_high', w.DWORD), ('event', w.HANDLE)]
 
 
-def collect(path, size, limit):
+def collect(path, size, limit, timeout_ms=1000):
     kernel = c.WinDLL('kernel32', use_last_error=True)
     h, d, p = w.HANDLE, w.DWORD, c.c_void_p
     ovp, dp = c.POINTER(Overlapped), c.POINTER(d)
@@ -50,7 +50,7 @@ def collect(path, size, limit):
                     if error != 997:  # ERROR_IO_PENDING
                         raise c.WinError(error)
                     try:
-                        ok = kernel.GetOverlappedResultEx(handle, c.byref(op), c.byref(done), 1000, False)
+                        ok = kernel.GetOverlappedResultEx(handle, c.byref(op), c.byref(done), timeout_ms, False)
                         error = c.get_last_error() if not ok else 0
                     finally:
                         # Drain the asynchronous operation before releasing its buffers.
@@ -74,8 +74,11 @@ def collect(path, size, limit):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--count', type=int, choices=range(1, 101), default=24, metavar='1..100')
+    parser.add_argument('--timeout-ms', type=int, default=1000, help='per-read wait, 100..30000 ms')
     parser.add_argument('--out', type=Path, help='new local JSONL file; use an ignored captures/ path')
     args = parser.parse_args()
+    if not 100 <= args.timeout_ms <= 30000:
+        parser.exit(1, 'Invalid per-read timeout\n')
     paths = hid_device_paths(0x10F5, 0x7077)
     matches = []
     for path in paths:
@@ -88,7 +91,7 @@ def main():
     if not 1 <= size <= 4096:
         parser.exit(1, 'Invalid Windows input report length\n')
     try:
-        frames = collect(path, size, args.count)
+        frames = collect(path, size, args.count, args.timeout_ms)
     except OSError as exc:
         parser.exit(1, f'Input read failed: {exc}\n')
     if not frames:
