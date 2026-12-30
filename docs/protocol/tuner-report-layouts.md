@@ -83,9 +83,14 @@ listening only (EV-079 to EV-082). Base 1.92, display 1.20.
 - **Settings changed on the wheel arrive unasked.** A dial turned one click and back sent
   profile pages 1 and 0 twice, with only byte 35 (game volume) changing. It set no
   button bit. Which dial it was is unknown: it was not E2, which the
-  owner says scrolls through the on-screen settings. The panel dials D1–D3 are possible.
+  owner says scrolls through the on-screen settings. A panel dial D1–D3 is likely, since the
+  wheel's mapping menu can assign one to volume (EV-084).
+- **Power button:** a short press sends nothing and does nothing on the wheel (EV-085).
+- **T5** is the covered switch at the top left of the panel. The two round buttons beside it
+  (the owner names a power and a K-Drive button on the panel) can't be remapped in the
+  wheel's own menu (EV-084).
 
-Not tested: GUIDE, D1–D3 (panel dials; none of their numbers appeared), ENGINE, the MAP, ERS and TC dials, the
+Not tested: the K-Drive button, GUIDE, D1–D3 (panel dials; none of their numbers appeared), ENGINE, the MAP, ERS and TC dials, the
 shifter gears, Y, Slider, and the names from RADIO to TALK, UP2 to RIGHT2 and BBAL to F1_B1.
 
 ## Input report `0x67`: messages (EV-074)

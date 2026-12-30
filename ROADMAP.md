@@ -40,9 +40,10 @@ this way.
   switches the D-pad between the wheel's screen and the game. The stock mapping has a latch
   option but doesn't cover SELECT, BACK, the D-pad or E2 (EV-083), so on the wheel this needs
   our own firmware (v1.x). A PC dash window (v0.2) can offer it for its own pages earlier.
-- **Power button: a long press powers off, a short press can be bound in games.** First check,
-  listening only, whether the wheel reports the button at all. If it does, the PC can use a
-  short press. Changing when the wheel powers off needs our own base firmware (v1.x).
+- **Power button: a long press powers off, a short press can be bound in games.** A short
+  press sends nothing to the PC and the stock menu can't remap the button (EV-084, EV-085), so
+  this needs our own firmware (v1.x). Until then T5, the covered switch, can serve as an
+  ignition or engine-start button, because it already reaches the PC.
 
 Until motor firmware is in scope, "better force feedback" means host-side presets within
 the factory limits and game-side settings. Torque-limit overrides and protection changes
