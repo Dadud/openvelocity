@@ -94,3 +94,48 @@ state+0x23 bit0..7 = T1,T2,T3,T4,T5,B1,B2,B3 and state+0x12 bit0 = B4.
 The remaining link is still the frame header question: if the 0x3680 block is
 the part-3 frame, then part-3 frame[2] bit k = that same name in bit order
 (PB14/..., see EV-107 pin table).
+
+## 0x3680 header provenance — .data initializer (EV-139)
+
+Part-3 startup: reset 0x08011068 -> 0x0801119a (clock init) -> 0x08010220
+(`ldr sp` new top; `bl 0x08016638`; jump main). 0x08016638 is an IAR-style
+init table with two entries {src, dst, len, fn}:
+
+| src | dst | len | fn |
+|---|---|---|---|
+| 0x08016820 | 0x20000000 | 0x22c | 0x0801665c (decompressor: control byte bits0-2 = literal count + 1, bit3 = back-ref flag, bits4-7 = count nibble; 0 means read next byte; back-ref copies count+2 bytes from dst-offset; else count zeros) |
+| 0x080168c4 | 0x2000022c | 0x4b24 | 0x080166c0 |
+
+Decoding block 1 with that rule gives exactly 556 bytes and consumes the stream
+to exactly 0x080168c4. At output offset 0x6c (= 0x2000006c, the panel frame
+buffer `DAT_080108d8`) the initial bytes are:
+
+    80 36 00 00 00 00 00 01 00 00   -> frame[0..1] = 0x80 0x36 = header 0x3680
+
+So the frame header is a .data constant; no code writes it. Combined with EV-116
+(frame layout: bytes 0..7 summed, sum16 at [8..9]) the ARM's 0x3680 block check
+(sum of 8 bytes == u16 at +8) is the part-3 panel frame. `frame[7]` starts at 1.
+
+### Resulting pin -> name table (frame bit = state+0x23 bit = report number)
+
+| Frame bit | Pin (EV-107) | Report number | Button |
+|---|---|---|---|
+| frame[2] bit0 | PB14 | 148 | T1 |
+| frame[2] bit1 | PB4 | 149 | T2 |
+| frame[2] bit2 | PB5 | 150 | T3 |
+| frame[2] bit3 | PB6 | 151 | T4 |
+| frame[2] bit4 | PB7 | 152 | T5 |
+| frame[2] bit5 | PB13 | 153 | B1 |
+| frame[2] bit6 | PB8 | 154 | B2 |
+| frame[2] bit7 | PA15 | 155 | B3 |
+| frame[3] bit0 | PB3 | ? | not observed in the report builder |
+| frame[3] bit7 | ext var | ? | not observed in the report builder |
+
+B4 (156) comes from state+0x12 bit0 = byte 0x12 of the 0x124 block (EV-131),
+not from this frame; its source pin is unknown. The two frame[3] bits are still
+unassigned.
+
+USART3 link: part 3's only queue push is the 10-byte 0x3680 frame (caller list
+checked); so the 0x3680 block comes from part 3. The other USART3 block types
+(0x124/0x123/0x224/0xa24 and P/Q/R/S prefixes) are not built by any decompiled
+part-3 function — their source stays open.
