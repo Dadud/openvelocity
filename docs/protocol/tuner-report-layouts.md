@@ -184,8 +184,40 @@ Recorded so a capture can be recognized. OpenVelocity sends none of it.
 | Overview page loads, or the active slot changes | `67 81 e0 <slot> <page>`, pages 0–4 | Request profile |
 | Profiles page opens | `67 81 e0 <slot> 02`, slots 0–4 | Request slot names |
 
-Request type `0x81` goes with reads. Types `0x41` and `0xfd` go with commands that change
-state, including slot selection, reset and calibration.
+Request type `0x81` goes with reads. Types `0x41` and `0xfd` go with commands that change state, including slot selection, reset and calibration.
+
+### Complete command table (EV-101, EV-102)
+
+Extracted statically from the Tuner's `RaceDevice` command builders (MethodDefs
+0x060009d4–0x060009eb). `<slot>`/`<page>`/`<mode>` are method arguments; lengths are
+exact. `0x060009d3` sends a report of the given length; `0x060009d2` sends raw bytes;
+`0x060009ca(1)` precedes the two boot-mode commands (an unlock, itself unidentified).
+
+| Command (Tuner method) | Bytes |
+|---|---|
+| ReadState (`0x9d5`) | `67 81 01` |
+| ReadShiftMode (`0x9da`) | `67 81 10` |
+| ReadProfile page (`0x9d8`, looped over 5 pages by `0x9d7`) | `67 81 e0 <slot> <page>` |
+| **WriteProfile** (`0x9d9`) | `67 41 e0 <slot> <page> <data…>` (data = the full page) |
+| **Select slot** (`ActiveProfile`, `0x9db`) | `67 41 0e <slot>` |
+| **Calibrate center start** (`0x9dc`) | `67 fd 01` |
+| **Calibrate center complete** (`0x9dd`) | `67 fd 02` |
+| **Reset device** (`0x9de`) | `67 41 0f` |
+| **Switch shift mode** (`0x9df`) | `67 41 10 <mode>` |
+| **Calibrate shift** (`0x9e0`) | `67 41 11 <mode>` |
+| **Calibrate pedals** (`0x9e1`) | `67 41 30 <a1> <a2> <a3> <a4>` |
+| **WriteShiftUpdate** (`0x9e3`) | `67 41 20 <01 on true, 02 on false>` — the connect-time command |
+| **Switch boot mode** (`0x9e2`) | unlock, then `67 64` |
+| Shifter file block (`0x9e4`) | 60 bytes: `67 41 21 <file id> <data…>` (data offset = `arg2 × arg3`) |
+| Erase (`0x9e5`, boot mode) | `00 01 01 <tag>` |
+| Firmware block (`0x9e6`, boot mode) | 64 bytes: `01 <tag> 38 <offset u16 LE> <56 data bytes>` |
+| Finish (`0x9e7`, boot mode) | unlock, then `00 01 01 <tag>` |
+| **UI piece** (`0x9e8`) | 64 bytes: `24 <len+6> 5a a5 <len+3> 82 <addr hi> <addr lo> <data…>` — a raw DGUS register write |
+| UI flush (`0x9e9`) | 20-byte template `24 12 5a a5 0f 82 00 aa 5a 02 …` with the address at bytes 10–11 |
+| UI complete (`0x9eb`) | `24 0a 5a a5 07 82 00 04 55 aa 5a a5` |
+
+Static evidence of the exact bytes; reply semantics and timing still need a live
+capture before anything here powers a write (decision 0003).
 
 ## Versions and USB identity (EV-073, EV-077)
 

@@ -24,6 +24,7 @@ Add one line per change under **Unreleased**, in the section for your area (see
 - QingKe Xwchc memory-operation decoder (`xwchc`) and a separate Ghidra QingKe language with headless scripts (`tools/native-analysis/`).
 
 ### protocol
+- Complete static decode of every Tuner→wheel write command (profile write, slot select, calibrations, reset, shift mode, boot mode `67 64`, shifter file blocks, erase/firmware blocks, and the report-`0x24` DGUS display bridge) (`tools/tuner-il`).
 
 - Stock base update sequence read from the Tuner: four image parts, boot mode, block format (EV-093, EV-094). Nothing is sent.
 - Confirmed what the panel dials and the K-Drive button do, and decoded the button-mapping codes (EV-089 to EV-091).
