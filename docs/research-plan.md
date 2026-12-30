@@ -111,9 +111,9 @@ At the end of W1–W7 every question below is `verified` (with EV ID),
 | 3 | Which device speaks 0x124/0x125? | unknown (carrier decoded, sender open; EV-119) | W1/W4 |
 | 4 | Can a stock image be rebuilt with an open toolchain? | W2: no (no compiler strings; vendor flags unknown); binary-patch path usable with arm-none-eabi-gcc 16.2 (EV-121) | W2 |
 | 5 | Flash layout, free space, hook areas | W2: bases/SP/reset/vectors/FF runs measured; p3 9.3 KB + pedals 17 KB free, p4 644 B (EV-121) | W2 |
-| 6 | ARM heartbeat/settings-persistence/feature reports | unknown | W3 |
+| 6 | ARM heartbeat/settings-persistence/feature reports | W3 partial: flash API + persistence candidates (EV-123), dispatcher IDs (EV-124), register writer (EV-125); heartbeat/feature reports open | W3 |
 | 7 | Display VP map and menu flows | partial | W7 |
-| 8 | Power button path and hook points | unknown | W3 |
+| 8 | Power button path and hook points | open (menu state machine unresolved; EV-124/125 partial) | W3/W6 |
 | 9 | Motor MCU control architecture | unread | W4 |
 | 10 | Rim input pipeline and link | unread | W4 |
 | 11 | Pedals/shifter/radio semantics | unread | W4 |
