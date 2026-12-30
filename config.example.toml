@@ -1,0 +1,7 @@
+# Copy to config.local.toml (gitignored) and adjust for this machine.
+# Resolution order: --archive flag > OPENVELOCITY_ARCHIVE env > this file > built-in default.
+
+archive_path = "D:/Projects/velocityone-firmware"
+
+# Mask device serial numbers in command output (security default: true)
+mask_serials = true

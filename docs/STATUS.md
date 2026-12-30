@@ -1,0 +1,141 @@
+# STATUS
+
+**Session:** 2026-12-29 (Phase 0 — evidence baseline and reproducibility)
+**Operator:** user-directed; work performed by Hermes agent (per OpenVelocity launch prompt).
+
+## Completed this session
+
+### A. Bootstrap
+- `D:/Projects/openvelocity/` git repo created (the archive repo is untouched and read-only).
+- Layout: `src/openvelocity/` package, `tools/{inventory,image-inspector,capture-decoder}/`,
+  `tests/`, `docs/`, `generated/` (ignored). `pyproject.toml` (stdlib-only core; optional
+  `dnfile`/`pytest` extras). MIT LICENSE with explicit vendor-material scope note.
+- Config mechanism: `--archive` flag > `OPENVELOCITY_ARCHIVE` > `config.local.toml`
+  (gitignored) > default. `config.example.toml` tracked.
+- Docs scaffolded: STATUS, hardware-matrix, firmware-map, evidence.tsv, safety, recovery,
+  HANDOFF-notes, protocol/capture-plan, decisions/0001. Roadmap committed at
+  `docs/VelocityOne_Race_Roadmap.md`.
+- Archive verified through the new tool: **37/37 payload hashes verified, 0 mismatch,
+  0 missing, 0 parse errors** (`openvelocity manifest verify`).
+
+### B. Binary analysis
+- `image_inspector.py`: entropy, ASCII/UTF-16 strings with offsets, ARM Cortex-M vector-table
+  candidate detector, RISC-V J-type JAL decoder + trampoline probe, DGUS signature/structure
+  probe, byte-compare. Run over 8 archived images → `generated/inspection.json`.
+  Key results in `docs/firmware-map.md` and `docs/evidence.tsv`.
+- `netmeta.py` (dnfile): P/Invoke tables, type/method name inventory, update-method →
+  ldstr-literal xref (linear IL scan; limitation documented). Run on HidApiWarpper.dll,
+  TB.Core.dll, VelocityOneTuner.dll → `generated/netmeta_*.json`.
+- **Tuner xref complete** (177 update-named methods scanned, 15 with hits, 1.5 s after
+  metadata load): component routing now method-level evidence — `Update` → wheel rim bin;
+  `UpdateFirmware` → base + shifter + ps5 base; `UpdateRMD` → 14ShowFile + 22_Config;
+  `LoadUIVersion`/`LoadFirmwareMD5` → version/MD5 sidecars; `SelectFirmware` → local
+  `*.bin` file dialog exists (local-file flash path). Pedals payload referenced by NO
+  scanned method (EV-025, open).
+- **Transport facts**: HidApiWarpper imports all 18 hidapi functions including
+  `hid_send_feature_report` / `hid_get_feature_report` → feature reports are in the
+  vendor channel (EV-023); transport abstraction must cover input/output + feature.
+- DGUS: `14ShowFile.bin` signature `\x14"DGUS_2"` confirmed; naive length-prefixed record
+  walk REJECTED by the data; post-signature bytes show 4-byte-periodic records carrying
+  VP-like values in 0x4000–0x7FFF — grammar unconfirmed (EV-014, EV-021, EV-022).
+
+### C. Protocol/client groundwork
+- `devices.py`: live Windows PnP enumeration (PowerShell, read-only) with serial masking;
+  wheel present (VID 10F5 PID 7077; MI_00 HID game controller, MI_01 audio).
+- **Live HID caps read (increment, same session)**: `tools/hid-inspector/read_caps.py`
+  queries HIDP caps via access-0 handle — no reports sent. Results (EV-027): top-level
+  collection = GenericDesktop/Joystick (0x04); **input 57 B, output 64 B, feature 5 B**;
+  142 input data indices; 49 output value caps / 74 output indices (vendor command
+  surface); 22 feature indices (vendor query surface); 31 link collections. This gives
+  the Phase-1 typed parser concrete report sizes.
+- `capture.py`: strict JSONL capture container parser (bounds-checked, fuzz-tested,
+  decode-only) + `capture decode` CLI; synthetic fixtures only, no real captures yet.
+- CLI implemented and exercised live: `devices`, `info`, `doctor`, `manifest verify|json`,
+  `inspect`, `compare`, `capture decode`, `netmeta`.
+- Passive capture plan documented: `docs/protocol/capture-plan.md` (owner-operated).
+
+## Test results
+
+`python -m pytest` → **29 passed, 0 failed** (synthetic fixtures only).
+Fixtures found a real bug pre-emptively: the manifest parser regex initially could not
+handle right-aligned size fields — it would have failed against the real archive.
+
+## Verdicts that changed vs. the handoff
+
+- Pedals PC == PS5 payload: now **hash-verified byte-identical** (was asserted by size only).
+- Base PC vs PS5: first differing byte at offset 108; 341,514 differing bytes; 24.29% similar
+  (same 451,096 size). See EV-012.
+- RIM/F1 images: long low-density prefix confirmed (head-4KB entropy ≈ 0.37) consistent with
+  a NOP sled / sparse table region after the JAL trampoline.
+- Component→payload routing promoted **inferred → observed** for base/rim/shifter/pedals/RMD
+  via the Tuner method ldstr xref (EV-020 + EV-026 resolution).
+- RMD display UI flashing is confirmed to be the `UpdateRMD` flow over exactly
+  `14ShowFile.bin` + `22_Config.bin` — no other UI files exist in that flow.
+- A local-file flash path exists (`SelectFirmware` `*.bin` dialog) — relevant for future
+  validated-package work, NOT to be used on hardware in this phase.
+- Tool lesson recorded: xref hit keys must be token/rid-based — name-keyed dicts silently
+  collide same-named methods (EV-025 → EV-026).
+
+## Blockers / open
+
+- **No-reboot hardware evidence:** `python tools/hid-inspector/read_report_map.py`
+  read cached Windows HID capabilities with a query-only handle. IDs `0x24` and `0x67`
+  appear in both input and output on usage page `0x01ff`; PID force-feedback usage
+  `0x000f` appears in input, output and feature caps. These are descriptor facts, not
+  observed transfers; no vendor semantics assigned. This supersedes the earlier
+  assumption that aggregate output/feature caps describe vendor traffic.
+- `python tools/hid-inspector/read_input.py` opened the joystick read-only, but no
+  unsolicited input arrived within the idle read window. No raw capture was created.
+- USBPcap still needs a reboot to activate here. Native Windows USB ETW is a separate
+  no-reboot route: local `logman` found the xHCI `FullDataBusTrace` keyword (0x100),
+  but starting an ETW session from the current shell failed with access denied.
+  No stock Tuner traffic was captured.
+- The .NET xref now resolves declaring types and keys each result by MethodDef token.
+  A clean rerun on the archived Tuner found **30 matching methods out of 177 scanned**
+  (previously reported 15 after same-name results overwrote one another). The regression
+  fixture reproduced the collision before the fix; **30 tests passed** after it.
+  The scan still finds literal references, not runtime call order or hardware routing.
+- Device-side authentication, bootloader entry, and installed firmware versions: unknown.
+
+## Phase 1 checkpoint — offline input replay
+
+- `python -m openvelocity capture replay fixtures/synthetic-race-input.jsonl` replays
+  input frames in file order and prints metadata only. It refuses malformed traces,
+  empty or unknown input IDs, and output/feature records; it never opens a device.
+- The Windows Race profile classifies IDs by cached usage pages (EV-031). The fixture
+  is synthetic; no per-report wire lengths, field offsets, or vendor semantics are
+  asserted. Replay does not reproduce timing or Tuner transactions.
+- Continued in the existing Python toolchain to exercise the capture format without
+  hardware or additional dependencies. Rust is not configured on this host. Verified:
+  38 tests passed, the replay CLI accepted all four synthetic input records, and 37/37
+  archive entries matched. Gate 1 remains open until there's a real passive trace and
+  known report layouts.
+
+## Phase 1 checkpoint — instruction-aware Tuner xrefs
+
+- Replaced the byte-pattern scan with bounded CIL instruction decoding using optional
+  `dnfile==0.18.0` and `dncil==1.0.2`. The regression fixture contains a fake `ldstr`
+  inside an `ldc.i8` operand; the old scanner accepted it, and the decoder rejects it.
+- The archived Tuner produced the same 30 hit sets in 177 scanned methods, with no
+  instruction decoding failures. See EV-032. Static references still do not establish
+  call order or live Tuner behavior.
+- Verified: 38 tests passed; 37/37 archive files matched.
+
+## Phase 1 checkpoint — version and status call sites
+
+- `netmeta --calls METHOD_REGEX` exports static call sites with MethodDef/MemberRef
+  labels, metadata tokens and IL offsets. Unresolved tokens are preserved rather than
+  guessed. Local output: `generated/netmeta_race_read_calls.json` (ignored).
+- Six selected Tuner methods decoded with no failures (EV-033). `LoadVersion` and
+  `LoadUIVersion` reference the HTTP helper; `SetInstalledVersion` references release
+  number and UI state getters. `ReadState` references `WriteAsync`, so the method name
+  does not imply a receive-only query. No device request was constructed or sent.
+- This is a static call-site list, not a runtime trace or an ordering guarantee.
+
+## Next highest-priority tasks (P1)
+
+1. Collect an owner-approved passive Tuner trace and use it to validate report IDs,
+   lengths, and field layout before adding typed decoders.
+2. Keep static version/status findings separate from any captured transactions.
+3. Improve DGUS probe against DWIN DGUS-II documented file grammar (offline docs only).
+4. Rust `velocity-core` scaffolding decision record when transport work starts (Phase 1).

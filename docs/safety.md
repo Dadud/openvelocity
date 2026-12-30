@@ -1,0 +1,35 @@
+# Safety rules
+
+The wheel base contains a **high-torque force-feedback motor**. These rules are binding
+for any human or agent working on OpenVelocity.
+
+## Absolute prohibitions (current phase)
+
+1. No HID writes of any kind to the device. The package contains no write path — keep it
+   that way until the safety gate below is met.
+2. No bootloader/update-mode entry, no erase/write/verify flashing commands, no forced
+   flashing, no downgrade tricks.
+3. No configuration modification via vendor protocol (even "read-modify-write one field").
+4. No current/torque commands, protection overrides, or automatic motor tests — not even
+   "just a small one".
+5. No attempts to bypass authentication or signature checks, device- or host-side.
+6. Never experiment on the owner's production wheel as a first test target; separate bench
+   hardware first (Phase 3/4/5 gates).
+
+## Why these exist
+
+- A wheel base can move with enough force to injure hands/fingers and damage itself;
+  undocumented writes can disable end-stops, thermal limits, or watchdogs.
+- Failed peripheral flashes can leave boards unbootable; recovery tooling does not exist yet.
+- PS5/KD3 payloads are for comparison only — cross-flashing is destructive.
+
+## Path out of these prohibitions (roadmap gates)
+
+- Protocol writes become permissible only after: verified transaction understanding from
+  owner-supplied captures, typed allowlisted reports, unit-tested parser, dry-run mode,
+  and explicit owner approval for each real write (roadmap Gate 2/4).
+- Motor-related development stays in simulation until an independent review validates:
+  hardware power cutoff, emergency stop, watchdog behavior, disconnect-to-safe-state,
+  sensor fault handling, thermal/current protections, mechanical fixture, and conservative
+  operating limits (roadmap Gate 6 hard safety gate).
+- Never rely on a software-only stop. Never enable torque-limit overrides.

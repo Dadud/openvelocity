@@ -1,0 +1,30 @@
+# Vendor proprietary payloads — never commit
+firmware/
+app-binaries/
+captures/
+fixtures/private/
+*.bin
+*.pcap
+*.pcapng
+*.etl
+*.dll
+*.exe
+
+# Local machine configuration (points at the private archive)
+config.local.toml
+
+# Generated analysis outputs (regenerable from the archive)
+generated/
+
+# Credentials
+.env
+*.key
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+.venv/
