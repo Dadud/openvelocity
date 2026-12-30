@@ -22,7 +22,7 @@ blocked / next task.
 | Gate 1 | Open. Owner-run passive Tuner trace ([capture runbook](protocol/capture-plan.md)) |
 | Gate 2 | Open. Settings writes blocked until a live capture confirms transaction semantics |
 | Hardware posture | Read-only. No device writes, flashing or motor tests ([safety](safety.md)) |
-| Last verified | 215 tests pass; 37/37 archive entries match; evidence register up to EV-104 |
+| Last verified | 215 tests pass; 37/37 archive entries match; evidence register up to EV-117 |
 | Full history | [Checkpoint index](checkpoints/README.md) |
 
 ## Open blockers
@@ -45,7 +45,7 @@ blocked / next task.
 | # | Task | Agent | Deliverable | Acceptance | Dependencies |
 |---|---|---|---|---|---|
 | T1 | Offline updater simulator | hermes | `openvelocity.updater_sim` + fault tests | DONE (byte-exact per EV-110, packet parser + EV-109 gate, fault matrix green); owner-run bench test pending | Gate: owner hardware test |
-| T2 | Menu and panel-button handling | hermes (in progress: EV-105 to EV-111) | Named functions + evidence rows for menu switching in part 4 and panel inputs in part 3 | Distinguish verified from inferred per function | EV-095/096 (met) |
+| T2 | Menu and panel-button handling | hermes | Named functions + evidence rows for menu/display VP writes and panel inputs | DONE (EV-105 to EV-111, EV-116, EV-117); pin→name join recorded open | EV-095/096 |
 | T3 | Companion app interface | hermes | `openvelocity companion` — local web app on existing modules | Landed: versions, live controls, setting changes, health, dash at `/dash.png`; owner usability check pending | USBPcap capture not needed |
 | T4 | Passive Tuner capture | owner (+hermes tooling) | `captures/tuner-trace.pcapng` converted to JSONL | Handshake matches EV-076; converter runs | USBPcap reboot |
 | T5 | Owner: spare hardware for recovery | owner | Bench wheel confirmed | Recovery proof possible (roadmap milestone 4); recovery research in docs/hardware-recovery.md (EV-112/113) | none |

@@ -156,3 +156,44 @@ Hardware testing stays owner-run per docs/safety.md (never on the only unit).
 - FUN_0801479e trigger source: who drives `pcVar4[0x2e]` and the sign-bit flag
   (power-on entry candidate); frame-bit→button-name table (live-gated);
   device-side authentication (EV-104); reply semantics (wire-gated).
+
+## Follow-up 5: T2 close-out (EV-116, EV-117)
+
+### Part 3 transmit path corrected (EV-116)
+
+- FUN_08013cc4 is a queue push (length byte + payload into a 0x401-stride ring),
+  not a UART call. FUN_08013cf8 drains the ring by calling FUN_08013b48, which
+  copies to a TX buffer and starts USART2 TX through DMA1 channel 7 (pool
+  0x08013d48 → 0x40004404, the USART2 data register). The 10-byte panel frame
+  therefore leaves part 3 on USART2.
+- Frame layout verified: bytes 2–3 = the ten button bits; bytes 4–6 = signed
+  8-bit dial deltas from FUN_08010722 (TIM2 quadrature with a ±9600 wrap window,
+  a software 256-count encoder, and a second timer channel), emitted only when
+  the dial moves more than 3 counts every 10 samples; bytes 8–9 = the 16-bit
+  byte-sum of bytes 0–7 (FUN_080104b8).
+
+### Report side (EV-117)
+
+- FUN_08016c64 is the report 0x01 builder. It fills report[0x12] bits 4–7 and
+  report[0x13] bits 0–3 from one source byte (bits 0–3 → T1–T4, bits 4–7 → T5,
+  B1, B2, B3) and report[0x13] bit 4 from a second byte's bit 0 (B4). The
+  sources are the OR of a byte at 0x2000a46c (payload byte 8 of the 0x125
+  30-byte message stored by FUN_0801ae76) and a struct byte at 0x2000a2cf.
+- The 0x124/0x125 message family was traced to the USART1 cluster
+  (FUN_0801aba8/FUN_0801ae76).
+
+### Verified vs inferred — T2 close-out
+
+- VERIFIED (static): part-3 pipeline pin→frame bit; the USART2 TX path; the
+  frame layout and checksum; the report builder's T/B bit packing; the RMD/
+  display side is VP-driven (the dispatcher writes DGUS VPs via FUN_08012568).
+- INFERRED / OPEN: the join between part 3's USART2 frame bits and the byte the
+  report builder reads (the 0x125 carrier is not built by part 3 in the code
+  inspected, and the ARM USART2 callback seen at 0x080109d8 does not parse a
+  10-byte frame). Which device speaks 0x124/0x125 on USART1 is also open.
+  The frame-bit→button-NAME table therefore stays: pin known, report bit known
+  for T1–T4/T5/B1–B4 (148–156), pin↔name join open.
+
+T2 status: DONE for the deliverables named in the queue (named functions and
+evidence rows with verified/inferred marks); the pin↔name join is recorded as
+an open item, not claimed as verified.
