@@ -103,3 +103,33 @@
   likely patched at runtime — the 120-byte snapshot) remain open.
 - OPEN: frame-bit→button-name table (needs one live press-at-a-time session);
   erase/finish wire bytes; device-side authentication (EV-104).
+
+## Follow-up 3: boot-mode wire protocol byte-exact; simulator byte-accurate (EV-110)
+
+Owner goal: "work on it until it is ready to test." Done offline:
+
+- Tuner IL re-read with full operand detail resolves the boot-mode wire format:
+  - SwitchBootMode `0x060009e2` = local IsUpdating flag + raw 2-byte `67 64`.
+  - WriteErase `0x060009e5` = raw 3-byte `01 <tag> 00` (corrects EV-093's
+    "00 01 01 <tag>" reading).
+  - WriteComplete `0x060009e7` = same `01 <tag> 00` — byte-identical to erase;
+    the device tells them apart by its own state (a close packet over a complete
+    block set commits; over a partial set it re-erases — the partial-close
+    behaviour is a documented model decision).
+  - WriteFirmware `0x060009e6` = raw `01 <tag> 38 <offset LE16> <data>` with
+    offset = (56*index) & 0xFFFF — the field wraps (part 1 has 3219 blocks), so
+    the device must track blocks by its own counter.
+  - The "unlock" (0x060009ca) is set_IsUpdating — a local flag, not a wire
+    packet; the device-side gate (EV-109) must be armed by other means.
+- `updater_sim` rebuilt around a packet parser (`BootDevice.feed`) using these
+  exact bytes, with the EV-109 unlock gate on `67 64`; the fault matrix
+  (interrupt/resume, missing-block-by-offset-counter, corrupt-verify,
+  disconnect/resume, wrong variant, erase-before-write, byte-identity of
+  erase/finish) passes against the parsed stream.
+
+## Ready to test
+
+The simulator now implements the decoded protocol byte-for-byte and is the
+reference for an owner-run bench test: boot-mode entry, per-part erase →
+56-byte blocks → finish, with the expected device states 3 → 0x14 (EV-109).
+Hardware testing stays owner-run per docs/safety.md (never on the only unit).

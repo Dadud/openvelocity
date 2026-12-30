@@ -5,10 +5,14 @@ has been seen on the wire or tested.
 
 1. Download the shifter and base images.
 2. Send the shifter image.
-3. Ask the wheel to restart in boot mode, then wait for USB product 7078 (7093 on PS5).
-4. Cut the base file into four parts and, for each one, erase and then send it in numbered
-   56-byte blocks.
-5. Send one finish message.
+3. Ask the wheel to restart in boot mode — raw `67 64`, gated by the device-side
+   update flag (EV-109) — then wait for USB product 7078 (7093 on PS5).
+4. Cut the base file into four parts and, for each one, send the raw 3-byte
+   erase `01 <tag> 00`, then numbered blocks `01 <tag> 38 <offset LE16 = 56*index
+   & 0xFFFF> <data>` (EV-110).
+5. Send the finish packet `01 <tag> 00` — the same bytes as erase; the device
+   commits only when the block set is complete (EV-110, model decision for the
+   partial case).
 
 | Part | Base file range | Tag | What it is | Basis |
 |---|---|---|---|---|

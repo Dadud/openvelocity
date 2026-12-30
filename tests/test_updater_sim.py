@@ -1,9 +1,12 @@
-"""Fault-matrix tests for the offline updater simulator (P0, decision-aligned)."""
+"""Fault-matrix and byte-accuracy tests for the offline updater simulator."""
+import struct
+
 import pytest
 
 from openvelocity.updater_sim import (
     BLOCK_DATA, BootDevice, MIN_PACKAGE_LEN, PackageError, SimulationError,
-    StockPackage, UpdateSession,
+    StockPackage, UpdateSession, boot_packet_block, boot_packet_erase,
+    boot_packet_enter, boot_packet_finish,
 )
 
 
@@ -13,14 +16,33 @@ def make_package(size=0x6E218, variant="pc") -> StockPackage:
     return StockPackage(body, variant)
 
 
+def test_wire_packets_match_the_tuner_il():
+    assert boot_packet_enter() == bytes.fromhex("6764")
+    assert boot_packet_erase(0xC0) == bytes.fromhex("01c000")
+    assert boot_packet_finish(0x80) == bytes.fromhex("018000")
+    data = bytes(range(56))
+    packet = boot_packet_block(0x80, 2, data)
+    assert packet == bytes.fromhex("018038") + struct.pack("<H", 112) + data
+    # offset field wraps: part 1 has 3219 blocks, 56*1200 = 67200 > 0xFFFF
+    wrapped = boot_packet_block(0xC0, 1200, data)
+    assert struct.unpack_from("<H", wrapped, 3)[0] == (56 * 1200) & 0xFFFF == 0x680
+
+
+def test_enter_boot_requires_the_unlock_gate():
+    dev = BootDevice()
+    with pytest.raises(SimulationError, match="not armed"):
+        dev.feed(boot_packet_enter())
+    dev.arm_unlock()
+    dev.feed(boot_packet_enter())
+    assert dev.state == "boot"
+
+
 def test_happy_path_completes_and_flash_matches():
     pkg = make_package()
     dev = BootDevice()
-    session = UpdateSession(dev, pkg)
-    session.run()
+    UpdateSession(dev, pkg).run()
     assert dev.is_complete()
     assert dev.state == "boot"
-    # every flashed byte equals the package
     assert bytes(dev.flash[:0x42000]) == pkg.data[:0x42000]
     assert bytes(dev.flash[0x48000:]) == pkg.data[0x48000:]
 
@@ -57,20 +79,18 @@ def test_interrupted_transfer_stays_receiving_and_resumes():
     assert dev.part_state[tag] == "complete"
 
 
-def test_missing_block_is_detected_at_finish():
+def test_missing_block_is_caught_by_the_offset_counter():
     pkg = make_package()
     dev = BootDevice()
     session = UpdateSession(dev, pkg)
     session.arm()
-    session.device.erase(0xC0)
-    count = StockPackage.block_count(len(pkg.part(0xC0)))
-    for i in range(count):
-        if i == 3:
-            continue  # dropped block, stock app cannot notice
-        data = pkg.part(0xC0)[i * BLOCK_DATA:(i + 1) * BLOCK_DATA]
-        dev.write_block(0xC0, i, data)
-    with pytest.raises(SimulationError, match="missing block 3"):
-        dev.finish_part(0xC0, pkg)
+    dev.feed(boot_packet_erase(0xC0))
+    for i in (0, 1, 2):
+        chunk = pkg.part(0xC0)[i * BLOCK_DATA:(i + 1) * BLOCK_DATA]
+        dev.feed(boot_packet_block(0xC0, i, chunk))
+    with pytest.raises(SimulationError, match="expected block 3"):
+        chunk = pkg.part(0xC0)[4 * BLOCK_DATA:5 * BLOCK_DATA]
+        dev.feed(boot_packet_block(0xC0, 4, chunk))  # block 3 was dropped
     assert dev.state == "error-missing-block-c0"
 
 
@@ -104,4 +124,20 @@ def test_erase_must_precede_blocks():
     session.arm()
     data = pkg.part(0xC0)[:BLOCK_DATA]
     with pytest.raises(SimulationError, match="erase for tag"):
-        dev.write_block(0xC0, 0, data)
+        dev.feed(boot_packet_block(0xC0, 0, data))
+
+
+def test_erase_and_finish_are_the_same_bytes_and_state_decides():
+    pkg = make_package()
+    dev = BootDevice()
+    session = UpdateSession(dev, pkg)
+    session.arm()
+    assert boot_packet_erase(0xB0) == boot_packet_finish(0xB0)
+    dev.feed(boot_packet_erase(0xB0))  # idle → erase
+    assert dev.part_state[0xB0] == "erased"
+    count = StockPackage.block_count(len(pkg.part(0xB0)))
+    for i in range(count):
+        chunk = pkg.part(0xB0)[i * BLOCK_DATA:(i + 1) * BLOCK_DATA]
+        dev.feed(boot_packet_block(0xB0, i, chunk))
+    dev.feed(boot_packet_finish(0xB0), pkg)  # receiving → finish+verify
+    assert dev.part_state[0xB0] == "complete"
