@@ -54,3 +54,4 @@ without editing the same lines.
 - [2026-12-30: native, the panel input pipeline (T2, in progress)](2026-12-30-native-menu-panel-handling.md)
 - [2026-12-30: docs, Race hardware and recovery research](2026-12-30-docs-hardware-recovery.md)
 - [2026-12-30: protocol, W1 inter-MCU bus topology](2026-12-30-protocol-bus-topology.md)
+- [2026-12-30: docs, W2 build path and flash layout](2026-12-30-docs-firmware-build.md)

@@ -22,7 +22,7 @@ blocked / next task.
 | Gate 1 | Open. Owner-run passive Tuner trace ([capture runbook](protocol/capture-plan.md)) |
 | Gate 2 | Open. Settings writes blocked until a live capture confirms transaction semantics |
 | Hardware posture | Read-only. No device writes, flashing or motor tests ([safety](safety.md)) |
-| Last verified | 215 tests pass; 37/37 archive entries match; evidence register up to EV-120 |
+| Last verified | 215 tests pass; 37/37 archive entries match; evidence register up to EV-122 |
 | Full history | [Checkpoint index](checkpoints/README.md) |
 
 ## Open blockers
@@ -50,7 +50,7 @@ blocked / next task.
 | T4 | Passive Tuner capture | owner (+hermes tooling) | `captures/tuner-trace.pcapng` converted to JSONL | Handshake matches EV-076; converter runs | USBPcap reboot |
 | T5 | Owner: spare hardware for recovery | owner | Bench wheel confirmed | Recovery proof possible (roadmap milestone 4); recovery research in docs/hardware-recovery.md (EV-112/113) | none |
 | T6 | Settings-write allowlist entry (profile name) | hermes | `writer.py` + simulator tests (draft landed, e86dca1) | Simulator round trip green; hardware transport deferred to Gate-2 PR | Gate 2 for hardware use |
-| T7 | Autonomous research completion (W1-W7) | hermes | `docs/research-plan.md`: W1 done (EV-119/120), W2 next | Closure table rows verified/inferred/needs-owner | none (static only) |
+| T7 | Autonomous research completion (W1-W7) | hermes | `docs/research-plan.md`: W1+W2 done (EV-119 to EV-122), W3 next | Closure table rows verified/inferred/needs-owner | none (static only) |
 
 In order:
 
