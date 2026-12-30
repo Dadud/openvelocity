@@ -23,6 +23,7 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 ### protocol
 
+- Report layouts for controls, device state and profiles read from the stock Tuner (EV-074 to EV-078); installed base version and heartbeat offsets corrected (EV-073, EV-074); capture runbook no longer calls opening the Tuner read-only, drops the firmware page and works without Wireshark.
 - Converter from USBPcap (Windows) and usbmon (Linux) pcap/pcapng captures to the JSONL container, keeping one device's interrupt and HID report traffic (`usb_capture`); container fields for endpoint, transfer type and SETUP packet; capture plan rewritten as an owner runbook.
 - ARM USB command path mapped statically: receive/dispatcher/main-loop functions and the device-state record accesses (evidence EV-070).
 - Read-timeout option for the read-only input collector (`tools/hid-inspector/read_input.py`).
