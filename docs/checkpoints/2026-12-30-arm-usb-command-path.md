@@ -42,7 +42,7 @@ codes inside packets, not the descriptor's report IDs.
 - Open: which registered callback produces the 0x67 heartbeat — needs the
   registration site or an endpoint-attributed live capture.
 
-## Follow-up 2 (same session): twin descriptor handlers (EV-071 addendum)
+## Follow-up 2 (same session): twin descriptor handlers (EV-072)
 
 - `FUN_08020194` and `FUN_080315e8` are identical GET_STATUS/GET_DESCRIPTOR
   handlers over two separate class instances (descriptor-table pointers at
