@@ -1,6 +1,6 @@
 # Decision 0002 — Staged releases toward the owner's feature goals
 
-Date: 2026-12-30 · Status: accepted (owner asked for a simple first release that later
+Date: 2026-12-30 · Status: release order replaced by [decision 0005](0005-release-needs-firmware-and-app.md); originally accepted (owner asked for a simple first release that later
 expands)
 
 ## Context

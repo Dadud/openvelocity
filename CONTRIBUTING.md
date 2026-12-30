@@ -83,7 +83,7 @@ with artifact hash, offset or frame, command and confidence (`verified`, `observ
 2. Open a pull request and fill in the template, linking the issue (`Closes #N`).
 3. CI ("Offline checks") must pass on Ubuntu and Windows, Python 3.10 to 3.14.
 4. The owner reviews and merges. Don't merge your own PR or push to `main` directly. (Until
-   v0.1 works, the owner and agents they direct commit to `main`; see [AGENTS](AGENTS.md).)
+   the first release, the owner and agents they direct commit to `main`; see [AGENTS](AGENTS.md).)
 
 ## What never goes in the repository
 

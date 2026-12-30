@@ -12,9 +12,9 @@ so parallel branches don't edit the same lines.
 
 | | |
 |---|---|
-| Release | v0.0.1 developer preview. **v0.1 read-only companion** is ready and waits for the owner to publish it ([roadmap](../ROADMAP.md)) |
+| Release | v0.0.1 developer preview. The next release needs custom firmware **and** a companion app ([decision 0005](decisions/0005-release-needs-firmware-and-app.md)) |
 | Research phase | Phase 0 (evidence baseline) done; Phase 1 (passive protocol evidence) in progress |
-| Gate 1 | Open. Needs a real, owner-approved passive Tuner trace and known report layouts. v0.1 does not wait on it |
+| Gate 1 | Open. Needs a real, owner-approved passive Tuner trace and known report layouts. |
 | Hardware posture | Read-only. No device writes, flashing or motor tests (see [safety](safety.md)) |
 | Last verified | 187 tests pass; 37/37 archive entries match; evidence register up to EV-092 |
 | Full history | [Checkpoint index](checkpoints/README.md) |
@@ -23,7 +23,7 @@ so parallel branches don't edit the same lines.
 
 - **No stock Tuner traffic captured yet.** USBPcap needs a reboot to activate on the
   development machine; starting a native USB ETW session from the shell was denied. Only
-  an idle 24-frame read-only capture exists (EV-062). Blocks v0.3 and later, not v0.1.
+  an idle 24-frame read-only capture exists (EV-062). Blocks writing settings.
 - **Part of the `0x01` control mapping is untested.** Steering, pedals, paddles and most
   buttons are confirmed (EV-079 to EV-082). The shifter and the controls listed as
   not tested in the [report layouts](protocol/tuner-report-layouts.md#confirmed-on-hardware) are not.
@@ -36,13 +36,13 @@ so parallel branches don't edit the same lines.
 Pick one of these or an open GitHub issue, and claim it before you start (see
 [CONTRIBUTING](../CONTRIBUTING.md#picking-up-work)).
 
-**Toward v0.1 (no capture needed)**
+**Toward custom firmware**
 
-1. Publish v0.1. (Owner's call.) Two [wheel tests](wheel-test-v0.1.md) are left and don't
-   block it: Linux with a real wheel, and the shifter.
+1. Work out the stock update protocol from the Tuner's code, offline: commands, blocks,
+   checks, boot mode. (`tuner`, `protocol`)
+2. Find which board and image run the menus and the panel buttons. (`native`)
+3. A simulated updater with fault tests; no device access. (`protocol`)
+4. Owner: is there spare hardware to prove recovery on? (Owner-run only.)
+5. Owner-run: the passive Tuner capture in the [capture runbook](protocol/capture-plan.md).
 
-**Toward v0.2 and v0.3**
-
-2. Telemetry schema and a BeamNG OutGauge reader with recorded fixtures. (`telemetry`)
-3. Owner-run: the passive Tuner capture in the [capture runbook](protocol/capture-plan.md);
-   the USBPcap and usbmon converter is ready for it. (Owner-run only.)
+**Companion, not urgent:** the two [wheel tests](wheel-test-v0.1.md) that are left.

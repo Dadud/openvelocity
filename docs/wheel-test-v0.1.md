@@ -1,4 +1,4 @@
-# Wheel test list for v0.1
+# Wheel test list for the companion
 
 OpenVelocity only listens in every step and has no way to write to the wheel. Close games
 first and keep hands off the rim.
@@ -7,7 +7,7 @@ first and keep hands off the rim.
 buttons, the panel dials and the K-Drive button. Results are in the
 [report layouts](protocol/tuner-report-layouts.md#confirmed-on-hardware).
 
-**Left, and not blocking v0.1** (the owner has no Linux PC, so a contributor could do the first):
+**Left, not urgent** (the owner has no Linux PC, so a contributor could do the first):
 
 | Do this | Expect | Undo |
 |---|---|---|

@@ -5,4 +5,4 @@ preview, archive verification, firmware image inspection and capture parsing. No
 write paths exist in this package by design; see docs/safety.md.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.1.0.dev0"

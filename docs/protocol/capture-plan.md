@@ -1,7 +1,7 @@
 # Passive capture runbook (owner-run)
 
 Goal: record what the stock Tuner exchanges with the wheel during ordinary viewing, so
-settings, presets and dash work (roadmap v0.3 and v0.4) can start from evidence.
+settings, presets and dash work can start from evidence.
 This has not produced a real trace yet. It is owner-run only: agents and contributors
 prepare the tools, the owner records.
 

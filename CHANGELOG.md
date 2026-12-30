@@ -5,15 +5,6 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 ## Unreleased
 
-## 0.1.0 — Read-only companion
-
-See what your wheel is doing, without changing anything on it.
-
-- `info`, `doctor` and `monitor` read versions, health, steering, pedals, buttons, and profile and setting changes.
-- `dash preview` draws dash skin pages to an image.
-- Tested on a real PC/Xbox wheel on Windows. Linux passes automated tests but has **not** been tried with a real wheel. The shifter is untested.
-- There is no way to write to the wheel: no settings changes, no firmware updates.
-
 ### display
 
 - `tools/dashboard/build_demo.py` uses the configured archive and takes `--archive`, `--embedded` and `--out`; Pillow is now the `dashboard` extra (decision 0004).
@@ -62,6 +53,7 @@ See what your wheel is doing, without changing anything on it.
 
 ### docs
 
+- The next release needs both custom firmware and a companion app (decision 0005); roadmap and priorities now put firmware groundwork first.
 - Proposed design for a single allowlisted write path (decision 0003), a CI tripwire for device write APIs, and `SECURITY.md` for private safety reports.
 - Roadmap rewritten as staged releases toward presets, dash skins, game telemetry, LEDs and our own updater, with v0.1 as a read-only companion (decision 0002); STATUS priorities and hardware matrix updated to match.
 - Split the single STATUS log into a one-page snapshot plus one file per checkpoint under `docs/checkpoints/`.
