@@ -28,5 +28,19 @@ jobs:
       - run: python -m pip install -e '.[dev]'
       - if: runner.os == 'Linux'
         run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends gcc-arm-none-eabi
-      - run: python -m pytest
+      - if: runner.os == 'Windows'
+        run: python -m pytest
+      # The simulated wheel needs the compiler, so these are slow here only. Together the
+      # four parts are the whole suite.
+      - if: runner.os == 'Linux'
+        run: |
+          menu=tests/test_main_menu.py
+          half="changing or display or brightness or saved or usb"
+          python -m pytest --ignore=$menu --ignore=tests/test_main_force.py & parts="$!"
+          python -m pytest tests/test_main_force.py & parts="$parts $!"
+          python -m pytest $menu -k "$half" & parts="$parts $!"
+          python -m pytest $menu -k "not ($half)" & parts="$parts $!"
+          failed=0
+          for part in $parts; do wait "$part" || failed=1; done
+          exit $failed
       - run: python -m openvelocity capture replay fixtures/synthetic-race-input.jsonl
