@@ -1,11 +1,12 @@
 """The install and return tool on the simulated wheel, with a fault at every step."""
 import hashlib
+import json
 import re
 from pathlib import Path
 
 import pytest
 
-from openvelocity import installer
+from openvelocity import identity, installer, settings
 from openvelocity.installer import OURS, STOCK, Installer, InstallError, SimulatedLink
 from openvelocity.updater_sim import (ENTER_BOOT_PACKET, FINISH_PACKET, MAIN, MOTOR, PANEL, RADIO, BootDevice, Loader,
                                       StockPackage)
@@ -197,6 +198,8 @@ def test_the_rehearsal(tmp_path, capsys, extra):
     assert installer.main([str(program), "--archive", str(archive(tmp_path)), *extra]) == 0
     out = capsys.readouterr().out
     assert out.startswith("SIMULATION") and "Stock is back, byte for byte" in out
+    assert ("went away" in out) == ("cut" in extra) and ("Starting the write over" in out) == ("lost" in extra)
+    assert ("Menu and View held" in out) == ("--forgets" in extra)
 
 
 def test_our_real_build_is_accepted(tmp_path):
@@ -207,3 +210,85 @@ def test_our_real_build_is_accepted(tmp_path):
     wheel = Setup(tmp_path, program=program)
     wheel.tool().install()
     assert wheel.link.look().program == OURS and ENTER_BOOT_PACKET not in wheel.link.sent
+
+
+MINE = settings.Settings().with_profile(0, force=35).encode()
+
+
+def test_settings_survive_a_trip_to_stock_and_back(wheel):
+    wheel.tool().install()
+    wheel.link.kept = MINE
+    wheel.tool().restore()
+    wheel.link.kept = settings.Settings().encode()  # suppose the wheel lost them on the way
+    wheel.tool().install()
+    assert wheel.link.kept == MINE and "Put the saved settings back." in wheel.said
+
+
+def test_unreadable_settings_never_block_the_way_back(wheel):
+    wheel.tool().install()
+    wheel.link.kept = b"\0" * settings.SIZE
+    wheel.tool().restore()
+    assert wheel.device.runs(PACKAGE) and any("could not be saved" in text for text in wheel.said)
+    wheel.note.with_name("settings.json").write_text("{", encoding="utf-8")
+    wheel.tool().install()
+    assert any("can't be used" in text for text in wheel.said) and wheel.link.look().program == OURS
+
+
+def test_a_wheel_that_only_had_to_restart_is_not_written_again(wheel):
+    wheel.tool().install()
+    wheel.tool()._note(OURS, complete=True).write(wheel.note)
+    sent = len(wheel.link.sent)
+    wheel.tool().install()
+    assert len(wheel.link.sent) == sent and not wheel.note.exists()
+    wheel.tool()._note(OURS).write(wheel.note)  # not everything had arrived
+    wheel.tool().install()
+    assert len(wheel.link.sent) > sent
+
+
+def test_another_build_than_the_one_sent_is_noticed(tmp_path):
+    def named(version):
+        words = made_up(1, 1200)[:-4]
+        body = words[:400] + identity.Firmware(version, True).encode() + words[400 + identity.SIZE:]
+        total = 0x811C9DC5
+        for i in range(0, len(body), 4):
+            total = (total ^ int.from_bytes(body[i:i + 4], "little")) * 0x01000193 & 0xFFFFFFFF
+        return body + total.to_bytes(4, "little")
+    wheel = Setup(tmp_path, program=named((0, 1, 0)))
+    wheel.tool().install()
+    assert "Done. The wheel runs OpenVelocity 0.1.0 (test build)." in wheel.said
+    wheel.program = named((0, 2, 0))
+    wheel.tool()._note(OURS, complete=True).write(wheel.note)
+    with pytest.raises(InstallError, match="0.1.0 .test build. instead of OpenVelocity 0.2.0"):
+        wheel.tool().install()
+    assert not wheel.note.exists()
+
+
+def test_inspect_and_report_change_nothing_and_name_no_folder(wheel, tmp_path, monkeypatch):
+    monkeypatch.setattr(Path, "home", lambda: tmp_path.parent)  # as on Windows, where both are the user's
+    tool = wheel.tool()
+    assert tool.inspect()["wheel"]["program"] == STOCK and not list(tmp_path.iterdir())
+    tool.say(f"problem with {tmp_path / 'x'!s} and {str(tmp_path / 'y')!r}")
+    out = tmp_path / "report.json"
+    tool.report(out)
+    text = out.read_text(encoding="utf-8")
+    assert wheel.link.sent == [] and tmp_path.name not in text
+    assert json.loads(text)["would send"][OURS]["chips"] == ["main"] and "(folder)" in text
+
+
+@pytest.mark.parametrize("at, word", [(0, 0x20000000), (0, 0x20010004), (4, 0x08010100), (4, 0x0800FFFF), (4, 0x08030001)])
+def test_a_whole_program_for_another_place_is_refused(wheel, at, word):
+    body = bytearray(PROGRAM[:-4])
+    body[at:at + 4] = word.to_bytes(4, "little")
+    total = 0x811C9DC5
+    for i in range(0, len(body), 4):
+        total = (total ^ int.from_bytes(body[i:i + 4], "little")) * 0x01000193 & 0xFFFFFFFF
+    with pytest.raises(InstallError, match="main chip"):
+        installer.check_program(bytes(body) + total.to_bytes(4, "little"))
+
+
+@pytest.mark.parametrize("change", [{"goal": "other"}, {"stock": 1}, {"program": None}, {"complete": "yes"}])
+def test_a_note_that_makes_no_sense_stops_everything(wheel, change):
+    good = {"goal": OURS, "stock": "a", "program": "b", "complete": False}
+    wheel.note.write_text(json.dumps(good | change), encoding="utf-8")
+    with pytest.raises(InstallError, match="makes no sense"):
+        installer.Note.read(wheel.note)

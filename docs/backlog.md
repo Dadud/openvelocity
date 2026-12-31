@@ -19,6 +19,34 @@ Order within a group is by how much it moves the release or teaches us.
 | B-11 | Function-by-function database of the stock programs (name, role, evidence, confidence). Large | Each program's functions listed; no decompiled code in git | Motor design |
 | B-12 | Own motor firmware, simulated only. After v1 | Runs on the plant model across its ranges; stock limits kept | |
 | B-13 | Game telemetry and dash skins in the app. After v1 | | |
+| B-14 | Compare the older official versions function by function, above all with 1.9.x. Only the motor settings, the force loop and two bugs are compared so far (EV-182, EV-186 to EV-188). Needs the private files | A table of what changed per version, and which changes can be shown by running them | Shut-offs (U-01) |
+| B-15 | Virtual dashboard, the rest: `vwheel/drives.py` replays our pages with live pedals and shift dot. Still to do: speed, gear and other game telemetry, and stock's own pages | A drive with telemetry can be replayed and looked at without a wheel | Own dashboards (B-13) |
+| B-16 | Decide what our main program does when the game freezes under load, or the position freezes or jumps (EV-218). First look at what stock does, after B-01 | Decision written, and the three drives show it | Safety of our force code |
+| B-17 | Close what `tools/mutate.py` and `--coverage` show: planted bugs nobody notices, and parts of our programs no scenario reaches | Each survivor in force, recovery, settings, loader and physics is caught or explained | Trust in a PASS |
+| B-18 | Let a recorded trace stand in for a chip, and swap stock, open, model and trace per chip. After B-01 | The five combinations in the owner's brief run from one command | Finding which part causes a difference |
+| B-19 | Maps still missing: start-up and switch-off order, interrupts per stock program, everything kept in flash. Partly needs the private files | On the chip pages, with evidence | |
+| B-20 | The rest of the updater: the install tool with the real stock file, and with a loader that answers nothing. Faults through the tool itself are done (EV-221) | Stock goes back on through the tool, or it stops with clear advice | v1 |
+
+## The owner's brief, phase by phase
+
+| Phase | State | What is left |
+|---|---|---|
+| Reconciliation, 0 | Done | |
+| 1 Firmware analysis | Main, motor, panel and pedals programs read; radio and rim only in outline | B-08, B-11, B-19 |
+| 2 Older versions | Started | B-14 |
+| 3 Hardware | [Architecture](architecture.md) and [matrix](hardware-matrix.md) from photos and firmware. Several chips unknown | O-02, O-07, U-06 |
+| 4 Messages | USB, panel, motor and display links documented | B-08, O-05 |
+| 5 Virtual wheel | Runs our programs. Stock not tried | B-01, B-04, B-18 |
+| 6 Motor and physics | Model with ranges. Cogging, encoder and phase currents left out | O-02, O-06, B-12 |
+| 7 Force scenarios | 22 drives with graphs and a comparison of two builds (EV-217) | B-16, and stock for comparison (B-01) |
+| 8 Dashboard | Resources, pages and addresses documented; our own pages replayed in a drive | B-15 |
+| 9 Install research | Done as far as files allow | O-03 |
+| 10 Updater | Install, return, inspect, settings backup, check and report on the virtual wheel (EV-220) | B-20 |
+| 11 Failures | 16 faults for each loader guess (EV-215) | PS5 file on a PC wheel |
+| 12 Back to stock | [Levels](recovery.md#how-far-restored-goes) defined, level 1 and 2 simulated | O-03 |
+| 13 Test validation | Verdicts, seeds, reports, planted bugs, coverage | B-17 |
+| 14 Hardware research | The table below | O-01 to O-07 |
+| 15 Deliverables | Most pages exist | B-11, B-14, B-19 |
 
 ## Needs the owner or a wheel
 

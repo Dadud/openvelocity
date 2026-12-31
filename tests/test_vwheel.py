@@ -10,7 +10,7 @@ import pytest
 
 from openvelocity.thumb_sim import SimError, asm
 from openvelocity.updater_sim import ENTER_BOOT_PACKET, MAIN, Loader, safe_plan
-from openvelocity.vwheel import f103, physics, physics_runs, scenarios, verdict
+from openvelocity.vwheel import blocks, coverage, drives, f103, install, faults, physics, physics_runs, scenarios, verdict
 from openvelocity.vwheel.f103 import APP, SECOND, Chip
 from openvelocity.vwheel.loader import NOTE, Updater
 from openvelocity.vwheel.parts import MotorChip, Port, Screen, Wire, add_sum, join
@@ -29,6 +29,84 @@ def chip(world=None, **options) -> Chip:
     c = Chip(world or World(), "test", image, dirty=False, **options)
     c.power()
     return c
+
+
+# -- translated runs of instructions must be the plain ones, only faster ------------------------
+
+
+def test_random_instructions_do_the_same_translated():
+    """Any encoding `blocks` takes on, from random registers and flags, against one step at a time."""
+    rng, c, taken = random.Random(7), chip(), set()
+    c.cpu.unaligned = True
+    for _ in range(60_000):
+        op = rng.choice((0xF8DF, 0xF85F)) if rng.random() < 0.01 else rng.randrange(0x10000)  # words near the program
+        if op >> 11 >= 0b11101 and op >> 9 not in (0b1110101, 0b1111100) and op >> 11 != 0b11110:
+            continue
+        c.flash[0x10100:0x10110] = b"".join(v.to_bytes(2, "little") for v in (op, *(rng.randrange(0x10000) for _ in range(7))))
+        c.cpu.forget()
+        if (block := blocks.translate(c.cpu, APP + 0x100)) is None:
+            continue
+        registers = [rng.choice((0, 1, 0x7FFFFFFF, 0x80000000, 0xFFFFFFFF, rng.getrandbits(32), 0x20000000 + rng.randrange(0xFF00)))
+                     for _ in range(15)] + [APP + 0x100]
+        flags, ram, ends = [rng.random() < 0.5 for _ in range(4)], rng.randbytes(256) * 256, []
+        for quick in (True, False):
+            u = c.cpu
+            c.ram[:], u.r, (u.n, u.z, u.c, u.v) = ram, list(registers), flags
+            c.t, u.steps, u._it, error = 0, 0, [], None
+            try:
+                if quick:
+                    block[0](u, c, u.r, c.cost, *u.views)
+                    did = u.steps
+                else:
+                    while u.steps < did:
+                        u.step()
+                        c.t += c.cost
+            except (SimError, Unmodelled) as problem:
+                error, did = type(problem), u.steps
+            state = (u.steps, u.r[:15], u.n, u.z, u.c, u.v, bytes(c.ram), error)
+            ends.append(state if error else (*state, u.r[15], c.t))
+        assert ends[0] == ends[1], hex(op)
+        taken.add(op >> 8)
+    assert len(taken) > 200  # of 256 first bytes, less what is left to `core`
+
+
+def test_a_write_to_flash_takes_as_long_translated():
+    """The processor stands still while flash is written. The random test above leaves flash locked."""
+    ends = []
+    for quick in (True, False):
+        c = chip()
+        c.cpu.quick = quick
+        c.flash[0x10100:0x10108] = asm(0x8001, 0x3201, 0x3201, 0xE7FE)  # strh r1, [r0]; adds r2, #1, twice; b .
+        c.store(RCC, 4, 0x83)
+        c.store(FLASH + 4, 4, 0x45670123)
+        c.store(FLASH + 4, 4, 0xCDEF89AB)
+        c.store(FLASH + 16, 4, 1)
+        c.cpu.r[0], c.cpu.r[1], c.cpu.r[2], c.cpu.r[15] = APP + 0x400, 0x1234, 0, APP + 0x100
+        start = c.t
+        c.run(start + 100 * US)
+        ends.append((c.t - start, c.cpu.steps, c.cpu.r[:], bytes(c.flash)))
+        assert c.flash[0x10400:0x10402] == b"\x34\x12" and c.cpu.r[2] == 2 and not c.world.misuse
+        assert c.cpu.steps < 100 * US / c.cost / 2  # it stood still for more than half of the time
+    assert ends[0] == ends[1]
+
+
+def test_a_whole_wheel_runs_the_same_translated(lab):
+    def play(quick: bool) -> list:
+        w, seen = lab.wheel(), []
+        for one in (w.main, w.panel):
+            one.cpu.quick = quick
+        w.ready()
+        scenarios.set_strength(w, 40)  # makes the main program write flash
+        slot = w.start_constant(3000)
+        w.held.add("B1")
+        for _ in range(3):
+            w.run(20)
+            w.send(w.constant(slot, -2000))
+            for one in (w.main, w.panel):
+                u = one.cpu
+                seen.append((one.t, u.steps, u.r[:], u.n, u.z, u.c, u.v, bytes(one.ram), bytes(one.flash), one.longest))
+        return seen
+    assert play(True) == play(False)
 
 
 # -- the clock and the chip -------------------------------------------------------------------
@@ -294,6 +372,68 @@ def test_smaller_steps_do_not_change_a_hard_hit(monkeypatch):
     assert coarse.fastest == pytest.approx(fastest, rel=0.03) and coarse.lowest == pytest.approx(plant.lowest, rel=0.03)
 
 
+def test_total_inertia_and_the_drivers_push():
+    n = physics.typical()
+    assert physics.Plant(n).inertia == n["wheel_inertia"] + n["rotor_inertia"] > n["wheel_inertia"]
+    hands = physics.Hands(stiffness=10.0, damping=2.0, aim=0.5, strongest=4.0)
+    assert hands.torque(0.3, 0.25) == pytest.approx(10 * 0.2 - 2 * 0.25)
+    assert hands.torque(-5, 0) == 4.0 and hands.torque(5, 0) == -4.0
+
+
+def test_a_push_reaches_the_speed_where_damping_and_friction_balance_it():
+    n = {**physics.typical(), "damping": 0.5, "friction": 0.2}
+    plant = physics.Plant(n)
+    for _ in range(20_000):
+        plant.step(1e-4, 5.0, 1.0, enabled=False)
+    assert plant.current == 0 and plant.speed == pytest.approx((1.0 - 0.2) / 0.5, rel=0.01)
+
+
+def test_a_step_is_90_percent_there_after_10_ms():
+    """What the stock program asked for when it was run (EV-186)."""
+    plant = physics.Plant(quiet())
+    for i in range(100):
+        plant.speed = 0.0
+        plant.step(1e-4, 3.0)
+        assert 0 < plant.target * plant.numbers["torque_per_amp"] < 3.0 and (i < 5 or plant.target > before), i
+        before = plant.target
+    assert plant.target * plant.numbers["torque_per_amp"] == pytest.approx(2.7, abs=0.03)
+
+
+def test_the_motor_heats_up_to_where_losses_balance():
+    n = {**quiet(), "heat_capacity": 0.5, "heat_resistance": 1.0}
+    plant, amps = physics.Plant(n), 2.0 / n["torque_per_amp"]
+    for _ in range(60_000):
+        plant.speed = 0.0
+        plant.step(1e-4, 2.0)
+    cold = n["resistance"] * amps ** 2
+    assert 0.0039 * cold < 0.9  # or it would run away
+    assert plant.temperature - 25 == pytest.approx(cold / (1 - 0.0039 * cold), rel=0.02)
+
+
+@pytest.mark.parametrize("volts, fault", [(11.5, "supply too low"), (46.0, "supply too high"), (13.0, None), (44.0, None)])
+def test_a_bad_supply_counts_only_after_101_readings(volts, fault):
+    plant = physics.Plant({**quiet(), "supply_volts": volts, "brake_resistance": 1e9, "other_load": 0.0})
+    plant.step(1e-5, 0.0)
+    for _ in range(round(100 / 18_000 * 1e5) - 1):
+        plant.step(1e-5, 0.0)
+    assert plant.fault is None
+    for _ in range(8):
+        plant.step(1e-5, 1.0)
+    assert plant.fault == fault
+    plant.step(1e-5, 1.0)
+    assert (plant.current == 0) == bool(fault)
+
+
+def test_the_brake_burns_what_a_pushed_motor_feeds_back():
+    n = {**quiet(), "supply_volts": 24.0, "brake_resistance": 4.0}
+    plant = physics.Plant(n)
+    plant.volts = 40.0  # as if just fed back
+    for _ in range(1000):
+        plant.step(1e-5, 0.0)
+    assert plant.volts == pytest.approx(physics.BRAKE_ABOVE + 1.5, abs=0.2)
+    assert plant.brake_joules == pytest.approx(0.5 * n["capacitance"] * (40.0 ** 2 - 25.5 ** 2), rel=0.03)
+
+
 def test_every_number_has_a_range_and_a_source():
     for name, r in physics.RANGES.items():
         assert r.low < r.likely < r.high and r.basis, name
@@ -490,6 +630,44 @@ def test_a_damaged_program_asks_for_the_loader_with_the_loaders_tick_still_on(la
     w.power().run(200)
     assert w.main.state == "loader" and w.main.flash[NOTE] == 1
     assert [cause for _, cause in w.main.resets] == ["power", "software"]
+    assert not w.world.misuse
+
+
+def test_asking_for_the_loader_survives_a_failed_flash_write(lab, monkeypatch):
+    w = lab.wheel()
+    w.main.flash[0x12000] ^= 1
+    write, tries = w.main.program, []
+
+    def unreliable(addr, size, value):
+        tries.append(addr)
+        if len(tries) > 1:
+            write(addr, size, value)
+    monkeypatch.setattr(w.main, "program", unreliable)
+    w.power().run(400)
+    assert w.main.state == "loader" and w.main.flash[NOTE] == 1 and tries.count(0x08039000) == 2
+
+
+def test_each_way_an_update_can_go_wrong_has_the_rescue_the_docs_name(lab):
+    """A few rows of the table in docs/protocol/firmware-update.md. The whole of it takes minutes: run `vwheel.faults`."""
+    known = {f.name: f for f in faults.faults(lab.panel)}
+    page = (Path(__file__).parents[1] / "docs" / "protocol" / "firmware-update.md").read_text(encoding="utf-8")
+    assert all(f"| {name} |" in page for name in known)
+    for name in ("power cut after the first block", "one of the first blocks lost, nobody notices", "one bit wrong in the file"):
+        row = next(line for line in page.splitlines() if line.startswith(f"| {name} |")).split(" | ")
+        kept, used = (faults.try_out(lab, known[name], Loader(keeps_note=k)) for k in (True, False))
+        assert (kept, used) == ((row[1], True), (row[3], True)), name
+
+
+def test_a_program_that_hangs_shows_no_way_back_without_buttons(lab):
+    hangs = next(f for f in faults.faults(lab.panel) if "hangs" in f.name)
+    assert faults.try_out(lab, hangs, Loader(buttons=False)) == (faults.OPEN, None)
+
+
+def test_coverage_counts_what_ran(tmp_path):
+    f = coverage.Function("f", {2, 4, 6}, {4})
+    assert coverage.summary(coverage.measure([f], {(2, 4), (4, 6)})) == {
+        "instructions percent": 66.7, "branches both ways percent": 0.0, "functions": 1, "never ran": []}
+    assert coverage.summary(coverage.measure([f], {(2, 4), (4, 6), (4, 2), (6, 2)}))["branches both ways percent"] == 100.0
 
 
 def test_the_loader_stand_in_shows_damage(lab):
@@ -514,3 +692,54 @@ def test_the_loader_stand_in_shows_damage(lab):
     assert update.result == "no answer to packet 0"
     w, _ = install(packets=[*packets[:5], bytes(packets[4][:5]) + bytes(59), *packets[5:]])
     assert any("without erasing" in what for what in w.world.misuse)
+
+
+# -- drives -------------------------------------------------------------------------------------
+
+
+def test_delay_and_limits_are_measured_right():
+    sent = [100 * math.sin(i / 7) for i in range(300)]
+    assert drives.delay(sent, [0.0] * 4 + [0.5 * v for v in sent[:-4]]) == 4
+    assert drives.delay(sent, [0.0] * 300) is None and drives.delay([0.0] * 300, sent) is None
+    rows = [(i * 0.002, 100 if i < 30 else 0, 50, 2.0, 3.0, (-1) ** (i // 10), 24.0 - (i == 5), 25 + i, 7, 0, 0, 0) for i in range(100)]
+    found = drives.measure(rows)
+    assert found["torque RMS, Nm"] == 2 and found["current RMS, A"] == 3 and found["lowest supply, V"] == 23
+    assert found["game at its limit, percent of the time"] == 30 and found["warmer by, degrees"] == 99
+
+
+def test_a_crash_and_a_frozen_game(lab):
+    crash = drives.drive(lab, drives.DRIVES["crash"])
+    assert not crash.notes and crash.measured["most asked, percent of full"] == pytest.approx(drives.STRENGTH, abs=0.5)
+    assert 2 <= crash.measured["force arrives after, ms"] <= 14 and not crash.measured["missed milliseconds"]
+    frozen = drives.drive(lab, drives.DRIVES["game-stops"])
+    assert frozen.rows[-1][2] == pytest.approx(0.6 * drives.STRENGTH, abs=0.5)  # nothing says the game is gone
+    html = drives.page([("a", lab, [crash, frozen])], 0)
+    assert "/*DATA*/" not in html and '"name":"game-stops"' in html
+
+
+def test_a_recording_becomes_a_drive(tmp_path):
+    path = tmp_path / "force.jsonl"
+    frames = ["F|1.0|10.0|1|30|0|0|0|1.000,5.0,0.1;1.010,-10.0,0.2", "F|1.1|10.0|1|30|0|0|0|1.020,30.0,0.3"]
+    path.write_text("".join(json.dumps({"t": 0, "kind": "force", "frame": f}) + "\n" for f in frames) + '{"kind": "end"}\n')
+    what = drives.recording(path)
+    assert [what.force(t, 0, 0) for t in (0, 0.005, 0.0101, 0.5)] == [0.5, 0.5, -1.0, 1.0]
+    assert what.seconds == pytest.approx(0.02) and what.aim(0) == pytest.approx(-0.1 * math.radians(450))
+
+
+# -- the install tool, finding everything out over USB -------------------------------------------
+
+
+def test_install_and_return_over_usb_with_a_power_cut(lab, tmp_path):
+    w, link, tool = install.play(lab, tmp_path, cut=True, say=lambda text: None)
+    assert link.look().program == "stock" and not tool.path.exists()
+    assert w.main.flash[0x10000:].startswith(tool.stock.part(MAIN)) and tool.backup.exists()
+    assert not w.loader.refused and not w.world.misuse
+
+
+@pytest.mark.parametrize("fault, share, guess, end", [
+    ("power cut", 0.0, Loader(keeps_note=False), "works, after: off and on, Menu and View, off and on"),
+    ("app stops", 0.5, Loader(), "works, after: run again, off and on"),
+    ("message damaged", 0.5, Loader(), "works, after: off and on, off and on"),
+])
+def test_the_tool_s_advice_is_enough_after_a_fault(lab, fault, share, guess, end):
+    assert install.rescue(lab, guess, fault, share) == end

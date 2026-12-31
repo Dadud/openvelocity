@@ -99,6 +99,36 @@ flash at the chip's speed, and our real compiled program decides what happens af
 
 All of these are guesses, built from behavior. None is the real loader.
 
+### Every way it can go wrong
+
+From `python -m openvelocity.vwheel.faults generated/openfw` (EV-215), about a minute and a half. A cell says what saves the
+wheel. After each rescue, sending a good program was tried too, and worked.
+
+| What goes wrong | Note kept, by number | Note kept, by order | Note used up, by number | Note used up, by order |
+|---|---|---|---|---|
+| no fault | works | works | works | works |
+| computer or its app stops halfway, or the cable comes out | update mode | update mode | update mode | update mode |
+| power cut during the erase | update mode | update mode | update mode | update mode |
+| power cut in the first page's erase | update mode | update mode | Menu and View | Menu and View |
+| power cut after the first block | update mode | update mode | Menu and View | Menu and View |
+| power cut halfway | update mode | update mode | update mode | update mode |
+| power cut before the last block | update mode | update mode | update mode | update mode |
+| power cut while finishing | works | works | works | works |
+| power cut halfway, and again during the repair | update mode | update mode | update mode | update mode |
+| one of the first blocks lost, nobody notices | Menu and View | Menu and View | Menu and View | Menu and View |
+| a later block lost, nobody notices | update mode | update mode | update mode | update mode |
+| one block sent twice | works | Menu and View | works | Menu and View |
+| one bit wrong in the file | update mode | update mode | update mode | update mode |
+| only half a file | update mode | update mode | update mode | update mode |
+| the panel's program sent to the main chip | Menu and View | Menu and View | Menu and View | Menu and View |
+| a whole program that hangs at once | Menu and View | Menu and View | Menu and View | Menu and View |
+
+- **"Menu and View" is itself a guess** (A-23). If the buttons do nothing, read it as "open the wheel".
+- Four rows end there, or can, although nobody cut the power and whatever the loader does with its note. So the sender must check
+  the file first, never send a block twice or skip one, and never send "finish" after a missing reply.
+- Not covered: a program made for other hardware (PS5), faults in the motor chip or radio, and what a damaged program
+  might do to the rest of the chip before it is stopped.
+
 **What to check on a spare wheel first,** before any program of ours: once in update mode, cut the power
 and see whether it comes back in update mode; then try Menu + View at power-on. Be ready to reinstall
 stock with the Tuner, because the wheel may stay in update mode until then.
@@ -125,11 +155,22 @@ python -m openvelocity.installer generated/openfw/main.bin --fault cut
 - It writes the main chip and nothing else.
 - Before touching the wheel it leaves a note on disk. After a power cut, running it again carries on.
 - When a reply is missing it starts over from the erase, three times at most, and never sends "finish".
+- `inspect` says what is on the wheel and what would be sent, and changes nothing.
+- Before our program is replaced, its settings are saved next to the note. They go back when it returns. Stock's own
+  settings are not saved: we don't know how to read them.
+- Afterwards it checks that the wheel names the build that was sent. Nothing can read the wheel's memory back,
+  but our program checks its own sum at every start.
+- `report` writes a file for whoever helps, without serial numbers or folder names.
+
+`python -m openvelocity.vwheel.install generated/openfw --cut` plays the same against the virtual wheel, where the
+tool has to find everything out over USB (EV-220). `--faults` tries power cuts, a crashed app, and lost or damaged
+messages, and then does only what the tool says. That was enough every time, except when a power cut hits the first
+page and the loader neither keeps its note nor listens to Menu and View (EV-221). Without `--stock FILE`, our own program behind stock's USB number plays stock.
 
 What has to be known before it may meet a real wheel (EV-198):
 
 1. Does the base loader answer every packet? If it doesn't, the tool stops right after the erase, and
    the stock Tuner has to put stock back.
 2. Does the loader stay in update mode after a power cut, and does Menu + View open it?
-3. How a wheel tells us it runs our program. The simulated wheel simply knows.
+3. Which stock version a wheel runs. Ours names itself ([decision 0009](../decisions/0009-recognising-our-firmware.md)); the virtual wheel assumes 1.92 for stock.
 4. The owner's yes for each flash. Decision 0003 is accepted but leaves flashing to a review of its own.

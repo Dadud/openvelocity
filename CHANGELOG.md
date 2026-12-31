@@ -27,6 +27,10 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 - Our main program describes itself in read-only USB report `0x50` (decision 0009).
 - A virtual wheel runs our panel and main programs together, with timed serial, flash and USB, a motor and supply model, and results that say what they rest on (`python -m openvelocity.vwheel`).
+- The install tool saves and returns settings, checks which build started, shows what it would do, and writes a report. `python -m openvelocity.vwheel.install` plays it against the virtual wheel. Simulation only.
+- 22 driving scenarios on the virtual wheel, with force graphs, a replaying dashboard and a comparison of two builds (`python -m openvelocity.vwheel.drives`). It can also play a BeamNG recording.
+- The virtual wheel tries 16 update failures for each guess about the loader (`python -m openvelocity.vwheel.faults`), shows which instructions ran (`--coverage`), and runs about 2.7 times faster.
+- `tools/mutate.py` plants bugs and reports which ones the tests miss.
 - The offline interpreter is checked against Unicorn and refuses instructions it used to mistake for others (decision 0008).
 - Our main program runs with the stock panel program in simulation, wired and by radio (`tests/test_wheel_together.py`). Stock shortens toggle switches in its main chip, so ours can follow their real position (EV-199).
 - A tool that installs our main program and puts stock back, on a simulated wheel only (`python -m openvelocity.installer`). It writes only the main chip, needs a checked stock copy first, and picks up an interrupted update.
@@ -66,7 +70,7 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 ### ci
 
-- The slow firmware tests run once instead of on three Python versions, and not at all when a pull request only changes documents. Python 3.12 is dropped from CI; the oldest (3.10) and newest (3.14) stay.
+- The slow firmware tests run once instead of on three Python versions, and not at all when a pull request only changes documents. The app's own tests run on the oldest (3.10) and newest (3.14) Python only.
 - Checks on `main` work again: GCC 13 on Ubuntu returns from a function in a form `openfw/check.py` took for a jump through a pointer, and the suite had outgrown its 10 minutes. The virtual wheel has its own job.
 - CI tests Python 3.10 (the declared minimum), 3.12 and 3.14; runs once per pull request; Dependabot keeps the pinned actions current; docs checks for STATUS shape, checkpoint names and index, and new evidence rows.
 
