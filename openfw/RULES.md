@@ -23,6 +23,7 @@ simulation can't show. New behaviour starts as a rule here, and a bug isn't fixe
 | FORCE-1 | No computer, no force: effects end and strengths go to 0. Only the end stops stay | `test_force_ends_with_the_computer`, `test_random_use`. **Wheel** |
 | FORCE-2 | Strengths rise 1% at a time, drop at once, and never pass the player's setting | `test_force_comes_back_gradually`, `test_settings_over_usb`, `test_random_use` |
 | FORCE-3 | Nothing malformed from a game reaches the motor chip | `test_bad_reports_never_reach_the_motor`, `test_random_reports_are_always_safe`, `test_random_use` |
+| FORCE-5 | A constant force that arrived damaged is put right within 100 ms, also when the game stays quiet | `test_a_force_damaged_on_the_way_does_not_stay` |
 | FORCE-4 | The same effects and end stops as stock | `test_stock_motor_ends_up_with_the_same_effects`, `test_same_end_stop_as_stock`. **Wheel** |
 
 ## Controls

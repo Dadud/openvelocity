@@ -18,7 +18,7 @@ Offline work only. Nothing was sent to a wheel.
 
 ## Verified
 
-- Interrupts against `tests/firmware/interrupts.c`, a program made by the compiler, with expected values from its settings.
+- Interrupts against `tests/programs/interrupts.c`, a program made by the compiler, with expected values from its settings.
 - The bug with a test that fails without the fix.
 
 ## Open

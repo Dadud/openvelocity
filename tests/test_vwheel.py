@@ -350,6 +350,19 @@ def test_noise_can_change_a_force_because_stocks_message_has_no_check(lab):
     assert result.status == verdict.FAIL and result.measured["wrong forces taken"] and not result.problems
 
 
+def test_a_force_damaged_on_the_way_does_not_stay(lab):
+    w = lab.wheel()
+    w.ready()
+    slot = w.start_constant(3000)
+    w.run(60)
+    for wrong in (-9000, 9000):  # as if a message had arrived damaged, and the game then stays quiet
+        w.motor.effects[slot]["constant"] = wrong
+        assert w.until(lambda: w.motor.effects[slot]["constant"] == 3000, 100)
+    w.send(bytes([10, slot, 3, 0])).run(60)  # the repeats don't bring a stopped force back
+    w.run(200)
+    assert abs(w.motor.request) < 1e-6
+
+
 def test_slow_instructions_leave_room(lab):
     """The average cost of an instruction is a guess. Even at 2.5 clocks each no millisecond is missed."""
     w = lab.wheel(cpi=2.5)
@@ -395,12 +408,12 @@ def test_report_says_what_it_rests_on(lab, tmp_path):
 
 @pytest.fixture(scope="module")
 def interrupts(tmp_path_factory):
-    """What tests/firmware/interrupts.c saw. Expected values come from its settings, not from a run."""
+    """What tests/programs/interrupts.c saw. Expected values come from its settings, not from a run."""
     gcc = find_tool("arm-none-eabi-gcc")
     if not gcc:
         pytest.skip("arm-none-eabi-gcc not installed")
     out = tmp_path_factory.mktemp("interrupts") / "test.elf"
-    source = Path(__file__).parent / "firmware" / "interrupts.c"
+    source = Path(__file__).parent / "programs" / "interrupts.c"
     made = subprocess.run([gcc, "-mcpu=cortex-m3", "-mthumb", "-Os", "-nostdlib", "-ffreestanding", "-Wl,--build-id=none",
                     f"-Wl,--section-start=.vectors={APP:#x}", f"-Wl,-Ttext={APP + 0x200:#x}",
                     "-Wl,--section-start=.seen=0x20000000", "-Wl,-Tbss=0x20000100", "-Wl,-e,0",
