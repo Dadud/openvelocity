@@ -21,7 +21,7 @@ WRITE_APIS = [
     "libusb_control_transfer", "libusb_interrupt_transfer", "libusb_bulk_transfer",
     "ctrl_transfer", "HIDIOCSFEATURE", "HIDIOCSOUTPUT",
 ]
-WRITE_PATH_ALLOWLIST: set[str] = set()  # repo-relative paths; empty until decision 0003 is accepted
+WRITE_PATH_ALLOWLIST: set[str] = set()  # repo-relative paths; empty until the owner approves a first entry (decision 0003)
 
 
 def test_no_device_write_apis_outside_the_allowlist():

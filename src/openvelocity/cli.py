@@ -88,8 +88,9 @@ def cmd_companion(args) -> int:
     else:
         latest.set_error("wheel not connected; versions and health still work")
     dash = Path(args.dash) if args.dash else None
+    ours = found is not None and found.program != "stock"
     app = companion.Companion(latest, info_fn=wheel_info.collect,
-                              health_fn=health.run, dash_png=dash, settings=store)
+                              health_fn=health.run, dash_png=dash, settings=store, open_firmware_seen=ours)
     url = f"http://127.0.0.1:{args.port}/"
     print(f"companion on {url} (listens only; Ctrl+C stops)", file=sys.stderr)
     server = companion.make_server(app, "127.0.0.1", args.port)

@@ -31,7 +31,7 @@ Report safety problems privately, see [SECURITY](../SECURITY.md).
 ## Path out of these prohibitions (roadmap gates)
 
 - The shape of any future write path is set in
-  [decision 0003](decisions/0003-allowlisted-write-path.md) (proposed).
+  [decision 0003](decisions/0003-allowlisted-write-path.md) (accepted; it permits no write by itself).
 
 - Protocol writes become permissible only after: verified transaction understanding from
   owner-supplied captures, typed allowlisted reports, unit-tested parser, dry-run mode,

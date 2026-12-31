@@ -13,7 +13,7 @@ from collections.abc import Iterable, Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import monitor, wheel
+from . import identity, monitor, wheel
 from . import race_reports
 from . import settings as fmt
 from .companion_page import SETTINGS_HTML
@@ -109,12 +109,14 @@ class Companion:
     """Pure request handlers, independent of the HTTP plumbing."""
 
     def __init__(self, latest: Latest, info_fn, health_fn,
-                 dash_png: Path | None = None, settings: SettingsStore | None = None):
+                 dash_png: Path | None = None, settings: SettingsStore | None = None,
+                 open_firmware_seen: bool = False):
         self.latest = latest
         self.info_fn = info_fn
         self.health_fn = health_fn
         self.dash_png = dash_png
         self.settings = settings
+        self.open_firmware_seen = open_firmware_seen
 
     def handle(self, path: str) -> tuple[int, str, bytes]:
         if path in ("/", "/index.html"):
@@ -141,13 +143,16 @@ class Companion:
 
     def _settings(self) -> tuple[int, str, bytes]:
         if self.settings is None:
-            return _reply(503, error="No wheel with the open firmware. Start the companion with "
-                                     "--simulate to try the settings on a simulated one.")
+            return _reply(503, error=("This wheel looks like it runs OpenVelocity, but changing a real wheel isn't "
+                                      "allowed yet. " if self.open_firmware_seen else "No wheel with the open firmware. ")
+                          + "Start the companion with --simulate to try the settings on a simulated one.")
         try:
-            now = self.settings.load()
+            firmware, now = self.settings.load()
+        except identity.NotOurs as exc:
+            return _reply(503, error=str(exc))
         except fmt.SettingsError as exc:
             return _reply(502, error=f"the wheel's settings can't be read: {exc}")
-        return _reply(200, simulated=self.settings.simulated, settings=fmt.to_dict(now),
+        return _reply(200, simulated=self.settings.simulated, firmware=str(firmware), settings=fmt.to_dict(now),
                       defaults=fmt.to_dict(fmt.Settings()),
                       choices={"buttons": fmt.BUTTONS, "dials": fmt.DIALS, "toggles": fmt.TOGGLES,
                                "media": list(fmt.MEDIA), "spare": fmt.SPARE_BUTTONS,
@@ -171,6 +176,8 @@ class Companion:
             saved = self.settings.save(new, fmt.from_dict(data.get("expected")))
         except fmt.SettingsError as exc:
             return _reply(400, error=str(exc))
+        except identity.NotOurs as exc:
+            return _reply(503, error=str(exc))
         except SettingsChanged as exc:
             return _reply(409, error=str(exc), settings=fmt.to_dict(exc.current))
         except SettingsNotSaved as exc:

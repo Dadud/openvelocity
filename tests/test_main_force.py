@@ -145,7 +145,7 @@ def test_descriptor_matches_what_the_motor_chip_reads(ready):  # noqa: F811
     want = {1: 17, 2: 9, 3: 14, 4: 9, 5: 3, 6: 5, 10: 3, 11: 1, 12: 1, 13: 1}
     assert {n: bits for (kind, n), bits in sizes.items() if kind == "out" and n != 0x67} == \
         {n: 8 * size for n, size in want.items()}
-    assert {n: bits for (kind, n), bits in sizes.items() if kind == "feature"} == {5: 24, 6: 32, 7: 32, 0x4F: 112 * 8}
+    assert {n: bits for (kind, n), bits in sizes.items() if kind == "feature"} == {5: 24, 6: 32, 7: 32, 0x4F: 112 * 8, 0x50: 32 * 8}
     assert sizes["in", 2] == 16
     assert ready.request(0xA1, 1, 0x0307, 0, 5) == b"\x07" + u16(13 * 60) + b"\x0d\x03"
     assert ready.request(0xA1, 1, 0x0102, 0, 3) == b"\x02\x1e\0"

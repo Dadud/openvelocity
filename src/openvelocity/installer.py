@@ -1,7 +1,7 @@
 """Put our main program on a wheel, and put stock back. Works on a simulated wheel only.
 
 There is no connection to a real wheel here, and none may be added before the owner accepts
-decision 0003 and the open questions in docs/v1-target.md are answered on a spare wheel.
+a safety review for flashing and the open questions in docs/v1-target.md are answered on a spare wheel.
 
     python -m openvelocity.installer OUR_MAIN.bin [--archive DIR] [--fault cut|lost] [--forgets]
 

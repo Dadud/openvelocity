@@ -25,6 +25,7 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 ### firmware
 
+- Our main program describes itself in read-only USB report `0x50` (decision 0009).
 - A virtual wheel runs our panel and main programs together, with timed serial, flash and USB, a motor and supply model, and results that say what they rest on (`python -m openvelocity.vwheel`).
 - The offline interpreter is checked against Unicorn and refuses instructions it used to mistake for others (decision 0008).
 - Our main program runs with the stock panel program in simulation, wired and by radio (`tests/test_wheel_together.py`). Stock shortens toggle switches in its main chip, so ours can follow their real position (EV-199).
@@ -69,6 +70,7 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 ### cli
 
+- The app recognises our firmware before it touches its settings, and never asks a stock wheel anything (`identity`, decision 0009). `info` and `doctor` name it.
 - Settings page for the open firmware in `openvelocity companion --simulate`, on a simulated wheel only.
 - Fixed the companion's live controls, which never appeared with a wheel connected.
 - `openvelocity companion`: local web app with versions, live controls, setting changes, health and dash preview — reads only (`companion.py`).

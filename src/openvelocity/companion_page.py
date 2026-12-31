@@ -160,7 +160,7 @@ async function refresh(){
  let got;try{got=await ask('/api/settings')}catch(e){connected=false;$('where').textContent='The companion has stopped.';if(draft)buttons();return}
  if(busy)return;
  connected=got.status===200;
- $('where').textContent=!connected?got.body.error:got.body.simulated?'Simulated wheel. Nothing here reaches a real one.':'Connected.';
+ $('where').textContent=!connected?got.body.error:got.body.simulated?'Simulated wheel with '+got.body.firmware+'. Nothing here reaches a real one.':'Connected: '+got.body.firmware+'.';
  if(!connected){if(draft)buttons();return}
  if(!draft){wheel=got.body.settings;draft=copy(wheel);first=got.body.defaults;choices=got.body.choices;shown=wheel.active;$('all').hidden=false;draw();return}
  if(!same(got.body.settings,wheel)){

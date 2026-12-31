@@ -22,6 +22,8 @@ def wheel_checks(wait_s: float = 4.0) -> list[dict]:
         if modes and "normal" not in modes:
             return [_check("wheel", FAIL, f"connected in {', '.join(modes)} mode; only normal PC/Xbox mode is read")]
         found = wheel.find_wheel()
+        if found.program != "stock":  # it sends none of stock's status reports
+            return [_check("wheel", OK, f"connected, looks like {found.program} {found.base_version}")]
         checks.append(_check("wheel", OK, f"connected, base {found.base_version}"))
     except wheel.WheelError as exc:
         return [_check("wheel", FAIL, str(exc))]

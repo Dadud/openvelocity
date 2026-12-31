@@ -45,3 +45,4 @@ simulation can't show. New behaviour starts as a rule here, and a bug isn't fixe
 | SET-1 | The wheel and the app allow exactly the same settings | `test_wheel_and_package_agree_on_what_is_allowed`, `test_random_use` |
 | SET-2 | A power cut loses one save at most | `test_a_power_cut_loses_one_save_at_most`. **Wheel** |
 | SET-3 | Damaged saved settings are skipped, never used | `test_damaged_and_impossible_records_are_skipped` |
+| SET-4 | The wheel says truthfully what it runs, and nothing can change that answer. The app asks before every save | `test_the_compiled_firmware_is_recognised`, `test_a_wheel_swapped_while_the_page_is_open_is_left_alone` |
