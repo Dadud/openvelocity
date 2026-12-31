@@ -1,0 +1,1134 @@
+address	size	name	role	confidence	args	returns	callers	callees	registers
+00001000	4	startup	fills RAM, then main; the second copy at 0x4004 is the one the vector uses	read	0	no			
+000010ca	372	clock_select	stored copy of the code that runs at 200000c6	copy	1	no	1d8e		40001000,40001800
+0000123e	62	sleep_shut	stored copy of the code that runs at 2000023a	copy	0	no		1ed8	40001000
+000012c4	14	delay_us	stored copy of the code that runs at 200002c0	copy	1	no	12d2		
+000012d2	40	delay_ms	stored copy of the code that runs at 200002ce	copy	1	no		12c4	
+00001c94	238	phone_app_task	stored copy of the code that runs at 20000c90	copy	2	yes		2242	
+00001d82	10	task_loop	stored copy of the code that runs at 20000d7e	copy	0	no	1d8e	2488	
+00001d8e	142	main	stored copy of the code that runs at 20000d8a	copy	0	no		10ca,1d82,1ed8	40002000,e000e000
+00001e1c	18	flash_command_start	stored copy of the code that runs at 20000e18	copy	1	no	1e58,1ea0,1ed8		
+00001e2e	14	flash_command_end	stored copy of the code that runs at 20000e2a	copy	0	no	1e58,1ea0,1ed8		
+00001e3c	14	flash_byte_in	stored copy of the code that runs at 20000e38	copy	0	yes	1ea0,1ed8		
+00001e4a	14	flash_byte_out	stored copy of the code that runs at 20000e46	copy	1	no	1e58,1ed8		
+00001e58	72	flash_address_send	stored copy of the code that runs at 20000e54	copy	2	no	1ed8	1e1c,1e2e,1e4a	
+00001ea0	56	flash_wait	stored copy of the code that runs at 20000e9c	copy	0	yes	1ed8	1e1c,1e2e,1e3c	
+00001ed8	874	flash_operation	stored copy of the code that runs at 20000ed4	copy	4	yes	123e,1d8e	1e1c,1e2e,1e3c,1e4a,1e58,1ea0	40001000,40001800,e000e000
+00002242	32	lib_copy_bytes	stored copy of the code that runs at 2000123e	copy	3	no	1c94,22a0		
+0000227a	18	lib_set_bytes	stored copy of the code that runs at 20001276	copy	3	no	324a		
+000022a0	50	lib_copy_to_new_block	stored copy of the code that runs at 2000129c	copy	2	yes		2242,384c	
+000022d2	46	lib_bytes_equal	stored copy of the code that runs at 200012ce	copy	3	yes	2cbc,3a06		
+0000233e	330	lib_timers_step	stored copy of the code that runs at 2000133a	copy	0	no	2488	391e	
+00002488	518	lib_task_system_loop	stored copy of the code that runs at 20001484	copy	0	no	1d82	233e,3046,3782	
+000026c0	24	clock_count_read_ram	stored copy of the code that runs at 200016bc	copy	0	yes			40001000
+00002802	224		stored copy of the code that runs at 200017fe	copy	1	yes			
+000029ac	166		stored copy of the code that runs at 200019a8	copy	1	no			
+00002cbc	80		stored copy of the code that runs at 20001cb8	copy	2	yes		22d2	
+00002d0c	480		stored copy of the code that runs at 20001d08	copy	0	no			
+00002eec	272		stored copy of the code that runs at 20001ee8	copy	0	no	2ffc		
+00002ffc	74	radio_interrupt_a	stored copy of the code that runs at 20001ff8	copy	2	yes		2eec	
+00003046	62		stored copy of the code that runs at 20002042	copy	0	no	2488		
+00003126	292		stored copy of the code that runs at 20002122	copy	3	no			e000ec00
+0000324a	472		stored copy of the code that runs at 20002246	copy	2	no		227a	
+00003422	498		stored copy of the code that runs at 2000241e	copy	0	no	3614		
+00003614	74	radio_interrupt_b	stored copy of the code that runs at 20002610	copy	2	yes		3422	
+0000365e	110		stored copy of the code that runs at 2000265a	copy	0	no	36cc,3782		
+000036cc	182		stored copy of the code that runs at 200026c8	copy	0	yes		365e	
+00003782	154		stored copy of the code that runs at 2000277e	copy	0	no	2488	365e	
+0000381c	48	lib_radio_calibrate_wait	stored copy of the code that runs at 20002818	copy	0	no			
+0000384c	210	lib_heap_alloc	stored copy of the code that runs at 20002848	copy	2	yes	22a0		
+0000391e	232	lib_heap_release	stored copy of the code that runs at 2000291a	copy	1	no	233e		
+00003a06	84		stored copy of the code that runs at 20002a02	copy	1	yes		22d2	
+00003a5a	66		stored copy of the code that runs at 20002a56	copy	1	yes			
+00003a9c	66		stored copy of the code that runs at 20002a98	copy	1	yes			
+00004004	178	startup_2	same code as at 0x1000	read	0	no			
+000040b6	106	memset	compiler library	library	3	no	6390,63d8,642e,64f0,656c,695e,69ae,6a80		
+0000415e	398	clock_date_set	sets the slow clock's calendar	library	6	no	5e4c		40001000
+000042ec	24	clock_count_read	slow clock counter	library	0	yes	4304		40001000
+00004304	1230	slow_clock_calibrate	measures the slow clock against the crystal	library	1	no	5ca0	42ec,4938	40001000
+000047d2	166	port_a_mode_set	chip library	library	2	no	624e		40001000
+00004878	166	port_b_mode_set	chip library	library	2	no	624e		40001000
+0000491e	26	pin_function_move	moves a port to its other pins	library	2	no	624e		40001000
+00004938	66	clock_speed_get	chip library	library	0	yes	4304,4998,4a66,4b36,4c04		40001000
+0000497a	10	chip_time_get	64-bit counter	library	0	yes			
+00004984	20	timer0_start	timer with an interrupt at each end	read	1	no	20000d8a		40002000
+00004998	48	port0_speed_set	serial port 0	library	1	no	49c8,624e	4938	40003000
+000049c8	50	port0_defaults	serial port 0	library	0	no	624e	4998	40003000
+000049fa	26	port0_receive_level	serial port 0	library	1	no	624e		40003000
+00004a14	42	port0_interrupts	serial port 0	library	2	no	624e		40003000
+00004a3e	40	port0_send	serial port 0 (pedals side)	read	2	no	63d8,642e,64f0,656c,695e,2000035e		40003000
+00004a66	48	port1_speed_set	serial port 1	library	1	no	4a96,624e	4938	40003400
+00004a96	52	port1_defaults	serial port 1	library	0	no	624e	4a66	40003400
+00004aca	26	port1_receive_level	serial port 1	library	1	no	624e		40003400
+00004ae4	42	port1_interrupts	serial port 1	library	2	no	624e,2000035e		40003400
+00004b0e	40	port1_send	serial port 1 (main chip)	read	2	no	6390,69ae,2000035e		40003400
+00004b36	48	port2_speed_set	serial port 2	library	1	no	4b66,624e	4938	40003800
+00004b66	50	port2_defaults	serial port 2	library	0	no	624e	4b36	40003800
+00004b98	26	port2_receive_level	serial port 2	library	1	no	624e		40003800
+00004bb2	42	port2_interrupts	serial port 2	library	2	no	624e		40003800
+00004bdc	40	port2_send	serial port 2	read	2	no	63d8,642e,64f0,656c,695e,2000035e		40003800
+00004c04	48	port3_speed_set	serial port 3	library	1	no	4c34,624e	4938	40003c00
+00004c34	50	port3_defaults	serial port 3	library	0	no	624e	4c04	40003c00
+00004c66	26	port3_receive_level	serial port 3	library	1	no	624e		40003c00
+00004c80	42	port3_interrupts	serial port 3	library	2	no	624e		40003c00
+00004caa	40	port3_send	serial port 3 (panel side)	read	2	no	656c,2000035e		40003c00
+00004cd2	42	port3_receive	serial port 3	library	1	yes	20000b5c		40003c00
+00004cfc	124	battery_level_work_out	maker's example service	library	0	yes	4ddc		
+00004d7c	90	battery_write	maker's example service	library	3	yes		ca48	
+00004ddc	68	battery_read	maker's example service	library	5	yes		4cfc,2000123e	
+00004e02	32	battery_read_entry	entry of the same code	library	0	yes			
+00004e44	118	battery_notify	maker's example service	library	1	no		c59a,c716,c9f4,d7c2	
+00004eba	44	battery_service_add	maker's example service; level stays 100	read	0	no	575c	e628,e6d6	
+00004ee6	6	battery_callback_set	maker's example service	library	1	no	575c		
+00004eec	58	battery_parameter_set	maker's example service	library	3	yes	6a80	10aa4	
+00004f26	106	battery_parameter_get	maker's example service	library	2	yes	5a24		
+00004f90	62	battery_connection_changed	maker's example service	library	2	no	5638	e6d6,10a4c	
+00004fce	406	device_info_read	device information texts	read	6	yes		2000123e	
+00005164	24	device_info_service_add	maker's example service	read	0	no	575c	e628	
+0000517c	152	app_service_read	values the phone app reads	read	6	yes		2000123e	
+00005232	228	app_service_write	55-byte values the phone app writes	read	7	yes		ca48,2000123e	
+0000531c	62	app_service_connection_changed	clears the notify settings	read	2	no		e6d6,10a4c	
+0000535a	76	app_service_add	service FFE0 with its values	read	1	yes	6a80	e628,e6d6,109c0	
+000053a6	14	app_service_callback_set	who gets the written values	read	1	yes	6a80		
+000053b4	142	app_service_value_set	stores a value	read	3	yes	6a80	2000123e	
+00005442	96	app_service_value_get	reads a value	read	2	yes	6c44	2000123e	
+000054a2	70	app_service_notify	sends a value to the phone app	read	2	yes	20000c90	c9f4,d7c2	
+000054ec	48	hid_report_find	maker's keyboard example	library	1	yes	57da,58de		
+0000551c	60	advertise_again	parameters after a disconnect	read	0	no	5638	9576,23f2a	
+00005558	40	hid_battery_event	maker's keyboard example	library	1	no		729c,74aa	
+00005580	94	hid_task	maker's keyboard example	library	2	yes		6c82,6cf4,23c12	
+00005604	52	hid_passcode	maker's keyboard example	library	2	no		2254a,22970	
+00005638	292	connection_state_changed	connect, disconnect and advertising	read	2	no		4f90,551c,5c06,9576,d04a,e6d6,2254a,23f2a	
+0000575c	106	hid_device_init	maker's keyboard example, services and pairing settings	read	0	no	20000d8a	4eba,4ee6,5164,5b78,5ba4,717a,7722,c21e,e6a4,22be8	
+000057c6	10	hid_register_app	maker's keyboard example	library	2	no	6a80		
+000057d0	10	hid_register_reports	maker's keyboard example	library	2	no	5a24		
+000057da	260	hid_read	maker's keyboard example	library	6	yes		54ec,2000123e	
+000058de	326	hid_write	maker's keyboard example	library	5	yes		54ec,ca48	
+00005a24	154	hid_keyboard_service_add	maker's keyboard example	library	0	yes	6a80	4f26,57d0,e628,e6d6	
+00005abe	40	hid_report_set	maker's keyboard example	library	5	yes	6a60		
+00005ae6	40	hid_report_get	maker's keyboard example	library	5	yes	6a60		
+00005b0e	4	scan_refresh_read	maker's keyboard example	library	0	yes			
+00005b3e	36	scan_refresh_write	maker's keyboard example	library	3	yes		2000123e	
+00005b78	44	scan_service_add	maker's keyboard example	library	0	no	575c	e628,e6d6	
+00005ba4	6	scan_callback_set	maker's keyboard example	library	1	no	575c		
+00005baa	92	scan_refresh_notify	maker's keyboard example	library	1	no		c59a,c716,c9f4,d7c2	
+00005c06	62	scan_connection_changed	maker's keyboard example	library	2	no	5638	e6d6,10a4c	
+00005c44	28	library_flash_read	saved pairing data, read	read	3	yes		20000ed4	
+00005c60	64	library_flash_write	saved pairing data, erase and write	read	3	yes		20000ed4	
+00005ca0	6	slow_clock_calibrate_run	calibration with level 4	library	0	no	5ca6,5e4c	4304	
+00005ca6	114	radio_support_task	calibration every two minutes, maker's example	library	2	yes		5ca0,6c82,6cf4,729c,1cebc	
+00005d18	256	radio_library_setup	checks the library version text, gives it memory	read	0	no	20000d8a	775e,20000ed4,20001276,200012ce	e000e000
+00005e18	52	radio_support_start	starts the support task	library	0	no	20000d8a	5e4c,729c,7722	
+00005e4c	98	slow_clock_setup	slow clock and start date	read	0	no	5e18	415e,5ca0,7a90	40001000
+00005eae	244	rim_received	rim data, F1 rim data and pairing messages; asks for a message to the main chip	read	3	no		717a,2895e,2000033c,2000123e	
+00005fa2	474	rim_link_task	sends lights, power-off or pairing answer to the rim	read	2	yes		6c82,6cf4,717a,729c,1d370,1d48e,1d756,1deee,1e250,1e646,20001276	
+0000617c	210	rim_link_setup	pairing or saved address, channel = address mod 24	read	0	no	20000d8a	729c,7722,1d370,1d756,20001276	
+0000624e	322	ports_setup	all four serial ports at 921,600 and their pins	read	0	no	6390	47d2,4878,491e,4998,49c8,49fa,4a14,4a66,4a96,4aca,4ae4,4b36,4b66,4b98,4bb2,4c04,4c34,4c66,4c80	40001000,e000e000,e000e400
+00006390	72	ports_start	sets the ports up and says hello to the main chip	read	0	no	20000d8a	40b6,4b0e,624e	
+000063d8	86	accessory_update_start	passes an update message to the chosen accessory port	read	0	no	2000035e	40b6,4a3e,4bdc	
+0000642e	194	accessory_update_command	passes an update command to the accessories	read	0	no	2000035e	40b6,4a3e,4bdc,200002ce	
+000064f0	124	accessory_update_data	puts two halves of an update message together	read	0	no	2000035e	40b6,4a3e,4bdc,2895e	
+0000656c	378	main_message_2103	colours and settings for the panel	read	0	no	2000035e	40b6,4a3e,4bdc,4caa,2000033c,2000123e	
+000066e6	12	main_message_task_entry	event check for the next one	read	2	yes			
+000066ee	136	main_message_task	builds and sends the 55-byte message, or a phone message instead	read	2	yes		1deee,20001276	
+0000695e	78	main_message_task_start	starts it after 8 ticks, wakes pedals and panel ports	read	0	no	20000d8a	40b6,4a3e,4bdc,729c,7722	
+000069ae	178	pairing_received	pairing answers from a rim	read	2	no		40b6,4b0e,729c,b644,23df6,23f2a	
+00006a60	32	hid_report_callback	maker's keyboard example	library	0	yes		5abe,5ae6	
+00006a80	374	phone_app_setup	name, advertising, pairing settings, services	read	0	no	20000d8a	40b6,4eec,535a,53a6,53b4,57c6,5a24,717a,7722,c13c,22be8,23f2a	
+00006bf6	44	main_message_to_phone	queues a message from the main chip for the phone app	read	1	no	2000035e	2895e	
+00006c22	34	phone_message_to_main	queues a phone message for the main chip	read	1	no	6c44	2000123e	
+00006c44	32	app_service_changed	a value was written by the phone app	read	1	no		5442,6c22	
+00006c64	30	lib_message_append	task system; maker's closed library, role from what it touches	guess	2	no	6d66		
+00006c82	44	lib_message_free	task system; maker's closed library, role from what it touches	guess	1	yes	5580,5ca6,5fa2,6d66,6e7a,962a,c75c,e8aa,f31a,11c76,21a56,23438,2395c,24c44,20000c90	2000291a	
+00006cae	70	lib_message_alloc	task system; maker's closed library, role from what it touches	guess	1	yes	840c,88d0,89ee,8a62,8af8,8b60,8be8,8c9a,8cf2,8dec,9238,92c6,938c,9e30,a3aa,a458,a554,a70e,a81e,a91c,af1a,b17c,b802,b852,b962,b99c,b9da,c3a0,cadc,fac2,fb20,ff86,11682,13f3e,14008,14068,140ce,14132,141d4,14234,1435c,143b4,14450,14490,144ca,14522,1458e,145d6,1461e,1466e,146c8,1472a,14772,147b0,147fa,1483e,1ad96	20002848	
+00006cf4	114	lib_message_receive	task system; maker's closed library, role from what it touches	guess	1	yes	5580,5ca6,5fa2,6e7a,962a,c75c,e8aa,f31a,11c76,23438,2395c,24c44,20000c90	717a,74aa	
+00006d66	96	lib_message_send	task system; maker's closed library, role from what it touches	guess	2	yes	840c,88d0,89ee,8a62,8af8,8b60,8be8,8c9a,8cf2,8dec,9238,92c6,938c,962a,9e30,a3aa,a458,a554,a70e,a81e,a91c,af1a,b17c,b802,b852,b962,b99c,b9da,c3a0,cadc,fac2,fb20,ff86,11682,11c76,13f3e,14008,14068,140ce,14132,141d4,14234,1435c,143b4,14450,14490,144ca,14522,1458e,145d6,1461e,1466e,146c8,1472a,14772,147b0,147fa,1483e,1ad96,2395c	6c64,6c82,717a	
+00006dc6	10	lib_message_list_init	task system; maker's closed library, role from what it touches	guess	0	no	75f4		
+00006dd0	36	lib_timer_find	task system; maker's closed library, role from what it touches	guess	2	yes	71da,72ac,7454,74aa,7554		
+00006df4	134	lib_timed_callbacks_run	task system; maker's closed library, role from what it touches (same code as in rim)	guess	2	yes			
+00006e7a	128	lib_timed_callbacks_task	task system; maker's closed library, role from what it touches	guess	2	yes		6c82,6cf4	
+00006efa	82	lib_random_next	random numbers; maker's closed library, role from what it touches (same code as in rim)	guess	0	no	79c6,79ea,7a0e,847c,12058,12e52,18d7a,1a1f0,27b34		
+00006f4c	306		in the maker's radio library, or its tables	not read	0	no	20001484	1571e,1c626,1d01e	
+0000707e	252		in the maker's radio library, or its tables	not read	5	yes	256c0	20002848	
+0000717a	46	lib_event_set	task system; maker's closed library, role from what it touches	guess	2	yes	575c,5eae,5fa2,6a80,6cf4,6d66,87b8,f31a,f71c,10eaa,12348,132f2,1d1ce,1d95a,1e004,1e250,2313e,23438,235e8,23f2a,25d3c,272ea,2000133a		
+000071a8	50	lib_event_clear	task system; maker's closed library, role from what it touches	guess	2	yes	71da,74aa,21a8a		
+000071da	194		in the maker's radio library, or its tables	not read	2	yes	15a98,15e9c,20bbc	6dd0,71a8,285c6	
+0000729c	16	lib_timer_start	task system; maker's closed library, role from what it touches	guess	3	yes	5558,5ca6,5e18,5fa2,617c,695e,69ae,73bc,7454,962a,a6d2,afa2,b17c,b852,10d52,12058,12e52,132f2,1d77e,1e158,1e646,27b34,20000c90		
+000072ac	272	lib_timer_start_entry	task system; entry of the same code	guess	3	yes		6dd0,285c6,20002848	
+000073bc	152		in the maker's radio library, or its tables	not read	4	yes	c476,ef7a,14b9e,14bf4,14c30,272ea,2817a	729c	
+00007454	86		in the maker's radio library, or its tables	not read	3	yes	b644,b852	6dd0,729c,285c6	
+000074aa	80	lib_timer_stop	task system; maker's closed library, role from what it touches	guess	2	yes	5558,6cf4,74fa,a6d2,b116,b17c,b644,10e2c,1afc6,1deee,1df7e,27508,27ff4	6dd0,71a8	
+000074fa	90		in the maker's radio library, or its tables	not read	1	yes	c482,ef94,14b9e,14bf4,14c30,15e9c,16b8c,178a8,1afc6,2160e,272ea,27508,28036,2833e	74aa	
+00007554	108		in the maker's radio library, or its tables	not read	0	yes	25cf2	6dd0,285c6	
+000075c0	30	lib_clock_init	task system clock; maker's closed library, role from what it touches (same code as in rim)	guess	1	yes	7a90		
+000075de	22	lib_state_function_set	radio library; maker's closed library, role from what it touches (same code as in rim)	guess	2	no	15a10,16666,1b1dc,1d1ae,1d48e,1deee,1ea20,250a6,26176,26382,26cd6		
+000075f4	302	lib_task_system_init	task system; maker's closed library, role from what it touches	guess	0	no	775e	6dc6,7b5a,242d4,20001276,20002848	
+00007722	60	lib_task_register	task system; maker's closed library, role from what it touches (same code as in rim)	guess	1	yes	575c,5e18,617c,695e,6a80,1ea20,23c8a,24238,27e28		
+0000775e	370	lib_library_init	radio library; maker's closed library	guess	1	yes	5d18	75f4,2000123e,20001276,20001318	
+000078d0	112	lib_clock_convert	task system clock; maker's closed library	guess	0	yes		285c6	
+00007940	64		in the maker's radio library, or its tables	not read	2	yes	15e9c,1b1dc	2895e	
+00007980	70		in the maker's radio library, or its tables	not read	0	yes	24d64		
+000079c6	36	lib_random_byte_range	random numbers; maker's closed library, role from what it touches (same code as in rim)	guess	2	yes	1510e,1cde4,2075c,20f2c,21080,2120e,214aa,2160e,250a6,27b34	6efa	
+000079ea	36	lib_random_word_range	random numbers; maker's closed library, role from what it touches (same code as in rim)	guess	2	yes	1cde4,2038a,20596,2160e,28440	6efa	
+00007a0e	32	lib_random_range	random numbers; maker's closed library	guess	2	yes	2160e,283a4,28440	6efa	
+00007a2e	98	lib_temperature_check	asks for a new calibration after a temperature change; maker's closed library, role from what it touches (same code as in rim)	guess	0	no	178a8,1b32a,1d1ce,1e158,1e250,1e646,27b34	1cebc	
+00007a90	202		in the maker's radio library, or its tables	not read	1	yes	5e4c	75c0	4000c000
+00007b5a	192	lib_saved_items_init	saved items; maker's closed library	guess	0	yes	75f4	20001276,20002848,2000291a	
+00007c1a	178		in the maker's radio library, or its tables	not read	0	yes	224d8	20001276,20002848,2000291a	
+00007ccc	658	lib_saved_item_read	saved items; maker's closed library	guess	3	yes	1e646,219dc,21a8a,21c3a,21cfa,21dc2,22182,22214,2228c,226ee,229c6,22b24,22be8,23c8a	2000123e,20002848,2000291a	
+00007f5e	90	lib_saved_items_release	saved items; maker's closed library	guess	1	no	1e646,21a8a,21fde,22214,2228c,22be8,2313e,23438,235e8,2395c	2000291a	
+00007fb8	718	lib_saved_item_write	saved items; maker's closed library	guess	3	yes	1e646,21a8a,21fde,22214,2228c,22be8,2313e,235e8,2395c	2000123e,20002848	
+00008286	4	scan_refresh_read	maker's keyboard example	library	0	yes	22654,22be8		
+0000828a	34		in the maker's radio library, or its tables	not read	2	yes	8828,94e8,962a	10928,14a44	
+000082ac	352		in the maker's radio library, or its tables	not read	0	no	95e2		
+0000840c	88		in the maker's radio library, or its tables	not read	5	no	8828,962a	6cae,6d66	
+00008464	6		in the maker's radio library, or its tables	not read	1	no	ac0e		
+0000846a	6		in the maker's radio library, or its tables	not read	1	no	ab86		
+00008470	6		in the maker's radio library, or its tables	not read	1	no	bbba		
+00008476	6		in the maker's radio library, or its tables	not read	1	no	b768		
+0000847c	86		in the maker's radio library, or its tables	not read	2	no	85b0,b644,117e6,11920,11df4,12058,12e52,132f2	6efa	
+000084d2	54		in the maker's radio library, or its tables	not read	0	no	ae4a	10708	
+00008508	22		in the maker's radio library, or its tables	not read	1	yes	851e		
+0000851e	146		in the maker's radio library, or its tables	not read	4	yes	9f08,a14a,b852	8508	
+000085b0	170		in the maker's radio library, or its tables	not read	3	no	c24a	847c,20001318	
+0000865a	80		in the maker's radio library, or its tables	not read	2	yes	c24a	14a64,20001276	
+000086aa	72		in the maker's radio library, or its tables	not read	2	yes	8dae,ad4e		
+000086f2	40		in the maker's radio library, or its tables	not read	2	yes	962a,9f08,a14a,a3aa		
+0000871a	74		in the maker's radio library, or its tables	not read	1	no	8828,88d0,8ea2	2000291a	
+00008764	36		in the maker's radio library, or its tables	not read	1	yes	111e6,12058,12b62,12e52		
+00008788	10		in the maker's radio library, or its tables	not read	0	yes	111e6,12058,12b62,12e52		
+00008792	12		in the maker's radio library, or its tables	not read	0	yes	afa2,12058,12e52		
+0000879e	12		in the maker's radio library, or its tables	not read	0	yes	1183a,12058,12e52		
+000087aa	14		in the maker's radio library, or its tables	not read	0	yes	1183a		
+000087b8	40		in the maker's radio library, or its tables	not read	0	no	1183a	717a	
+000087e0	72		in the maker's radio library, or its tables	not read	3	yes	962a	10a34	
+00008828	168		in the maker's radio library, or its tables	not read	1	no	962a	828a,840c,871a,10816,109e8,10a34,10e2c	
+000088d0	286		in the maker's radio library, or its tables	not read	4	no	90ac	6cae,6d66,871a,10816,2000123e,20001276	
+000089ee	116		in the maker's radio library, or its tables	not read	2	no	10f96	6cae,6d66,10816,20001276	
+00008a62	150		in the maker's radio library, or its tables	not read	7	no	132f2	6cae,6d66,10816,20001276	
+00008af8	104		in the maker's radio library, or its tables	not read	4	no	12348	6cae,6d66,2000123e	
+00008b60	136		in the maker's radio library, or its tables	not read	1	no	962a	6cae,6d66,2000123e	
+00008be8	178		in the maker's radio library, or its tables	not read	5	no	9cc8,ae4a	6cae,6d66,10816	
+00008c9a	88		in the maker's radio library, or its tables	not read	2	no	9cc8,ae4a	6cae,6d66	
+00008cf2	188		in the maker's radio library, or its tables	not read	10	no	962a,9cc8	6cae,6d66,2000123e,20001276	
+00008dae	62		in the maker's radio library, or its tables	not read	1	yes	962a,afa2,b644	86aa,14a6c,2000123e	
+00008dec	182		in the maker's radio library, or its tables	not read	1	no	962a	6cae,6d66,2000123e	
+00008ea2	222		in the maker's radio library, or its tables	not read	2	yes	21e36	871a,10816,1111a,11a64,2000123e,20001276,20002848	
+00008f80	170		in the maker's radio library, or its tables	not read	4	yes	21dc2	10816,11192,2000129c,2000291a	
+0000902a	32		in the maker's radio library, or its tables	not read	1	yes	9c8e,9cc8,9f08,a14a,a6d2,a70e,a81e,a91c,acca,acfa,ad4e,afa2,b644,b852,b9da,10d52,112ba,11a64,2254a,23df6		
+0000904a	84		in the maker's radio library, or its tables	not read	2	yes	22970,2313e	10816,11920,20001276	
+0000909e	10		in the maker's radio library, or its tables	not read	1	no	23c8a		
+000090a8	4		in the maker's radio library, or its tables	not read	2	yes	226ee		
+000090ac	396		in the maker's radio library, or its tables	not read	8	no	10eaa	88d0,10816,2000123e,2000129c,20002848,2000291a	
+00009238	142		in the maker's radio library, or its tables	not read	2	no	11df4,132f2	6cae,6d66,10816,2000123e	
+000092c6	166		in the maker's radio library, or its tables	not read	3	no	12348,132f2	6cae,6d66,10816,2000123e	
+0000936c	32		in the maker's radio library, or its tables	not read	0	no	962a,9cc8	2000291a	
+0000938c	122		in the maker's radio library, or its tables	not read	2	no	11b26	6cae,6d66,10816,2000123e	
+00009406	74		in the maker's radio library, or its tables	not read	2	yes	229ae	10816,11086	
+00009450	106		in the maker's radio library, or its tables	not read	3	yes	229c6	10816,2000123e	
+000094ba	42		in the maker's radio library, or its tables	not read	2	yes	227d2,22970,2313e	10816,110e2	
+000094e4	4		in the maker's radio library, or its tables	not read	0	yes	22654,22be8		
+000094e8	142		in the maker's radio library, or its tables	not read	3	yes	2313e	828a,10816,14a44	
+00009576	108		in the maker's radio library, or its tables	not read	2	yes	551c,5638,2294a,22be8,23f2a	14a4c,14a50,14ab4	
+000095e2	72		in the maker's radio library, or its tables	not read	1	no	24238	82ac,aba0,b796,f18a,23d7c	
+0000962a	1636		in the maker's radio library, or its tables	not read	2	yes		6c82,6cf4,6d66,729c,828a,840c,86f2,87e0,8828,8b60,8cf2,8dae,8dec,936c,a3aa,a458,a554,f1ba,10ba4,117e6,14a68,14aa0,14aa4,23df6,2000123e	
+00009c8e	58		in the maker's radio library, or its tables	not read	1	no	a6d2,a70e,a81e,a91c	902a,14b02	
+00009cc8	360		in the maker's radio library, or its tables	not read	2	yes		8be8,8c9a,8cf2,902a,936c,1071e,14a80,14b12,18122,23df6	
+00009e30	160		in the maker's radio library, or its tables	not read	1	no		6cae,6d66,2000123e	
+00009ed0	56		in the maker's radio library, or its tables	not read	2	yes		14a74	
+00009f08	578		in the maker's radio library, or its tables	not read	1	yes	a70e	851e,86f2,902a,2000123e,200012ce,20002848,2000291a	
+0000a14a	608		in the maker's radio library, or its tables	not read	1	yes	a91c	851e,86f2,902a,2000123e,200012ce,20002848,2000291a	
+0000a3aa	174		in the maker's radio library, or its tables	not read	1	no	962a	6cae,6d66,86f2,2000123e	
+0000a458	86		in the maker's radio library, or its tables	not read	1	no	962a	6cae,6d66	
+0000a4ae	166		in the maker's radio library, or its tables	not read	2	no	a554,ac0e	20001276,2000291a	
+0000a554	294		in the maker's radio library, or its tables	not read	1	no	962a,a6d2,a70e,a81e,a91c	6cae,6d66,a4ae,2000123e,2000291a	
+0000a6d2	148		in the maker's radio library, or its tables	not read	2	yes		729c,74aa,902a,9c8e,a554	
+0000a70e	272		in the maker's radio library, or its tables	not read	1	no		6cae,6d66,902a,9c8e,9f08,a554,2000123e	
+0000a81e	254		in the maker's radio library, or its tables	not read	1	no		6cae,6d66,902a,9c8e,a554,2000123e	
+0000a91c	618		in the maker's radio library, or its tables	not read	1	no		6cae,6d66,902a,9c8e,a14a,a554,2000123e	
+0000ab86	26		in the maker's radio library, or its tables	not read	0	no	c24a	846a	
+0000aba0	110		in the maker's radio library, or its tables	not read	0	no	95e2		
+0000ac0e	156		in the maker's radio library, or its tables	not read	1	yes	c24a	8464,a4ae,20001276,20002848	
+0000acaa	32		in the maker's radio library, or its tables	not read	0	no	afa2,b17c,b802,b852	2000291a	
+0000acca	48		in the maker's radio library, or its tables	not read	0	no	b294	902a,14af6	
+0000acfa	84		in the maker's radio library, or its tables	not read	0	no	b2c6	902a,14b06	
+0000ad4e	252		in the maker's radio library, or its tables	not read	0	yes	afa2	86aa,902a,14abc,2254a	
+0000ae4a	208		in the maker's radio library, or its tables	not read	2	yes		84d2,8be8,8c9a,106cc,10816	
+0000af1a	136		in the maker's radio library, or its tables	not read	2	no	b9da	6cae,6d66	
+0000afa2	372		in the maker's radio library, or its tables	not read	2	yes	2395c	729c,8792,8dae,902a,acaa,ad4e,117e6,2254a,2000123e,20002848	
+0000b116	102		in the maker's radio library, or its tables	not read	1	yes	b17c,23f2a	74aa,14af2	
+0000b17c	280		in the maker's radio library, or its tables	not read	2	no		6cae,6d66,729c,74aa,acaa,b116,2000123e	
+0000b294	38		in the maker's radio library, or its tables	not read	0	yes	2395c	acca	
+0000b2ba	12		in the maker's radio library, or its tables	not read	0	no	23f2a	14afe	
+0000b2c6	26		in the maker's radio library, or its tables	not read	0	yes	2395c	acfa	
+0000b2e0	12		in the maker's radio library, or its tables	not read	0	no	23f2a	14b0a	
+0000b2ec	258		in the maker's radio library, or its tables	not read	2	yes	235e8,23f2a	14aea,2000123e,20001276,20002848,2000291a	
+0000b3ee	258		in the maker's radio library, or its tables	not read	2	yes	235e8,23f2a	14aee,2000123e,20001276,20002848,2000291a	
+0000b4f0	12		in the maker's radio library, or its tables	not read	2	yes	235e8,23f2a		
+0000b4fc	186		in the maker's radio library, or its tables	not read	2	yes		14afa,23df6,2000123e,20001276,20002848,2000291a	
+0000b5b6	38		in the maker's radio library, or its tables	not read	1	yes	23df6	2000123e	
+0000b5dc	52		in the maker's radio library, or its tables	not read	1	yes	23df6	2000123e	
+0000b610	52		in the maker's radio library, or its tables	not read	1	yes	23df6	2000123e	
+0000b644	292		in the maker's radio library, or its tables	not read	2	yes	69ae	7454,74aa,847c,8dae,902a,117e6,2254a,2000123e,20001276,200012ce	
+0000b768	46		in the maker's radio library, or its tables	not read	0	no	c24a	8476	
+0000b796	108		in the maker's radio library, or its tables	not read	0	no	95e2		
+0000b802	80		in the maker's radio library, or its tables	not read	1	no	b852,b9da	6cae,6d66,acaa	
+0000b852	272		in the maker's radio library, or its tables	not read	1	yes	b9da	6cae,6d66,729c,7454,851e,902a,acaa,b802	
+0000b962	58		in the maker's radio library, or its tables	not read	1	no	b9da	6cae,6d66	
+0000b99c	58		in the maker's radio library, or its tables	not read	1	no	b9da	6cae,6d66	
+0000b9d6	4		in the maker's radio library, or its tables	not read	1	yes			
+0000b9da	480		in the maker's radio library, or its tables	not read	1	yes		6cae,6d66,902a,af1a,b802,b852,b962,b99c,14a70,14af2,14afe,14b0a,23df6	
+0000bbba	46		in the maker's radio library, or its tables	not read	0	yes	c24a	8470	
+0000bbe8	104		in the maker's radio library, or its tables	not read	3	no	c13c		
+0000bc50	342		in the maker's radio library, or its tables	not read	6	yes		2000123e,20001288	
+0000bda6	348		in the maker's radio library, or its tables	not read	5	yes		2000123e,20001276,20001288	
+0000bf02	570		in the maker's radio library, or its tables	not read	0	no	e86c		
+0000c13c	226		in the maker's radio library, or its tables	not read	3	yes	6a80,21cd2	bbe8,2895e,2000123e,20001276	
+0000c21e	44		in the maker's radio library, or its tables	not read	1	yes	575c	e628	
+0000c24a	216		in the maker's radio library, or its tables	not read	6	yes	23c12	85b0,865a,ab86,ac0e,b768,bbba,11d84,11da2	
+0000c322	126		in the maker's radio library, or its tables	not read	2	yes	c716,ce62		
+0000c3a0	132		in the maker's radio library, or its tables	not read	5	yes	c424,c4e4,c540,c8be,cdca,ce62	6cae,6d66,2000123e,20001276	
+0000c424	82		in the maker's radio library, or its tables	not read	3	no	ce62	c3a0,10816	
+0000c476	12		in the maker's radio library, or its tables	not read	3	no	d418	73bc	
+0000c482	50		in the maker's radio library, or its tables	not read	1	no	cd82	74fa	
+0000c4b4	48		in the maker's radio library, or its tables	not read	1	no	e8aa	f0d6	
+0000c4e4	86		in the maker's radio library, or its tables	not read	4	yes	ce62,d618,e8aa	c3a0,10816	
+0000c53a	6		in the maker's radio library, or its tables	not read	1	no	e772		
+0000c540	90		in the maker's radio library, or its tables	not read	2	no	e8aa	c3a0,10816,24534	
+0000c59a	232		in the maker's radio library, or its tables	not read	5	no	4e44,5baa,c682,d25a,d618,dd0a,de78,e15e,e37a,e8aa,20000c90	f1d8,2437e,24570	
+0000c682	148		in the maker's radio library, or its tables	not read	2	yes	cb3a	c59a,d418,d4bc,2000291a	
+0000c716	28		in the maker's radio library, or its tables	not read	0	no	4e44,5baa,e8aa,23438,20000c90	c322	
+0000c732	42		in the maker's radio library, or its tables	not read	1	no	24238	e772,f18a,243e0	
+0000c75c	314		in the maker's radio library, or its tables	not read	2	yes		6c82,6cf4,f0d6,244a0,2468e,2000291a	
+0000c896	4	scan_refresh_read	maker's keyboard example	library	0	yes			
+0000c89a	36		in the maker's radio library, or its tables	not read	2	yes	c9f4,ca0c,e6d6		
+0000c8be	60		in the maker's radio library, or its tables	not read	1	no		c3a0	
+0000c8fa	32		in the maker's radio library, or its tables	not read	1	no	e6d6,e86c		
+0000c91a	4	scan_refresh_read	maker's keyboard example	library	0	yes			
+0000c91e	214		in the maker's radio library, or its tables	not read	0	no	e86c		
+0000c9f4	24		in the maker's radio library, or its tables	not read	0	yes	4e44,54a2,5baa,ca48,cb3a,da20	c89a	
+0000ca0c	60		in the maker's radio library, or its tables	not read	3	yes	ca48	c89a	
+0000ca48	96		in the maker's radio library, or its tables	not read	6	yes	4d7c,5232,58de,caa8	c9f4,ca0c	
+0000caa8	52		in the maker's radio library, or its tables	not read	2	yes		ca48	
+0000cadc	94		in the maker's radio library, or its tables	not read	3	no	d094	6cae,6d66	
+0000cb3a	54		in the maker's radio library, or its tables	not read	2	yes	21db6,229c6	c682,c9f4	
+0000cb70	80		in the maker's radio library, or its tables	not read	1	no	d13c,e6fe	20001276,2000291a	
+0000cbc0	48		in the maker's radio library, or its tables	not read	1	yes	d13c,d25a,e6fe		
+0000cbf0	24		in the maker's radio library, or its tables	not read	1	yes	cc08,d094,da20		
+0000cc08	22		in the maker's radio library, or its tables	not read	0	yes	d25a,d368,da20	cbf0	
+0000cc1e	234		in the maker's radio library, or its tables	not read	2	yes	d13c	2000123e,20001276,20002848,2000291a	
+0000cd08	28		in the maker's radio library, or its tables	not read	1	yes	cd24,cd3c		
+0000cd24	24		in the maker's radio library, or its tables	not read	0	yes	d95e	cd08	
+0000cd3c	24		in the maker's radio library, or its tables	not read	0	yes	cd54,d418,d7c2,d832,d8d2,e018	cd08	
+0000cd54	46		in the maker's radio library, or its tables	not read	2	yes	d832,d8d2	cd3c,1084a	
+0000cd82	28		in the maker's radio library, or its tables	not read	1	no	cdca,ce62	c482	
+0000cd9e	44		in the maker's radio library, or its tables	not read	1	yes	cdca,ce62,d022,d418,d7c2		
+0000cdca	152		in the maker's radio library, or its tables	not read	2	no		c3a0,cd82,cd9e,10a4c	
+0000ce62	448		in the maker's radio library, or its tables	not read	3	yes		c322,c3a0,c424,c4e4,cd82,cd9e,2468e	
+0000d022	40		in the maker's radio library, or its tables	not read	2	no		cd9e	
+0000d04a	74		in the maker's radio library, or its tables	not read	2	yes	5638,d094,d25a,d368,d418,d7c2,d89c,d928,da20,dd0a,e080,e12e,e8aa		
+0000d094	168		in the maker's radio library, or its tables	not read	6	yes	d13c,d23c,d368	cadc,cbf0,d04a	
+0000d13c	256		in the maker's radio library, or its tables	not read	2	yes	e8aa	cb70,cbc0,cc1e,d094,24b98	
+0000d23c	30		in the maker's radio library, or its tables	not read	3	no	229c6	d094	
+0000d25a	270		in the maker's radio library, or its tables	not read	2	yes	e8aa	c59a,cbc0,cc08,d04a,24b54,2000123e	
+0000d368	176		in the maker's radio library, or its tables	not read	3	yes	e8aa	cc08,d04a,d094,24b06	
+0000d418	164		in the maker's radio library, or its tables	not read	4	yes	c682	c476,cd3c,cd9e,d04a,1084a,24bd6	
+0000d4bc	148		in the maker's radio library, or its tables	not read	5	yes	c682,d550,d5b0,d5e4,d618,d95e,de78,e15e,e37a,e6fe,23438	24430	
+0000d550	96		in the maker's radio library, or its tables	not read	2	yes		d4bc,24430	
+0000d5b0	52		in the maker's radio library, or its tables	not read	2	yes		d4bc	
+0000d5e4	52		in the maker's radio library, or its tables	not read	2	yes		d4bc	
+0000d618	426		in the maker's radio library, or its tables	not read	2	yes		c4e4,c59a,d4bc,247e4,2000123e,2000291a	
+0000d7c2	112		in the maker's radio library, or its tables	not read	3	yes	4e44,54a2,5baa	cd3c,cd9e,d04a,1084a,24ba4	
+0000d832	106		in the maker's radio library, or its tables	not read	4	yes	d89c	cd3c,cd54,1084a	
+0000d89c	54		in the maker's radio library, or its tables	not read	2	yes		d04a,d832	
+0000d8d2	86		in the maker's radio library, or its tables	not read	3	yes	d928	cd3c,cd54,1084a	
+0000d928	54		in the maker's radio library, or its tables	not read	2	yes		d04a,d8d2	
+0000d95e	194		in the maker's radio library, or its tables	not read	4	yes	da20,de78,e15e,e6fe,23438	cd24,d4bc,24430	
+0000da20	746		in the maker's radio library, or its tables	not read	8	yes	dd0a,de78,e15e,e37a,e8aa,23438	c9f4,cbf0,cc08,d04a,d95e,24430,2000123e,20001276,20001288	
+0000dd0a	366		in the maker's radio library, or its tables	not read	2	yes	e8aa	c59a,d04a,da20,24570,24a4e,2000123e,2000291a	
+0000de78	416		in the maker's radio library, or its tables	not read	2	yes	e8aa	c59a,d4bc,d95e,da20,24570,248ae,200012ce	
+0000e018	104		in the maker's radio library, or its tables	not read	3	yes	e080,e12e,e15e,e37a	cd3c,1084a	
+0000e080	174		in the maker's radio library, or its tables	not read	2	yes		d04a,e018	
+0000e12e	48		in the maker's radio library, or its tables	not read	2	yes		d04a,e018	
+0000e15e	540		in the maker's radio library, or its tables	not read	2	yes	e8aa	c59a,d4bc,d95e,da20,e018,24570,24a86,2000123e	
+0000e37a	430		in the maker's radio library, or its tables	not read	2	yes	e8aa	c59a,d4bc,da20,e018,24570,2494a,2000123e	
+0000e528	12		in the maker's radio library, or its tables	not read	1	yes	e628		
+0000e534	244		in the maker's radio library, or its tables	not read	1	yes		24430,2000123e,20001276,20002848	
+0000e628	124		in the maker's radio library, or its tables	not read	4	yes	4eba,5164,535a,5a24,5b78,c21e,e6a4	e528,20002848	
+0000e6a4	44		in the maker's radio library, or its tables	not read	1	yes	575c	e628	
+0000e6d0	6		in the maker's radio library, or its tables	not read	1	no	2294a		
+0000e6d6	40		in the maker's radio library, or its tables	not read	2	no	4eba,4f90,531c,535a,5638,5a24,5b78,5c06,e6fe	c89a,c8fa	
+0000e6fe	116		in the maker's radio library, or its tables	not read	2	no		cb70,cbc0,d4bc,d95e,e6d6,10a4c	
+0000e772	250		in the maker's radio library, or its tables	not read	0	yes	c732	c53a,109c0,2449a,20001276,20002848	
+0000e86c	52		in the maker's radio library, or its tables	not read	1	no	24238	bf02,c8fa,c91e,109c0	
+0000e8a0	14		in the maker's radio library, or its tables	not read	2	yes			
+0000e8aa	860		in the maker's radio library, or its tables	not read	2	yes		6c82,6cf4,c4b4,c4e4,c540,c59a,c716,d04a,d13c,d25a,d368,da20,dd0a,de78,e15e,e37a,f0d0,2468e,2479a,249a8,24a04,20001276,20002848,2000291a	
+0000ec0a	224		in the maker's radio library, or its tables	not read	4	yes	f514,103e8	10a4c,20001276,20002848	
+0000ecea	44		in the maker's radio library, or its tables	not read	1	yes	f690,f71c,fe0e,103e8		
+0000ed16	48		in the maker's radio library, or its tables	not read	1	yes	f87a		
+0000ed46	48		in the maker's radio library, or its tables	not read	1	yes	f514		
+0000ed76	60		in the maker's radio library, or its tables	not read	2	yes	f71c		
+0000edb2	78		in the maker's radio library, or its tables	not read	1	no	ee00,ee28,efb2,f71c,f87a,103e8,10622	20001276,2000291a	
+0000ee00	40		in the maker's radio library, or its tables	not read	2	no	fe0e	edb2,fc9a,106de	
+0000ee28	44		in the maker's radio library, or its tables	not read	1	no		edb2,fcd8	
+0000ee54	88		in the maker's radio library, or its tables	not read	3	no	efb2,fcd8	2000291a	
+0000eeac	134		in the maker's radio library, or its tables	not read	2	no	fc3e	20001276	
+0000ef32	72		in the maker's radio library, or its tables	not read	1	yes	f514		
+0000ef7a	26		in the maker's radio library, or its tables	not read	2	no	f514,103e8	73bc	
+0000ef94	30		in the maker's radio library, or its tables	not read	1	no	efb2,f87a	74fa	
+0000efb2	220		in the maker's radio library, or its tables	not read	2	no	f08e,f0ca	edb2,ee54,ef94,fc9a,fcd8,106de	
+0000f08e	60		in the maker's radio library, or its tables	not read	2	no		efb2,10a4c	
+0000f0ca	6		in the maker's radio library, or its tables	not read	1	no	f9ca	efb2	
+0000f0d0	6		in the maker's radio library, or its tables	not read	0	yes	e8aa,24534,24570		
+0000f0d6	40		in the maker's radio library, or its tables	not read	2	no	c4b4,c75c,f9ca	14a54	
+0000f0fe	94		in the maker's radio library, or its tables	not read	3	yes	f71c		
+0000f15c	46		in the maker's radio library, or its tables	not read	3	yes	f71c		
+0000f18a	48		in the maker's radio library, or its tables	not read	2	yes	95e2,c732,11dc0		
+0000f1ba	30		in the maker's radio library, or its tables	not read	2	no	962a		
+0000f1d8	42		in the maker's radio library, or its tables	not read	1	no	c59a,100e6,1035e,11086,2458e	2437e,20002848	
+0000f202	280		in the maker's radio library, or its tables	not read	1	no	24238	1076e,109c0,20001276,20002848	
+0000f31a	212		in the maker's radio library, or its tables	not read	2	yes		6c82,6cf4,717a,f9ca,102a2	
+0000f3ee	94		in the maker's radio library, or its tables	not read	3	yes	f87a		
+0000f44c	46		in the maker's radio library, or its tables	not read	3	yes	f71c		
+0000f47a	46		in the maker's radio library, or its tables	not read	3	yes	f87a		
+0000f4a8	78		in the maker's radio library, or its tables	not read	3	yes	f71c		
+0000f4f6	30		in the maker's radio library, or its tables	not read	3	yes	f87a		
+0000f514	252		in the maker's radio library, or its tables	not read	3	no	f71c	ec0a,ed46,ef32,ef7a,10622,106cc	
+0000f610	94		in the maker's radio library, or its tables	not read	3	yes	f87a		
+0000f66e	34		in the maker's radio library, or its tables	not read	2	no	f9ca		
+0000f690	140		in the maker's radio library, or its tables	not read	2	yes	f9ca	ecea,2437e	
+0000f71c	350		in the maker's radio library, or its tables	not read	3	yes	f9ca	717a,ecea,ed76,edb2,f0fe,f15c,f44c,f4a8,f514,fb20,fc9a,1035e,106cc	
+0000f87a	336		in the maker's radio library, or its tables	not read	3	yes	f9ca	ed16,edb2,ef94,f3ee,f47a,f4f6,f610,fb20,fc3e,fc9a,106de	
+0000f9ca	248		in the maker's radio library, or its tables	not read	1	no	f31a	f0ca,f0d6,f66e,f690,f71c,f87a,fac2,fe0e,106cc,2000291a	
+0000fac2	94		in the maker's radio library, or its tables	not read	3	yes	f9ca,fe0e	6cae,6d66,2000123e,20001276	
+0000fb20	122		in the maker's radio library, or its tables	not read	6	no	f71c,f87a,fb9a,fc3e,fc9a,fcd8,fd70	6cae,6d66,2000123e,20001276	
+0000fb9a	164		in the maker's radio library, or its tables	not read	2	no	fe0e,101ee	fb20,20001276	
+0000fc3e	92		in the maker's radio library, or its tables	not read	3	no	f87a,fcd8,10622	eeac,fb20,20001276	
+0000fc9a	62		in the maker's radio library, or its tables	not read	3	no	ee00,efb2,f71c,f87a,fcd8	fb20	
+0000fcd8	102		in the maker's radio library, or its tables	not read	2	no	ee28,efb2	ee54,fb20,fc3e,fc9a	
+0000fd3e	50		in the maker's radio library, or its tables	not read	2	yes	102dc,1035e		
+0000fd70	158		in the maker's radio library, or its tables	not read	2	no	100e6,101ee	fb20,20001276,2000291a	
+0000fe0e	376		in the maker's radio library, or its tables	not read	2	yes	f9ca	ecea,ee00,fac2,fb9a,2437e,2000123e,20002848,2000291a	
+0000ff86	240		in the maker's radio library, or its tables	not read	2	yes	10076,100e6,102dc,1035e	6cae,6d66,14b0e,2437e	
+00010076	112		in the maker's radio library, or its tables	not read	1	yes	102a2	ff86,2000291a	
+000100e6	264		in the maker's radio library, or its tables	not read	1	yes	101ee	f1d8,fd70,ff86,2000123e,2000291a	
+000101ee	180		in the maker's radio library, or its tables	not read	0	yes	102a2	fb9a,fd70,100e6	
+000102a2	58		in the maker's radio library, or its tables	not read	0	yes	f31a	10076,101ee	
+000102dc	130		in the maker's radio library, or its tables	not read	2	yes	11086,2458e	fd3e,ff86,10968,10a4c	
+0001035e	138		in the maker's radio library, or its tables	not read	5	yes	f71c,103e8,10622,106cc,1071e	f1d8,fd3e,ff86,2000291a	
+000103e8	200		in the maker's radio library, or its tables	not read	7	yes	106de,10708	ec0a,ecea,edb2,ef7a,1035e	
+000104b0	40		in the maker's radio library, or its tables	not read	2	yes			
+000104d8	76		in the maker's radio library, or its tables	not read	2	yes			
+00010524	22		in the maker's radio library, or its tables	not read	2	yes			
+0001053a	94		in the maker's radio library, or its tables	not read	2	yes			
+00010598	98		in the maker's radio library, or its tables	not read	2	yes			
+000105fa	40		in the maker's radio library, or its tables	not read	2	yes			
+00010622	170		in the maker's radio library, or its tables	not read	4	yes	f514	edb2,fc3e,1035e,20001276	
+000106cc	18		in the maker's radio library, or its tables	not read	3	no	ae4a,f514,f71c,f9ca	1035e	
+000106de	42		in the maker's radio library, or its tables	not read	1	no	ee00,efb2,f87a	103e8	
+00010708	22		in the maker's radio library, or its tables	not read	3	no	84d2,14192,23ba8	103e8	
+0001071e	18		in the maker's radio library, or its tables	not read	3	no	9cc8	1035e	
+00010730	62		in the maker's radio library, or its tables	not read	2	no	109e8,10ba4		
+0001076e	168		in the maker's radio library, or its tables	not read	0	no	f202	20001276,20002848	
+00010816	52		in the maker's radio library, or its tables	not read	1	yes	8828,88d0,89ee,8a62,8be8,8ea2,8f80,904a,90ac,9238,92c6,938c,9406,9450,94ba,94e8,ae4a,c424,c4e4,c540,1084a,10968,109e8,10a34,10a4c,10a7c,10ba4,10d52,10eaa,10f0a,10f96,111e6,11586,11920,11a64,11b26,12058,12b62,12e52,1313c,14192,221cc,227d2,2284c,228d4,2313e,2395c,23ba8		
+0001084a	92		in the maker's radio library, or its tables	not read	3	yes	cd54,d418,d7c2,d832,d8d2,e018	10816	
+000108a6	130		in the maker's radio library, or its tables	not read	1	yes	22be8	226ee,200012ce	
+00010928	64		in the maker's radio library, or its tables	not read	1	yes	828a		
+00010968	24		in the maker's radio library, or its tables	not read	0	yes	102dc,24570	10816	
+00010980	54		in the maker's radio library, or its tables	not read	0	yes			
+000109b6	10		in the maker's radio library, or its tables	not read	0	yes	11c76		
+000109c0	40		in the maker's radio library, or its tables	not read	1	yes	535a,e772,e86c,f202,11dc0		
+000109e8	76		in the maker's radio library, or its tables	not read	0	yes	8828	10730,10816,20001276,2000291a	
+00010a34	24		in the maker's radio library, or its tables	not read	0	yes	87e0,8828,11682	10816	
+00010a4c	48		in the maker's radio library, or its tables	not read	2	yes	4f90,531c,5c06,cdca,e6fe,ec0a,f08e,102dc,2458e	10816	
+00010a7c	40		in the maker's radio library, or its tables	not read	2	yes	24534	10816	
+00010aa4	90		in the maker's radio library, or its tables	not read	1	no	4eec,2284c		
+00010afe	70		in the maker's radio library, or its tables	not read	0	yes	2395c		
+00010b44	96		in the maker's radio library, or its tables	not read	0	yes	10ba4		
+00010ba4	178		in the maker's radio library, or its tables	not read	10	yes	962a	10730,10816,10b44,2000123e	
+00010c56	58		in the maker's radio library, or its tables	not read	1	yes	11c76		
+00010c90	118		in the maker's radio library, or its tables	not read	0	yes	10f3e		
+00010d06	76		in the maker's radio library, or its tables	not read	0	yes	10eaa		
+00010d52	58		in the maker's radio library, or its tables	not read	1	no	11086,11586	729c,902a,10816	
+00010d8c	160		in the maker's radio library, or its tables	not read	5	yes		14a88,2000123e,20001276,20002848,2000291a	
+00010e2c	126		in the maker's radio library, or its tables	not read	1	no	8828,10eaa,10f0a,11a64	74aa,2000291a	
+00010eaa	96		in the maker's radio library, or its tables	not read	2	no	10f3e,10f96,110e2,11c76,122c0,12348,132f2	717a,90ac,10816,10d06,10e2c	
+00010f0a	52		in the maker's radio library, or its tables	not read	2	no		10816,10e2c	
+00010f3e	88		in the maker's radio library, or its tables	not read	0	no	11c76	10c90,10eaa	
+00010f96	240		in the maker's radio library, or its tables	not read	2	yes	11682	89ee,10816,10eaa	
+00011086	92		in the maker's radio library, or its tables	not read	4	yes	9406,110e2,12a36,12a66,12a96,12aca,12afe,12b62,12db2,12dc2,12dfa,12e0a,12e42	f1d8,102dc,10d52,2000291a	
+000110e2	56		in the maker's radio library, or its tables	not read	2	yes	94ba,1111a,11586	10eaa,11086	
+0001111a	60		in the maker's radio library, or its tables	not read	2	no	8ea2	110e2	
+00011156	60		in the maker's radio library, or its tables	not read	2	no	111e6,12a36,12a66		
+00011192	22		in the maker's radio library, or its tables	not read	0	yes	8f80		
+000111a8	62		in the maker's radio library, or its tables	not read	1	yes	12348,132f2		
+000111e6	180		in the maker's radio library, or its tables	not read	4	no	11920,11df4,12348,132f2	8764,8788,10816,11156,1281e,12828,13bf2	
+0001129a	32		in the maker's radio library, or its tables	not read	1	yes	12058,12348,12b62,12e52,132f2		
+000112ba	280		in the maker's radio library, or its tables	not read	2	yes	11586	902a	
+000113d2	42		in the maker's radio library, or its tables	not read	2	yes	11586	2000123e	
+000113fc	52		in the maker's radio library, or its tables	not read	2	yes	11586	2000123e	
+00011430	42		in the maker's radio library, or its tables	not read	2	yes	11586	2000123e	
+0001145a	60		in the maker's radio library, or its tables	not read	2	yes	11586	2000123e	
+00011496	42		in the maker's radio library, or its tables	not read	2	yes	11586	2000123e	
+000114c0	28		in the maker's radio library, or its tables	not read	2	yes	11586		
+000114dc	42		in the maker's radio library, or its tables	not read	2	yes	11586	2000123e	
+00011506	42		in the maker's radio library, or its tables	not read	2	yes	11586	2000123e	
+00011530	44		in the maker's radio library, or its tables	not read	2	yes	11586	2000123e	
+0001155c	42		in the maker's radio library, or its tables	not read	2	yes	11586	2000123e	
+00011586	252		in the maker's radio library, or its tables	not read	1	no	11682	10816,10d52,110e2,112ba,113d2,113fc,11430,1145a,11496,114c0,114dc,11506,11530,1155c	
+00011682	356		in the maker's radio library, or its tables	not read	1	yes	11c76	6cae,6d66,10a34,10f96,11586,14a84,2000123e,2000291a	
+000117e6	84		in the maker's radio library, or its tables	not read	2	yes	962a,afa2,b644	847c,13b62,2000123e	
+0001183a	230		in the maker's radio library, or its tables	not read	3	yes	2458e	879e,87aa,87b8,13dcc,200012fc,20002848,2000291a	
+00011920	230		in the maker's radio library, or its tables	not read	2	yes	904a	847c,10816,111e6,12a96,12afe,2000123e	
+00011a06	94		in the maker's radio library, or its tables	not read	2	yes		13b62,2000123e,200012ce	
+00011a64	194		in the maker's radio library, or its tables	not read	4	yes	8ea2	902a,10816,10e2c,12a36,20001276,20002848	
+00011b26	336		in the maker's radio library, or its tables	not read	5	yes	244a0	938c,10816,13dcc,20001276,200012ce,200012fc,20002848,2000291a	
+00011c76	180		in the maker's radio library, or its tables	not read	2	yes		6c82,6cf4,6d66,109b6,10c56,10eaa,10f3e,11682	
+00011d2a	90		in the maker's radio library, or its tables	not read	0	no	11dc0		
+00011d84	30		in the maker's radio library, or its tables	not read	0	yes	c24a		
+00011da2	30		in the maker's radio library, or its tables	not read	0	yes	c24a		
+00011dc0	42		in the maker's radio library, or its tables	not read	1	no	24238	f18a,109c0,11d2a	
+00011dea	10		in the maker's radio library, or its tables	not read	2	yes	12348		
+00011df4	612		in the maker's radio library, or its tables	not read	2	yes		847c,9238,111e6,12a96,12afe,2000123e,20001276,20002848	
+00012058	616		in the maker's radio library, or its tables	not read	1	no	122c0	6efa,729c,847c,8764,8788,8792,879e,10816,1129a,12a96,12db2,12dc2,12dfa,12e0a,12e42,2000123e,20001276,20002848	
+000122c0	136		in the maker's radio library, or its tables	not read	1	no	12348	10eaa,12058	
+00012348	1040		in the maker's radio library, or its tables	not read	3	yes		717a,8af8,92c6,10eaa,111a8,111e6,1129a,11dea,122c0,12aca,12b62,13d36,2000123e,200012ce,20002848	
+00012758	198		in the maker's radio library, or its tables	not read	3	yes	1281e,12828		
+0001281e	10		in the maker's radio library, or its tables	not read	2	no	111e6	12758	
+00012828	10		in the maker's radio library, or its tables	not read	2	no	111e6	12758	
+00012832	48		in the maker's radio library, or its tables	not read	2	yes		2000123e	
+00012862	48		in the maker's radio library, or its tables	not read	2	yes		2000123e	
+00012892	48		in the maker's radio library, or its tables	not read	2	yes		2000123e	
+000128c2	68		in the maker's radio library, or its tables	not read	2	yes		2000123e	
+00012906	48		in the maker's radio library, or its tables	not read	2	yes		2000123e	
+00012936	58		in the maker's radio library, or its tables	not read	2	yes		2000123e	
+00012970	48		in the maker's radio library, or its tables	not read	2	yes		2000123e	
+000129a0	50		in the maker's radio library, or its tables	not read	2	yes		2000123e	
+000129d2	48		in the maker's radio library, or its tables	not read	2	yes		2000123e	
+00012a02	26		in the maker's radio library, or its tables	not read	2	yes			
+00012a1c	26		in the maker's radio library, or its tables	not read	2	yes			
+00012a36	48		in the maker's radio library, or its tables	not read	1	yes	11a64	11086,11156	
+00012a66	48		in the maker's radio library, or its tables	not read	1	yes	132f2	11086,11156	
+00012a96	52		in the maker's radio library, or its tables	not read	1	no	11920,11df4,12058,12e52,132f2	11086,2000123e	
+00012aca	52		in the maker's radio library, or its tables	not read	1	no	12348,132f2	11086,2000123e	
+00012afe	100		in the maker's radio library, or its tables	not read	1	yes	11920,11df4,132f2	11086,2000123e	
+00012b62	592		in the maker's radio library, or its tables	not read	1	yes	12348,132f2	8764,8788,10816,11086,1129a,20001276,200012ce,20002848	
+00012db2	16		in the maker's radio library, or its tables	not read	2	no	12058,12e52	11086	
+00012dc2	56		in the maker's radio library, or its tables	not read	3	no	12058,12e52	11086,2000123e	
+00012dfa	16		in the maker's radio library, or its tables	not read	2	no	12058,12e52	11086	
+00012e0a	56		in the maker's radio library, or its tables	not read	3	no	12058,12e52	11086,2000123e	
+00012e42	16		in the maker's radio library, or its tables	not read	2	no	12058,12e52	11086	
+00012e52	746		in the maker's radio library, or its tables	not read	1	no		6efa,729c,847c,8764,8788,8792,879e,10816,1129a,12a96,12db2,12dc2,12dfa,12e0a,12e42,1c4fa,2000123e,20001276,20002848	
+0001313c	438		in the maker's radio library, or its tables	not read	3	yes		10816,13d36,14a48,14a98,14a9c,1c4fa,2000123e,20001276,200012ce	
+000132f2	1770		in the maker's radio library, or its tables	not read	3	yes		717a,729c,847c,8a62,9238,92c6,10eaa,111a8,111e6,1129a,12a66,12a96,12aca,12afe,12b62,2000123e,20001276,200012ce,20002848,2000291a	
+000139dc	40		in the maker's radio library, or its tables	not read	3	no	13a6a,13dcc		
+00013a04	46		in the maker's radio library, or its tables	not read	2	no	13a6a		
+00013a32	56		in the maker's radio library, or its tables	not read	3	no	13dcc		
+00013a6a	212		in the maker's radio library, or its tables	not read	3	yes	13dcc	139dc,13a04,1c4fa,20001276,20002848,2000291a	
+00013b3e	36		in the maker's radio library, or its tables	not read	2	no	13bf2		
+00013b62	144		in the maker's radio library, or its tables	not read	3	yes	117e6,11a06	1c4fa,20001276,200012fc,20002848,2000291a	
+00013bf2	324		in the maker's radio library, or its tables	not read	9	yes	111e6	13b3e,1c4fa,2000123e,20001276,200012fc,20002848,2000291a	
+00013d36	150		in the maker's radio library, or its tables	not read	4	yes	12348,1313c	1c4fa,200012fc,20002848,2000291a	
+00013dcc	370		in the maker's radio library, or its tables	not read	5	yes	1183a,11b26	139dc,13a32,13a6a,1c4fa,2000123e,20001276,20002848,2000291a	
+00013f3e	202		in the maker's radio library, or its tables	not read	9	no	21960	6cae,6d66,2000123e,20001276	
+00014008	96		in the maker's radio library, or its tables	not read	5	no		6cae,6d66	
+00014068	102		in the maker's radio library, or its tables	not read	3	no		6cae,6d66,2000123e	
+000140ce	100		in the maker's radio library, or its tables	not read	3	no		6cae,6d66,2000123e	
+00014132	96		in the maker's radio library, or its tables	not read	5	no		6cae,6d66	
+00014192	66		in the maker's radio library, or its tables	not read	5	no		10708,10816	
+000141d4	96		in the maker's radio library, or its tables	not read	5	no		6cae,6d66	
+00014234	296		in the maker's radio library, or its tables	not read	11	no	21982	6cae,6d66,2000123e,20001276	
+0001435c	88		in the maker's radio library, or its tables	not read	4	no		6cae,6d66	
+000143b4	156		in the maker's radio library, or its tables	not read	1	no		6cae,6d66,2000123e	
+00014450	64		in the maker's radio library, or its tables	not read	1	no		6cae,6d66	
+00014490	58		in the maker's radio library, or its tables	not read	0	no		6cae,6d66	
+000144ca	88		in the maker's radio library, or its tables	not read	4	no		6cae,6d66	
+00014522	108		in the maker's radio library, or its tables	not read	3	no		6cae,6d66,2000123e	
+0001458e	72		in the maker's radio library, or its tables	not read	2	no		6cae,6d66	
+000145d6	72		in the maker's radio library, or its tables	not read	3	no		6cae,6d66	
+0001461e	80		in the maker's radio library, or its tables	not read	3	no		6cae,6d66	
+0001466e	90		in the maker's radio library, or its tables	not read	5	no		6cae,6d66	
+000146c8	98		in the maker's radio library, or its tables	not read	3	no		6cae,6d66,2000123e	
+0001472a	72		in the maker's radio library, or its tables	not read	2	no		6cae,6d66	
+00014772	62		in the maker's radio library, or its tables	not read	1	no		6cae,6d66	
+000147b0	74		in the maker's radio library, or its tables	not read	2	no		6cae,6d66	
+000147fa	68		in the maker's radio library, or its tables	not read	3	no		6cae,6d66	
+0001483e	518		in the maker's radio library, or its tables	not read	4	yes		6cae,6d66,2000123e,2000125e,20002848,2000291a	
+00014a44	4		in the maker's radio library, or its tables	not read	0	no	828a,94e8	1fa16	
+00014a48	4		in the maker's radio library, or its tables	not read	2	yes	1313c		
+00014a4c	4		in the maker's radio library, or its tables	not read	1	yes	9576		
+00014a50	4		in the maker's radio library, or its tables	not read	1	yes	9576		
+00014a54	16		in the maker's radio library, or its tables	not read	0	yes	f0d6	1fa30	
+00014a64	4		in the maker's radio library, or its tables	not read	0	yes	865a		
+00014a68	4		in the maker's radio library, or its tables	not read	0	yes	962a		
+00014a6c	4		in the maker's radio library, or its tables	not read	0	yes	8dae		
+00014a70	4		in the maker's radio library, or its tables	not read	0	yes	b9da		
+00014a74	4		in the maker's radio library, or its tables	not read	0	no	9ed0	1fb1c	
+00014a78	4		in the maker's radio library, or its tables	not read	0	yes	21bea		
+00014a7c	4		in the maker's radio library, or its tables	not read	0	yes	21bea		
+00014a80	4		in the maker's radio library, or its tables	not read	0	yes	9cc8		
+00014a84	4		in the maker's radio library, or its tables	not read	0	yes	11682		
+00014a88	16		in the maker's radio library, or its tables	not read	3	no	10d8c	1fbc8	
+00014a98	4		in the maker's radio library, or its tables	not read	1	yes	1313c		
+00014a9c	4		in the maker's radio library, or its tables	not read	1	yes	1313c		
+00014aa0	4		in the maker's radio library, or its tables	not read	1	yes	962a		
+00014aa4	4		in the maker's radio library, or its tables	not read	1	yes	962a		
+00014aa8	4		in the maker's radio library, or its tables	not read	0	yes	21c3a,22b24		
+00014aac	4		in the maker's radio library, or its tables	not read	0	yes	21c3a,22b24		
+00014ab0	4		in the maker's radio library, or its tables	not read	0	yes	22be8		
+00014ab4	4		in the maker's radio library, or its tables	not read	0	yes	9576		
+00014ab8	4		in the maker's radio library, or its tables	not read	0	yes	23f2a		
+00014abc	46		in the maker's radio library, or its tables	not read	0	no	ad4e	1fd60	
+00014aea	4		in the maker's radio library, or its tables	not read	0	yes	b2ec		
+00014aee	4		in the maker's radio library, or its tables	not read	0	yes	b3ee		
+00014af2	4		in the maker's radio library, or its tables	not read	0	yes	b116,b9da		
+00014af6	4		in the maker's radio library, or its tables	not read	0	yes	acca		
+00014afa	4		in the maker's radio library, or its tables	not read	0	yes	b4fc		
+00014afe	4		in the maker's radio library, or its tables	not read	0	yes	b2ba,b9da		
+00014b02	4		in the maker's radio library, or its tables	not read	0	yes	9c8e		
+00014b06	4		in the maker's radio library, or its tables	not read	0	yes	acfa		
+00014b0a	4		in the maker's radio library, or its tables	not read	0	yes	b2e0,b9da		
+00014b0e	4		in the maker's radio library, or its tables	not read	4	yes	ff86		
+00014b12	76		in the maker's radio library, or its tables	not read	4	yes	9cc8		
+00014b5e	22		in the maker's radio library, or its tables	not read	1	no			
+00014b74	10		in the maker's radio library, or its tables	not read	1	no	24d64		
+00014b7e	32		in the maker's radio library, or its tables	not read	1	yes	200ea		
+00014b9e	86		in the maker's radio library, or its tables	not read	2	no	15e9c	73bc,74fa	
+00014bf4	60		in the maker's radio library, or its tables	not read	2	no	15e9c	73bc,74fa	
+00014c30	60		in the maker's radio library, or its tables	not read	2	no	1b1dc	73bc,74fa	
+00014c6c	192		in the maker's radio library, or its tables	not read	1	no	1b1dc		
+00014d2c	90		in the maker's radio library, or its tables	not read	1	no	14d86,14ed8,15e9c		
+00014d86	338		in the maker's radio library, or its tables	not read	1	yes	18ef4	14d2c	
+00014ed8	200		in the maker's radio library, or its tables	not read	1	yes	15a98	14d2c	
+00014fa0	46		in the maker's radio library, or its tables	not read	1	no	15e9c,1b1dc		
+00014fce	52		in the maker's radio library, or its tables	not read	1	no	178a8,1b936		
+00015002	12		in the maker's radio library, or its tables	not read	1	no	1b08e		
+0001500e	40		in the maker's radio library, or its tables	not read	1	yes	178a8,1b936		
+00015036	40		in the maker's radio library, or its tables	not read	1	yes	178a8,1b936		
+0001505e	80		in the maker's radio library, or its tables	not read	1	no	178a8,1b936		
+000150ae	62		in the maker's radio library, or its tables	not read	1	no	178a8,1b936		
+000150ec	34		in the maker's radio library, or its tables	not read	0	yes	20268,27560,2766e		
+0001510e	194		in the maker's radio library, or its tables	not read	1	no	15378,2038a,20596	79c6,285c6	
+000151d0	174		in the maker's radio library, or its tables	not read	1	no	15a98	285c6	
+0001527e	250		in the maker's radio library, or its tables	not read	1	no	15e9c	1ad96	
+00015378	458		in the maker's radio library, or its tables	not read	1	no	15e9c	1510e,1ad96	
+00015542	476		in the maker's radio library, or its tables	not read	1	no	16666	1ad96,285c6	
+0001571e	482		in the maker's radio library, or its tables	not read	1	yes	6f4c	285c6	
+00015900	34		in the maker's radio library, or its tables	not read	0	yes	18122	16c6e	
+00015922	238		in the maker's radio library, or its tables	not read	1	no	178a8,1b936	285c6	
+00015a10	136		in the maker's radio library, or its tables	not read	2	yes	15a98,15e3e,15e68,15e9c,16666,178a8,1b936,20146	75de,1ad96	
+00015a98	934		in the maker's radio library, or its tables	not read	1	yes	16666	71da,14ed8,151d0,15a10,1716e,2000123e	
+00015e3e	42		in the maker's radio library, or its tables	not read	1	no		15a10	
+00015e68	52		in the maker's radio library, or its tables	not read	1	no		15a10	
+00015e9c	1994		in the maker's radio library, or its tables	not read	1	no	178a8,1b936	71da,74fa,7940,14b9e,14bf4,14d2c,14fa0,1527e,15378,15a10,1716e,1ad96,1c746,2859a,2000123e,20002246	
+00016666	1318		in the maker's radio library, or its tables	not read	0	no		75de,15542,15a10,15a98,1b32a,1cb22,1cbfc,285c6,200019a8,20001a4e	
+00016b8c	226		in the maker's radio library, or its tables	not read	1	no	1abfa	74fa,16e68,2000291a	
+00016c6e	30		in the maker's radio library, or its tables	not read	1	yes	15900,18122,1a59e,1a5b6,1a5e4,1a678,1a702,1a76c,1a828,1a868,1a9ee,1aa1c,1aa5c,1aa8a,1aaba,1abfa,1add8,1b08e,200ea,20146,2038a,204ca,20596,20792,208e4,20a10,21892,259d2		
+00016c8c	56		in the maker's radio library, or its tables	not read	1	yes	21892,200017fe		
+00016cc4	162		in the maker's radio library, or its tables	not read	0	no	16d66	20002848	
+00016d66	208		in the maker's radio library, or its tables	not read	0	yes	1b08e	16cc4,20001276,20002848,2000291a	
+00016e36	50		in the maker's radio library, or its tables	not read	0	no	16e68	2000291a	
+00016e68	144		in the maker's radio library, or its tables	not read	1	no	16b8c,1b08e,259d2	16e36,2000291a	
+00016ef8	20		in the maker's radio library, or its tables	not read	0	no	24d64		
+00016f0c	610		in the maker's radio library, or its tables	not read	1	no	256c0	2856e	
+0001716e	90		in the maker's radio library, or its tables	not read	1	yes	15a98,15e9c,1721c,1b936,1e250,2160e,258fc		
+000171c8	84		in the maker's radio library, or its tables	not read	1	no	1b1dc	2856e	
+0001721c	304		in the maker's radio library, or its tables	not read	1	no	178a8	1716e,1c7ac,2856e,2859a,2000123e,20002246	
+0001734c	1372		in the maker's radio library, or its tables	not read	1	no	178a8	18266,1833e,18392,183b4,183da,18408,1842a,184b0,184d6,18500,1852e,18548,18664,18756,18782,18834,188b6,18920,1895c,18a1a,18a6a,18b0a,18d7a,18ea2,19c3a,19d0c,1a57e,2000123e,200016d6	
+000178a8	2170		in the maker's radio library, or its tables	not read	0	no		74fa,7a2e,14fce,1500e,15036,1505e,150ae,15922,15a10,15e9c,1721c,1734c,1c50e,1c594,1c882,1c9b4,1cbfc,2195c,200017fe,200018de,20002080,20002122,2000291a	40001000
+00018122	38		in the maker's radio library, or its tables	not read	1	no	9cc8	15900,16c6e	
+00018148	286		in the maker's radio library, or its tables	not read	1	yes			
+00018266	216		in the maker's radio library, or its tables	not read	1	yes	1734c		
+0001833e	50		in the maker's radio library, or its tables	not read	1	yes	1734c,1b346		
+00018370	34		in the maker's radio library, or its tables	not read	1	yes	1b346		
+00018392	34		in the maker's radio library, or its tables	not read	1	yes	1734c,1b346		
+000183b4	38		in the maker's radio library, or its tables	not read	1	yes	1734c,1b936		
+000183da	46		in the maker's radio library, or its tables	not read	1	yes	1734c		
+00018408	34		in the maker's radio library, or its tables	not read	1	yes	1734c,1b346		
+0001842a	134		in the maker's radio library, or its tables	not read	1	yes	1734c,1b346		
+000184b0	38		in the maker's radio library, or its tables	not read	1	yes	1734c,1b346		
+000184d6	42		in the maker's radio library, or its tables	not read	1	yes	1734c,1b346		
+00018500	46		in the maker's radio library, or its tables	not read	1	yes	1734c,1b346		
+0001852e	26		in the maker's radio library, or its tables	not read	1	yes	1734c,1b346		
+00018548	138		in the maker's radio library, or its tables	not read	1	yes	1734c,1b346		
+000185d2	146		in the maker's radio library, or its tables	not read	1	yes	1b346		
+00018664	170		in the maker's radio library, or its tables	not read	1	yes	1734c		
+0001870e	72		in the maker's radio library, or its tables	not read	1	yes	1b346		
+00018756	44		in the maker's radio library, or its tables	not read	1	yes	1734c,1b346		
+00018782	46		in the maker's radio library, or its tables	not read	1	yes	1734c,1b346		
+000187b0	132		in the maker's radio library, or its tables	not read	1	yes	1b346		
+00018834	130		in the maker's radio library, or its tables	not read	1	yes	1734c,1b346		
+000188b6	106		in the maker's radio library, or its tables	not read	1	yes	1734c,1b346		
+00018920	60		in the maker's radio library, or its tables	not read	1	yes	1734c		
+0001895c	102		in the maker's radio library, or its tables	not read	1	yes	1734c	2000123e	
+000189c2	88		in the maker's radio library, or its tables	not read	1	yes	1b346	2000123e	
+00018a1a	80		in the maker's radio library, or its tables	not read	1	yes	1734c	2000123e	
+00018a6a	80		in the maker's radio library, or its tables	not read	1	yes	1734c,1b346	2000123e	
+00018aba	80		in the maker's radio library, or its tables	not read	1	yes	1b346	2000123e	
+00018b0a	170		in the maker's radio library, or its tables	not read	1	yes	1734c,1b346	2000123e	
+00018bb4	158		in the maker's radio library, or its tables	not read	1	yes	1b346	2000123e	
+00018c52	48		in the maker's radio library, or its tables	not read	1	yes	1b346	2000123e	
+00018c82	248		in the maker's radio library, or its tables	not read	1	yes	19efa	2000123e	
+00018d7a	296		in the maker's radio library, or its tables	not read	1	yes	1734c	6efa,2000123e	
+00018ea2	82		in the maker's radio library, or its tables	not read	1	yes	1734c,1b346	1cacc	
+00018ef4	142		in the maker's radio library, or its tables	not read	1	yes	1a4a0,1a508	14d86	
+00018f82	214		in the maker's radio library, or its tables	not read	1	yes			
+00019058	36		in the maker's radio library, or its tables	not read	1	yes			
+0001907c	160		in the maker's radio library, or its tables	not read	1	yes			
+0001911c	46		in the maker's radio library, or its tables	not read	1	yes			
+0001914a	68		in the maker's radio library, or its tables	not read	1	yes			
+0001918e	300		in the maker's radio library, or its tables	not read	1	yes			
+000192ba	44		in the maker's radio library, or its tables	not read	1	yes			
+000192e6	114		in the maker's radio library, or its tables	not read	1	yes			
+00019358	166		in the maker's radio library, or its tables	not read	1	yes			
+000193fe	178		in the maker's radio library, or its tables	not read	1	yes			
+000194b0	84		in the maker's radio library, or its tables	not read	1	yes			
+00019504	50		in the maker's radio library, or its tables	not read	1	yes			
+00019536	420		in the maker's radio library, or its tables	not read	1	yes			
+000196da	340		in the maker's radio library, or its tables	not read	1	yes			
+0001982e	138		in the maker's radio library, or its tables	not read	1	yes			
+000198b8	44		in the maker's radio library, or its tables	not read	1	yes			
+000198e4	150		in the maker's radio library, or its tables	not read	1	yes			
+0001997a	62		in the maker's radio library, or its tables	not read	1	yes			
+000199b8	74		in the maker's radio library, or its tables	not read	1	yes			
+00019a02	222		in the maker's radio library, or its tables	not read	1	yes			
+00019ae0	172		in the maker's radio library, or its tables	not read	1	yes			
+00019b8c	174		in the maker's radio library, or its tables	not read	1	yes			
+00019c3a	210		in the maker's radio library, or its tables	not read	1	yes	1734c,1b346		
+00019d0c	194		in the maker's radio library, or its tables	not read	1	yes	1734c,1b346		
+00019dce	58		in the maker's radio library, or its tables	not read	1	yes		2000123e	
+00019e08	242		in the maker's radio library, or its tables	not read	1	yes		2000123e	
+00019efa	236		in the maker's radio library, or its tables	not read	1	yes		18c82	
+00019fe6	144		in the maker's radio library, or its tables	not read	1	yes		2000123e	
+0001a076	144		in the maker's radio library, or its tables	not read	1	yes		2000123e	
+0001a106	136		in the maker's radio library, or its tables	not read	1	yes		2000123e	
+0001a18e	98		in the maker's radio library, or its tables	not read	1	yes		2000123e	
+0001a1f0	364		in the maker's radio library, or its tables	not read	1	yes		6efa,2000123e	
+0001a35c	324		in the maker's radio library, or its tables	not read	1	yes		1c6da,1c746	
+0001a4a0	104		in the maker's radio library, or its tables	not read	1	yes		18ef4	
+0001a508	86		in the maker's radio library, or its tables	not read	1	yes		18ef4	
+0001a55e	4		in the maker's radio library, or its tables	not read	0	yes			
+0001a562	4		in the maker's radio library, or its tables	not read	0	yes			
+0001a566	4		in the maker's radio library, or its tables	not read	0	yes			
+0001a56a	4		in the maker's radio library, or its tables	not read	0	yes			
+0001a56e	4		in the maker's radio library, or its tables	not read	0	yes			
+0001a572	4		in the maker's radio library, or its tables	not read	0	yes			
+0001a576	4		in the maker's radio library, or its tables	not read	0	yes			
+0001a57a	4		in the maker's radio library, or its tables	not read	0	yes			
+0001a57e	28		in the maker's radio library, or its tables	not read	1	yes	1734c,1b346		
+0001a59a	4	scan_refresh_read	maker's keyboard example	library	0	yes			
+0001a59e	20		in the maker's radio library, or its tables	not read	0	yes		16c6e	
+0001a5b6	46		in the maker's radio library, or its tables	not read	0	yes		16c6e,2197a	
+0001a5e4	148		in the maker's radio library, or its tables	not read	0	yes		16c6e,21960	
+0001a678	138		in the maker's radio library, or its tables	not read	1	yes		16c6e,219b6	
+0001a702	106		in the maker's radio library, or its tables	not read	1	yes		16c6e,219b4	
+0001a76c	34		in the maker's radio library, or its tables	not read	0	yes		16c6e,219b0	
+0001a78e	56		in the maker's radio library, or its tables	not read	1	yes		219a8,272ce	
+0001a7c6	16		in the maker's radio library, or its tables	not read	0	yes		219a4	
+0001a7d6	46		in the maker's radio library, or its tables	not read	0	yes		219a0	
+0001a804	36		in the maker's radio library, or its tables	not read	0	yes		2199c	
+0001a828	64		in the maker's radio library, or its tables	not read	0	yes		16c6e,21998	
+0001a868	390		in the maker's radio library, or its tables	not read	0	yes		16c6e,21982,2000123e,20001276	
+0001a9ee	46		in the maker's radio library, or its tables	not read	0	yes		16c6e,2197e	
+0001aa1c	64		in the maker's radio library, or its tables	not read	0	yes		16c6e,21976	
+0001aa5c	46		in the maker's radio library, or its tables	not read	0	yes		16c6e,21972	
+0001aa8a	48		in the maker's radio library, or its tables	not read	0	yes		16c6e,2196e	
+0001aaba	56		in the maker's radio library, or its tables	not read	0	yes		16c6e,2196a	
+0001aaf2	102		in the maker's radio library, or its tables	not read	1	yes		21960,21982,272ce	
+0001ab58	98		in the maker's radio library, or its tables	not read	0	yes		21960,21982	
+0001abba	4	scan_refresh_read	maker's keyboard example	library	0	yes			
+0001abbe	4	scan_refresh_read	maker's keyboard example	library	0	yes			
+0001abc2	4	scan_refresh_read	maker's keyboard example	library	0	yes			
+0001abc6	4	scan_refresh_read	maker's keyboard example	library	0	yes			
+0001abca	4	scan_refresh_read	maker's keyboard example	library	0	yes			
+0001abce	4	scan_refresh_read	maker's keyboard example	library	0	yes			
+0001abd2	4	scan_refresh_read	maker's keyboard example	library	0	yes			
+0001abd6	4	scan_refresh_read	maker's keyboard example	library	0	yes			
+0001abda	4	scan_refresh_read	maker's keyboard example	library	0	yes			
+0001abde	4	scan_refresh_read	maker's keyboard example	library	0	yes			
+0001abe2	4	scan_refresh_read	maker's keyboard example	library	0	yes			
+0001abe6	4	scan_refresh_read	maker's keyboard example	library	0	yes			
+0001abea	4	scan_refresh_read	maker's keyboard example	library	0	yes			
+0001abee	4	scan_refresh_read	maker's keyboard example	library	0	yes			
+0001abf2	4	scan_refresh_read	maker's keyboard example	library	0	yes			
+0001abf6	4	scan_refresh_read	maker's keyboard example	library	0	yes			
+0001abfa	412		in the maker's radio library, or its tables	not read	1	yes	24c44	16b8c,16c6e,2193a,2193e,21942,2194e,21952,21956,2195a	
+0001ad96	66		in the maker's radio library, or its tables	not read	3	yes	1527e,15378,15542,15a10,15e9c,1add8,259d2,28036	6cae,6d66	
+0001add8	142		in the maker's radio library, or its tables	not read	0	yes		16c6e,1ad96,2195c	
+0001ae66	352		in the maker's radio library, or its tables	not read	0	no	1cb56	1c9b4	
+0001afc6	200		in the maker's radio library, or its tables	not read	0	no	21720	74aa,74fa,1cbfc,2000291a	
+0001b08e	334		in the maker's radio library, or its tables	not read	0	yes		15002,16c6e,16d66,16e68,1c6da,20002848	
+0001b1dc	334		in the maker's radio library, or its tables	not read	1	no		75de,7940,14c30,14c6c,14fa0,171c8,285c6	
+0001b32a	28		in the maker's radio library, or its tables	not read	1	no	16666,1b936	7a2e	
+0001b346	1520		in the maker's radio library, or its tables	not read	1	no	1b936	1833e,18370,18392,18408,1842a,184b0,184d6,18500,1852e,18548,185d2,1870e,18756,18782,187b0,18834,188b6,189c2,18a6a,18aba,18b0a,18bb4,18c52,18ea2,19c3a,19d0c,1a57e,2000123e,200016d6	
+0001b936	2684		in the maker's radio library, or its tables	not read	0	no		14fce,1500e,15036,1505e,150ae,15922,15a10,15e9c,1716e,183b4,1b32a,1b346,1c50e,1c594,1c882,1c9b4,1cbfc,2195c,2856e,285c6,20001276,200017fe,200018de,20002042,20002080,20002246,2000291a	40001000
+0001c3b2	46		in the maker's radio library, or its tables	not read	0	no	24238	27e28	
+0001c3e0	188		in the maker's radio library, or its tables	not read	1	yes	20570	2000123e,200012ce,20002848	
+0001c49c	32		in the maker's radio library, or its tables	not read	0	no	20708		
+0001c4bc	44		in the maker's radio library, or its tables	not read	1	no		2000291a	
+0001c4e8	18		in the maker's radio library, or its tables	not read	0	no	24d64		
+0001c4fa	20		in the maker's radio library, or its tables	not read	0	yes	12e52,1313c,13a6a,13b62,13bf2,13d36,13dcc,280c2,283a4	20001d08	
+0001c50e	134		in the maker's radio library, or its tables	not read	2	yes	178a8,1b936		
+0001c594	146		in the maker's radio library, or its tables	not read	2	yes	178a8,1b936		
+0001c626	180		in the maker's radio library, or its tables	not read	0	no	6f4c,1cebc		40001000,e000e000
+0001c6da	108		in the maker's radio library, or its tables	not read	1	yes	1a35c,1b08e,1e250,1e646,20c52,24fc0		
+0001c746	102		in the maker's radio library, or its tables	not read	1	yes	15e9c,1a35c,20c52		
+0001c7ac	214		in the maker's radio library, or its tables	not read	2	yes	1721c		
+0001c882	306		in the maker's radio library, or its tables	not read	2	no	178a8,1b936,1d95a,1e250,1e646,25d80,26018,27560,20002122		
+0001c9b4	280		in the maker's radio library, or its tables	not read	3	no	178a8,1ae66,1b936,1d1ce,1d77e,1e004,1e646,2766e,27e8c		
+0001cacc	86		in the maker's radio library, or its tables	not read	4	no	18ea2,250a6		40001000
+0001cb22	52	lib_state_change	radio library; maker's closed library, role from what it touches (same code as in rim)	guess	0	no	16666,1cebc,1d48e,1d77e,1d95a,250a6,26cd6,20001d08,20002246		
+0001cb56	166		in the maker's radio library, or its tables	not read	0	no	20001484	1ae66,1d756,27e8c	
+0001cbfc	140		in the maker's radio library, or its tables	not read	0	no	16666,178a8,1afc6,1b936,1d1ae,1d95a,1deee,1e250,1e646,256c0,259d2,25d80,26018,27508,27560,2766e,28036,20002246		
+0001cc88	348		in the maker's radio library, or its tables	not read	4	no	1ffc2	20002122	
+0001cde4	216	lib_access_address_make	random radio address with the Bluetooth rules; maker's closed library, role from what it touches (same code as in rim)	guess	0	yes	1e250,2160e	79c6,79ea	
+0001cebc	220		in the maker's radio library, or its tables	not read	0	no	5ca6,7a2e,1cf98	1c626,1cb22,1d01e,1eaa6,1ec1c,1ec9c,1ecd6,1fa02	4000c000
+0001cf98	134		in the maker's radio library, or its tables	not read	0	no	1ea20,24d64	1cebc	4000c000,4000d000,e000e000
+0001d01e	88		in the maker's radio library, or its tables	not read	0	no	6f4c,1cebc		e000e000
+0001d076	312	lib_channel_set	radio registers; maker's closed library, role from what it touches (same code as in rim)	guess	2	no	1d48e,1d77e,2000277e		
+0001d1ae	32	lib_radio_shut	radio library, private 2.4 GHz mode; maker's closed library, role from what it touches (same code as in rim)	guess	0	yes	1d1ce,1d95a,1e004	75de,1cbfc	
+0001d1ce	418		in the maker's radio library, or its tables	not read	0	no		717a,7a2e,1c9b4,1d1ae,20002080,20002122	
+0001d370	286		in the maker's radio library, or its tables	not read	1	yes	5fa2,617c,2000035e	2000123e,20001276,20002848,2000291a	
+0001d48e	712		in the maker's radio library, or its tables	not read	4	yes	5fa2,1e004,1e646	75de,1cb22,1d076,2000123e,20002122,200026c8	
+0001d756	40	lib_link_receive_start	private 2.4 GHz mode; maker's closed library (same code as in rim-f1)	guess	4	yes	5fa2,617c,1cb56,1d95a,1e250,2000035e		
+0001d77e	476		in the maker's radio library, or its tables	not read	4	yes		729c,1c9b4,1cb22,1d076,2000123e,20002848	
+0001d95a	1428		in the maker's radio library, or its tables	not read	0	no		717a,1c882,1cb22,1cbfc,1d1ae,1d756,20002042,20002080,20002122	
+0001deee	144		in the maker's radio library, or its tables	not read	0	yes	5fa2,66ee,1df7e,1e250,1e646,2000035e	74aa,75de,1cbfc,2000291a	
+0001df7e	134		in the maker's radio library, or its tables	not read	0	no	1e004,1e158	74aa,1deee	
+0001e004	340		in the maker's radio library, or its tables	not read	0	no	1e158	717a,1c9b4,1d1ae,1d48e,1df7e,20002122	
+0001e158	248	lib_link_pair_task	radio library, pairing; maker's closed library, role from what it touches (same code as in rim)	guess	2	yes		729c,7a2e,1df7e,1e004	
+0001e250	1014		in the maker's radio library, or its tables	not read	1	yes	5fa2	717a,7a2e,1716e,1c6da,1c882,1cbfc,1cde4,1d756,1deee,2000123e,200012ce,20002042,20002080,20002246	
+0001e646	986		in the maker's radio library, or its tables	not read	1	yes	5fa2	729c,7a2e,7ccc,7f5e,7fb8,1c6da,1c882,1c9b4,1cbfc,1d48e,1deee,2000123e,200012ce,20001318,20002080,20002122	
+0001ea20	82		in the maker's radio library, or its tables	not read	0	yes	20000d8a	75de,7722,1cf98,20001276	
+0001ea72	52	lib_radio_analog_reset	radio registers; maker's closed library, role from what it touches (same code as in rim)	guess	0	no	1eaa6		
+0001eaa6	374	lib_radio_analog_setup	radio registers; maker's closed library, role from what it touches (same code as in rim)	guess	0	no	1cebc	1ea72	40000000
+0001ec1c	128	lib_radio_calibrate_a	radio registers; maker's closed library, role from what it touches (same code as in rim)	guess	0	no	1cebc		
+0001ec9c	58	lib_radio_calibrate_b	radio registers; maker's closed library, role from what it touches (same code as in rim)	guess	0	no	1cebc		
+0001ecd6	3372		in the maker's radio library, or its tables	not read	0	no	1cebc	20002818	
+0001fa02	20	lib_radio_calibrate_end	radio registers; maker's closed library, role from what it touches (same code as in rim)	guess	0	no	1cebc		
+0001fa16	22		in the maker's radio library, or its tables	not read	0	yes	14a44	200ea,2194a	
+0001fa2c	4		in the maker's radio library, or its tables	not read	2	yes			
+0001fa30	52		in the maker's radio library, or its tables	not read	3	yes	14a54	21946	
+0001fa64	42		in the maker's radio library, or its tables	not read	1	yes		21946	
+0001fa8e	36		in the maker's radio library, or its tables	not read	0	yes		2016e,21946	
+0001fab2	36		in the maker's radio library, or its tables	not read	0	yes		20192,21946	
+0001fad6	34		in the maker's radio library, or its tables	not read	0	yes		201b8,21946	
+0001faf8	36		in the maker's radio library, or its tables	not read	0	yes		20268,21946	
+0001fb1c	34		in the maker's radio library, or its tables	not read	0	yes	14a74	20362,21946	
+0001fb3e	36		in the maker's radio library, or its tables	not read	0	yes		20708,21946	
+0001fb62	36		in the maker's radio library, or its tables	not read	0	yes		2050a,21946	
+0001fb86	30		in the maker's radio library, or its tables	not read	0	yes		20596,2194a	
+0001fba4	36		in the maker's radio library, or its tables	not read	0	yes		2075c,21946	
+0001fbc8	24		in the maker's radio library, or its tables	not read	0	yes	14a88	20792,2194a	
+0001fbe0	48		in the maker's radio library, or its tables	not read	1	yes		208e4,21946	
+0001fc10	48		in the maker's radio library, or its tables	not read	1	yes		20a10,21946	
+0001fc40	48		in the maker's radio library, or its tables	not read	1	yes		2038a,21946	
+0001fc70	50		in the maker's radio library, or its tables	not read	1	yes		204ca,21946	
+0001fca2	38		in the maker's radio library, or its tables	not read	0	yes		20a5c,21946	
+0001fcc8	38		in the maker's radio library, or its tables	not read	0	yes		20b10,21946	
+0001fcee	38		in the maker's radio library, or its tables	not read	0	yes		20b5c,21946	
+0001fd14	38		in the maker's radio library, or its tables	not read	0	yes		20bbc,21946	
+0001fd3a	38		in the maker's radio library, or its tables	not read	0	yes		20c0a,21946	
+0001fd60	84		in the maker's radio library, or its tables	not read	0	yes	14abc	20c52,21946	
+0001fdb4	38		in the maker's radio library, or its tables	not read	0	yes		20f2c,21946	
+0001fdda	38		in the maker's radio library, or its tables	not read	0	yes		21080,21946	
+0001fe00	38		in the maker's radio library, or its tables	not read	0	yes		2120e,21946	
+0001fe26	38		in the maker's radio library, or its tables	not read	0	yes		213b6,21946	
+0001fe4c	38		in the maker's radio library, or its tables	not read	0	yes		214aa,21946	
+0001fe72	38		in the maker's radio library, or its tables	not read	0	yes		2160e,21946	
+0001fe98	38		in the maker's radio library, or its tables	not read	0	yes		21720,21946	
+0001febe	12		in the maker's radio library, or its tables	not read	1	yes			
+0001feca	38		in the maker's radio library, or its tables	not read	0	yes		217ca,21946	
+0001fef0	38		in the maker's radio library, or its tables	not read	0	yes		2185e,21946	
+0001ff16	82		in the maker's radio library, or its tables	not read	0	yes	1ffc2		
+0001ff68	90		in the maker's radio library, or its tables	not read	0	yes	1ffc2		
+0001ffc2	296		in the maker's radio library, or its tables	not read	4	yes	24c44	1cc88,1ff16,1ff68,20001276	
+000200ea	92		in the maker's radio library, or its tables	not read	2	yes	1fa16	14b7e,16c6e	
+00020146	40		in the maker's radio library, or its tables	not read	2	yes		15a10,16c6e	
+0002016e	36		in the maker's radio library, or its tables	not read	1	yes	1fa8e		
+00020192	38		in the maker's radio library, or its tables	not read	1	yes	1fab2		
+000201b8	176		in the maker's radio library, or its tables	not read	1	yes	1fad6	2000123e	
+00020268	250		in the maker's radio library, or its tables	not read	1	yes	1faf8	150ec,272ce,27508,2000123e	
+00020362	40		in the maker's radio library, or its tables	not read	0	yes	1fb1c	28036	
+0002038a	320		in the maker's radio library, or its tables	not read	7	yes	1fc40	79ea,1510e,16c6e,24c08	
+000204ca	64		in the maker's radio library, or its tables	not read	2	yes	1fc70	16c6e	
+0002050a	102		in the maker's radio library, or its tables	not read	2	yes	1fb62		
+00020570	38		in the maker's radio library, or its tables	not read	2	yes		1c3e0,2000123e	
+00020596	370		in the maker's radio library, or its tables	not read	7	yes	1fb86	79ea,1510e,16c6e,24c08,20001276	
+00020708	84		in the maker's radio library, or its tables	not read	1	yes	1fb3e	1c49c	
+0002075c	54		in the maker's radio library, or its tables	not read	1	yes	1fba4	79c6	
+00020792	338		in the maker's radio library, or its tables	not read	4	yes	1fbc8	16c6e,2000123e	
+000208e4	300		in the maker's radio library, or its tables	not read	2	yes	1fbe0	16c6e	
+00020a10	76		in the maker's radio library, or its tables	not read	0	yes	1fc10	16c6e	
+00020a5c	180		in the maker's radio library, or its tables	not read	4	yes	1fca2	281e6,2000123e	
+00020b10	76		in the maker's radio library, or its tables	not read	1	yes	1fcc8	2833e	
+00020b5c	96		in the maker's radio library, or its tables	not read	1	yes	1fcee		
+00020bbc	78		in the maker's radio library, or its tables	not read	1	yes	1fd14	71da	
+00020c0a	72		in the maker's radio library, or its tables	not read	3	yes	1fd3a		
+00020c52	730		in the maker's radio library, or its tables	not read	16	yes	1fd60	1c6da,1c746,272ce,2000123e,20001318	
+00020f2c	340		in the maker's radio library, or its tables	not read	5	yes	1fdb4	79c6,272ce	
+00021080	398		in the maker's radio library, or its tables	not read	5	yes	1fdda	79c6,272ce,2818c,2000123e	
+0002120e	424		in the maker's radio library, or its tables	not read	5	yes	1fe00	79c6,272ce,27508,2000123e,20001318	
+000213b6	46		in the maker's radio library, or its tables	not read	4	yes	1fe26		
+000213e4	198		in the maker's radio library, or its tables	not read	4	yes		2434e,272ce	
+000214aa	356		in the maker's radio library, or its tables	not read	4	yes	1fe4c	79c6,272ce,2000123e,20002848,2000291a	
+0002160e	274		in the maker's radio library, or its tables	not read	2	yes	1fe72	74fa,79c6,79ea,7a0e,1716e,1cde4,272ce,2000123e,20002246	
+00021720	170		in the maker's radio library, or its tables	not read	4	yes	1fe98	1afc6	
+000217ca	148		in the maker's radio library, or its tables	not read	5	yes	1feca	272ce	
+0002185e	52		in the maker's radio library, or its tables	not read	2	yes	1fef0	272ce	
+00021892	168		in the maker's radio library, or its tables	not read	4	yes		16c6e,16c8c	
+0002193a	4		in the maker's radio library, or its tables	not read	3	no	1abfa		
+0002193e	4		in the maker's radio library, or its tables	not read	3	no	1abfa		
+00021942	4		in the maker's radio library, or its tables	not read	5	no	1abfa		
+00021946	4		in the maker's radio library, or its tables	not read	3	no	1fa30,1fa64,1fa8e,1fab2,1fad6,1faf8,1fb1c,1fb3e,1fb62,1fba4,1fbe0,1fc10,1fc40,1fc70,1fca2,1fcc8,1fcee,1fd14,1fd3a,1fd60,1fdb4,1fdda,1fe00,1fe26,1fe4c,1fe72,1fe98,1feca,1fef0		
+0002194a	4		in the maker's radio library, or its tables	not read	2	no	1fa16,1fb86,1fbc8		
+0002194e	4		in the maker's radio library, or its tables	not read	3	no	1abfa		
+00021952	4		in the maker's radio library, or its tables	not read	1	no	1abfa		
+00021956	4		in the maker's radio library, or its tables	not read	2	no	1abfa		
+0002195a	2		in the maker's radio library, or its tables	not read	0	no	1abfa		
+0002195c	4		in the maker's radio library, or its tables	not read	4	yes	178a8,1add8,1b936		
+00021960	10		in the maker's radio library, or its tables	not read	0	no	1a5e4,1aaf2,1ab58,27d86	13f3e	
+0002196a	4		in the maker's radio library, or its tables	not read	5	no	1aaba		
+0002196e	4		in the maker's radio library, or its tables	not read	3	no	1aa8a		
+00021972	4		in the maker's radio library, or its tables	not read	3	no	1aa5c		
+00021976	4		in the maker's radio library, or its tables	not read	5	no	1aa1c		
+0002197a	4		in the maker's radio library, or its tables	not read	5	no	1a5b6		
+0002197e	4		in the maker's radio library, or its tables	not read	5	no	1a9ee		
+00021982	22		in the maker's radio library, or its tables	not read	0	no	1a868,1aaf2,1ab58,27d86	14234	
+00021998	4		in the maker's radio library, or its tables	not read	4	no	1a828		
+0002199c	4		in the maker's radio library, or its tables	not read	1	no	1a804		
+000219a0	4		in the maker's radio library, or its tables	not read	1	no	1a7d6		
+000219a4	4		in the maker's radio library, or its tables	not read	0	no	1a7c6		
+000219a8	4		in the maker's radio library, or its tables	not read	4	no	1a78e,27b34,27d86		
+000219ac	4		in the maker's radio library, or its tables	not read	3	no	2766e		
+000219b0	4		in the maker's radio library, or its tables	not read	2	no	1a76c		
+000219b4	2		in the maker's radio library, or its tables	not read	0	no	1a702		
+000219b6	2		in the maker's radio library, or its tables	not read	0	no	1a678		
+000219b8	36		in the maker's radio library, or its tables	not read	1	no	2228c,229c6		
+000219dc	42		in the maker's radio library, or its tables	not read	1	yes	227d2,229c6	7ccc	
+00021a06	80		in the maker's radio library, or its tables	not read	0	yes	21cd2,21cfa,2254a,2313e	20001318	
+00021a56	52		in the maker's radio library, or its tables	not read	0	no	21a8a,23438	6c82	
+00021a8a	310		in the maker's radio library, or its tables	not read	1	yes	21bc0,22654,22be8	71a8,7ccc,7f5e,7fb8,21a56,20001276,20001318	
+00021bc0	42		in the maker's radio library, or its tables	not read	0	no	22654,22be8	21a8a	
+00021bea	80		in the maker's radio library, or its tables	not read	0	no	21cfa,21fde	14a78,14a7c,20001318	
+00021c3a	152		in the maker's radio library, or its tables	not read	0	no	21cfa,21fde	7ccc,14aa8,14aac,20001318	
+00021cd2	40		in the maker's radio library, or its tables	not read	0	no	21cfa,21fde	c13c,21a06	
+00021cfa	188		in the maker's radio library, or its tables	not read	0	no	22654,22b0c,22be8	7ccc,21a06,21bea,21c3a,21cd2,20001276	
+00021db6	12		in the maker's radio library, or its tables	not read	1	no	2284c	cb3a	
+00021dc2	116		in the maker's radio library, or its tables	not read	5	no	227d2,229c6	7ccc,8f80,20001276	
+00021e36	350		in the maker's radio library, or its tables	not read	3	no	227d2,229c6,2313e	8ea2,2000123e,20001276	
+00021f94	74		in the maker's radio library, or its tables	not read	1	yes	21fde,226ee	200012ce	
+00021fde	420		in the maker's radio library, or its tables	not read	2	yes	2313e,23438	7f5e,7fb8,21bea,21c3a,21cd2,21f94,2000123e,20001276,20001318	
+00022182	74		in the maker's radio library, or its tables	not read	2	yes	226ee	7ccc,2000123e	
+000221cc	72		in the maker's radio library, or its tables	not read	3	no	229c6,2313e,23438	10816	
+00022214	120		in the maker's radio library, or its tables	not read	2	yes	2284c	7ccc,7f5e,7fb8,20001318	
+0002228c	234		in the maker's radio library, or its tables	not read	3	yes	228d4	7ccc,7f5e,7fb8,219b8,20001276,20001318	
+00022376	354		in the maker's radio library, or its tables	not read	0	no	22b0c	20001276,20002848	
+000224d8	114		in the maker's radio library, or its tables	not read	0	no	2313e	7c1a,20001276	
+0002254a	266		in the maker's radio library, or its tables	not read	2	yes	5604,5638,ad4e,afa2,b644	902a,21a06,2000123e	
+00022654	154		in the maker's radio library, or its tables	not read	0	no	2313e	8286,94e4,21a8a,21bc0,21cfa	
+000226ee	228		in the maker's radio library, or its tables	not read	3	yes	108a6,227d2,2284c,228d4,229c6,22be8,2313e	7ccc,90a8,21f94,22182,2000123e,200012ce,20001318	
+000227d2	122		in the maker's radio library, or its tables	not read	1	no	2313e	94ba,10816,219dc,21dc2,21e36,226ee	
+0002284c	136		in the maker's radio library, or its tables	not read	2	yes	23438	10816,10aa4,21db6,22214,226ee	
+000228d4	118		in the maker's radio library, or its tables	not read	3	yes	23438	10816,2228c,226ee	
+0002294a	38		in the maker's radio library, or its tables	not read	1	no	23c12	9576,e6d0	
+00022970	62		in the maker's radio library, or its tables	not read	3	yes	5604	904a,94ba	
+000229ae	24		in the maker's radio library, or its tables	not read	1	no	229c6	9406	
+000229c6	326		in the maker's radio library, or its tables	not read	4	yes	235e8	7ccc,9450,cb3a,d23c,219b8,219dc,21dc2,21e36,221cc,226ee,229ae,20001276,20001318	
+00022b0c	24		in the maker's radio library, or its tables	not read	1	no	24238	21cfa,22376	
+00022b24	196		in the maker's radio library, or its tables	not read	0	no	22be8	7ccc,14aa8,14aac,20001318	
+00022be8	1366		in the maker's radio library, or its tables	not read	3	yes	575c,6a80,2313e	7ccc,7f5e,7fb8,8286,94e4,9576,108a6,14ab0,21a8a,21bc0,21cfa,226ee,22b24,2000123e	
+0002313e	762		in the maker's radio library, or its tables	not read	1	yes	23438,235e8	717a,7f5e,7fb8,904a,94ba,94e8,10816,21a06,21e36,21fde,221cc,224d8,22654,226ee,227d2,22be8,2000123e,20001276	
+00023438	432		in the maker's radio library, or its tables	not read	2	yes		6c82,6cf4,717a,7f5e,c716,d4bc,d95e,da20,21a56,21fde,221cc,2284c,228d4,2313e	
+000235e8	788		in the maker's radio library, or its tables	not read	1	no	238fc	717a,7f5e,7fb8,b2ec,b3ee,b4f0,229c6,2313e,2000123e,200012ce	
+000238fc	96		in the maker's radio library, or its tables	not read	1	no	2395c	235e8	
+0002395c	588		in the maker's radio library, or its tables	not read	2	yes		6c82,6cf4,6d66,7f5e,7fb8,afa2,b294,b2c6,10816,10afe,238fc,2000123e	
+00023ba8	106		in the maker's radio library, or its tables	not read	6	yes	20000c90	10708,10816	
+00023c12	94		in the maker's radio library, or its tables	not read	3	yes	5580	c24a,2294a	
+00023c70	26		in the maker's radio library, or its tables	not read	0	yes	24238		
+00023c8a	242		in the maker's radio library, or its tables	not read	0	yes		7722,7ccc,909e,2000123e,20001276	
+00023d7c	122		in the maker's radio library, or its tables	not read	0	no	95e2		
+00023df6	308		in the maker's radio library, or its tables	not read	2	yes	69ae,962a,9cc8,b4fc,b9da	902a,b5b6,b5dc,b610,2000123e	
+00023f2a	782		in the maker's radio library, or its tables	not read	3	yes	551c,5638,69ae,6a80	717a,9576,b116,b2ba,b2e0,b2ec,b3ee,b4f0,14ab8,2000123e	
+00024238	112		in the maker's radio library, or its tables	not read	0	no	20000d8a	7722,95e2,c732,e86c,f202,11dc0,1c3b2,22b0c,23c70	
+000242a8	44		in the maker's radio library, or its tables	not read	0	yes	242d4		
+000242d4	122		in the maker's radio library, or its tables	not read	0	no	75f4	242a8	
+0002434e	48		in the maker's radio library, or its tables	not read	0	no	213e4		
+0002437e	60		in the maker's radio library, or its tables	not read	2	yes	c59a,f1d8,f690,fe0e,ff86,247e4,248ae,2494a,249a8,24a04,24a4e,24a86,24b54,24ba4,24bd6		
+000243ba	38		in the maker's radio library, or its tables	not read	2	yes			
+000243e0	10		in the maker's radio library, or its tables	not read	0	no	c732		
+000243ea	70		in the maker's radio library, or its tables	not read	2	yes	24430	2000123e	
+00024430	106		in the maker's radio library, or its tables	not read	4	yes	d4bc,d550,d95e,da20,e534	243ea,200012ce	
+0002449a	6		in the maker's radio library, or its tables	not read	1	no	e772		
+000244a0	148		in the maker's radio library, or its tables	not read	2	yes	c75c	11b26	
+00024534	60		in the maker's radio library, or its tables	not read	2	yes	c540	f0d0,10a7c	
+00024570	30		in the maker's radio library, or its tables	not read	1	yes	c59a,dd0a,de78,e15e,e37a,2458e	f0d0,10968	
+0002458e	184		in the maker's radio library, or its tables	not read	5	yes	24646,24ba4,24bd6	f1d8,102dc,10a4c,1183a,24570,2000291a	
+00024646	72		in the maker's radio library, or its tables	not read	4	yes	2468e,2479a,247e4,248ae,2494a,249a8,24a04,24a4e,24a86,24b06,24b54,24b98	2458e	
+0002468e	18		in the maker's radio library, or its tables	not read	2	no	c75c,ce62,e8aa	24646	
+000246a0	22		in the maker's radio library, or its tables	not read	2	yes			
+000246b6	36		in the maker's radio library, or its tables	not read	2	yes			
+000246da	12		in the maker's radio library, or its tables	not read	2	yes			
+000246e6	28		in the maker's radio library, or its tables	not read	2	yes			
+00024702	6		in the maker's radio library, or its tables	not read	2	yes			
+00024708	6		in the maker's radio library, or its tables	not read	2	yes			
+0002470e	6		in the maker's radio library, or its tables	not read	2	yes			
+00024714	28		in the maker's radio library, or its tables	not read	2	yes			
+00024730	48		in the maker's radio library, or its tables	not read	2	yes			
+00024760	30		in the maker's radio library, or its tables	not read	2	yes			
+0002477e	28		in the maker's radio library, or its tables	not read	5	yes			
+0002479a	32		in the maker's radio library, or its tables	not read	2	yes	e8aa	24646	
+000247ba	42		in the maker's radio library, or its tables	not read	5	yes			
+000247e4	82		in the maker's radio library, or its tables	not read	2	yes	d618	2437e,24646	
+00024836	120		in the maker's radio library, or its tables	not read	5	yes		2000123e	
+000248ae	66		in the maker's radio library, or its tables	not read	2	yes	de78	2437e,24646	
+000248f0	90		in the maker's radio library, or its tables	not read	5	yes		2000123e	
+0002494a	66		in the maker's radio library, or its tables	not read	2	yes	e37a	2437e,24646	
+0002498c	28		in the maker's radio library, or its tables	not read	5	yes			
+000249a8	50		in the maker's radio library, or its tables	not read	3	no	e8aa	2437e,24646	
+000249da	42		in the maker's radio library, or its tables	not read	5	yes			
+00024a04	48		in the maker's radio library, or its tables	not read	3	no	e8aa	2437e,24646	
+00024a34	26		in the maker's radio library, or its tables	not read	5	yes			
+00024a4e	56		in the maker's radio library, or its tables	not read	2	yes	dd0a	2437e,24646	
+00024a86	66		in the maker's radio library, or its tables	not read	2	yes	e15e	2437e,24646	
+00024ac8	62		in the maker's radio library, or its tables	not read	5	yes			
+00024b06	12		in the maker's radio library, or its tables	not read	1	no	d368	24646	
+00024b12	66		in the maker's radio library, or its tables	not read	5	yes			
+00024b54	48		in the maker's radio library, or its tables	not read	3	no	d25a	2437e,24646	
+00024b84	20		in the maker's radio library, or its tables	not read	5	yes			
+00024b98	12		in the maker's radio library, or its tables	not read	1	no	d13c	24646	
+00024ba4	50		in the maker's radio library, or its tables	not read	3	no	d7c2	2437e,2458e	
+00024bd6	50		in the maker's radio library, or its tables	not read	3	no	d418	2437e,2458e	
+00024c08	60		in the maker's radio library, or its tables	not read	2	no	2038a,20596		
+00024c44	288		in the maker's radio library, or its tables	not read	2	yes		6c82,6cf4,1abfa,1ffc2	
+00024d64	604		in the maker's radio library, or its tables	not read	1	no	27e28	7980,14b74,16ef8,1c4e8,1cf98,27e1e,28392,20001276	
+00024fc0	230		in the maker's radio library, or its tables	not read	1	yes		1c6da,20001276,20002848	
+000250a6	1026		in the maker's radio library, or its tables	not read	1	no	256c0	75de,79c6,1cacc,1cb22,2000123e,20002122	40001000
+000254a8	536		in the maker's radio library, or its tables	not read	1	no	256c0	2000123e,20002122	
+000256c0	572		in the maker's radio library, or its tables	not read	1	no	258fc,2766e	707e,16f0c,1cbfc,250a6,254a8,285c6	
+000258fc	90		in the maker's radio library, or its tables	not read	1	no		1716e,256c0,2000123e	
+00025956	124		in the maker's radio library, or its tables	not read	1	no	27560	2000123e	
+000259d2	470		in the maker's radio library, or its tables	not read	1	yes	27560,2766e	16c6e,16e68,1ad96,1cbfc,2000123e	
+00025ba8	330		in the maker's radio library, or its tables	not read	1	yes	25d80,26018,27560	280c2,2000123e,200012ce,20001cb8,20002a56	
+00025cf2	74		in the maker's radio library, or its tables	not read	1	no	25d3c,27290,27508,2766e	7554	
+00025d3c	68		in the maker's radio library, or its tables	not read	1	no	2766e	717a,25cf2	
+00025d80	664		in the maker's radio library, or its tables	not read	1	yes	2766e	1c882,1cbfc,25ba8,2000123e,200012ce,20002122	
+00026018	350		in the maker's radio library, or its tables	not read	1	yes	2766e	1c882,1cbfc,25ba8,2000123e,200012ce,20002122	
+00026176	524		in the maker's radio library, or its tables	not read	1	no	2766e	75de,2000123e,20002122	40001000
+00026382	2388		in the maker's radio library, or its tables	not read	1	no	2766e	75de,285c6,2000123e,20001276,20002122	
+00026cd6	1466		in the maker's radio library, or its tables	not read	1	no	27290,2766e,27b34	75de,1cb22,2000123e,20002122	40001000
+00027290	62		in the maker's radio library, or its tables	not read	0	no		25cf2,26cd6	
+000272ce	28		in the maker's radio library, or its tables	not read	1	yes	1a78e,1aaf2,20268,20c52,20f2c,21080,2120e,213e4,214aa,2160e,217ca,2185e,272ea		
+000272ea	542		in the maker's radio library, or its tables	not read	0	yes		717a,73bc,74fa,272ce,2812e,285c6,2000123e,20002a02,20002a56	
+00027508	88		in the maker's radio library, or its tables	not read	1	no	20268,2120e,27560,2766e,27b34,27d86	74aa,74fa,1cbfc,25cf2	
+00027560	270		in the maker's radio library, or its tables	not read	1	yes	2766e	150ec,1c882,1cbfc,25956,259d2,25ba8,27508,2000123e,200012ce,20002122	
+0002766e	1222		in the maker's radio library, or its tables	not read	0	no		150ec,1c9b4,1cbfc,219ac,256c0,259d2,25cf2,25d3c,25d80,26018,26176,26382,26cd6,27508,27560,2000123e,20002080,20002122	40001000
+00027b34	594		in the maker's radio library, or its tables	not read	0	no		6efa,729c,79c6,7a2e,219a8,26cd6,27508,2000123e	
+00027d86	152		in the maker's radio library, or its tables	not read	1	no		21960,21982,219a8,27508	
+00027e1e	10		in the maker's radio library, or its tables	not read	1	no	24d64		
+00027e28	100		in the maker's radio library, or its tables	not read	0	no	1c3b2	7722,24d64	
+00027e8c	360		in the maker's radio library, or its tables	not read	0	no	1cb56	1c9b4	
+00027ff4	66		in the maker's radio library, or its tables	not read	1	no	28036	74aa	
+00028036	140		in the maker's radio library, or its tables	not read	0	no	20362	74fa,1ad96,1cbfc,27ff4	
+000280c2	108		in the maker's radio library, or its tables	not read	2	yes	25ba8,20002a56,20002a98	1c4fa	
+0002812e	76		in the maker's radio library, or its tables	not read	1	no	272ea	283a4	
+0002817a	18		in the maker's radio library, or its tables	not read	2	no	2818c,281e6	73bc	
+0002818c	90		in the maker's radio library, or its tables	not read	1	no	21080	2817a,283a4	
+000281e6	344		in the maker's radio library, or its tables	not read	1	yes	20a5c	2817a,283a4,2000123e,200012ce,200012fc,20001318,20002848	
+0002833e	84		in the maker's radio library, or its tables	not read	0	no	20b10	74fa,2000291a	
+00028392	18		in the maker's radio library, or its tables	not read	0	no	24d64	28440	
+000283a4	156		in the maker's radio library, or its tables	not read	2	no	2812e,2818c,281e6	7a0e,1c4fa	
+00028440	302		in the maker's radio library, or its tables	not read	0	no	28392	79ea,7a0e,2000123e	
+0002856e	44	uint64_shift_left	compiler library	library	3	yes	16f0c,171c8,1721c,1b936,200019a8,20001a4e		
+0002859a	44	uint64_shift_right	compiler library	library	3	yes	15e9c,1721c		
+000285c6	920	uint64_div	compiler library	library	4	yes	71da,72ac,7454,7554,78d0,1510e,151d0,15542,1571e,15922,16666,1b1dc,1b936,256c0,26382,272ea,200018de		
+0002895e	182	memcpy	compiler library	library	3	no	5eae,64f0,6bf6,7940,c13c,200006ac,20000902,20000b5c		
+00028a24	4		in the maker's radio library, or its tables	not read	6	no			
+00028a38	4		in the maker's radio library, or its tables	not read	6	no			
+00028acc	4		in the maker's radio library, or its tables	not read	?	?			
+00028ae0	4		in the maker's radio library, or its tables	not read	?	?			
+00028b68	4		in the maker's radio library, or its tables	not read	0	no			
+00028b90	4		in the maker's radio library, or its tables	not read	0	no			
+00028cc0	4		in the maker's radio library, or its tables	not read	6	no			
+00028dac	4		in the maker's radio library, or its tables	not read	6	no			
+00028e44	20		in the maker's radio library, or its tables	not read	0	no			
+0002910e	2		in the maker's radio library, or its tables	not read	0	no			
+00029158	64		in the maker's radio library, or its tables	not read	0	no			
+20000090	2	vectors_unused	endless loops for unused interrupts	read	0	no			
+20000094	2	endless_loop	endless loop	read	0	no			
+20000096	2	endless_loop	endless loop	read	0	no			
+20000098	2	endless_loop	endless loop	read	0	no			
+2000009a	2	endless_loop	endless loop	read	0	no			
+2000009c	2	endless_loop	endless loop	read	0	no			
+200000a0	2	endless_loop	endless loop	read	0	no			
+200000a2	2	endless_loop	endless loop	read	0	no			
+200000a4	2	endless_loop	endless loop	read	0	no			
+200000a6	2	endless_loop	endless loop	read	0	no			
+200000a8	2	endless_loop	endless loop	read	0	no			
+200000aa	2	endless_loop	endless loop	read	0	no			
+200000ac	2	endless_loop	endless loop	read	0	no			
+200000ae	2	endless_loop	endless loop	read	0	no			
+200000b0	2	endless_loop	endless loop	read	0	no			
+200000b8	2	endless_loop	endless loop	read	0	no			
+200000ba	2	endless_loop	endless loop	read	0	no			
+200000bc	2	endless_loop	endless loop	read	0	no			
+200000be	2	endless_loop	endless loop	read	0	no			
+200000c4	2	endless_loop	endless loop	read	0	no			
+200000c6	372	clock_select	chip library	library	1	no	20000d8a		40001000,40001800
+2000023a	62	sleep_shut	chip library	library	0	no		20000ed4	40001000
+20000278	72	restart	chip restart	library	0	no		20000ed4	40001000
+200002c0	14	delay_us	waiting loop	library	1	no	200002ce		
+200002ce	40	delay_ms	waiting loop	library	1	no	642e	200002c0	
+200002f6	22	slow_clock_interrupt	wake-up time reached	read	0	no			40001000
+2000030c	48	timer0_interrupt	counts, sets a flag	read	0	no			40002000
+2000033c	34	byte_sum	check sum of a message	read	2	yes	5eae,656c,2000035e,200006ac,20000902,20000b5c		
+2000035e	846	port1_interrupt	every message from the main chip and where it goes	read	0	no		4a3e,4ae4,4b0e,4bdc,4caa,63d8,642e,64f0,656c,6bf6,1d370,1d756,1deee,2000033c,2000123e,20001276	40003400
+200006ac	598	port0_interrupt	pedals and accessory messages	read	0	no		2895e,2000033c	40003000
+20000902	602	port2_interrupt	pedals and accessory messages	read	0	no		2895e,2000033c	40003800
+20000b5c	258	port3_interrupt	panel messages	read	0	no		4cd2,2895e,2000033c	40003c00
+20000c90	238	phone_app_task	notifies the phone app, connection settings	read	2	yes		54a2,6c82,6cf4,729c,c59a,c716,23ba8,2000123e	
+20000d7e	10	task_loop	runs the task system for ever	read	0	no	20000d8a	20001484	
+20000d8a	142	main	start-up order, then the task loop	read	0	no		4984,575c,5d18,5e18,617c,6390,695e,6a80,1ea20,24238,200000c6,20000d7e,20000ed4	40002000,e000e000
+20000e18	18	flash_command_start	chip library	library	1	no	20000e54,20000e9c,20000ed4		
+20000e2a	14	flash_command_end	chip library	library	0	no	20000e54,20000e9c,20000ed4		
+20000e38	14	flash_byte_in	chip library	library	0	yes	20000e9c,20000ed4		
+20000e46	14	flash_byte_out	chip library	library	1	no	20000e54,20000ed4		
+20000e54	72	flash_address_send	chip library	library	2	no	20000ed4	20000e18,20000e2a,20000e46	
+20000e9c	56	flash_wait	chip library	library	0	yes	20000ed4	20000e18,20000e2a,20000e38	
+20000ed4	874	flash_operation	read, erase and write of the program and data flash	library	4	yes	5c44,5c60,5d18,2000023a,20000278,20000d8a	20000e18,20000e2a,20000e38,20000e46,20000e54,20000e9c	40001000,40001800,e000e000
+2000123e	32	lib_copy_bytes	memory	library	3	no	4ddc,4fce,517c,5232,53b4,5442,57da,5b3e,5eae,656c,6c22,775e,7ccc,7fb8,88d0,8af8,8b60,8cf2,8dae,8dec,8ea2,90ac,9238,92c6,938c,9450,962a,9e30,9f08,a14a,a3aa,a554,a70e,a81e,a91c,afa2,b17c,b2ec,b3ee,b4fc,b5b6,b5dc,b610,b644,bc50,bda6,c13c,c3a0,cc1e,d25a,d618,da20,dd0a,e15e,e37a,e534,fac2,fb20,fe0e,100e6,10ba4,10d8c,113d2,113fc,11430,1145a,11496,114dc,11506,11530,1155c,11682,117e6,11920,11a06,11df4,12058,12348,12832,12862,12892,128c2,12906,12936,12970,129a0,129d2,12a96,12aca,12afe,12dc2,12e0a,12e52,1313c,132f2,13bf2,13dcc,13f3e,14068,140ce,14234,143b4,14522,146c8,1483e,15a98,15e9c,1721c,1734c,1895c,189c2,18a1a,18a6a,18aba,18b0a,18bb4,18c52,18c82,18d7a,19dce,19e08,19fe6,1a076,1a106,1a18e,1a1f0,1a868,1b346,1c3e0,1d370,1d48e,1d77e,1e250,1e646,201b8,20268,20570,20792,20a5c,20c52,21080,2120e,214aa,2160e,21e36,21fde,22182,2254a,226ee,22be8,2313e,235e8,2395c,23c8a,23df6,23f2a,243ea,24836,248f0,250a6,254a8,258fc,25956,259d2,25ba8,25d80,26018,26176,26382,26cd6,272ea,27560,2766e,27b34,281e6,28440,2000035e,20000c90,2000129c,200016d6		
+2000125e	24	lib_copy_bytes_2	memory	library	3	no	1483e		
+20001276	18	lib_set_bytes	memory; maker's closed library, role from what it touches (same code as in rim)	guess	3	no	5d18,5fa2,617c,66ee,75f4,775e,7b5a,7c1a,865a,88d0,89ee,8a62,8cf2,8ea2,904a,a4ae,ac0e,b2ec,b3ee,b4fc,b644,bda6,c13c,c3a0,cb70,cc1e,da20,e534,e772,e8aa,ec0a,edb2,eeac,f202,fac2,fb20,fb9a,fc3e,fd70,10622,1076e,109e8,10d8c,11a64,11b26,11df4,12058,12b62,12e52,1313c,132f2,13a6a,13b62,13bf2,13dcc,13f3e,14234,16d66,1a868,1b936,1d370,1ea20,1ffc2,20596,21a8a,21cfa,21dc2,21e36,21fde,2228c,22376,224d8,229c6,2313e,23c8a,24d64,24fc0,26382,2000035e,20002246		
+20001288	20	lib_text_length	memory	library	1	yes	bc50,bda6,da20		
+2000129c	50	lib_copy_to_new_block	memory; maker's closed library, role from what it touches (same code as in rim)	guess	2	yes	8f80,90ac	2000123e,20002848	
+200012ce	46	lib_bytes_equal	memory	library	3	yes	5d18,9f08,a14a,b644,de78,108a6,11a06,11b26,12348,12b62,1313c,132f2,1c3e0,1e250,1e646,21f94,226ee,235e8,24430,25ba8,25d80,26018,27560,281e6,20001cb8,20002a02		
+200012fc	28	lib_copy_reversed	memory	library	3	no	1183a,11b26,13b62,13bf2,13d36,281e6		
+20001318	34	lib_bytes_all_same	memory; maker's closed library, role from what it touches (same code as in rim)	guess	3	yes	775e,85b0,1e646,20c52,2120e,21a06,21a8a,21bea,21c3a,21fde,22214,2228c,226ee,229c6,22b24,281e6		
+2000133a	330	lib_timers_step	task system; maker's closed library, role from what it touches	guess	0	no	20001484	717a,2000291a	
+20001484	518	lib_task_system_loop	task system; maker's closed library, role from what it touches	guess	0	no	20000d7e	6f4c,1cb56,2000133a,20002042,2000277e	
+2000168a	50	lib_clock_read_hardware	task system clock; maker's closed library	guess	0	yes			4000c000
+200016bc	24	clock_count_read_ram	slow clock counter	library	0	yes			40001000
+200016d6	296		in the maker's radio library, or its tables	not read	1	yes	1734c,1b346	2000123e	
+200017fe	224		in the maker's radio library, or its tables	not read	1	yes	178a8,1b936	16c8c	
+200018de	202		in the maker's radio library, or its tables	not read	1	yes	178a8,1b936	285c6	
+200019a8	166		in the maker's radio library, or its tables	not read	1	no	16666	2856e	
+20001a4e	618		in the maker's radio library, or its tables	not read	1	no	16666	2856e	
+20001cb8	80		in the maker's radio library, or its tables	not read	2	yes	25ba8	200012ce	
+20001d08	480		in the maker's radio library, or its tables	not read	3	yes	1c4fa	1cb22	
+20001ee8	272		in the maker's radio library, or its tables	not read	0	no	20001ff8		
+20001ff8	74	radio_interrupt_a	hands over to the radio library	read	2	yes		20001ee8	
+20002042	62		in the maker's radio library, or its tables	not read	0	no	1b936,1d95a,1e250,20001484		
+20002080	162		in the maker's radio library, or its tables	not read	4	yes	178a8,1b936,1d1ce,1d95a,1e250,1e646,2766e		
+20002122	292		in the maker's radio library, or its tables	not read	3	no	178a8,1cc88,1d1ce,1d48e,1d95a,1e004,1e646,250a6,254a8,25d80,26018,26176,26382,26cd6,27560,2766e	1c882	e000ec00
+20002246	472		in the maker's radio library, or its tables	not read	2	no	15e9c,1721c,1b936,1e250,2160e	1cb22,1cbfc,20001276	
+2000241e	498		in the maker's radio library, or its tables	not read	0	no	20002610		
+20002610	74	radio_interrupt_b	hands over to the radio library	read	2	yes		2000241e	
+2000265a	110		in the maker's radio library, or its tables	not read	0	no	200026c8,2000277e		
+200026c8	182		in the maker's radio library, or its tables	not read	0	yes	1d48e	2000265a	
+2000277e	154		in the maker's radio library, or its tables	not read	0	no	20001484	1d076,2000265a	
+20002818	48	lib_radio_calibrate_wait	radio registers; maker's closed library, role from what it touches (same code as in rim)	guess	0	no	1ecd6		
+20002848	210	lib_heap_alloc	memory; maker's closed library	guess	2	yes	6cae,707e,72ac,75f4,7b5a,7c1a,7ccc,7fb8,8ea2,90ac,9f08,a14a,ac0e,afa2,b2ec,b3ee,b4fc,cc1e,e534,e628,e772,e8aa,ec0a,f1d8,f202,fe0e,1076e,10d8c,1183a,11a64,11b26,11df4,12058,12348,12b62,12e52,132f2,13a6a,13b62,13bf2,13d36,13dcc,1483e,16cc4,16d66,1b08e,1c3e0,1d370,1d77e,214aa,22376,24fc0,281e6,2000129c		
+2000291a	232	lib_heap_release	memory; maker's closed library	guess	1	no	6c82,7b5a,7c1a,7ccc,7f5e,871a,8f80,90ac,936c,9f08,a14a,a4ae,a554,acaa,b2ec,b3ee,b4fc,c682,c75c,cb70,cc1e,d618,dd0a,e8aa,edb2,ee54,f9ca,fd70,fe0e,10076,100e6,1035e,109e8,10d8c,10e2c,11086,11682,1183a,11b26,132f2,13a6a,13b62,13bf2,13d36,13dcc,1483e,16b8c,16d66,16e36,16e68,178a8,1afc6,1b936,1c4bc,1d370,1deee,214aa,2458e,2833e,2000133a		
+20002a02	84		in the maker's radio library, or its tables	not read	1	yes	272ea	200012ce	
+20002a56	66		in the maker's radio library, or its tables	not read	1	yes	25ba8,272ea	280c2	
+20002a98	66		in the maker's radio library, or its tables	not read	1	yes		280c2	

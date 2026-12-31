@@ -11,12 +11,12 @@ Only *observed* says anything about the real wheel.
 
 | ID | We assume | Basis | What would settle it | Rests on it: docs | Rests on it: code and tests |
 |---|---|---|---|---|---|
-| A-01 | The panel and main chips behave like an STM32F103 | read (EV-156, EV-160); marking unread. Stock runs its timers at 216 MHz, which no STM32F103 does | Photo of the chip markings | part3-panel, part4-main, open-firmware-plan | All of `openfw/`, every board model |
+| A-01 | The panel and main chips behave like an STM32F103 | read (EV-156, EV-160); marking unread. Stock runs its timers at 216 MHz, which no STM32F103 does. Clock code and leftover texts point to the MH32F103 / Air32F103 family (EV-260) | Photo of the chip markings | part3-panel, part4-main, open-firmware-plan | All of `openfw/`, every board model |
 | A-02 | Our documented 72 MHz set-up works on that chip, after the stock loader has run | none | First run on spare hardware | openfw/README | `openfw/common/start.c`; both programs |
 | A-03 | The motor chip is a Nations N32G455 | inferred (EV-158) | Chip marking; register check against its manual | part2-motor | `motor_bench` runs only its CPU code, so little |
-| A-04 | The 55-byte frames on the main chip's USART3 come from the radio | **inferred.** EV-141 proves only that one device sends them. The radio's known messages are 64 bytes (EV-142) and don't match | Listening to the line on an opened wheel; finding the 55-byte builder in the radio image | part4-main (stated as fact until 2026-12-31), bus-topology | `openfw/main` radio link; `radio_frame` in tests |
-| A-05 | Those frames arrive without being asked for | inferred: no request found | As A-04 | part4-main | `openfw/main`: with a wrong guess, rim and pedals stay dead |
-| A-06 | The frame's rate and spacing | none | As A-04 | none | Tests feed one every 2 or 5 ms; the 100 us end-of-frame rule |
+| A-04 | The 55-byte frames on the main chip's USART3 come from the radio | **read** in the radio program (EV-250). It builds and sends exactly these 55 bytes | Listening to the line on an opened wheel | part1-radio, part4-main, architecture | `openfw/main` radio link; `radio_frame` in tests |
+| A-05 | Those frames arrive without being asked for | **read** (EV-250): a timed task in the radio sends them | As A-04 | part4-main | `openfw/main` |
+| A-06 | A frame comes at once after each rim message (about every 5 ms), and every 6.25 ms without one | read for the logic, inferred for the times: they rest on the radio library's usual 625 us tick (EV-250) | As A-04 | part1-radio, part4-main | Tests feed one every 2 or 5 ms; the 100 us end-of-frame rule |
 | A-07 | The position sensor is an MT6835 | inferred (EV-159) | Chip marking | part2-motor, open-firmware-plan | nothing yet |
 | A-08 | ADC4 channel 6 on the motor chip is a temperature | inferred (EV-185) | Board tracing | part2-motor | `motor_bench` holds it at "cool" |
 | A-09 | The motor's supply is about 24 V, braked above and faulted at 45 and 12 | code read, units inferred (EV-181) | Adapter label; multimeter on the input | part2-motor | plant model |
@@ -43,9 +43,9 @@ Only *observed* says anything about the real wheel.
 | A-31 | Stock routines called on their own act as they do inside the running program | none: other tasks, interrupts and start-up state are left out | Running the whole stock image | EV-155, EV-157, EV-165, EV-168, EV-186 to EV-190 | the 19 tests that need the private files |
 | A-32 | A register nobody modelled can read as 0 | none; convenient and unsafe | strict mode | none | `thumb_sim` and the older board models |
 | A-33 | Serial data and DMA are instantaneous | wrong on purpose | modelled in the virtual wheel | none | the older board models |
-| A-34 | The motor force loop runs every 2 ms, the current loop 18,000 times a second | first read, second inferred from settings | Timer set-up in the motor image | part2-motor | `motor_bench` |
-| A-35 | The motor chip sends its status every 2 ms | none | Timer and send code in the motor image | none | `vwheel` motor stand-in; the firmware only needs one within 100 ms |
-| A-36 | What the motor chip does when the main chip goes silent | EV-182 found a check on the main chip's messages in 1.9.2, not what it does | Reading that check in the motor image | none | `vwheel` runs both cases: force kept, force dropped |
+| A-34 | The motor force loop runs every 0.9, 1.8 or 2.5 ms, chosen from its own run time, and the current loop 18,000 times a second | first read (EV-257, was 2 ms), second inferred from settings | Running the stock motor program | part2-motor | `motor_bench` |
+| A-35 | The motor chip sends its status at most every 1 ms | read (EV-257) | Running the stock motor program | part2-motor | `vwheel` motor stand-in uses 2 ms; the firmware only needs one within 100 ms |
+| A-36 | When the main chip goes silent, the motor chip keeps the force of an effect without an end | read (EV-256): no time limit in the program | Running the stock motor program | part2-motor | `vwheel` runs both cases; only "force kept" fits stock |
 | A-37 | An instruction takes 1.6 clock cycles on average | guess; tests also use 2.5 | Timing on a chip | none | `vwheel` timing results |
 | A-38 | The stand-in's force effects follow stock's | formulas from the public HID standard; position and speed scales guessed | Comparing with `motor_bench` in the archive | none | `vwheel` force results |
 
@@ -53,9 +53,8 @@ Only *observed* says anything about the real wheel.
 
 | ID | Unknown | Why it matters |
 |---|---|---|
-| U-01 | Why the wheel switches off under strong force (EV-180, EV-184, EV-189) | Reliability is a project goal. Correlation with 1.9.x is not shown: it also happened on 1.7.8 |
+| U-01 | Why the wheel switches off under strong force (EV-180, EV-184, EV-189) | Reliability is a project goal. Correlation with 1.9.x is not shown: it also happened on 1.7.8. One candidate: the motor chip stops for ever when its own supply sags (EV-258) |
 | U-02 | Where the power and K-Drive buttons are read (EV-154) | Needed for the owner's power-button request |
-| U-03 | What the RISC-V radio and rim programs do on their links | Half of the wheel's controls pass through them |
-| U-04 | Whether pedals use the chip's own converter: EV-069 found no ADC address, EV-126 found 15 | Pedal model. Re-run the scan on the pedals image |
-| U-05 | Where the Wi-Fi code sends: see [C-05](audit/2026-12-31-contradictions.md) | It may share a port with the display, or be unused |
 | U-06 | What chip is on the board with the BOOT, DIO and CK pads | A recovery route was built on a guess (C-06) |
+
+Answered: U-03 (EV-250 to EV-253), U-04 (EV-262) and U-05 (EV-254).

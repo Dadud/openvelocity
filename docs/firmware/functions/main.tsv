@@ -1,0 +1,919 @@
+address	size	name	role	confidence	args	returns	callers	callees	registers
+08010228	4	run_main	start-up code hands over to main	library	0	no	802ca24	80106d4	
+08010238	40	flash_erase_options_wait	waits for the flash to finish	library	0	no	8024f26		40022000
+08010268	244	wake_inputs_setup	pin interrupts and one converter channel for waking	read	4	yes	801042e,8013b40,8014e94	801331e,802330c,8023486,802355e,802361c,8024a86,8024c72	40004400,40004800,40004c00,40010800,40010c00,40011000,40011400
+0801035c	78	wake_check	flashes the dash light while waiting for a wake-up	guess	0	no	80106d4	8011fce,8022bc2	40005c00
+080103b2	124	clock_setup	crystal to 216 MHz on the clone chip	read	0	no	801042e,80106d4	8023aa0,8023ad2,8023b02,8023b68,8023b7e,8023b84,8023b9c,8023baa,8023bb8,8023c16,802bdac	40021000
+0801042e	536	sleep_loop	computer asleep: after 10 s everything off, waits for the computer or the button	read	0	no	80106d4	8010268,80103b2,8011fce,8012568,8013392,80136b2,80139dc,80139fa,8013afc,8013b40,801405a,801e48a,8022eea,8022fb8,802355a,802355e,8025220	40003800,40003c00,40010800,40011000,40012400
+08010646	62	calendar_setup	starts the chip's calendar counter (same code as in shifter)	read	0	no	80106d4	8023a0c,8023c1c,8023c26,8023ce6,8023de2,8023e2c,8023e38,8024d18	
+08010684	108	display_step	refreshes the display queue, dials and the game picture data	read	0	no	80106a8	8011418,801e51c,801e5c6,8025904,8025b0c	
+080106a8	44	display_job	runs the display step every 45 or 82 ms	read	0	no	80106d4	8010684,80139dc	
+080106d4	426	main	start-up order, then the endless loop over every job	read	4	no	8010228	801035c,80103b2,801042e,8010646,80106a8,8011f88,8011fce,80122d0,8013392,80136b2,80139dc,8013afc,8014be4,8014efa,8018dee,80192ee,8019dd2,801ae76,801e090,801e158,801e48a,801e49e,801e572,801ee1e,801f020,8020520,8020e94,8020fc0,8023532,802355a,80239ca,8023dc8,8024c68,8024cd0,8025506,8025634,80256de,802582e	40005c00,40010800
+080108f6	76	display_first_pages	first display pages after 50 s without an answer	read	4	no		8011fce,80139dc,801e51c,8025494,80254b6,802593a	
+08010942	8	usb_asleep_set	marks the computer asleep	read	0	no	80222c4		
+0801094a	8	usb_asleep_clear	marks it awake	read	0	no	80222c4		
+08010952	34	pin7_interrupt	wake-up flag	read	0	no		80233ac,80233c8	
+08010974	34	pin0_interrupt	wake-up flag	read	0	no		80233ac,80233c8	
+080109d8	128	display_message_handler	touches and values from the display	read	2	no		8011fce,802128e,8025718,802bfa0	
+08010a68	270	panel_buttons_handler	panel buttons and dials that move through the menus	read	2	no	8010b76,801ae76	8011fce,801e678,801ee1c,802128e,80254ca,80254e8,8025520,8025536,80255ba,802bfa0	
+08010b76	50	panel_message_check	accepts the panel's 80 36 message or passes it on	read	2	no		8010a68,802128e,802bfa0	
+08010bbc	70	dash_bar_left_cell	one cell of a bar on the game page	guess	2	no	8010c02		
+08010c02	36	dash_bar_left	fills a bar on the game page	guess	1	no	8010cbe	8010bbc,802bfd2	
+08010c26	72	dash_bar_right_cell	one cell of a bar on the game page	guess	2	no	8010c6e		
+08010c6e	40	dash_bar_right	fills a bar on the game page	guess	1	no	8010cbe	8010c26,802bfd2	
+08010c96	40	dash_text_place	puts text in the display buffer	read	3	no	8010cbe	802bfa0,802bfc4	
+08010cbe	1732	dash_page_build	lap times, speed, gear and more for the game page	read	0	no	8011418	8010c02,8010c6e,8010c96,801e51c,802bfd2,802c0b2,802c116,802c4cc,802c4d6,802c508,802c530,802c590,802c5a4,802caf8	
+08011418	68	dash_page_step	sends the game page every sixth pass	read	0	no	8010684	8010cbe,801e51c	
+080114ac	266	dash_flag_show	picture for a race flag	guess	1	yes	8011802,8011b1c	801e51c	
+080115c0	322	dash_rev_lights	rev bar on the display and the rim lights	read	0	no	8011802,8011b1c,8025b0c	80139dc,80256de	
+08011704	254	dash_tyres_a	colour class of four tyre values	guess	0	no	8011802,8011b1c	8025974,802c4cc,802c590,802c5a4	
+08011802	702	telemetry_handler_a	game data 23 .. da 01: speed, times and rev data	read	1	no	801badc	80114ac,80115c0,8011704,8011e40,8012004,801e668,8021baa,802bfa0,802bfd2,802c0b2,802c116,802c4cc,802c4d6	
+08011b1c	652	telemetry_handler_b	game data da 02: tyres and flags	read	1	no	8021baa	80114ac,80115c0,8011704,8011e40,801e668,802c0b2,802c116,802c4cc,802c4d6	
+08011e40	256	dash_tyres_b	colour class of four tyre values	guess	0	no	8011802,8011b1c	80259de,802c4cc,802c590,802c5a4	
+08011f88	24	delay_init	delay scale from the clock speed	read	0	no	80106d4	8024cf2	
+08011fa0	46	delay_ms	waits with the tick timer	read	1	no	8019dd2,801c2f0		e000e000
+08011fce	46	delay_ms	waits with the tick timer (same code as in shifter)	read	1	no	801035c,801042e,80106d4,80108f6,80109d8,8010a68,8012004,8012808,80129e2,8012ee2,8013392,80136b2,8013b1e,8013b40,8014be4,8014e94,8019c08,801ab3a,801ae76,801b0be,801b2dc,801b6ec,801b828,801b902,801badc,801c2f0,801dbd4,801deec,801eb2c,80212b8,802135c,8021472,8021baa,80260fe		e000e000
+08012004	696	computer_command_handler	24 .. commands: display update, console, calibration, restart	read	2	no	8011802,8021e90	8011fce,80139dc,8014e94,801e51c,801e5c6,801e678,801ee1c,80208d6,8025682,802bfa0	40020000
+080122d0	42	position_filter_init	start values of a small filter	guess	0	no	80106d4		
+080122fa	196	position_filter_step	filter step with limits; no caller found	guess	3	no		802c002,802c0a6,802c0b2,802c4ba,802c4cc,802c590,802c5a4	
+080123be	80	biquad_step	second-order filter; no caller found	read	1	no		802c002,802c0a6,802c0ac,802c0b2	
+08012438	304	i2c_audio_read	reads the device at I2C address 0x34	guess	2	no	8012ee2	80237c0,80237d4,80237e8,8023844,8023848,802384e,802392a,8023950	40005400
+08012568	210	i2c_audio_write	writes one register at I2C address 0x34, the audio chip	read	4	no	801042e,8012ee2,8013b40,801479e,8014e94,801b4d4,801badc,801f0aa,802216e,80260fe	80237c0,80237d4,8023844,802384e,802392a,8023950	40005400
+0801263a	198	i2c_read_bytes	general I2C read; no caller found	read	4	no		80237c0,80237d4,8023844,802384e,802392a,8023950	40005400
+08012808	292	i2c_signin_read	reads the device at I2C address 0x40	read	3	no	801c2f0	8011fce,80237c0,80237d4,80237e8,8023844,8023848,802384e,802392a,8023950	40005400
+08012834	430	i2c_signin_write	writes to the device at I2C address 0x40	read	2	no	8012e94,8012ee2,801b6ec,801b828,801b902	80237c0,80237d4,8023844,802384e,802392a,8023950	40005400
+080129e2	586	i2c_signin_status	reads a short status from the device at 0x40	read	1	no	8012ee2,801c2f0	8011fce,80237c0,80237d4,80237e8,8023844,8023848,802384e,802392a,8023950,802e138,802e188	40005400
+08012c40	34	crc_step_8408	check sum step for that device	read	2	no	8012e94,8012ee2,801b6ec,801b828,801b902		
+08012c62	562	i2c_signin_read_block	reads a block from the device at 0x40	read	4	no	801c2f0	80237c0,80237d4,80237e8,8023844,8023848,802384e,802392a,8023950	40005400
+08012e94	78	i2c_signin_ack	short answer to the device at 0x40	read	4	yes	801c2f0	8012834,8012c40	
+08012ee2	782	audio_chip_setup	audio chip registers, then checks the device at 0x40	read	0	yes	80136b2	8011fce,8012438,8012568,8012834,80129e2,8012c40,801558a,802355a,802355e	40005400,40010c00
+08013204	122	i2c_setup	400 kHz on PB8 and PB9	read	0	yes	80136b2	8023486,802359c,8023690,80236b6,8023784,8023cd4,8023ce6	40005400,40010c00
+0801327e	160	temperature_input_setup	converter 1 with the chip's own temperature	read	0	no	80136b2	8022df8,8022e30,8022e80,8022eba,8022ec4,8022ed2,8022edc,8022eea,8022f30,80230c0,8023486,8023bec,8023cd4	40010800,40012400
+0801331e	116	power_input_setup	converter 1 channel 0, one reading	read	0	no	8010268,80136b2	8022df8,8022e30,8022e80,8022eba,8022ec4,8022ed2,8022edc,8022eea,8022f30,8023bec	40012400
+08013392	306	dash_light_send	lights on PA6 with timer 3 and DMA	read	0	no	801042e,80106d4,80136b2,8013b40,80145c4,8019dd2,801b4d4	8011fce,8023128,8023202,8023256,8023486,8023cc2,8023ce6,8023fa4,8024004,80244c6,80244da,802450c,8024632,8024682,802bfd2	40000400,40010800,40020000
+080134c4	50	light_encode	one colour into 24 pulse lengths	read	5	no	80136b2,8013afc,801430a,80143ae,80144ce,80145c4,8014e36		
+080134f6	404	audio_bus_setup	two sound buses for the headset, 48 kHz	read	0	no	80136b2	8023128,8023202,8023256,802326c,8023486,8023cc2,8023cd4,8023ce6,8024c72,8025220,80252a0,8025374,80253a0	40003800,40003c00,40010800,40010c00,40011000,40020000,40020400
+080136b2	714	hardware_setup	power hold, links, display, radio, inputs: the order in the main chip page	read	4	no	801042e,80106d4	8011fce,8012ee2,8013204,801327e,801331e,8013392,80134c4,80134f6,8018fce,801aba8,801deec,8022eea,8022fb8,8023486,8023522,8023532,802355a,802355e,8023b02,8023cd4,8023d3e,802bfd2	40010800,40010c00,40011000,40012400
+080139b8	36	steering_range_set	stores the range and works out its end stops	read	1	no	8019554,8019c08,801b2dc,801eb2c,801f020,801f208,8021baa	802c0b2,802c4cc,802c508	
+080139dc	4	RTC_GetCounter	chip library	library	0	yes	801042e,80106a8,80106d4,80108f6,80115c0,8012004,801601e,8016c64,80179f8,8018128,8018e7c,8018fa4,8018fce,8019150,80192ee,80194ec,8019554,8019c08,8019dd2,801acc8,801b828,801b902,801badc,801c2f0,801c57c,801c9fe,801d12e,801dc38,801dc8e,801e090,801e158,801eb2c,801f0aa,801f208,801f484,8021baa,8025b0c,802a5ec,802a9f4,802aa76		40002800
+080139e0	26	sum16	adds up bytes: the checksum of the wheel's own links (same code as in motor)	read	2	yes	801405a,8014be4,8019dd2,801ab3a,801ae76,801b0be,8021baa		
+080139fa	258	dash_light2_send	lights on PC8 with timer 8 and DMA	read	0	no	801042e,8013b40,80145c4,8014e36,801b4d4	8023128,8023202,8023256,8023486,8023cc2,8023cd4,8023fa4,80240d4,80244c6,80244da,802450c,8024632,80246a2,802bfd2	40011000,40013400,40020400
+08013afc	34	dash_lights_dim	sets two lights to one grey level	read	1	no	801042e,80106d4,8013b40,80145c4,8019dd2,801b4d4,801badc	80134c4	
+08013b1e	34	power_off_note_send	sends 45 f0 01 three times to the motor chip, whose 1.92 program ignores it; purpose unknown	read	0	no	8013b40	8011fce,801ad7a	
+08013b40	194	power_off	sound and lights off, panel, rim and motor told to stop, waits for the button to be let go, restarts into the waiting loop	read	0	no	801042e,8013c02,801b4d4,801f0aa	8010268,8011fce,8012568,8013392,80139fa,8013afc,8013b1e,801558a,801ab3a,801b0be,8022eea,8022fb8,8023532,802355e,8025220	40003800,40003c00,40010800,40010c00,40011000,40012400
+08013c02	912	steering_report_step	position to game value, end stops and range changes	read	0	no	8014be4	8013b40,8018e2c,8021472,8022eea,8022fb8,8023532,8023db6,8026566,802bfe8,802c4d6	40010800,40010c00,40011000,40012400
+08013fd0	138	endstop_force	extra force past the end stop	read	0	no	8014be4	802c0b2,802c4ba	40000000
+0801405a	200	motor_command_send	the 30-byte message with force and settings for the motor chip	read	1	no	801042e,8014be4	80139e0,801ad7a,8023db6,802c002,802c0b2,802c4ba,802c4d6	
+08014122	410	hsv_to_rgb	colour conversion	read	6	no	801430a,80143ae,80144ce	802c0a6,802c0ac,802c0b2,802c116,802c4ba,802c4cc,802c4d6	
+0801430a	164	lights_random_colour	random colour effect	read	0	no	80145c4	80134c4,8014122,8023db6,802bf7c,802bf90	
+080143ae	162	lights_cycle	colour cycle effect	read	0	no	80145c4	80134c4,8014122	
+08014450	126	rgb_to_hsv	colour conversion	read	6	no	80144ce		
+080144ce	246	lights_breathe	brightness effect	read	3	no	80145c4	80134c4,8014122,8014450	
+080145c4	460	lights_effect_step	runs the chosen light effect	read	0	no	8014be4	8013392,80134c4,80139fa,8013afc,801430a,80143ae,80144ce,8023db6	
+0801479e	1022	settings_change_step	profile change from buttons, sends new values around	guess	0	no	8014be4	8012568,8014e94,801b566,801f85a,802355a,8023db6,8024de2,8024e56,80255f6	40011000
+08014be4	498	timer_job	timer 7 job: steering, reports, lights, settings, USB messages	read	4	no	80106d4	8011fce,80139e0,8013c02,8013fd0,801405a,80145c4,801479e,8014e94,8016c64,801ad7a,801c57c,801d12e,801dc8e,801f0aa,801f484,80212b8,8021e90,8023db6	40005c00
+08014dd6	50	dma_light_interrupt	ends the light transfer	read	0	no		8023256,80232d2,80244c6,80244da,802450c	40013400,40020400
+08014e08	46	brightness_restore	display bright again after it dimmed	read	0	no	80194ec,8021baa,8025c18,8025e66,80260fe,8026326	80255f6	
+08014e36	94	dash_colour_set	stores and shows a dash colour; no caller found	read	1	no		80134c4,80139fa	
+08014e94	102	restart_whole_wheel	sound off, power light and PA4 low, then a short watchdog: the wheel starts again without the button	read	0	no	8012004,801479e,8014be4,801badc	8010268,8011fce,8012568,802355e,80239b8,80239be,80239c4,80239ca,80239d4	40010800,40011000
+08014efa	948	pedal_curves_build	1024-step tables for the chosen response shapes	read	0	no	80106d4,8019dd2	802c002,802c0ac,802c0b2,802c116,802c4ba,802c530,802c556,802e1f4	
+08015318	564	pedal_range_learn	lowest and highest paddle values, dead zones	read	4	no	8019dd2,801ae76	8015a6e,8015b66,8015c9e,802c0b2,802c508	
+0801558a	24	restart	asks the processor to restart	read	0	no	8012ee2,8013b40		e000ec00
+080155b4	930	menu_buttons_step	turns wheel buttons into menu moves and profile changes	read	0	no	8016c64,801d12e	801eb2c,80260fe,8026566	
+08015966	82	axis_scale_a	range and dead zone to 0..65535	read	4	yes	8016c64,801d12e		
+080159d8	90	axis_scale_limited	the same with an upper limit	read	4	yes	8016c64,801d12e		
+08015a32	60	axis_scale_b	the same, other margins; no caller found	read	4	yes			
+08015a6e	248	clutch_scale_a	learned range with a step table	guess	4	yes	8015318	802bfa0	
+08015b66	312	clutch_scale_b	learned range with two dead zones	guess	5	yes	8015318	802bfa0	
+08015c9e	360	paddle_curve	paddle response with table	guess	4	yes	8015318		
+08015e16	358	report_button_set	puts one button into the PC report	read	3	no	801601e,8016c64		
+08015f8e	144	report_axis_paddle	puts a paddle into the PC report	guess	2	no	8016c64		
+0801601e	2586	report_buttons_map	all buttons through the user's button table, PC mode	read	1	no	8016c64	80139dc,8015e16	
+08016ada	394	report_shifter	accessory shifter into the PC report	read	3	no	8016c64		
+08016c64	2480	report_pc_build	PC mode input report 0x01	read	4	no	8014be4	80139dc,80155b4,8015966,80159d8,8015e16,8015f8e,801601e,8016ada,802128e,802135c,8022ad0,8025bb6,802bfa0,802bfe8	
+0801766c	96	ffb_status_get	answer about a created force effect	read	3	no	802288e		
+080176cc	108	ffb_slot_find_free	finds a free effect slot	read	1	yes	8017738		
+08017738	88	ffb_effect_create	creates an effect for the game	read	1	no	8022774	80176cc,802bfd2	
+080177de	44	ffb_effect_stop	stops one effect	read	1	no	801780a		
+0801780a	28	ffb_effects_stop_all	stops all effects; no caller found	read	0	no		80177de	
+08017880	38	ffb_effects_clear	empties all slots	read	0	no	80179ce	802bfd2	
+080179ce	32	ffb_reset	force feedback back to its start state	read	0	no		8017880	
+080179f8	300	ffb_report_handler	the game's effect reports: keeps a copy and queues them for the motor chip	read	2	no	8021e90	80139dc,802bfa0	
+08017ad2	86	filter_second_order	one filter stage	read	2	yes	8018128,801833a	802c002,802c0a6,802c0b2	
+08017b28	28	int_ratio	a/b as a fraction	read	2	no	8018128	802c116,802c4ba	
+08017b44	226	condition_deadband	is the metric inside an effect's dead band	read	3	yes	8018128	802c002,802c0a6,802c0b2,802c116,802c4ba,802c4cc,802c590,802c5a4	
+08017c40	18	scale_255	a*b/255	read	2	no	8017c52,8017f04	802c116,802c4ba	
+08017c52	200	effect_envelope	attack and fade scaling	read	4	no	8017d1a,8017da6,8017e52,8018066	8017c40,802c002,802c0a6,802c0b2,802c116,802c4ba,802c4d6	
+08017d1a	140	effect_sawtooth_a	saw-tooth force	read	1	no	8018128	8017c52,802c002,802c0a6,802c0b2,802c116,802c4ba,802c4cc,802c508	
+08017da6	172	effect_sawtooth_b	saw-tooth force, other direction	read	1	no	8018128	8017c52,802c002,802c0a6,802c0b2,802c116,802c4ba,802c4cc,802c4d6,802c508	
+08017e52	178	effect_triangle	triangle-wave force	read	1	no	8018128	8017c52,802c002,802c0a6,802c0b2,802c116,802c192,802c4ba,802c4cc,802c508,802c590	
+08017f04	214	effect_envelope_sine	attack and fade scaling for the sine	read	4	no	8017fda	8017c40,802c002,802c0a6,802c0b2,802c116,802c4ba,802c4d6	
+08017fda	126	effect_sine	sine force	read	1	no	8018128	8017f04,802c002,802c0b2,802c116,802c192,802c4ba,802c4cc,802c530,802c556,802ebcc	
+08018066	70	effect_square	square-wave force	read	1	no	8018128	8017c52,802c4ba	
+080180ac	86	effect_ramp	ramp force	read	1	no	8018128	802c002,802c0b2,802c116,802c4ba,802c4cc	
+08018102	36	effect_constant	constant force	read	1	no	8018128	802c0b2,802c116,802c4ba,802c4cc	
+08018126	2			not read	14	no	801833a		
+08018128	518	effect_compute	one effect's force; the main chip's own copy of the motor chip's code	read	3	no		80139dc,8017ad2,8017b28,8017b44,8017d1a,8017da6,8017e52,8017fda,8018066,80180ac,8018102,802c0b2,802c116,802c192,802c4ba,802c4cc,802c4d6,802c530,802c556,802de8c,802ebcc	
+0801833a	218	effects_sum	adds up all playing effects	read	1	no	8018448	8017ad2,8018126,802bfa0,802c002,802c0b2,802c116,802c4cc	
+08018448	108	effects_step	main chip's own effect sum; no direct caller found	read	1	no		801833a,802c0b2,802c192,802c4d6	
+08018dc0	2300	filter_design	works out filter settings	read	5	no	8018dee	802c002,802c0a6,802c0ac,802c0b2,802c116,802c192,802c1aa,802c2ec,802c2f2,802c2f8,802c3dc,802c530,802c556,802e1f4,802edf4,802ee6c	40000000
+08018dee	62	filters_setup	designs three filters	read	0	no	80106d4,8018e2c	8018dc0	
+08018e2c	34	filters_retune	redesigns them when a setting changes	read	0	no	8013c02	8018dee	
+08018e7c	24	radio_retry_start	repeat a message to the radio until answered	read	0	no	8019c08,801eb2c,8021baa	80139dc	
+08018e94	142	radio_header_ok	accepts the known message starts from the radio	read	1	yes	8019150		
+08018f22	32	pairing_done_ok	accepts 82 05 77	read	2	yes	8019150		
+08018f42	26	radio_quiet_allowed	is silence from the radio expected now	read	0	yes	8019150,80192ee		
+08018f5c	72	radio_receive_restart	clears and restarts the 64-byte receive	read	4	no	8018fa4,8019150	8023256,802327c	40004800,40020000
+08018fa4	42	radio_port_restart	port off and on after silence	read	0	no	80192ee	80139dc,8018f5c,8024a86	40004800
+08018fce	342	radio_port_setup	port 3 on PB10 and PB11 with DMA	read	1	no	80136b2,8019dd2	80139dc,8023128,8023202,8023256,8023486,8023cc2,8023cd4,8023ce6,8024998,8024a86,8024a9a,8024aca,8024c72,802bfd2	40004800,40010c00,40020000
+08019150	246	radio_interrupt	length and header check, then marks the message	read	0	no		80139dc,8018e94,8018f22,8018f42,8018f5c,8023256,802327c,8023280,8024bf4,8024c08,802bfa0	40004800,40020000
+08019246	24	radio_queue	one message slot for the radio	read	2	no	80192c0,8019468,80194aa,8019554,801996e,8019c08	802bfa0	
+080192c0	46	app_send_d3	answer d3 to the phone app	read	0	no	80192ee,80194ec	8019246,802bfd2	
+080192ee	88	radio_watch	restarts the port after 150 ms of silence, repeats a message	read	0	no	80106d4	80139dc,8018f42,8018fa4,80192c0	
+08019346	64	base_link_send	12-byte pedal message to the base with DMA (same code as in pedals)	read	2	no	8019dd2,801ab3a,8021baa	8023256,8024aca,8024c02,802bfa0	40004800,40020000
+08019386	226	rim_buttons_long_press	counts how long five rim buttons are held	read	0	no	8019dd2		
+08019468	66	app_send_slots	answer d3 with accessory states	read	1	no	8019c08	8019246,802bfd2	
+080194aa	66	app_send_slots	answer d3 with accessory states	read	1	no	8019c08	8019246,802bfd2	
+080194ec	104	app_brightness_set	brightness from the phone app	read	1	no	8019c08	80139dc,8014e08,80192c0,801e6de,801e97c	
+08019554	948	app_settings_write	phone app writes profile settings in pieces	read	1	no	8019c08	80139b8,80139dc,8019246,801e6de,801e798,801e97c,802687c,802bfa0,802bfd2	
+0801996e	630	app_settings_read	phone app reads profile settings in pieces	read	1	no	8019c08	8019246,802bfa0,802bfd2	
+08019c08	458	app_message_handler	50, 51 and 52 messages from the phone app	read	1	no	8019dd2	8011fce,80139b8,80139dc,8018e7c,8019246,8019468,80194aa,80194ec,8019554,801996e,801e6de,801e798,801e97c,801ee28,802128e,802bfa0,802bfd2	
+08019dd2	3018	radio_message_handler	unpacks the 55-byte message: rim, pedals, panel, accessories	read	0	no	80106d4	8011fa0,8013392,80139dc,80139e0,8013afc,8014efa,8015318,8018fce,8019346,8019386,8019c08,8023256,8024a86,8025c18,8025e66,80260fe,8026326,8026566,802bfa0,802bfd2	40004800,40020000
+0801ab3a	40	rim_power_off_send	24 01 01 01 to the rim through the radio	read	0	no	8013b40,801b4d4	8011fce,80139e0,8019346	
+0801aba8	288	motor_port_setup	port 1 with DMA	read	1	no	80136b2,801ae76	8023128,8023202,8023256,8023486,802359c,8023cc2,8023cd4,8024998,8024a86,8024a9a,8024aca,8024c72,802bfd2	40010c00,40013800,40020000
+0801acc8	178	motor_receive_poll	message end by silence; no caller found	read	0	no		80139dc,8023280,802bfa0	40020000
+0801ad7a	64	motor_send	sends bytes to the motor chip with interrupts off	read	2	no	8013b1e,801405a,8014be4,801b0be,8021baa	8024b32,8024bf4	40013800
+0801adba	188	panel_buttons_long_press	counts how long five panel buttons are held	read	0	no	801ae76		
+0801ae76	434	motor_message_handler	status 25 01, panel and accessory messages passed by the motor chip	read	0	no	80106d4	8010a68,8011fce,80139e0,8015318,801aba8,801adba,801b4bc,802bfa0	
+0801b054	106	motor_port_interrupt	copies a message and flags it	read	0	no		8023256,802327c,8023280,8024b3a,8024bf4,8024c08,802bfa0	40013800,40020000
+0801b0be	40	motor_force_off	last message to the motor chip with force settings 0	read	0	no	8013b40,801b4d4	8011fce,80139e0,801ad7a	
+0801b10c	74	xbox_ffb_reply_parameters	answer 25/04, as in the motor chip	read	1	no		801b4bc,802bd76	
+0801b156	102	reply_program_info	answer 25/05: one small program's state and values (same code as in motor)	read	1	no		801b4bc,802a58c,802aad2,802bc90	
+0801b1bc	62	reply_program_states	answer 25/06: state of all 16 small programs (same code as in motor)	read	1	no		801b4bc,802a58c,802bc90	
+0801b1fa	108	xbox_ffb_reply_motion	answer 25/07	read	1	no		801b4bc,802aad2	
+0801b266	96	xbox_ffb_reply_engine	answer 25/08	read	1	no		801b4bc,802aad2	
+0801b2c6	20	xbox_ffb_command	notes that a force program was started	read	2	no	801b2dc		
+0801b2dc	374	xbox_ffb_handler	messages 0a to 0d of the Xbox mode: checks them and hands them to the motor chip	read	1	yes	801badc	8011fce,80139b8,801b2c6,801b4bc,801dbd4,802bfa0	
+0801b478	32	crc16_step	check sum step	read	2	yes	801b498		
+0801b498	36	crc16	check sum over a block	read	2	no		801b478	
+0801b4bc	24	xbox_send	one Xbox message slot	read	2	no	801ae76,801b10c,801b156,801b1bc,801b1fa,801b266,801b2dc,801b4d4,801b566,801b696,801b9a8,801badc,801c2f0,801c57c,801dc8e	802bfa0	
+0801b4d4	146	xbox_power_off_reply	answers, then shuts sound and lights	read	0	no	801badc	8012568,8013392,80139fa,8013afc,8013b40,801ab3a,801b0be,801b4bc,802355e,80255f6	40010800,40010c00
+0801b566	294	xbox_info_send	settings message in Xbox mode	guess	1	no	801479e,801badc	801b4bc	
+0801b696	86	xbox_ack_send	acknowledges a received piece	read	4	yes	801b6ec,801b7cc	801b4bc	
+0801b6ec	190	xbox_signin_last_piece	last piece of a long message for the device at 0x40	read	1	no	801badc	8011fce,8012834,8012c40,801b696,802bfa0,802e138	40000000
+0801b7aa	34	xbox_signin_piece	middle piece	read	1	no	801badc	802bfa0	
+0801b7cc	92	xbox_signin_first_piece	first piece: reserves room	read	1	no	801badc	801b696,802bfa0,802e188	
+0801b828	180	xbox_signin_short	short message for the device at 0x40	read	3	no	801badc	8011fce,8012834,8012c40,80139dc	40000000
+0801b902	166	xbox_signin_short_2	short message for the device at 0x40	read	1	no	801badc	8011fce,8012834,8012c40,80139dc	40000000
+0801b9a8	306	xbox_signin_reply_piece	sends the device's answer to the console in pieces	read	3	no	801badc	801b4bc,802bfa0	
+0801badc	1996	xbox_message_handler	every message from the console	read	0	no	801c57c	8011802,8011fce,8012568,80139dc,8013afc,8014e94,801b2dc,801b4bc,801b4d4,801b566,801b6ec,801b7aa,801b7cc,801b828,801b902,801b9a8,801e97c,8020738,80207e8,8020812,802083e,80208d6,8020966,8020bb6,8020c38,8020e66,802bfa0,802bfd2	40005c00
+0801c2f0	646	signin_step	moves the console's sign-in messages to and from the device at 0x40; the content is not examined here	read	0	no	801c57c	8011fa0,8011fce,8012808,80129e2,8012c62,8012e94,80139dc,801b4bc,802bfa0	
+0801c57c	576	xbox_step	Xbox mode start-up, pieces and timing	read	0	no	8014be4	80139dc,801b4bc,801badc,801c2f0,8022ad0,802bfa0,802e138,802e188	
+0801c7e4	392	xbox_button_set	puts one button into the Xbox report	read	2	no	801c9fe,801d12e		
+0801c97e	128	xbox_axis_paddle	puts a paddle into the Xbox report	guess	2	no	801d12e		
+0801c9fe	1424	xbox_buttons_map	all buttons through the user's button table, Xbox mode	read	0	no	801d12e	80139dc,801c7e4	
+0801cfbc	290	xbox_shifter	accessory shifter into the Xbox report	read	3	no	801d12e		
+0801d12e	2600	report_xbox_build	Xbox mode input report 0x20	read	4	no	8014be4	80139dc,80155b4,8015966,80159d8,801c7e4,801c97e,801c9fe,801cfbc,8020738,80208b6,8020b04,802128e,802135c,8025bb6,802bfa0,802bfe8	
+0801dbd4	100	xbox_range_reply	answer with the steering range	read	1	no	801b2dc	8011fce,8020738,80208b6,8020b04,802bfa0	
+0801dc38	44	xbox_reset	Xbox mode back to its start state	read	0	no	8022430	80139dc	
+0801dc8e	496	xbox_long_message_step	sends a long description in pieces	read	0	no	8014be4	80139dc,801b4bc,80207e8,8020812,802083e,8020966,8020bb6,8020c38,8022ad0,802bfa0,802e138,802e188	40005c00
+0801deec	352	wifi_port_setup	port 4 at 115,200 on PC10 and PC11 with DMA	read	1	no	80136b2	8011fce,8023128,8023202,8023256,8023486,802355a,802355e,8023cc2,8023cd4,8023ce6,8024998,8024a86,8024aca,802bfd2	40004c00,40011000,40011400,40020400
+0801e04c	68	uart4_send	sends to the accessory on port 4 (same code as in motor)	read	2	no	801e158	8023256,8024aca,8024c02,802bfa0	40004c00,40020400
+0801e090	200	wifi_receive_poll	message end by silence	read	0	no	80106d4	80139dc,8023280,802bfa0	40020400
+0801e158	188	wifi_step	waits for the module, asks its version, waits for the network	read	4	no	80106d4	80139dc,801e04c,801e214,802355e,802687c,802bfe8	40011400
+0801e214	24	restart_2	asks the processor to restart	read	0	no	801e158		e000ec00
+0801e26c	122	display_receive_dma	DMA for the display port	read	0	no	801e48a	8023128,8023202,8023256,8023cc2,8024aca,802bfd2	40004400,40020000
+0801e2e6	96	display_send_dma	DMA for the display port	read	0	no	801e48a	8023128,8023202,8023cc2,8024aca,802bfd2	40004400,40020000
+0801e346	162	display_port_setup	port 2 on PA2 and PA3	read	1	no	801e48a	8023486,8023cd4,8023ce6,8024998,8024a86,8024a9a,8024c72	40004400,40010800
+0801e3e8	98	display_interrupt	copies a message and flags it	read	0	no		8023256,802327c,8023280,8024c08,802bfa0	40004400,40020000
+0801e44a	64	main_link_send	starts a DMA send (same code as in panel)	read	2	no	801e5c6,8025682	8023256,8024c02,802bfa0	40004400,40020000
+0801e48a	20	main_link_setup	port and both DMA channels (same code as in panel)	read	1	no	801042e,80106d4	801e26c,801e2e6,801e346	
+0801e49e	6	display_callback_set	who gets the messages	read	1	no	80106d4		
+0801e4a4	120	display_poll	hands on 12-byte pieces; no caller found	read	4	no		8023256,802327c,8023280,802bfd2	40020000
+0801e51c	86	display_queue	adds a display message, 20 places	read	2	no	8010684,80108f6,8010cbe,8011418,80114ac,8012004,801e572,8025494,80254b6,8025506,80255ba,80255f6,8025614,8025634,80256de,8025718,802593a,8025974,80259de,8025a50,8026566,8026790,802687c,8026e20,802701a,802712e,80273c8,8027e12	802bfa0	
+0801e572	84	display_receive_step	hands a message on; asks the display again when it is silent	read	4	no	80106d4	801e51c	
+0801e5c6	74	display_queue_step	sends the next display message	read	0	no	8010684,8012004	801e44a	
+0801e668	4	flash_read_half	reads two bytes (same code as in panel)	read	1	yes	8011802,8011b1c		
+0801e678	24	restart_3	asks the processor to restart	read	0	no	8010a68,8012004,80212b8,8021baa		e000ec00
+0801e6de	186	gains_from_profile	force and range values from the profile	read	0	no	80194ec,8019554,8019c08,801eb2c,801f020,801f208,8021baa		
+0801e798	484	profile_buttons_to_screen	copies the button table to the menu's values	read	0	no	8019554,8019c08,801eb2c,801f020,801f208,8021baa	8026566,802bfa0	
+0801e97c	384	profile_to_screen	copies a profile to the menu's values	read	0	no	80194ec,8019554,8019c08,801badc,801eb2c,801f020,801f208,8021baa	80255f6,8025614,8025a48,8026566	
+0801eb2c	752	screen_to_profile	stores the menu's values in the profile	read	0	no	80155b4	8011fce,80139b8,80139dc,8018e7c,801e6de,801e798,801e97c,802128e,802135c,802687c,802bfa0,802bfd2,802bfe8	
+0801ee1c	2	screen_to_profile_entry	entry of the same code	read	0	no	8010a68,8012004,8025e66,80260fe,8026326,8026566,8027476		
+0801ee1e	10	console_settings_load	120 bytes from 0x08039000	read	0	no	80106d4	801f842	
+0801ee28	452	profiles_defaults	ten profiles with the start values	read	0	no	8019c08,801f020,8021baa	802bfc4,802bfd2	
+0801f020	138	settings_load	profiles from 0x0803c000 if their mark is there, else the start values	read	0	no	80106d4	80139b8,801e6de,801e798,801e97c,801ee28,802bfa0	
+0801f0aa	350	settings_store_later	writes both blocks 30 s after the last change	read	0	no	8014be4	8012568,80139dc,8013b40,801f85a	
+0801f208	536	profile_reset	one profile back to the start values	read	1	no	80260fe	80139b8,80139dc,801e6de,801e798,801e97c,802bfc4,802bfd2	
+0801f484	852	menu_hold_repeat	repeats a menu button that is held, after the first minute	guess	0	no	8014be4	80139dc,8026566,802bf5c	
+0801f81c	38	flash_write_halves	writes without erasing (same code as in shifter)	read	3	no	801f85a	8024fc2	
+0801f842	24	flash_read_halves	reads a block (same code as in shifter)	read	3	no	801ee1e,801f85a		
+0801f85a	200	flash_write	writes a block, erasing the page first when needed	read	3	no	801479e,801f0aa,801f916,80212b8,8021baa,80260fe	801f81c,801f842,8024de2,8024e56	40022000
+0801f916	12	flash_write_one	no caller found (same code as in shifter)	read	4	no		801f85a	
+0801f928	124	timer4_job_start	calls a function every so many ms (same code as in shifter)	read	2	no		8023c2e,8023ce6,8023fa4,80244c6,80244f0,8024c72	40000800
+0801f9a4	122	timer5_job_start	calls a function every so many ms (same code as in shifter)	read	2	no		8023c2e,8023ce6,8023fa4,80244c6,80244f0,8024c72	40000c00
+0801fa1e	122	timer6_job_start	calls a function every so many ms (same code as in shifter)	read	2	no		8023c2e,8023ce6,8023fa4,80244c6,80244f0,8024c72	40001000
+0801fa98	124	timer7_job_start	calls a function every so many ms	read	2	no		8023c2e,8023ce6,8023fa4,80244c6,80244f0,8024c72	40001400
+0801fb14	36	timer2_interrupt	runs its job (same code as in shifter)	read	0	no		802491a,8024932	40000000
+0801fb38	36	timer4_interrupt	runs its job (same code as in shifter)	read	0	no		802491a,8024932	40000800
+0801fb5c	36	timer5_interrupt	runs its job (same code as in shifter)	read	0	no		802491a,8024932	40000c00
+0801fb80	36	timer6_interrupt	runs its job (same code as in shifter)	read	0	no		802491a,8024932	40001000
+0801fba4	36	timer7_interrupt	runs its job (same code as in shifter)	read	0	no		802491a,8024932	40001400
+0801fbc8	122	dial_timer2_setup	timer 2 counts a dial; no caller found (same code as in shifter)	read	0	no		8023ce6,8023fa4,80242e6,80244a4,80244c6,80245c0,80248c2	40000000
+0801fc42	118	dial_timer3_setup	timer 3 counts a dial; no caller found (same code as in shifter)	read	0	no		8023ce6,8023fa4,80242e6,80244a4,80244c6,80245c0,80248c2	40000400
+0801fcb8	120	dial_timer1_setup	timer 1 counts a dial; no caller found (same code as in shifter)	read	0	no		8023cd4,8023fa4,80242e6,80244a4,80244c6,80245c0,80248c2	40012c00
+0801fd4c	30	Standard_GetConfiguration	USB library	library	1	yes	8020194		
+0801fd6a	42	Standard_SetConfiguration	USB library	library	0	yes	802009e		
+0801fd94	30	Standard_GetInterface	USB library	library	1	yes	8020194		
+0801fdb2	60	Standard_SetInterface	USB library	library	0	yes	802009e		
+0801fdee	130	Standard_GetStatus	USB library	library	1	yes	8020194		40005000,40005c00
+0801fe70	232	Standard_ClearFeature	USB library	library	0	yes	802009e	8020812,8020a2e,8020a52,8020b40	40005000,40005c00
+0801ff58	118	Standard_SetEndPointFeature	USB library	library	0	yes	802009e		40005000,40005c00
+0801ffce	26	Standard_SetDeviceFeature	USB library	library	0	yes	802009e		
+0801ffe8	24	Standard_GetDescriptorData	USB library	library	2	yes	8022864,802294a,8022952,8022a16,8022a2c,8022a42		
+08020000	158	DataStageIn	USB library	library	0	no	8020194,80203da	8020738,8020ad6,8020b04	40005c00,40006000
+0802009e	202	NoData_Setup0	USB library	library	0	no	8020344	801fd6a,801fdb2,801fe70,801ff58,801ffce	40005c00,40006000
+08020194	380	Data_Setup0	USB library	library	0	no	8020344	801fd4c,801fd94,801fdee,8020000	40005000,40005c00
+08020344	142	Setup0_Process	USB library	library	0	yes	8020548	802009e,8020194,8020b40,8020e10	40005c00,40006000
+0802039e	60	SetDeviceAddress	USB library	library	1	no	80203da,8022430		40005000,40005c00
+080203da	78	In0_Process	USB library	library	4	yes	8020548	8020000,802039e	
+08020428	60	Out0_Process	USB library	library	4	yes	8020548	8020466	
+08020464	2	empty	returns at once	read	0	no	8020548		
+08020466	140	DataStageOut	USB library	library	0	no	8020428	802075c,8020aec,8020b04	40005c00,40006000
+08020520	22	USB_Init	USB library	library	0	no	80106d4	8022414	
+08020548	362	CTR_LP	USB library	library	0	no	80222c4	8020344,80203da,8020428,8020464	40005000,40005c00
+080206b2	104	CTR_HP	USB library	library	0	no			40005000,40005c00
+08020738	36	UserToPMABufferCopy	USB library	library	3	no	801badc,801d12e,801dbd4,8020000,8020e40,8021ed0		40006000
+0802075c	26	PMAToUserBufferCopy	USB library	library	3	no	8020466,8020e66		40006000
+0802078a	8	SetISTR	USB library	library	1	no	8022afc		40005c00
+080207b8	12	SetBTABLE	USB library	library	1	no	8022430		40005c00
+080207da	14	GetENDPOINT	USB library	library	1	yes	802086a		40005000,40005c00
+080207e8	24	SetEPType	USB library	library	2	no	801badc,801dc8e,8022430		40005000,40005c00
+08020812	44	SetEPTxStatus	USB library	library	2	no	801badc,801dc8e,801fe70,8022430		40005000,40005c00
+0802083e	44	SetEPRxStatus	USB library	library	2	no	801badc,801dc8e,8022430		40005000,40005c00
+0802086a	40	SetDouBleBuffEPStall	USB library	library	2	no		80207da	40005000,40005c00
+080208b6	32	SetEPTxValid	USB library	library	1	no	801d12e,801dbd4,8021004,802128e		40005000,40005c00
+080208d6	32	SetEPRxValid	USB library	library	1	no	8012004,801badc,80212b8,8021baa,8021e90,8022430		40005000,40005c00
+0802092e	28	Clear_Status_Out	USB library	library	1	no	8022430		40005000,40005c00
+08020966	28	SetEPType_iso_stop	USB library	library	1	no	801badc,801dc8e,8022430		40005000,40005c00
+08020a2e	36	ClearDTOG_RX	USB library	library	1	no	801fe70		40005000,40005c00
+08020a52	36	ClearDTOG_TX	USB library	library	1	no	801fe70		40005000,40005c00
+08020aa4	24	SetEPTxAddr	USB library	library	2	no	8022430		40005c00,40006000
+08020abc	26	SetEPRxAddr	USB library	library	2	no	8022430		40005c00,40006000
+08020ad6	22	GetEPTxAddr	USB library	library	1	yes	8020000,8020e40		40005c00,40006000
+08020aec	24	GetEPRxAddr	USB library	library	1	yes	8020466,8020e66		40005c00,40006000
+08020b04	22	SetEPTxCount	USB library	library	2	no	801d12e,801dbd4,8020000,8020466,8020e40		40005c00,40006000
+08020b40	58	SetEPRxCount	USB library	library	2	no	801fe70,8020344,8022430		40005c00,40006000
+08020b9e	24	GetEPRxCount	USB library	library	1	yes	8020e66		40005c00,40006000
+08020bb6	42	SetEPDblBuffAddr	USB library	library	3	no	801badc,801dc8e,8022430		40005c00,40006000
+08020c38	156	SetEPDblBuffCount	USB library	library	3	no	801badc,801dc8e,8021140,8021ed0,8022004,8022430		40005c00,40006000
+08020e10	10	ByteSwap	USB library	library	1	yes	8020344		
+08020e28	24	USB_SIL_Init	USB library	library	0	yes	8022414,8022430		40005c00
+08020e40	38	USB_SIL_Write	USB library	library	3	yes	8021004,8021140,802128e,8021ed0,8022004	8020738,8020ad6,8020b04	
+08020e66	36	USB_SIL_Read	USB library	library	2	yes	801badc,8021140,80212b8	802075c,8020aec,8020b9e	
+08020e94	146	usb_setup	clock, pins and interrupts for USB	read	4	yes	80106d4	802330c,80233c8,8023486,8023bda,8023cd4,8023ce6,8024c68,8024c72	40010800
+08020f26	48	usb_pins_setup	no caller found (same code as in panel)	read	0	no		8023486,8023cd4,8023ce6	40010800
+08020f56	20	usb_clock_setup	no caller found	read	0	no		8023bda,8023ce6	
+08020f7c	58	usb_interrupts_setup	no caller found	read	0	no		8024c68,8024c72	
+08020fb6	10	usb_cable_stub	chip library glue	library	1	no	8022afc,8022b28		40005c00
+08020fc0	68	usb_connect	pulls the USB lines low or lets them go (same code as in shifter)	read	1	no	80106d4	8023cd4	40005c00,40010800
+08021004	156	usb_demo_joystick	sample report from pins; no caller found	library	0	no		80208b6,8020e40	40010800
+080210a0	54	number_to_text	digits for the USB serial text	library	3	no	80210d6		
+080210d6	42	usb_serial_from_chip_id	builds the USB serial text from the chip number	library	0	no	8022414	80210a0	
+08021124	20	usb_counter_next	message counter that skips 0	read	0	no	802135c,8021472,8021baa		
+08021138	8	usb_enter_low_power	marks USB asleep (same code as in shifter)	read	0	no			
+08021140	326	usb_audio_out	sound from the computer or console to the headset buffer	read	0	no		8020c38,8020e40,8020e66,802bfa0,802bfd2	40005c00
+08021286	8	usb_sent	marks the report as sent	read	0	no			
+0802128e	42	usb_send_pc	sends one report in PC mode	read	2	no	80109d8,8010a68,8010b76,8016c64,8019c08,801d12e,801eb2c,802135c,8021472,8021baa	80208b6,8020e40	
+080212b8	164	usb_received	USB message; passes on the update command	read	0	no	8014be4	8011fce,801e678,801f85a,80208d6,8020e66,8024b32,8024bf4,8024de2,8024e56	40013800
+0802135c	278	tuner_status_send	67 01 answer for the settings program	read	0	no	8016c64,801d12e,801eb2c,8021baa	8011fce,8021124,802128e,802bfa0,802bfd2	
+08021472	122	tuner_slots_send	67 answer with accessory states	read	0	no	8013c02,8021baa	8011fce,8021124,802128e,802bfa0,802bfd2	
+08021baa	2298	tuner_message_handler	67 messages of the settings program: read, write, accessories, update	read	1	no	8011802,8021e90	8011b1c,8011fce,80139b8,80139dc,80139e0,8014e08,8018e7c,8019346,801ad7a,801e678,801e6de,801e798,801e97c,801ee28,801f85a,80208d6,8021124,802128e,802135c,8021472,8024b32,8024bf4,802bfa0,802bfd2	40013800
+08021e90	64	usb_message_step	sorts a USB message by its first byte: 24, 67 or force feedback	read	0	no	8014be4	8012004,80179f8,80208d6,8021baa	
+08021ed0	224	usb_audio_in	headset microphone to the console or computer	read	0	no		8020738,8020c38,8020e40,802bfd2	40005c00
+08022004	156	usb_audio_in_2	the same for the second pipe	read	0	no		8020c38,8020e40,802bfd2	40005c00
+080220a0	206	audio_in_dma_interrupt	microphone buffer half full	read	0	no		80232a2,80232b6,80232d2	
+0802216e	296	audio_out_dma_interrupt	headset buffer half empty	read	0	no		8012568,80232a2,80232b6,80232d2,802bfa0,802bfd2	
+080222c4	310	usb_interrupt_work	USB events	library	0	no		8010942,801094a,8020548,8022430,8022b42,8022bc2	40005000,40005c00
+08022414	28	usb_device_init	chip library example code	library	0	no	8020520	8020e28,80210d6,8022afc	
+08022430	712	usb_device_reset	endpoints for PC or Xbox mode	read	0	no	80222c4	801dc38,802039e,80207b8,80207e8,8020812,802083e,80208d6,802092e,8020966,8020aa4,8020abc,8020b40,8020bb6,8020c38,8020e28,8022afc	40005c00
+08022708	16	usb_set_configuration	chip library example code	library	0	no			
+08022718	34	usb_status_in	notes a finished request	guess	0	no			
+0802273a	50	usb_status_out	notes a finished request	guess	0	no			
+0802276c	8	usb_set_address	chip library example code	library	0	no			
+08022774	224	usb_class_data	effect creation and sound settings from the computer	read	0	no		8017738	
+08022864	18	usb_hid_descriptor	chip library example code	library	1	yes	802295a	801ffe8	
+08022876	24	usb_class_data_buffer	room for class data	read	0	yes			
+0802288e	168	usb_audio_get	sound volume and range answers	read	0	yes		801766c	
+08022936	20	usb_get_protocol	chip library example code	library	1	yes	802295a		
+0802294a	8	usb_report_descriptor	chip library example code	library	1	no	802295a	801ffe8	
+08022952	8	usb_descriptor_2	chip library example code	library	1	no	802295a	801ffe8	
+0802295a	148	usb_data_setup	chip library example code, extended	read	1	yes		8022864,8022936,802294a,8022952	
+080229fe	40	usb_nodata_setup	chip library example code	library	1	yes			
+08022a16	22	usb_device_descriptor	PC or Xbox mode	read	1	no		801ffe8	
+08022a2c	22	usb_config_descriptor	PC or Xbox mode	read	1	no		801ffe8	
+08022a42	126	usb_string_descriptor	texts, serial from the chip number	read	4	yes		801ffe8	
+08022ac0	16	usb_get_interface	chip library example code	library	2	yes			
+08022ad0	16	usb_ready	is USB set up (same code as in shifter)	read	0	yes	8016c64,801c57c,801dc8e		
+08022afc	44	usb_power_on	chip library example code	library	0	yes	8022414,8022430	802078a,8020fb6	40005c00
+08022b28	26	usb_power_off	chip library example code	library	0	yes		8020fb6	40005c00
+08022b42	108	usb_suspend	chip library example code	library	0	no	80222c4		40005000,40005c00
+08022bae	20	usb_resume_init	chip library example code	library	0	no	8022bc2		40005c00
+08022bc2	130	usb_resume	chip library example code	library	1	no	801035c,80222c4	8022bae	40005c00
+08022c68	8	reset_handler	chip set-up, then copies start-up data and enters main (same code as in motor)	read	0	no		8022d2c	
+08022c82	2	endless_loop	endless loop	read	0	no			
+08022d2c	210	SystemInit	chip library	library	0	no	8022c68		40021000,40022000
+08022d5e	94	SystemCoreClockUpdate	chip library	library	0	no			40021000
+08022dd8	2	empty	returns at once	read	0	no			
+08022dda	2	endless_loop	endless loop	read	0	no			
+08022ddc	2	endless_loop	endless loop	read	0	no			
+08022dde	2	endless_loop	endless loop	read	0	no			
+08022de0	2	endless_loop	endless loop	read	0	no			
+08022de2	2	empty	returns at once	read	0	no			
+08022de4	2	empty	returns at once	read	0	no			
+08022de6	2	empty	returns at once	read	0	no			
+08022de8	2	empty	returns at once	read	0	no			
+08022dea	4	usb_interrupt	hands over to the USB library	read	0	no			40005c00
+08022dee	8	pin18_interrupt	clears the USB wake-up line	read	0	no		80233c8	
+08022df8	56	ADC_DeInit	chip library	library	1	no	801327e,801331e	8023cf8	40012400,40012800,40013c00
+08022e30	62	adc_init	chip library	library	2	no	801327e,801331e		
+08022e80	20	adc_enable	chip library	library	2	no	801327e,801331e		
+08022eba	10	ADC_ResetCalibration	chip library	library	1	no	801327e,801331e		
+08022ec4	14	adc_calibration_busy	chip library	library	1	yes	801327e,801331e		
+08022ed2	10	adc_calibration_start	chip library	library	1	no	801327e,801331e		
+08022edc	14	adc_calibration_busy	chip library	library	1	yes	801327e,801331e		
+08022eea	20	adc_software_start	chip library	library	2	no	801042e,801327e,801331e,80136b2,8013b40,8013c02		
+08022f30	116	ADC_RegularChannelConfig	chip library	library	4	no	801327e,801331e		
+08022fb8	6	ADC_GetConversionValue	chip library	library	1	yes	801042e,80136b2,8013b40,8013c02		
+08023030	74	ADC_InjectedChannelConfig	chip library	library	4	no			
+0802308a	10	ADC_SetInjectedOffset	chip library	library	3	no			
+08023094	14	adc_injected_value	chip library	library	2	yes			
+080230c0	24	ADC_TempSensorVrefintCmd	chip library	library	1	no	801327e		40012400
+080230ec	28	adc_interrupt_status	chip library	library	2	yes			
+08023128	218	DMA_DeInit	chip library	library	1	no	8013392,80134f6,80139fa,8018fce,801aba8,801deec,801e26c,801e2e6		40020000,40020400
+08023202	58	dma_init	chip library	library	2	no	8013392,80134f6,80139fa,8018fce,801aba8,801deec,801e26c,801e2e6		
+08023256	22	dma_enable	chip library	library	2	no	8013392,80134f6,80139fa,8014dd6,8018f5c,8018fce,8019150,8019346,8019dd2,801aba8,801b054,801deec,801e04c,801e26c,801e3e8,801e44a,801e4a4		
+0802326c	16	DMA_ITConfig	chip library	library	3	no	80134f6		
+0802327c	4	dma_count_set	chip library	library	2	no	8018f5c,8019150,801b054,801e3e8,801e4a4		
+08023280	6	dma_remaining	chip library	library	1	yes	8019150,801acc8,801b054,801e090,801e3e8,801e4a4		
+080232a2	20	DMA_ClearFlag	chip library	library	1	no	80220a0,802216e		40020000,40020400
+080232b6	28	DMA_GetFlagStatus	chip library	library	1	yes	80220a0,802216e		40020000,40020400
+080232d2	20	DMA_ClearITPendingBit	chip library	library	1	no	8014dd6,80220a0,802216e		40020000,40020400
+0802330c	108	exti_init	chip library	library	1	no	8010268,8020e94		40010400
+080233ac	28	exti_flag_get	chip library	library	1	yes	8010952,8010974		40010400
+080233c8	8	exti_pending_clear	chip library	library	1	no	8010952,8010974,8020e94,8022dee		40010400
+080233da	150	GPIO_DeInit	chip library	library	2	no		8023cf8	40010c00,40011000,40011400,40011800,40011c00,40012000
+08023470	22	GPIO_AFIODeInit	chip library	library	0	no		8023cf8	
+08023486	156	GPIO_Init	chip library	library	2	no	8010268,8013204,801327e,8013392,80134f6,80136b2,80139fa,8018fce,801aba8,801deec,801e346,8020e94,8020f26		
+08023522	16	gpio_init_defaults	chip library	library	1	no	80136b2		
+08023532	14	GPIO_ReadOutputOrInputBit	chip library	library	2	yes	80106d4,80136b2,8013b40,8013c02		
+0802355a	4	GPIO_SetBits	chip library	library	2	no	801042e,80106d4,8012ee2,80136b2,801479e,801deec		
+0802355e	4	GPIO_ResetBits	chip library	library	2	no	8010268,801042e,8012ee2,80136b2,8013b40,8014e94,801b4d4,801deec,801e158,80260fe		
+08023580	22	GPIO_EventOutputConfig	chip library	library	2	no			40010000
+0802359c	82	GPIO_PinRemapConfig	chip library	library	2	no	8013204,801aba8		40010000
+0802361c	34	GPIO_EXTILineConfig	chip library	library	2	no	8010268		40010000
+08023690	38	I2C_DeInit	chip library	library	1	no	8013204	8023d0a	40005400
+080236b6	178	I2C_Init	chip library	library	2	no	8013204	8023c2e	
+08023784	20	dma_enable	chip library	library	2	no	8013204		
+080237c0	20	spi_nss	chip library	library	2	no	8012438,8012568,801263a,8012808,8012834,80129e2,8012c62		
+080237d4	20	spi_nss	chip library	library	2	no	8012438,8012568,801263a,8012808,8012834,80129e2,8012c62		
+080237e8	20	spi_nss	chip library	library	2	no	8012438,8012808,80129e2,8012c62		
+08023844	4	I2C_SendData	chip library	library	2	no	8012438,8012568,801263a,8012808,8012834,80129e2,8012c62		
+08023848	6	I2C_ReceiveData	chip library	library	1	yes	8012438,8012808,80129e2,8012c62		
+0802384e	16	I2C_Send7bitAddress	chip library	library	3	no	8012438,8012568,801263a,8012808,8012834,80129e2,8012c62		
+0802385e	10	I2C_ReadRegister	chip library	library	2	yes			
+0802392a	24	I2C_CheckEvent	chip library	library	2	yes	8012438,8012568,801263a,8012808,8012834,80129e2,8012c62		
+08023950	42	I2C_GetFlagStatus	chip library	library	2	yes	8012438,8012568,801263a,8012808,8012834,80129e2,8012c62		
+08023980	36	I2C_GetITStatus	chip library	library	2	yes			
+080239b8	6	IWDG_WriteAccessCmd	chip library	library	1	no	8014e94,80260fe		40003000
+080239be	6	IWDG_SetPrescaler	chip library	library	1	no	8014e94,80260fe		40003000
+080239c4	6	IWDG_SetReload	chip library	library	1	no	8014e94,80260fe		40003000
+080239ca	10	watchdog_refresh	chip library	library	0	no	80106d4,8014e94,80260fe		40003000
+080239d4	10	IWDG_Enable	chip library	library	0	no	8014e94,80260fe		40003000
+080239f4	24	PWR_DeInit	chip library	library	0	no		8023d0a	
+08023a0c	6	PWR_BackupAccessCmd	chip library	library	1	no	8010646		
+08023aa0	50	RCC_DeInit	chip library	library	0	no	80103b2		40021000
+08023ad2	48	clock_crystal	chip library	library	1	no	80103b2		40021000
+08023b02	42	clock_flag_get	chip library	library	1	yes	80103b2,80136b2,8023b2c		40021000
+08023b2c	44	clock_crystal_wait	chip library	library	0	yes		8023b02	
+08023b68	6	RCC_HSICmd	chip library	library	1	no	80103b2		
+08023b7e	6	clock_pll_enable	chip library	library	1	no	80103b2		
+08023b84	14	clock_source	chip library	library	1	no	80103b2		40021000
+08023b9c	14	clock_ahb_divider	chip library	library	1	no	80103b2		40021000
+08023baa	14	clock_apb1_divider	chip library	library	1	no	80103b2		40021000
+08023bb8	16	clock_apb2_divider	chip library	library	1	no	80103b2		40021000
+08023bda	18	RCC_USBCLKConfig	chip library, with one more divider bit than an STM32F103 has	library	1	no	8020e94,8020f56		40021000
+08023bec	14	RCC_ADCCLKConfig	chip library	library	1	no	801327e,801331e		40021000
+08023c16	6	RCC_LSICmd	chip library	library	1	no	80103b2		
+08023c1c	10	RCC_RTCCLKConfig	chip library	library	1	no	8010646		40021000
+08023c26	8	RCC_RTCCLKCmd	chip library	library	1	no	8010646		
+08023c2e	148	RCC_GetClocksFreq	chip library	library	1	no	801f928,801f9a4,801fa1e,801fa98,80236b6,8024998,80252a0		40021000
+08023cc2	18	clock_ahb_gate	chip library	library	2	no	8013392,80134f6,80139fa,8018fce,801aba8,801deec,801e26c,801e2e6		40021000
+08023cd4	18	clock_apb2_gate	chip library	library	2	no	8013204,801327e,80134f6,80136b2,80139fa,8018fce,801aba8,801deec,801e346,801fcb8,8020e94,8020f26,8020fc0		40021000
+08023ce6	18	clock_apb1_gate	chip library	library	2	no	8010646,8013204,8013392,80134f6,8018fce,801deec,801e346,801f928,801f9a4,801fa1e,801fa98,801fbc8,801fc42,8020e94,8020f26,8020f56		40021000
+08023cf8	18	clock_apb2_reset	chip library	library	2	no	8022df8,80233da,8023470,8023e9a,8024938,8025220		40021000
+08023d0a	18	clock_apb1_reset	chip library	library	2	no	8023690,80239f4,8023e9a,8024938,8025220		40021000
+08023d1c	8	RCC_BackupResetCmd	chip library	library	1	no	8024d18		
+08023d3e	12	clock_24_bit_enable	sets one enable bit an STM32F103 does not have	guess	0	no	80136b2		40021000
+08023d9a	14	RTC_EnterConfigMode	chip library	library	0	no	8023dc8,8023de2,8023dfe		40002800
+08023db6	18	RTC_GetCounter	chip library	library	0	yes	8013c02,801405a,801430a,80145c4,801479e,8014be4		40002800
+08023dc8	40	RTC_SetCounter	chip library	library	2	no	80106d4	8023d9a	40002800
+08023de2	28	RTC_SetPrescaler	chip library	library	2	no	8010646	8023d9a	40002800
+08023dfe	26	RTC_SetAlarm	chip library	library	2	no		8023d9a	40002800
+08023e2c	12	RTC_WaitForLastTask	chip library	library	0	no	8010646		40002800
+08023e38	20	RTC_WaitForSynchro	chip library	library	0	no	8010646		40002800
+08023e9a	266	TIM_DeInit	chip library	library	2	no		8023cf8,8023d0a	40000000,40000400,40000800,40000c00,40001000,40001400,40001800,40001c00,40002000,40013400,40014c00,40015000,40015400
+08023fa4	96	TIM_TimeBaseInit	chip library	library	2	no	8013392,80139fa,801f928,801f9a4,801fa1e,801fa98,801fbc8,801fc42,801fcb8		40000000,40000400,40000800,40000c00,40001000,40001400,40012c00,40013400
+08024004	88	TIM_OC1Init	chip library	library	2	no	8013392		40012c00,40013400
+0802405c	120	TIM_OC2Init	chip library	library	2	no			40012c00,40013400
+080240d4	116	TIM_OC3Init	chip library	library	2	no	80139fa		40012c00,40013400
+08024148	90	TIM_OC4Init	chip library	library	2	no			40012c00,40013400
+080241ca	24	TIM_SetIC2Prescaler	chip library	library	2	no	80242e6,80243f4		
+080241e2	102	TI2_Config	chip library	library	4	no	80242e6,80243f4,8024544		40000000,40000400,40000800,40000c00,40012c00,40013400
+08024248	16	TIM_SetIC1Prescaler	chip library	library	2	no	80242e6,80243f4		
+08024258	90	TI1_Config	chip library	library	4	no	80242e6,80243f4,8024544		40000000,40000400,40000800,40000c00,40012c00,40013400
+080242e6	310	TIM_ICInit	chip library	library	2	no	801fbc8,801fc42,801fcb8	80241ca,80241e2,8024248,8024258	40000000,40000400,40000800,40000c00,40012c00,40013400
+080243f4	104	TIM_PWMIConfig	chip library	library	2	no		80241ca,80241e2,8024248,8024258	
+0802445c	34	TIM_BDTRConfig	chip library	library	2	no			
+080244a4	16	TIM_ICStructInit	chip library	library	1	no	801fbc8,801fc42,801fcb8		
+080244c6	20	dma_enable	chip library	library	2	no	8013392,80139fa,8014dd6,801f928,801f9a4,801fa1e,801fa98,801fbc8,801fc42,801fcb8		
+080244da	22	timer_outputs_enable	chip library	library	2	no	8013392,80139fa,8014dd6		
+080244f0	16	uart_dma_enable	chip library	library	3	no	801f928,801f9a4,801fa1e,801fa98		
+0802450c	16	uart_dma_enable	chip library	library	3	no	8013392,80139fa,8014dd6		
+08024526	12	TIM_SelectInputTrigger	chip library	library	2	no	8024532,8024544		
+08024532	18	TIM_ITRxExternalClockConfig	chip library	library	0	no		8024526	
+08024544	46	TIM_TIxExternalClockConfig	chip library	library	3	no		80241e2,8024258,8024526	
+08024572	24	TIM_ETRConfig	chip library	library	4	no	802458a,802459c		
+0802458a	18	TIM_ETRClockMode1Config	chip library	library	1	no		8024572	
+0802459c	18	TIM_ETRClockMode2Config	chip library	library	1	no		8024572	
+080245c0	50	TIM_EncoderInterfaceConfig	chip library	library	4	no	801fbc8,801fc42,801fcb8		
+08024632	20	spi_nss	chip library	library	2	no	8013392,80139fa		
+08024682	12	timer_output1_preload	chip library	library	2	no	8013392		
+080246a2	12	timer_output3_preload	chip library	library	2	no	80139fa		
+080247d4	22	TIM_CCxCmd	chip library	library	3	no			
+080247ea	22	TIM_CCxNCmd	chip library	library	3	no			
+08024800	70	TIM_SelectOCxM	chip library	library	3	no			
+080248c2	4	TIM_SetCounter	chip library	library	2	no	801fbc8,801fc42,801fcb8		
+0802491a	24	timer_interrupt_status	chip library	library	2	yes	801fb14,801fb38,801fb5c,801fb80,801fba4		
+08024932	6	TIM_ClearITPendingBit	chip library	library	2	no	801fb14,801fb38,801fb5c,801fb80,801fba4		
+08024938	96	USART_DeInit	chip library	library	1	no		8023cf8,8023d0a	40004400,40004800,40004c00,40005000,40013800
+08024998	174	USART_Init	chip library	library	2	no	8018fce,801aba8,801deec,801e346	8023c2e	40013800
+08024a5c	30	USART_ClockInit	chip library	library	2	no			
+08024a86	20	uart_enable	chip library	library	2	no	8010268,8018fa4,8018fce,8019dd2,801aba8,801deec,801e346		
+08024a9a	48	uart_interrupt_config	chip library	library	3	no	8018fce,801aba8,801e346		
+08024aca	16	uart_dma_enable	chip library	library	3	no	8018fce,8019346,801aba8,801deec,801e04c,801e26c,801e2e6		
+08024b32	8	USART_SendData	chip library	library	2	no	801ad7a,80212b8,8021baa		
+08024b3a	8	USART_ReceiveData	chip library	library	1	yes	801b054		
+08024bf4	14	USART_GetFlagStatus	chip library	library	2	yes	8019150,801ad7a,801b054,80212b8,8021baa		
+08024c02	6	uart_flag_clear	chip library	library	2	no	8019346,801e04c,801e44a		
+08024c08	62	uart_interrupt_status	chip library	library	2	yes	8019150,801b054,801e3e8		
+08024c68	10	nvic_priority_group	chip library	library	1	no	80106d4,8020e94,8020f7c		e000ec00
+08024c72	94	nvic_init	chip library	library	1	no	8010268,80134f6,8018fce,801aba8,801e346,801f928,801f9a4,801fa1e,801fa98,8020e94,8020f7c		e000e400,e000ec00
+08024cd0	14	NVIC_SetVectorTable	chip library	library	2	no	80106d4		e000ec00
+08024cf2	24	SysTick_CLKSourceConfig	chip library	library	1	no	8011f88		e000e000
+08024d18	18	BKP_DeInit	chip library	library	0	no	8010646	8023d1c	
+08024d5e	12	BKP_WriteBackupRegister	chip library	library	3	no			
+08024d6c	12	BKP_ReadBackupRegister	chip library	library	2	yes			
+08024de2	12	flash_unlock	chip library	library	0	no	801479e,801f85a,80212b8		40022000
+08024e12	34	FLASH_GetBank1Status	chip library	library	0	yes	8024e34,8024ec2		40022000
+08024e34	34	flash_wait	chip library	library	0	yes	8024e56,8024e8e,8024f26,8024f7a,8024fc2,8024ff2,8025030,80250ce,802514c	8024e12	
+08024e56	56	FLASH_ErasePage	chip library	library	1	no	801479e,801f85a,80212b8	8024e34	40022000
+08024e8e	52	FLASH_EraseAllPages	chip library; no caller found	library	0	no		8024e34	40022000
+08024ec2	34	flash_wait	chip library	library	0	yes	8024ee4	8024e12	
+08024ee4	52	FLASH_EraseAllPages	chip library; no caller found	library	0	no		8024ec2	40022000
+08024f18	14	FLASH_GetReadOutProtectionStatus	chip library	library	0	yes	8024f26		40022000
+08024f26	84	FLASH_EraseOptionBytes	chip library; no caller found	library	0	no		8010238,8024e34,8024f18	40022000
+08024f7a	72	FLASH_ProgramWord	chip library	library	2	no		8024e34	40022000
+08024fc2	48	FLASH_ProgramHalfWord	chip library	library	2	no	801f81c	8024e34	40022000
+08024ff2	62	FLASH_ProgramOptionByteData	chip library; no caller found	library	2	no		8024e34	40022000
+08025030	158	FLASH_EnableWriteProtection	chip library; no caller found	library	1	no		8024e34	40022000
+080250ce	126	FLASH_ReadOutProtection	chip library; no caller found	library	1	no		8024e34	40022000
+0802514c	76	FLASH_UserOptionByteConfig	chip library; no caller found	library	3	no		8024e34	40022000
+08025220	72	SPI_I2S_DeInit	chip library	library	1	no	801042e,80134f6,8013b40	8023cf8,8023d0a	40003800,40003c00,40013000
+08025268	56	spi_init	chip library	library	2	no			
+080252a0	150	I2S_Init	chip library	library	2	no	80134f6	8023c2e	
+08025374	20	spi_nss	chip library	library	2	no	80134f6		
+080253a0	16	uart_dma_enable	chip library	library	3	no	80134f6		
+0802544c	44	SPI_I2S_GetITStatus	chip library	library	2	yes			
+08025494	34	display_page_show	picture command for a page	read	1	no	80108f6,80254ca,80254e8	801e51c	
+080254b6	20	display_page_blank	picture command for the empty page	read	0	no	80108f6,8025718	801e51c	
+080254ca	30	page_next	next game page	read	0	no	8010a68	8025494	
+080254e8	30	page_previous	previous game page	read	0	no	8010a68	8025494	
+08025506	26	display_beep	sound command to the display	guess	1	no	80106d4	801e51c	
+08025520	22	setting_next	next quick setting	read	0	no	8010a68		
+08025536	22	setting_previous	previous quick setting	read	0	no	8010a68		
+080255ba	112	setting_step	changes a quick setting and shows it	read	0	no	8010a68	801e51c	
+080255f6	26	display_brightness	brightness command 0x82	read	1	no	801479e,8014e08,801b4d4,801e97c,8025634,80260fe	801e51c	
+08025614	32	menu_page_open	shows a menu page and remembers it	read	1	no	801e97c,8025634,8025b0c,8025e66,80260fe,8026326	801e51c,8026566	
+08025634	78	menu_start	first menu page after power-on	read	4	yes	80106d4,8025718	801e51c,80255f6,8025614,8025bb6	
+08025682	20	display_restart	restart command for the display	read	0	no	8012004	801e44a	
+080256de	58	dash_digits_send	ten digits to the display	read	1	no	80106d4,80115c0,8025718	801e51c,802bfa0	
+08025718	94	display_ready	display answered: first page and values	read	1	no	80109d8	801e51c,80254b6,8025634,80256de	
+08025776	82	text_place	text with padding	read	6	no		802bfa0,802bfc4	
+080257c8	102	number_place	number with padding	read	5	no	8026566,802687c,802701a,802712e	802bfa0,802bfc4,802bfd2,802caf8	
+0802582e	6	menu_callback_set	function for the menu	read	1	no	80106d4		
+08025834	12	menu_callback_run	runs it	read	0	no	8026566		
+0802584e	14	popup_close	back to the page behind	read	0	no	8025904		
+08025904	68	popup_step	closes a pop-up after its time	read	0	no	8010684	802584e	
+0802593a	58	quick_settings_show	four values	read	0	no	80108f6	801e51c	
+08025974	106	tyres_a_send	four picture numbers	guess	1	no	8011704	801e51c,802bfa0	
+080259de	106	tyres_b_send	four picture numbers	guess	1	no	8011e40	801e51c,802bfa0	
+08025a48	8	menu_style_set	stores one value	guess	1	no	801e97c		
+08025a50	50	marks_show	two marks on or off	read	2	no	8026566	801e51c	
+08025b0c	170	menu_live_step	live values on calibration and test pages	read	0	no	8010684	80115c0,80139dc,8025614	
+08025bb6	98	menu_live_values	pedal, paddle and wheel values for the live pages	read	6	no	8016c64,801d12e,8025634	8027e12	
+08025c18	1616	menu_up	up button, per page	read	2	yes	8019dd2	8014e08,8026790,8026e20,8027476,8027e12	
+08025e66	1894	menu_down	down button, per page	read	2	yes	8019dd2	8014e08,801ee1c,8025614,8026790,8026e20,80273c8,8027e12	
+080260fe	2228	menu_select	select button, per page	read	0	no	80155b4,8019dd2	8011fce,8012568,8014e08,801ee1c,801f208,801f85a,802355e,80239b8,80239be,80239c4,80239ca,80239d4,80255f6,8025614,802712e,80273c8,8027e12	40010800
+08026326	954	menu_side	left and right, per page	guess	0	no	8019dd2	8014e08,801ee1c,8025614,80273c8,8027e12	
+08026566	6916	menu_page_draw	values of every menu page	read	0	yes	8013c02,80155b4,8019dd2,801e798,801e97c,801f484,8025614	801e51c,801ee1c,80257c8,8025834,8025a50,8026790,802687c,8026e20,802701a,80273c8,8027e12,802bfa0,802bfd2	
+08026790	78	menu_list_cursor	cursor in a list	read	0	no	8025c18,8025e66,8026566	801e51c,802bfa0	
+0802687c	1226	menu_status_icons	small pictures for connected parts	read	0	no	8019554,801e158,801eb2c,8026566	801e51c,80257c8,802bfa0,802bfd2,802caf8	
+08026e20	82	menu_list_cursor_2	cursor in another list	read	0	no	8025c18,8025e66,8026566	801e51c,802bfa0	
+08026f4c	2			not read	0	no			
+0802701a	38	menu_text_send_a	two-digit text	read	1	no	8026566	801e51c,80257c8	
+0802712e	38	menu_text_send_b	two-digit text	read	1	no	80260fe	801e51c,80257c8	
+080273c8	174	clock_page_draw	date and time page	read	0	no	8025e66,80260fe,8026326,8026566,8027476	801e51c,802bfa0	
+08027476	208	clock_page_step	date and time page, buttons	read	0	no	8025c18	801ee1c,80273c8	
+08027e12	736	pedal_curve_draw	response curve pictures	read	0	no	8025bb6,8025c18,8025e66,80260fe,8026326,8026566	801e51c,802bfa0	
+0802a40a	14	telemetry_history_index	reads the ring index (same code as in motor)	guess	0	yes	802aad2	802bc90	
+0802a418	10	telemetry_history_index_set	as in the motor chip	guess	1	no	802aad2	802bca4	
+0802a448	60	telemetry_history_step	as in the motor chip	guess	1	no	802aad2,802adda,802b0ae	802a562,802bc6c,802bc90	
+0802a49c	198	param_axis_update	as in the motor chip	read	2	no		802a562,802bc6c,802bc80,802bc90,802bca4,802c0a6,802c0b2,802c116,802c4cc	
+0802a562	16	telemetry_history_address	as in the motor chip	read	1	yes	802a448,802a49c,802b0ae		
+0802a58c	12	param_effect_address	address of a table entry (same code as in motor)	read	1	yes	801b156,801b1bc,802aad2		
+0802a598	30	param_effect_active	as in the motor chip	read	1	yes	802a704	802bc90	
+0802a5b6	54	param_effect_clear	as in the motor chip	read	1	no	802a5ec,802a812,802a86e,802a8c2,802a942	802bc80	
+0802a5ec	280	param_effect_run_body	as in the motor chip	read	4	no	802a704	80139dc,802a5b6,802aca8,802ad28,802bc6c,802bc80,802bc90,802bca4,802bcd4,802bcf2,802bcf6,802c002,802c0a6,802c0b2,802c116,802c4cc	
+0802a704	22	param_effect_run	as in the motor chip	read	1	no	802aab6	802a598,802a5ec	
+0802a71a	248	param_effect_resize	as in the motor chip	read	2	yes	802a812,802a942	802a990,802a9a4,802a9b8,802bca4,802bcb4,802bcc0	
+0802a812	92	param_effect_write	writes data into one entry's area (same code as in motor)	read	4	yes		802a5b6,802a71a,802a990,802a9a4,802bca4,802bd26	
+0802a86e	84	param_effect_start	as in the motor chip	read	1	no		802a5b6,802bc90,802bca4	
+0802a8c2	48	param_effect_stop_keep	as in the motor chip	read	1	no		802a5b6,802bc90,802bca4	
+0802a8f2	40	param_effect_pause	as in the motor chip	read	1	no		802bc90,802bca4	
+0802a91a	40	param_effect_continue	as in the motor chip	read	1	no		802bc90,802bca4	
+0802a942	60	param_effect_stop	as in the motor chip	read	1	no	802a97e	802a5b6,802a71a,802bc90,802bca4	
+0802a97e	18	param_effects_stop_all	stops all table entries (same code as in motor)	read	0	no		802a942	
+0802a990	20	param_effect_length	reads one entry's data length (same code as in motor)	read	1	yes	802a71a,802a812	802bc90	
+0802a9a4	20	param_effect_offset	reads one entry's data start (same code as in motor)	read	1	yes	802a71a,802a812	802bc90	
+0802a9b8	14	param_effect_offset_set	stores a data start (same code as in motor)	read	1	no	802a71a	802bca4	
+0802a9d2	54	param_effects_init	as in the motor chip	read	2	no		802bc34,802bfd2	
+0802a9f4	130	param_effects_end	timing averages, as in the motor chip	read	0	no	802aab6	80139dc,802bc6c,802bc80,802bc90,802bca4,802c002,802c0b2,802c116,802c4cc	
+0802aa76	64	param_effects_begin	as in the motor chip	read	0	no	802aab6	80139dc,802bc6c,802bc80,802bca4	
+0802aab6	28	param_effects_step	as in the motor chip; no direct caller found	read	0	no		802a704,802a9f4,802aa76	
+0802aad2	460	query_collect	as in the motor chip	read	2	no	801b156,801b1fa,801b266	802a40a,802a418,802a448,802a58c,802bc6c,802bc90	
+0802aca8	128	program_operation	as in the motor chip	read	4	yes	802a5ec	802adda,802b0ae,802bc0e,802bd06,802bd22	
+0802ad28	60	program_operation_skip	as in the motor chip	read	1	no	802a5ec	802ad64,802bc0e,802bd06,802bd22	
+0802ad64	60	program_operand_skip	as in the motor chip	read	1	no	802ad28	802bd06,802bd22	
+0802adac	44	program_read_bytes	reads up to n bytes, high byte first (same code as in motor)	read	2	yes	802adda,802b0ae	802bd06,802bd22	
+0802add8	2	program_read_bytes	as in the motor chip	read	2	yes	802adda		
+0802adda	614	program_operand_read	as in the motor chip	read	2	yes	802aca8	802a448,802adac,802add8,802bc6c,802bc90,802bd06,802bd22,802c0b2,802c116,802c4cc	
+0802b0ae	480	program_result_write	as in the motor chip	read	3	no	802aca8	802a448,802a562,802adac,802bc80,802bc90,802bd06,802bd22,802c002	
+0802b378	24	op_add	small-program operation	read	2	yes		802c002	
+0802b390	24	op_subtract	small-program operation	read	2	yes		802c0a6	
+0802b3a8	24	op_multiply	small-program operation	read	2	yes		802c0b2	
+0802b3c0	24	op_divide	small-program operation	read	2	yes		802c116	
+0802b3d8	52	op_remainder	small-program operation	read	2	yes		802c530,802c556,802e0a4	
+0802b40c	26	op_square	small-program operation	read	2	yes		802c0b2	
+0802b426	34	op_cube	small-program operation	read	2	yes		802c0b2	
+0802b448	32	op_square_root	small-program operation	read	2	yes		802c530,802c556,802edf4	
+0802b4aa	28	op_reciprocal	small-program operation	read	2	yes		802c116	
+0802b4c6	24	op_sine	small-program operation	read	2	yes		802ec6c	
+0802b4de	24	op_cosine	small-program operation	read	2	yes		802df28	
+0802b4f6	24	op_tangent	small-program operation	read	2	yes		802eed0	
+0802b50e	26	op_times_pi	small-program operation	read	2	yes		802c0b2	
+0802b528	26	op_divide_pi	small-program operation	read	2	yes		802c116	
+0802b542	32	op_degrees_to_radians	small-program operation	read	2	yes		802c0b2,802c116	
+0802b562	32	op_radians_to_degrees	small-program operation	read	2	yes		802c0b2,802c116	
+0802b616	40	op_or	small-program operation	read	2	yes	802b65e		
+0802b63e	30	op_not	small-program operation	read	2	yes	802b65e		
+0802b65e	26	op_nor	small-program operation	read	3	yes		802b616,802b63e	
+0802b678	34	op_compare_1	small-program operation: comparison	read	2	yes		802c5a4	
+0802b6ac	34	op_compare_2	small-program operation: comparison	read	2	yes		802c5a4	
+0802b6ce	34	op_compare_3	small-program operation: comparison	read	2	yes		802c590	
+0802b6f0	34	op_compare_4	small-program operation: comparison	read	2	yes		802c590	
+0802b74e	34	op_compare_5	small-program operation: comparison	read	2	yes		802c590	
+0802b826	38	op_bit_set	small-program operation	read	2	yes		802c4cc	
+0802b84c	38	op_bit_clear	small-program operation	read	2	yes		802c4cc	
+0802b882	32	op_table_read	small-program operation	read	2	yes		802bc6c	
+0802b8a2	42	op_table_read_wrapped	small-program operation	read	2	yes		802bc6c	
+0802b8cc	244	op_table_interpolate	small-program operation	read	4	yes		802bc6c,802c0a6,802c0b2,802c116,802c590,802c5a4	
+0802b9c0	52	op_range_test	small-program operation: below, inside or above	read	2	yes		802c590,802c5a4	
+0802b9f4	74	op_range_scale_limited	small-program operation	read	2	yes		802c0a6,802c0b2,802c116,802c590,802c5a4	40000000
+0802ba3e	44	op_range_scale	small-program operation	read	2	yes		802c0a6,802c0b2,802c116	40000000
+0802ba6a	48	op_length	small-program operation	read	2	yes		802c002,802c0b2,802ee40	
+0802baa4	32	op_scaled_cosine	small-program operation	read	2	yes		802c0b2,802df28	
+0802bac4	32	op_scaled_sine	small-program operation	read	2	yes		802c0b2,802ec6c	
+0802bae4	24	op_int_to_float	small-program operation	read	2	yes		802c4cc	
+0802bafc	24	op_float_to_int	small-program operation	read	2	yes		802c508	
+0802bb14	28	op_int_subtract	small-program operation	read	2	yes		802c4cc	
+0802bb44	34	op_int_remainder	small-program operation	read	2	yes		802c4cc	
+0802bb80	36	op_int_degrees_to_radians	small-program operation	read	2	yes		802c0b2,802c116,802c4cc	
+0802bba4	60	op_axis_to_radians	small-program operation: uses the steering range	read	2	yes		802c0b2,802c116,802c192,802c4cc	
+0802bc0e	12	program_operation_find	operation number to table entry (same code as in motor)	read	1	yes	802aca8,802ad28		
+0802bc34	38	param_table_allocate	reserves and clears the table (same code as in motor)	read	1	no	802a9d2	802bfd2,802e138,802e188	
+0802bc5a	18	param_table_release	frees the table; no caller found	read	0	no		802e138	
+0802bc6c	20	param_get_int	bounds-checked read (same code as in motor)	read	1	yes	802a448,802a49c,802a5ec,802a9f4,802aa76,802aad2,802adda,802b882,802b8a2,802b8cc		
+0802bc80	16	param_set_int	bounds-checked write (same code as in motor)	read	2	no	802a49c,802a5b6,802a5ec,802a9f4,802aa76,802b0ae		
+0802bc90	20	param_get_int	bounds-checked read (same code as in motor)	read	1	yes	801b156,801b1bc,802a40a,802a448,802a49c,802a598,802a5ec,802a86e,802a8c2,802a8f2,802a91a,802a942,802a990,802a9a4,802a9f4,802aad2,802adda,802b0ae,802bd76		
+0802bca4	16	param_set_int	bounds-checked write (same code as in motor)	read	2	no	802a418,802a49c,802a5ec,802a71a,802a812,802a86e,802a8c2,802a8f2,802a91a,802a942,802a9b8,802a9f4,802aa76,802bd40		
+0802bcb4	12	program_memory_move	copies inside the program memory (same code as in motor)	read	2	no	802a71a	802bfa0	
+0802bcc0	20	program_memory_fill	as in the motor chip	read	3	no	802a71a	802bfc4	
+0802bcd4	30	program_reader_open	makes a reader for a program's bytes (same code as in motor)	read	2	no	802a5ec	802e188	
+0802bcf2	4	heap_free_entry	compiler library	library	1	no	802a5ec		
+0802bcf6	16	program_reader_at_end	is everything read (same code as in motor)	read	1	yes	802a5ec		
+0802bd06	28	program_reader_next	takes the next byte (same code as in motor)	read	1	yes	802aca8,802ad28,802ad64,802adac,802adda,802b0ae		
+0802bd22	4	program_reader_byte	the byte last read (same code as in motor)	read	1	yes	802aca8,802ad28,802ad64,802adac,802adda,802b0ae		
+0802bd26	20	program_memory_write	as in the motor chip	read	3	no	802a812	802bfa0	
+0802bd40	54	param_write_block	as in the motor chip	read	3	no		802bca4	
+0802bd76	52	param_read_block	as in the motor chip	read	3	no	801b10c	802bc90	
+0802bdac	236	clone_pll_setup	the clock maker's own routine for the clone chip: unlocks and sets multipliers beyond an STM32F103 (same code as in panel)	read	3	yes	80103b2		40016c00,40021000,40022000
+0802bf5c	32	shift_right_64	compiler library	library	3	yes	801f484,802c5e4,802c7ae,802c878,802c9c2,802ca62		
+0802bf7c	20	rand	compiler library	library	0	yes	801430a		
+0802bf90	6	srand	compiler library	library	1	no	801430a		
+0802bfa0	36	memcpy	compiler library	library	3	no	80109d8,8010a68,8010b76,8010c96,8011802,8012004,8015a6e,8015b66,8016c64,80179f8,801833a,8019150,8019246,8019346,8019554,801996e,8019c08,8019dd2,801acc8,801ae76,801b054,801b2dc,801b4bc,801b6ec,801b7aa,801b7cc,801b9a8,801badc,801c2f0,801c57c,801d12e,801dbd4,801dc8e,801e04c,801e090,801e3e8,801e44a,801e51c,801e798,801eb2c,801f020,8021140,802135c,8021472,8021baa,802216e,80256de,8025776,80257c8,8025974,80259de,8026566,8026790,802687c,8026e20,80273c8,8027e12,802bcb4,802bd26		
+0802bfc4	14	memset_core	compiler library	library	3	no	8010c96,801ee28,801f208,8025776,80257c8,802bcc0,802bfd2,802bfd6		
+0802bfd2	4	memclr	compiler library	library	2	no	8010c02,8010c6e,8010cbe,8011802,8013392,80136b2,80139fa,8017738,8017880,8018fce,80192c0,8019468,80194aa,8019554,801996e,8019c08,8019dd2,801aba8,801badc,801deec,801e26c,801e2e6,801e4a4,801eb2c,801ee28,801f208,8021140,802135c,8021472,8021baa,8021ed0,8022004,802216e,80257c8,8026566,802687c,802a9d2,802bc34	802bfc4	
+0802bfd6	18	memset	compiler library	library	3	yes		802bfc4	
+0802bfe8	26	memcmp_like	compiler library	library	3	no	8013c02,8016c64,801d12e,801e158,801eb2c		
+0802c002	164	float_add	compiler library	library	2	yes	80122fa,80123be,801405a,8014efa,8017ad2,8017b44,8017c52,8017d1a,8017da6,8017e52,8017f04,8017fda,80180ac,801833a,8018dc0,802a5ec,802a9f4,802b0ae,802b378,802ba6a,802c0a6,802c0ac,802d464,802df28,802ec6c,802eed0	802c688	
+0802c0a6	6	float_sub	compiler library	library	2	no	80122fa,80123be,8014122,8017ad2,8017b44,8017c52,8017d1a,8017da6,8017e52,8017f04,8018dc0,802a49c,802a5ec,802b390,802b8cc,802b9f4,802ba3e,802d464,802df28,802ec6c,802eed0	802c002	
+0802c0ac	6	float_rsub	compiler library	library	1	no	80123be,8014122,8014efa,8018dc0,802d464,802df28,802ec6c,802eed0	802c002	
+0802c0b2	100	float_mul	compiler library	library	2	yes	8010cbe,8011802,8011b1c,80122fa,80123be,80139b8,8013fd0,801405a,8014122,8014efa,8015318,8017ad2,8017b44,8017c52,8017d1a,8017da6,8017e52,8017f04,8017fda,80180ac,8018102,8018128,801833a,8018448,8018dc0,802a49c,802a5ec,802a9f4,802adda,802b3a8,802b40c,802b426,802b50e,802b542,802b562,802b8cc,802b9f4,802ba3e,802ba6a,802baa4,802bac4,802bb80,802bba4,802d464,802df28,802ec6c,802eed0		
+0802c116	124	float_div	compiler library	library	2	yes	8010cbe,8011802,8011b1c,8014122,8014efa,8017b28,8017b44,8017c40,8017c52,8017d1a,8017da6,8017e52,8017f04,8017fda,80180ac,8018102,8018128,801833a,8018dc0,802a49c,802a5ec,802a9f4,802adda,802b3c0,802b4aa,802b528,802b542,802b562,802b8cc,802b9f4,802ba3e,802bb80,802bba4,802df28,802eed0	802c688	
+0802c192	24	float_scale	compiler library	library	2	yes	8017e52,8017fda,8018128,8018448,8018dc0,802bba4,802d45a,802d464,802df28		
+0802c1aa	218	double_add	compiler library	library	4	yes	8018dc0,802c2ec,802c2f2,802cb70,802cff4,802d0a0,802d18c,802d66a,802e1f4	802c646,802c664,802c7ae	
+0802c284	34			not read	4	yes	8034f3a		
+0802c2ec	6	double_sub	compiler library	library	0	no	8018dc0,802cb70,802cef8,802d0a0,802d18c,802e1f4	802c1aa	
+0802c2f2	6	double_rsub	compiler library	library	2	no	8018dc0,802cb70,802cef8,802d0a0,802d18c,802e0a4,802e1f4	802c1aa	
+0802c2f8	228	double_mul	compiler library	library	4	no	8018dc0,802cb70,802cef8,802cff4,802d0a0,802d18c,802d66a,802e1f4	802c7ae	
+0802c3dc	252	double_div	compiler library	library	4	yes	8018dc0,802d18c,802d408,802d422,802d66a,802e1f4		
+0802c4ba	18	int_to_float	compiler library	library	1	yes	80122fa,8013fd0,801405a,8014122,8014efa,8017b28,8017b44,8017c40,8017c52,8017d1a,8017da6,8017e52,8017f04,8017fda,8018066,80180ac,8018102,8018128,802d464		
+0802c4cc	35	uint_to_float	compiler library	library	1	yes	8010cbe,8011704,8011802,8011b1c,8011e40,80122fa,80139b8,8014122,8017b44,8017d1a,8017da6,8017e52,8017fda,80180ac,8018102,8018128,801833a,802a49c,802a5ec,802a9f4,802adda,802b826,802b84c,802bae4,802bb14,802bb44,802bb80,802bba4,802d464		
+0802c4d6	49	float_to_int	compiler library	library	1	yes	8010cbe,8011802,8011b1c,8013c02,801405a,8014122,8017c52,8017da6,8017f04,8018128,8018448,802df28,802ec6c,802eed0		
+0802c508	40	float_to_uint	compiler library	library	1	yes	8010cbe,80139b8,8015318,8017d1a,8017da6,8017e52,802bafc		
+0802c530	38	float_to_double	compiler library	library	1	yes	8010cbe,8014efa,8017fda,8018128,8018dc0,802b3d8,802b448		
+0802c556	56	double_to_float	compiler library	library	2	yes	8014efa,8017fda,8018128,8018dc0,802b3d8,802b448	802c688	
+0802c590	20	float_compare	compiler library	library	2	yes	8010cbe,8011704,8011e40,80122fa,8017b44,8017e52,802b6ce,802b6f0,802b74e,802b8cc,802b9c0,802b9f4		
+0802c5a4	20	float_compare_reverse	compiler library	library	2	yes	8010cbe,8011704,8011e40,80122fa,8017b44,802b678,802b6ac,802b8cc,802b9c0,802b9f4		
+0802c5b8	44	uint_div	compiler library	library	2	yes	802d77c		
+0802c5e4	98	uint64_div	compiler library	library	4	yes	802d66a,802d77c	802bf5c,802c646	
+0802c646	30	shift_left_64	compiler library	library	3	yes	802c1aa,802c5e4,802c7ae,802c9c2		
+0802c664	36	shift_right_signed_64	compiler library	library	3	yes	802c1aa		
+0802c688	18	float_round	compiler library	library	2	yes	802c002,802c116,802c556,802c6f6,802c754		
+0802c6b4	66			not read	4	yes	8032528		
+0802c6f6	94	float_sqrt	compiler library	library	1	yes	802ee40	802c688	
+0802c754	60	float_round_to_int	compiler library	library	1	yes	802df28,802ec6c,802eed0	802c688	
+0802c7ae	82	double_round_pack	compiler library	library	7	yes	802c1aa,802c2f8,802c91a,802c9a0,802ca48	802bf5c,802c646	
+0802c800	70			not read	0	yes	8030af8		
+0802c84a	46	double_scale	compiler library	library	3	yes	802cb70,802cef8,802d0a0,802d18c,802d418,802d42e,802d43c,802e1f4		
+0802c878	162	double_sqrt	compiler library	library	2	yes	802edf4	802bf5c	
+0802c91a	134	double_remainder	compiler library	library	4	yes	802e0a4	802c7ae	
+0802c9a0	34	int_to_double	compiler library	library	1	no	802cb70,802d18c,802e1f4	802c7ae	
+0802c9c2	48	double_to_uint64	compiler library	library	2	no	802d66a	802bf5c,802c646	
+0802c9f4	48	copysign_like	compiler library	library	2	yes	802d66a,802e1f4		
+0802ca24	36	startup_data_copy	fills RAM, then main	library	0	no		8010228,802caa0	
+0802ca48	26	uint_to_double	compiler library	library	1	no	802cb70	802c7ae	
+0802ca62	62	double_to_int	compiler library	library	2	yes	802cb70,802cef8,802d18c	802bf5c	
+0802caa0	86	startup_data_unpack	unpacks compressed start-up data	library	3	yes	802ca24		
+0802caf8	34	sprintf	compiler library	library	4	yes	8010cbe,80257c8,802687c	802d77c,802de82	
+0802cb20	40	double_classify	compiler library	library	2	yes	802d0a0,802d18c,802e1f4		
+0802cb48	38	float_classify	compiler library	library	1	yes	802ec6c,802eed0		
+0802cb70	826	angle_reduce_double	compiler library	library	3	yes	802de8c,802ebcc,802ee6c	802c1aa,802c2ec,802c2f2,802c2f8,802c84a,802c9a0,802ca48,802ca62	4002d800
+0802cef8	230	cosine_kernel	compiler library	library	4	yes	802de8c,802ebcc	802c2ec,802c2f2,802c2f8,802c84a,802ca62,802cff4	
+0802cff4	170	polynomial	compiler library	library	4	no	802cef8,802d0a0,802d18c,802e1f4	802c1aa,802c2f8	
+0802d0a0	224	sine_kernel	compiler library	library	5	yes	802de8c,802ebcc	802c1aa,802c2ec,802c2f2,802c2f8,802c84a,802cb20,802cff4,802d43c	
+0802d18c	586	tangent_kernel	compiler library	library	5	yes	802ee6c	802c1aa,802c2ec,802c2f2,802c2f8,802c3dc,802c84a,802c9a0,802ca62,802cb20,802cff4,802d43c	
+0802d408	12	math_divide_by_zero	compiler library	library	0	no	802e1f4	802c3dc	
+0802d418	6	math_not_a_number	compiler library	library	2	no	802de8c,802ebcc,802ee6c	802c84a	
+0802d422	12	math_invalid	compiler library	library	0	no	802de8c,802e0a4,802e1f4,802ebcc,802ee6c	802c3dc	
+0802d42e	14	math_overflow	compiler library	library	0	no	802e1f4	802c84a	
+0802d43c	10	math_underflow	compiler library	library	0	no	802d0a0,802d18c,802e1f4	802c84a	
+0802d45a	10	math_float_underflow	compiler library	library	0	no	802ec6c,802eed0	802c192	
+0802d464	344	angle_reduce_float	compiler library	library	3	yes	802df28,802ec6c,802eed0	802c002,802c0a6,802c0ac,802c0b2,802c192,802c4ba,802c4cc	
+0802d5ec	6	errno_set	compiler library	library	1	no	802de8c,802df28,802e0a4,802e1f4,802ebcc,802ec6c,802edf4,802ee40,802ee6c,802eed0		
+0802d5f8	114	printf_digits	compiler library	library	6	no	802d77c		
+0802d66a	252	printf_scale	compiler library	library	2	no	8030af8,8030ed2	802c1aa,802c2f8,802c3dc,802c5e4,802c9c2,802c9f4	
+0802d77c	1656	printf_core	compiler library	library	4	yes	802caf8	802c5b8,802c5e4,802d5f8,802de30,802de54	
+0802de30	36	printf_pad_after	compiler library	library	4	yes	802d77c		
+0802de54	46	printf_pad_before	compiler library	library	4	yes	802d77c		
+0802de82	10	sprintf_putc	compiler library	library	2	no	802caf8		
+0802de8c	148	cos	compiler library	library	2	no	8018128	802cb70,802cef8,802d0a0,802d418,802d422,802d5ec	
+0802df28	340	cosine_float	compiler library	library	4	yes	802b4de,802baa4	802c002,802c0a6,802c0ac,802c0b2,802c116,802c192,802c4d6,802c754,802d464,802d5ec	
+0802e0a4	144	fmod_checked	compiler library	library	4	yes	802b3d8	802c2f2,802c91a,802d422,802d5ec	
+0802e138	76	heap_release	compiler library	library	1	no	80129e2,801b6ec,801c57c,801dc8e,802bc34,802bc5a		
+0802e188	92	malloc	compiler library	library	1	yes	80129e2,801b7cc,801c57c,801dc8e,802bc34,802bcd4		
+0802e1f4	2334	pow	compiler library	library	4	yes	8014efa,8018dc0	802c1aa,802c2ec,802c2f2,802c2f8,802c3dc,802c84a,802c9a0,802c9f4,802cb20,802cff4,802d408,802d422,802d42e,802d43c,802d5ec,802edf4	40000000
+0802ebcc	150	sin	compiler library	library	2	no	8017fda,8018128	802cb70,802cef8,802d0a0,802d418,802d422,802d5ec	
+0802ec6c	336	sine_float	compiler library	library	4	yes	802b4c6,802bac4	802c002,802c0a6,802c0ac,802c0b2,802c4d6,802c754,802cb48,802d45a,802d464,802d5ec	
+0802edf4	76	sqrt	compiler library	library	2	yes	8018dc0,802b448,802e1f4	802c878,802d5ec	
+0802ee40	44	sqrt_float_checked	compiler library	library	1	yes	802ba6a	802c6f6,802d5ec	
+0802ee6c	90	tan	compiler library	library	2	no	8018dc0	802cb70,802d18c,802d418,802d422,802d5ec	
+0802eed0	314	tan_float	compiler library	library	4	yes	802b4f6	802c002,802c0a6,802c0ac,802c0b2,802c116,802c4d6,802c754,802cb48,802d45a,802d464,802d5ec	
+0802f034	4			not read	4	no			
+0802f0b4	14			not read	4	no			
+0802fb70	64			not read	0	no			
+0802fd48	10			not read	5	yes			
+08030204	32		leftover of another build, never reached	leftover	0	yes	80327d8		
+08030488	46	delay_init	leftover of another build, never reached	leftover	0	no		8034d06	
+080304e4	46	delay_ms	leftover of another build, never reached	leftover	1	no	80325e4		e000e000
+08030524	38	flash_write_halves	leftover of another build, never reached	leftover	3	no	8030562	8034fd6	
+0803054a	24	flash_read_halves	leftover of another build, never reached	leftover	3	no	8030562,8030a8e		
+08030562	204	flash_write	leftover of another build, never reached	leftover	3	no	8030622,8030af8	8030524,803054a,8034df6,8034e6a	40022000
+08030622	12	flash_write_one	leftover of another build, never reached	leftover	4	no		8030562	
+08030634	124	timer4_job_start	leftover of another build, never reached	leftover	2	no		8033c42,8033cfa,8033fb8,80344da,8034504,8034c86	40000800
+080306b0	122	timer5_job_start	leftover of another build, never reached	leftover	2	no		8033c42,8033cfa,8033fb8,80344da,8034504,8034c86	40000c00
+0803072a	122	timer6_job_start	leftover of another build, never reached	leftover	2	no		8033c42,8033cfa,8033fb8,80344da,8034504,8034c86	40001000
+080307a4	124	timer7_job_start	leftover of another build, never reached	leftover	2	no		8033c42,8033cfa,8033fb8,80344da,8034504,8034c86	40001400
+08030820	38		leftover of another build, never reached	leftover	0	no		803492e,8034946	40000000
+08030844	36	timer4_interrupt	leftover of another build, never reached	leftover	0	no		803492e,8034946	40000800
+08030868	36	timer5_interrupt	leftover of another build, never reached	leftover	0	no		803492e,8034946	40000c00
+0803088c	36	timer6_interrupt	leftover of another build, never reached	leftover	0	no		803492e,8034946	40001000
+080308b0	36	timer7_interrupt	leftover of another build, never reached	leftover	0	no		803492e,8034946	40001400
+080308d4	122	dial_timer2_setup	leftover of another build, never reached	leftover	0	no		8033cfa,8033fb8,80342fa,80344b8,80344da,80345d4,80348d6	40000000
+0803094e	118	dial_timer3_setup	leftover of another build, never reached	leftover	0	no		8033cfa,8033fb8,80342fa,80344b8,80344da,80345d4,80348d6	40000400
+080309c4	120	dial_timer1_setup	leftover of another build, never reached	leftover	0	no		8033ce8,8033fb8,80342fa,80344b8,80344da,80345d4,80348d6	40012c00
+08030a8e	104		leftover of another build, never reached	leftover	0	no		803054a,803349a,8033536,8033572,8033ce8	40010800,40010c00,40011000
+08030af8	126		leftover of another build, never reached	leftover	0	no		802c800,802d66a,8030562	
+08030b76	180		leftover of another build, never reached	leftover	0	no			
+08030dc8	202		leftover of another build, never reached	leftover	0	no		80356aa	
+08030ed2	486		leftover of another build, never reached	leftover	0	no		802d66a,8035658	
+080310f8	30	Standard_GetConfiguration	leftover of another build, never reached	leftover	1	yes	80315e8		
+08031116	42	Standard_SetConfiguration	leftover of another build, never reached	leftover	0	yes	8031524		
+08031140	30	Standard_GetInterface	leftover of another build, never reached	leftover	1	yes	80315e8		
+0803115e	60	Standard_SetInterface	leftover of another build, never reached	leftover	0	yes	8031524		
+0803119a	130	Standard_GetStatus	leftover of another build, never reached	leftover	1	yes	80315e8		40005000,40005c00
+0803121c	232	Standard_ClearFeature	leftover of another build, never reached	leftover	0	yes	8031524	8031bda,8031df6,8031e1a,8031f08	40005000,40005c00
+08031304	118	Standard_SetEndPointFeature	leftover of another build, never reached	leftover	0	yes	8031524		40005000,40005c00
+0803137a	26	Standard_SetDeviceFeature	leftover of another build, never reached	leftover	0	yes	8031524		
+08031394	24	Standard_GetDescriptorData	leftover of another build, never reached	leftover	2	yes	8032b7c,8032c5e,8032c66,8032d56		
+080313ac	174	DataStageOut	leftover of another build, never reached	leftover	0	no	803187c	8031b24,8031eb4,8031ecc	40005c00,40006000
+0803145a	158	DataStageIn	leftover of another build, never reached	leftover	0	no	80315e8,803182e	8031b00,8031e9e,8031ecc	40005c00,40006000
+08031524	196	NoData_Setup0	leftover of another build, never reached	leftover	0	no	8031798	8031116,803115e,803121c,8031304,803137a	40005c00,40006000
+080315e8	380		leftover of another build, never reached	leftover	0	no	8031798	80310f8,8031140,803119a,803145a	40005000,40005c00
+08031798	142	Setup0_Process	leftover of another build, never reached	leftover	0	yes	8031910	8031524,80315e8,8031f08,80321d8	40005c00,40006000
+080317f2	60	SetDeviceAddress	leftover of another build, never reached	leftover	1	no	803182e,80327d8		40005000,40005c00
+0803182e	78	In0_Process	leftover of another build, never reached	leftover	4	yes	8031910	803145a,80317f2	
+0803187c	60	Out0_Process	leftover of another build, never reached	leftover	4	yes	8031910	80313ac	
+08031910	362	CTR_LP	leftover of another build, never reached	leftover	0	no	803266c	8031798,803182e,803187c	40005000,40005c00
+08031a7a	104	CTR_HP	leftover of another build, never reached	leftover	0	no			40005000,40005c00
+08031b00	36	UserToPMABufferCopy	leftover of another build, never reached	leftover	3	no	803145a,8032208		40006000
+08031b24	26	PMAToUserBufferCopy	leftover of another build, never reached	leftover	3	no	80313ac,803222e		40006000
+08031b52	8	SetISTR	leftover of another build, never reached	leftover	1	no	8032e10		40005c00
+08031b80	12	SetBTABLE	leftover of another build, never reached	leftover	1	no	80327d8		40005c00
+08031ba2	14	GetENDPOINT	leftover of another build, never reached	leftover	1	yes	8031c32		40005000,40005c00
+08031bb0	24	SetEPType	leftover of another build, never reached	leftover	2	no	80327d8		40005000,40005c00
+08031bda	44	SetEPTxStatus	leftover of another build, never reached	leftover	2	no	803121c,80327d8		40005000,40005c00
+08031c06	44	SetEPRxStatus	leftover of another build, never reached	leftover	2	no	80327d8		40005000,40005c00
+08031c32	40	SetDouBleBuffEPStall	leftover of another build, never reached	leftover	2	no		8031ba2	40005000,40005c00
+08031c7e	32	SetEPTxValid	leftover of another build, never reached	leftover	1	no	80323cc,80324fe		40005000,40005c00
+08031c9e	32	SetEPRxValid	leftover of another build, never reached	leftover	1	no	8032528,80327d8		40005000,40005c00
+08031cf6	28	Clear_Status_Out	leftover of another build, never reached	leftover	1	no	80327d8		40005000,40005c00
+08031d2e	28	SetEPType_iso_stop	leftover of another build, never reached	leftover	1	no	80327d8		40005000,40005c00
+08031df6	36	ClearDTOG_RX	leftover of another build, never reached	leftover	1	no	803121c		40005000,40005c00
+08031e1a	36	ClearDTOG_TX	leftover of another build, never reached	leftover	1	no	803121c		40005000,40005c00
+08031e6c	24	SetEPTxAddr	leftover of another build, never reached	leftover	2	no	80327d8		40005c00,40006000
+08031e84	26	SetEPRxAddr	leftover of another build, never reached	leftover	2	no	80327d8		40005c00,40006000
+08031e9e	22	GetEPTxAddr	leftover of another build, never reached	leftover	1	yes	803145a,8032208		40005c00,40006000
+08031eb4	24	GetEPRxAddr	leftover of another build, never reached	leftover	1	yes	80313ac,803222e		40005c00,40006000
+08031ecc	22	SetEPTxCount	leftover of another build, never reached	leftover	2	no	80313ac,803145a,8032208		40005c00,40006000
+08031f08	58	SetEPRxCount	leftover of another build, never reached	leftover	2	no	803121c,8031798,80327d8		40005c00,40006000
+08031f66	24	GetEPRxCount	leftover of another build, never reached	leftover	1	yes	803222e		40005c00,40006000
+08031f7e	42	SetEPDblBuffAddr	leftover of another build, never reached	leftover	3	no	80327d8		40005c00,40006000
+08032000	156	SetEPDblBuffCount	leftover of another build, never reached	leftover	3	no	80327d8		40005c00,40006000
+080321d8	10	ByteSwap	leftover of another build, never reached	leftover	1	yes	8031798		
+080321f0	24	USB_SIL_Init	leftover of another build, never reached	leftover	0	yes	80327bc		40005c00
+08032208	38	USB_SIL_Write	leftover of another build, never reached	leftover	3	yes	80323cc,80324fe	8031b00,8031e9e,8031ecc	
+0803222e	36	USB_SIL_Read	leftover of another build, never reached	leftover	2	yes	8032528	8031b24,8031eb4,8031f66	
+0803225c	146	usb_setup	leftover of another build, never reached	leftover	4	yes		8033320,80333dc,803349a,8033bee,8033ce8,8033cfa,8034c7c,8034c86	40010800
+080322ee	48	usb_pins_setup	leftover of another build, never reached	leftover	0	no		803349a,8033ce8,8033cfa	40010800
+0803231e	20	usb_clock_setup	leftover of another build, never reached	leftover	0	no		8033bee,8033cfa	
+08032344	58	usb_interrupts_setup	leftover of another build, never reached	leftover	0	no		8034c7c,8034c86	
+0803237e	10	usb_cable_stub	leftover of another build, never reached	leftover	1	no	8032e10,8032e3c		40005c00
+08032388	68	usb_connect	leftover of another build, never reached	leftover	1	no		8033ce8	40005c00,40010800
+080323cc	156	usb_demo_joystick	leftover of another build, never reached	leftover	0	no		8031c7e,8032208	40010800
+08032468	54	number_to_text	leftover of another build, never reached	leftover	3	no	80324a0		
+0803249e	2		leftover of another build, never reached	leftover	0	no	80327bc		
+080324a0	40		leftover of another build, never reached	leftover	1	no		8032468	
+080324fe	42	usb_send_pc	leftover of another build, never reached	leftover	2	no	80325e4	8031c7e,8032208	
+08032528	174		leftover of another build, never reached	leftover	0	no		802c6b4,8031c9e,803222e,8035678	
+080325e4	92		leftover of another build, never reached	leftover	0	no		80304e4,80324fe,80356aa	
+0803266c	310	usb_interrupt_work	leftover of another build, never reached	leftover	0	no		8031910,8032e56,8032ed6	40005000,40005c00
+080327bc	28	usb_device_init	leftover of another build, never reached	leftover	0	no		80321f0,803249e,8032e10	
+080327d8	676		leftover of another build, never reached	leftover	0	no		8030204,80317f2,8031b80,8031bb0,8031bda,8031c06,8031c9e,8031cf6,8031d2e,8031e6c,8031e84,8031f08,8031f7e,8032000	40005c00
+08032b7c	20		leftover of another build, never reached	leftover	1	yes	8032c6e	8031394	
+08032b90	4		leftover of another build, never reached	leftover	0	yes			
+08032b94	142		leftover of another build, never reached	leftover	0	yes			
+08032c4c	18		leftover of another build, never reached	leftover	1	yes	8032c6e		
+08032c5e	8		leftover of another build, never reached	leftover	1	no	8032c6e	8031394	
+08032c66	8		leftover of another build, never reached	leftover	1	no	8032c6e	8031394	
+08032c6e	148		leftover of another build, never reached	leftover	1	yes		8032b7c,8032c4c,8032c5e,8032c66	
+08032d56	126	usb_string_descriptor	leftover of another build, never reached	leftover	4	yes		8031394	
+08032e10	44	usb_power_on	leftover of another build, never reached	leftover	0	yes	80327bc	8031b52,803237e	40005c00
+08032e3c	26	usb_power_off	leftover of another build, never reached	leftover	0	yes		803237e	40005c00
+08032e56	108	usb_suspend	leftover of another build, never reached	leftover	0	no	803266c		40005000,40005c00
+08032ec2	20	usb_resume_init	leftover of another build, never reached	leftover	0	no	8032ed6		40005c00
+08032ed6	130	usb_resume	leftover of another build, never reached	leftover	1	no	803266c	8032ec2	40005c00
+08032fa0	160	SetSysClockTo72	leftover of another build, never reached	leftover	0	no	8033042		40021000,40022000
+08033042	62		leftover of another build, never reached	leftover	1	no		8032fa0	e000ec00
+08033082	92		leftover of another build, never reached	leftover	3	no			
+08033216	58	dma_init	leftover of another build, never reached	leftover	2	no			
+08033320	108	exti_init	leftover of another build, never reached	leftover	1	no	803225c		40010400
+080333dc	8	exti_pending_clear	leftover of another build, never reached	leftover	1	no	803225c		40010400
+080333ee	150	GPIO_DeInit	leftover of another build, never reached	leftover	2	no		8033d0c	40010c00,40011000,40011400,40011800,40011c00,40012000
+08033484	22	GPIO_AFIODeInit	leftover of another build, never reached	leftover	0	no		8033d0c	
+0803349a	156	GPIO_Init	leftover of another build, never reached	leftover	2	no	8030a8e,803225c,80322ee		
+08033536	16	gpio_init_defaults	leftover of another build, never reached	leftover	1	no	8030a8e		
+08033572	4	GPIO_ResetBits	leftover of another build, never reached	leftover	2	no	8030a8e		
+08033594	22	GPIO_EventOutputConfig	leftover of another build, never reached	leftover	2	no			40010000
+080335b0	82	GPIO_PinRemapConfig	leftover of another build, never reached	leftover	2	no			40010000
+08033630	34	GPIO_EXTILineConfig	leftover of another build, never reached	leftover	2	no			40010000
+080336a6	36		leftover of another build, never reached	leftover	2	no		8033d1e	
+080336ca	178	I2C_Init	leftover of another build, never reached	leftover	2	no		8033c42	
+08033872	10	I2C_ReadRegister	leftover of another build, never reached	leftover	2	yes			
+08033964	42	I2C_GetFlagStatus	leftover of another build, never reached	leftover	2	yes			
+08033994	36	I2C_GetITStatus	leftover of another build, never reached	leftover	2	yes			
+08033a08	24	PWR_DeInit	leftover of another build, never reached	leftover	0	no		8033d1e	
+08033b16	42	clock_flag_get	leftover of another build, never reached	leftover	1	yes	8033b40		40021000
+08033b40	44	clock_crystal_wait	leftover of another build, never reached	leftover	0	yes		8033b16	
+08033bee	18	RCC_USBCLKConfig	leftover of another build, never reached	leftover	1	no	803225c,803231e		40021000
+08033c42	148	RCC_GetClocksFreq	leftover of another build, never reached	leftover	1	no	8030634,80306b0,803072a,80307a4,80336ca,80349ac,80352b4		40021000
+08033ce8	18	clock_apb2_gate	leftover of another build, never reached	leftover	2	no	80309c4,8030a8e,803225c,80322ee,8032388		40021000
+08033cfa	18	clock_apb1_gate	leftover of another build, never reached	leftover	2	no	8030634,80306b0,803072a,80307a4,80308d4,803094e,803225c,80322ee,803231e		40021000
+08033d0c	18	clock_apb2_reset	leftover of another build, never reached	leftover	2	no	80333ee,8033484,8033eae,803494e,8035236		40021000
+08033d1e	18	clock_apb1_reset	leftover of another build, never reached	leftover	2	no	80336a6,8033a08,8033eae,803494e,8035236		40021000
+08033d30	8	RCC_BackupResetCmd	leftover of another build, never reached	leftover	1	no	8034d2c		
+08033dae	14	RTC_EnterConfigMode	leftover of another build, never reached	leftover	0	no	8033ddc,8033df6,8033e12		40002800
+08033ddc	40	RTC_SetCounter	leftover of another build, never reached	leftover	2	no		8033dae	40002800
+08033df6	28	RTC_SetPrescaler	leftover of another build, never reached	leftover	2	no		8033dae	40002800
+08033e12	26	RTC_SetAlarm	leftover of another build, never reached	leftover	2	no		8033dae	40002800
+08033eae	266	TIM_DeInit	leftover of another build, never reached	leftover	2	no		8033d0c,8033d1e	40000000,40000400,40000800,40000c00,40001000,40001400,40001800,40001c00,40002000,40013400,40014c00,40015000,40015400
+08033fb8	96	TIM_TimeBaseInit	leftover of another build, never reached	leftover	2	no	8030634,80306b0,803072a,80307a4,80308d4,803094e,80309c4		40000000,40000400,40000800,40000c00,40001000,40001400,40012c00,40013400
+08034018	88	TIM_OC1Init	leftover of another build, never reached	leftover	2	no			40012c00,40013400
+08034070	120	TIM_OC2Init	leftover of another build, never reached	leftover	2	no			40012c00,40013400
+080340e8	116	TIM_OC3Init	leftover of another build, never reached	leftover	2	no			40012c00,40013400
+0803415c	90	TIM_OC4Init	leftover of another build, never reached	leftover	2	no			40012c00,40013400
+080341de	24	TIM_SetIC2Prescaler	leftover of another build, never reached	leftover	2	no	80342fa,8034408		
+080341f6	102	TI2_Config	leftover of another build, never reached	leftover	4	no	80342fa,8034408,8034558		40000000,40000400,40000800,40000c00,40012c00,40013400
+0803425c	16	TIM_SetIC1Prescaler	leftover of another build, never reached	leftover	2	no	80342fa,8034408		
+0803426c	90	TI1_Config	leftover of another build, never reached	leftover	4	no	80342fa,8034408,8034558		40000000,40000400,40000800,40000c00,40012c00,40013400
+080342fa	310	TIM_ICInit	leftover of another build, never reached	leftover	2	no	80308d4,803094e,80309c4	80341de,80341f6,803425c,803426c	40000000,40000400,40000800,40000c00,40012c00,40013400
+08034408	104	TIM_PWMIConfig	leftover of another build, never reached	leftover	2	no		80341de,80341f6,803425c,803426c	
+08034470	34	TIM_BDTRConfig	leftover of another build, never reached	leftover	2	no			
+080344b8	16	TIM_ICStructInit	leftover of another build, never reached	leftover	1	no	80308d4,803094e,80309c4		
+080344da	20	dma_enable	leftover of another build, never reached	leftover	2	no	8030634,80306b0,803072a,80307a4,80308d4,803094e,80309c4		
+08034504	16	uart_dma_enable	leftover of another build, never reached	leftover	3	no	8030634,80306b0,803072a,80307a4		
+0803453a	12	TIM_SelectInputTrigger	leftover of another build, never reached	leftover	2	no	8034546,8034558		
+08034546	18	TIM_ITRxExternalClockConfig	leftover of another build, never reached	leftover	0	no		803453a	
+08034558	46	TIM_TIxExternalClockConfig	leftover of another build, never reached	leftover	3	no		80341f6,803426c,803453a	
+08034586	24	TIM_ETRConfig	leftover of another build, never reached	leftover	4	no	803459e,80345b0		
+0803459e	18	TIM_ETRClockMode1Config	leftover of another build, never reached	leftover	1	no		8034586	
+080345b0	18	TIM_ETRClockMode2Config	leftover of another build, never reached	leftover	1	no		8034586	
+080345d4	50	TIM_EncoderInterfaceConfig	leftover of another build, never reached	leftover	4	no	80308d4,803094e,80309c4		
+080347e8	22	TIM_CCxCmd	leftover of another build, never reached	leftover	3	no			
+080347fe	22	TIM_CCxNCmd	leftover of another build, never reached	leftover	3	no			
+08034814	70	TIM_SelectOCxM	leftover of another build, never reached	leftover	3	no			
+080348d6	4	TIM_SetCounter	leftover of another build, never reached	leftover	2	no	80308d4,803094e,80309c4		
+0803492e	24	timer_interrupt_status	leftover of another build, never reached	leftover	2	yes	8030820,8030844,8030868,803088c,80308b0		
+08034946	6	TIM_ClearITPendingBit	leftover of another build, never reached	leftover	2	no	8030820,8030844,8030868,803088c,80308b0		
+0803494e	94		leftover of another build, never reached	leftover	2	no		8033d0c,8033d1e	40004400,40004800,40004c00,40005000
+080349ac	174	USART_Init	leftover of another build, never reached	leftover	2	no		8033c42	40013800
+08034a70	30	USART_ClockInit	leftover of another build, never reached	leftover	2	no			
+08034aae	48	uart_interrupt_config	leftover of another build, never reached	leftover	3	no			
+08034c1c	62	uart_interrupt_status	leftover of another build, never reached	leftover	2	yes			
+08034c7c	10	nvic_priority_group	leftover of another build, never reached	leftover	1	no	803225c,8032344		e000ec00
+08034c86	94	nvic_init	leftover of another build, never reached	leftover	1	no	8030634,80306b0,803072a,80307a4,803225c,8032344		e000e400,e000ec00
+08034d06	24	SysTick_CLKSourceConfig	leftover of another build, never reached	leftover	1	no	8030488		e000e000
+08034d2c	18	BKP_DeInit	leftover of another build, never reached	leftover	0	no		8033d30	
+08034d72	12	BKP_WriteBackupRegister	leftover of another build, never reached	leftover	3	no			
+08034d80	12	BKP_ReadBackupRegister	leftover of another build, never reached	leftover	2	yes			
+08034df6	12	flash_unlock	leftover of another build, never reached	leftover	0	no	8030562		40022000
+08034e26	34	FLASH_GetBank1Status	leftover of another build, never reached	leftover	0	yes	8034e48,8034ed6		40022000
+08034e48	34	flash_wait	leftover of another build, never reached	leftover	0	yes	8034e6a,8034ea2,8034f3a,8034f8e,8034fd6,8035006,8035044,80350e2,8035160	8034e26	
+08034e6a	56	FLASH_ErasePage	leftover of another build, never reached	leftover	1	no	8030562	8034e48	40022000
+08034ea2	52	FLASH_EraseAllPages	leftover of another build, never reached	leftover	0	no		8034e48	40022000
+08034ed6	34	flash_wait	leftover of another build, never reached	leftover	0	yes	8034ef8	8034e26	
+08034ef8	52	FLASH_EraseAllPages	leftover of another build, never reached	leftover	0	no		8034ed6	40022000
+08034f2c	14	FLASH_GetReadOutProtectionStatus	leftover of another build, never reached	leftover	0	yes	8034f3a		40022000
+08034f3a	84	FLASH_EraseOptionBytes	leftover of another build, never reached	leftover	0	no		802c284,8034e48,8034f2c	40022000
+08034f8e	72	FLASH_ProgramWord	leftover of another build, never reached	leftover	2	no		8034e48	40022000
+08034fd6	48	FLASH_ProgramHalfWord	leftover of another build, never reached	leftover	2	no	8030524	8034e48	40022000
+08035006	62	FLASH_ProgramOptionByteData	leftover of another build, never reached	leftover	2	no		8034e48	40022000
+08035044	158	FLASH_EnableWriteProtection	leftover of another build, never reached	leftover	1	no		8034e48	40022000
+080350e2	126	FLASH_ReadOutProtection	leftover of another build, never reached	leftover	1	no		8034e48	40022000
+08035160	76	FLASH_UserOptionByteConfig	leftover of another build, never reached	leftover	3	no		8034e48	40022000
+08035236	70		leftover of another build, never reached	leftover	2	no		8033d0c,8033d1e	40003800,40003c00
+0803527c	56	spi_init	leftover of another build, never reached	leftover	2	no			
+080352b4	150	I2S_Init	leftover of another build, never reached	leftover	2	no		8033c42	
+08035460	44	SPI_I2S_GetITStatus	leftover of another build, never reached	leftover	2	yes			
+080354a8	236	clone_pll_setup	leftover of another build, never reached	leftover	3	yes			40016c00,40021000,40022000
+08035658	32	shift_right_64	leftover of another build, never reached	leftover	3	yes	8030ed2		
+08035678	36	memcpy	leftover of another build, never reached	leftover	3	no	8032528		
+0803569c	14	memset_core	leftover of another build, never reached	leftover	3	no	80356aa,80356ae		
+080356aa	4		leftover of another build, never reached	leftover	2	no	8030dc8,80325e4	803569c	
+080356ae	18	memset	leftover of another build, never reached	leftover	3	yes		803569c	
+080356c0	26	memcmp_like	leftover of another build, never reached	leftover	3	no			
+0803578e	96		leftover of another build, never reached	leftover	3	yes			
+080358f8	86	startup_data_unpack	leftover of another build, never reached	leftover	3	yes			
+0803596c	76	heap_release	leftover of another build, never reached	leftover	1	no			
+080359bc	92	malloc	leftover of another build, never reached	leftover	1	yes			

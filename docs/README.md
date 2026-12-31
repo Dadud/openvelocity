@@ -13,7 +13,8 @@ disagree, the one listed here wins; fix the other.
 | What do we assume, and what falls with it? | [Assumptions](assumptions.md) |
 | What did we use to believe? | [Superseded](superseded.md), [audits](audit/2026-12-31-contradictions.md) |
 | Which chips and links does the wheel have? | [Architecture](architecture.md); the [hardware matrix](hardware-matrix.md) for each part |
-| What does each stock program do? | [firmware/](firmware/), one page per chip |
+| What does each stock program do? | [firmware/](firmware/), one page per chip; [every function](firmware/functions/README.md) |
+| How do versions differ? | [Versions compared](firmware/variants.md) |
 | What is said on USB and between chips? | [protocol/](protocol/), [part 4](firmware/part4-main.md) for the main chip's links |
 | How does an update work, and what if it fails? | [Update sequence](protocol/firmware-update.md) |
 | How do we get back to stock? | [Recovery](recovery.md); tools and pads in [hardware recovery](hardware-recovery.md) |

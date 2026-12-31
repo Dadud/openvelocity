@@ -20,6 +20,7 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 ### native
 
+- Every function of the stock programs is listed in our own words (`docs/firmware/functions/`), and PC 1.92 is compared with PS5 0.14. `tools/native-analysis/functions.py` makes and compares the lists; the QingKe language now also builds on Linux.
 - Two base images decompiled for the first time: the likely motor controller and the likely control panel (EV-095, EV-096). `SeedArmImage` takes any STM32 flash base and seeds the interrupt handlers.
 - QingKe Xwchc memory-operation decoder (`xwchc`) and a separate Ghidra QingKe language with headless scripts (`tools/native-analysis/`).
 

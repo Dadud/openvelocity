@@ -1,12 +1,43 @@
-# Rim — CH32V20x (W4)
+# Rim, standard and F1 style
 
-- RISC-V (CH32V20x, QingKe-xwchc) 51,172 B, `CH32V20x_BLE_LIB_V1.1` string in
-  the image; decompiled (qingke/rim).
-- Peripheral literals in the pseudocode: 0x40000400 (TIM3) x16, 0x40000800
-  (TIM4) x16, 0x40012400 (ADC1) x15, 0x40000000 (TIM2) x14, 0x40012c00 (TIM1)
-  x8, 0x40000c00 (TIM5) x6, DMA 0x40020080/0x40020008, GPIOA/B/C.
-- Reading: three general-purpose timers (TIM2/3/4) plus ADC1 with ~15 refs is
-  consistent with quadrature encoding of the rim controls and analog sampling
-  (paddle/clutch axis); verified function names not yet attached.
-- Open: rim→base link protocol, ADC channel ↔ control mapping, BLE usage on
-  the rim.
+Read from the stock programs (EV-251, EV-253). Nothing here has been seen on a wheel. The functions are in
+[rim.tsv](functions/rim.tsv) and [rim-f1.tsv](functions/rim-f1.tsv).
+
+## Chip
+
+WCH CH32V20x (library text `CH32V20x_BLE_LIB_V1.1`), program at `0x08008000`. `RecoverRimSampler.java` reads its
+button routine.
+
+## Inputs
+
+One task does all of this every 6 library ticks, about 3.75 ms (tick length inferred):
+
+- Buttons, straight from the pins.
+- Two paddles on converter channels 9 and 12, averaged over 30 readings.
+- Two dials, counted by timers 3 and 4 and reported every 11 rounds.
+- 20 lights on PA3, only sent when something changed.
+
+## Messages
+
+| Direction | Bytes |
+|---|---|
+| to base, every 5 ms | `24 01 03 01`, buttons, paddles, dials, sum; 16 bytes |
+| to base, pairing | `87` and the chip number |
+| from base | `24 0f` light colors, `24 01 01 01` switch off |
+
+Holding SELECT for about 1,200 rounds (4.5 s, inferred) starts pairing. SELECT is PB12.
+
+**F1 style rim:** starts with `24 02`. It has three 12-position switches read as voltages, and its `24 0f` light data comes in
+four parts of up to 33 bytes.
+
+## USB
+
+Both rims are a USB device of their own when plugged in: a 20-byte report. `64 fe 01` writes `0x12345678` to `0x0801f800` and
+restarts into the rim's loader. So the rim is updated over its own cable. A button combination does the same.
+
+## Start-up, interrupts, saved data
+
+- **Start:** USB clock, USB, buttons, lights, dials and paddles, chip number, radio library, rim link, input task.
+- **Interrupts** (number): USB (36), timer 3 (45), wake-up clock (57), USB wake (58), radio library (63, 64).
+- **Saved:** the update mark at `0x0801f800` and the library's data at `0x08077c00`. The link address isn't saved; it comes from
+  the chip number.

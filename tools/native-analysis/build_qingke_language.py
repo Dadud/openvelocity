@@ -36,7 +36,8 @@ def main() -> None:
                        ('qingke.slaspec', spec),
                        ('qingke-xwchc.sinc', (ROOT / 'qingke-xwchc.sinc').read_text(encoding='utf-8'))]:
         (lang / name).write_text(text, encoding='utf-8')
-    subprocess.run([str(ghidra / 'support/sleigh.bat'), str(lang / 'qingke.slaspec')], env=env,
+    sleigh = 'support/sleigh.bat' if os.name == 'nt' else 'support/sleigh'
+    subprocess.run([str(ghidra / sleigh), str(lang / 'qingke.slaspec')], env=env,
                    check=True, timeout=90)
     if not (lang / 'qingke.sla').is_file():
         raise SystemExit('SLEIGH did not produce a language binary')

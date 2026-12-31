@@ -1,0 +1,347 @@
+address	size	name	role	confidence	args	returns	callers	callees	registers
+00008000	4	startup	fills RAM, sets the clock, then main	read	0	no			
+0000a004	8	save_registers_a	compiler helper	library	0	no	cd56,e0fc		
+0000a00c	14	save_registers_b	compiler helper	library	0	no	a9c8,c584,ec3e		
+0000a01a	26	save_registers_c	compiler helper	library	0	no	a1da,a826,c0b6,c7a4,eac2,eb8c,14c3e,14eba		
+0000a034	12	save_registers_d	compiler helper	library	0	no	a10c,a12c,a14c,a288,a2b4,a2fc,a416,a4d0,a504,a536,a93a,aef8,b0c0,b16e,b220,b32e,b51e,b644,b6a0,b888,b898,b8ac,b8d4,b8fc,b958,ba12,ba3e,be7e,c35e,ca6e,d47e,d9c0,dc7c,e072,e09e,e0f0,e5ce,e82e,ea90,eb3c,ebd2,ebfc,ed80,ed8e,eda6,edd4,ee5e,ef58,ef80		
+0000a040	4	save_registers	compiler helper	library	0	no	cd5a,e0fc		
+0000a044	32	restore_registers	compiler helper	library	0	no	a9c8,c584,d142,ec3e		
+0000a064	106	memset	compiler library	library	3	no	b220,bd18,be82,bee2,15122,15aee		
+0000a10c	32	usb_in_data_stage	USB library	library	0	yes	a536	a034	
+0000a12c	32	usb_out_data_stage	USB library	library	0	yes	a536	a034	
+0000a14c	142	usb_standard_get_status	USB library	library	1	yes	a536	a034	40005c00
+0000a1da	174	usb_data_in	USB library	library	0	no	a536,a93a	a01a,ad80,afa8,afe2	40005c00
+0000a288	44	usb_standard_set_configuration	USB library	library	0	yes	a536	a034	
+0000a2b4	72	usb_standard_set_interface	USB library	library	0	yes	a536	a034	
+0000a2fc	282	usb_standard_clear_feature	USB library	library	0	yes	a536	a034,adf2,af02,af36,b000	40005c00
+0000a416	186	usb_standard_set_endpoint_feature	USB library	library	0	yes	a536	a034	40005c00
+0000a4d0	28	usb_standard_set_device_feature	USB library	library	0	yes	a536	a034	
+0000a4ec	24	usb_descriptor_part	USB library	library	2	yes	b888,b898,b8ac,b8d4,b8fc		
+0000a504	50	usb_post0	USB library	library	0	yes	a536,a826,a93a	a034,b000	
+0000a536	752	usb_setup0	USB library	library	0	no	a9c8	a034,a10c,a12c,a14c,a1da,a288,a2b4,a2fc,a416,a4d0,a504,b06a	40005c00,40006000
+0000a826	202	usb_out0	USB library	library	0	no	a9c8	a01a,a504,ada4,afc4,afe2	40005c00
+0000a8f0	74	usb_set_device_address	USB library	library	1	no	a93a,b6a0		40005c00
+0000a93a	90	usb_in0	USB library	library	0	no	a9c8	a034,a1da,a504,a8f0	
+0000a9c8	952	usb_transfer_interrupt	USB library	library	0	no	b32e	a00c,a044,a536,a826,a93a	40005c00
+0000ad80	36	usb_buffer_write	USB library	library	3	no	a1da		
+0000ada4	30	usb_buffer_read	USB library	library	3	no	a826,b0c0		
+0000adc2	16	usb_table_address_set	USB library	library	1	no	b6a0		40005c00
+0000add2	32	usb_endpoint_type_set	USB library	library	2	no	b6a0		40005c00
+0000adf2	72	usb_endpoint_tx_status_set	USB library	library	2	no	a2fc,b6a0		40005c00
+0000ae3a	86	usb_endpoint_rx_status_set	USB library	library	2	no	b6a0		40005c00
+0000ae90	66	usb_endpoint_rx_valid	USB library	library	1	no	b220,b6a0		40005c00
+0000aed2	38	usb_endpoint_kind_clear	USB library	library	1	no	aef8		40005c00
+0000aef8	10	usb_status_out_clear	USB library	library	0	no	b6a0	a034,aed2	
+0000af02	52	usb_rx_toggle_clear	USB library	library	1	no	a2fc		40005c00
+0000af36	48	usb_tx_toggle_clear	USB library	library	1	no	a2fc		40005c00
+0000af66	32	usb_tx_address_set	USB library	library	2	no	b6a0		40005c00
+0000af86	34	usb_rx_address_set	USB library	library	2	no	b6a0		40005c00
+0000afa8	28	usb_tx_address_get	USB library	library	1	yes	a1da		40005c00
+0000afc4	30	usb_rx_address_get	USB library	library	1	yes	a826,b0c0		40005c00
+0000afe2	30	usb_tx_count_set	USB library	library	2	no	a1da,a826,b6a0		40005c00
+0000b000	72	usb_rx_count_set	USB library	library	2	no	a2fc,a504,b6a0		40005c00
+0000b048	34	usb_rx_count_get	USB library	library	1	yes	b0c0		40005c00
+0000b06a	14	swap_bytes	USB library	library	1	yes	a536		
+0000b078	32	usb_power_on_registers	USB start values	library	0	yes	b644		40005c00
+0000b0c0	34	usb_read_endpoint	USB library	library	0	yes	b220	a034,ada4,afc4,b048	
+0000b0e2	12	usb_wake_interrupt	clears the wake line	read	0	no		dc46	
+0000b0ee	6	usb_interrupt	hands over to the USB handler	read	0	no		b32e	
+0000b10c	8	usb_state_suspended	notes the state	read	0	no	b958		
+0000b114	18	usb_state_resumed	configured or only attached (same code as in rim)	read	0	no	ba12		
+0000b12a	68	usb_interrupts_setup	wake line and priorities	read	0	no		dbdc,dc46,de2c	
+0000b16e	178	usb_pullup_switch	connects or disconnects PA11 and PA12 (same code as in rim)	read	0	no	b644	a034,df9a	40005c00,40010800,40023800
+0000b220	210	usb_received	64 fe 01 writes the update mark and restarts; also two test commands (radio test and lights)	read	0	no		a034,a064,ae90,b0c0,d47e,dc5e,dc7c,dc88,dcb6,ee5e,ef58,f05a,12002,12fe6	e000e000
+0000b2f2	6	usb_endpoint1_sent	marks a free pipe	read	0	no			
+0000b2f8	6	usb_endpoint2_sent	marks a free pipe	read	0	no			
+0000b32e	456	usb_interrupt_handler	reset, suspend, wake and transfers (same code as in rim)	read	0	no	b0ee	a034,a9c8,b6a0,b958,ba3e	40005c00
+0000b4f6	14	usb_state_configured	notes the state (same code as in rim)	read	0	no			
+0000b504	8	usb_state_addressed	notes the state	read	0	no			
+0000b50e	16	usb_interface_check	USB callback (same code as in rim)	read	2	yes			
+0000b51e	174	usb_class_data_setup	report descriptor and class requests (same code as in rim)	read	1	yes		a034	
+0000b5cc	72	usb_class_request	idle and protocol (same code as in rim)	read	0	yes			
+0000b614	4	usb_empty_callback	does nothing	read	0	yes			
+0000b618	22	usb_idle_get	USB callback (same code as in rim)	read	0	yes			
+0000b62e	22	usb_protocol_get	USB callback (same code as in rim)	read	0	yes			
+0000b644	92	usb_device_init	disconnect 20 ms, connect (same code as in rim)	read	0	no		a034,b078,b16e,b92e,f05a	40005c00
+0000b6a0	488	usb_reset	sets up the pipes (same code as in rim)	read	0	no	b32e	a034,a8f0,adc2,add2,adf2,ae3a,ae90,aef8,af66,af86,afe2,b000	40005c00
+0000b888	16	usb_device_descriptor	USB callback (same code as in rim)	read	0	no		a034,a4ec	
+0000b898	20	usb_config_descriptor	USB callback	read	0	no		a034,a4ec	
+0000b8ac	40	usb_string_descriptor	USB callback (same code as in rim)	read	0	yes		a034,a4ec	
+0000b8d4	40	usb_report_descriptor	USB callback (same code as in rim)	read	0	yes		a034,a4ec	
+0000b8fc	40	usb_hid_descriptor	USB callback (same code as in rim)	read	0	yes		a034,a4ec	
+0000b924	4	usb_empty_callback_2	does nothing	read	0	yes			
+0000b92e	42	usb_registers_reset	USB registers to start values (same code as in rim)	read	0	yes	b644		40005c00
+0000b958	186	usb_suspend	USB to low power (same code as in rim)	read	0	no	b32e	a034,b10c	40005c00
+0000ba12	44	usb_resume_start	USB back from low power (same code as in rim)	read	0	no	ba3e	a034,b114	40005c00
+0000ba3e	182	usb_resume_step	resume steps (same code as in rim)	read	0	no	b32e	a034,ba12	40005c00
+0000bb32	4	nmi_interrupt	empty	read	0	no			
+0000bb36	2	endless_loop	endless loop	read	0	no			
+0000bb38	8	radio_interrupt_a	hands over to the radio library	read	0	no		160fe	
+0000bb40	8	radio_interrupt_b	hands over to the radio library	read	0	no		1657e	
+0000bb6c	108	dial_timers_setup	timers as dial counters	read	0	no		dd40,de00,df9a,dfb8,e5ce	40000000,40000400,40000800,40010800,40010c00
+0000bd18	358	light_timer_setup	timer 1 and DMA for the lights	read	0	no		a064,daf4,db90,dbc8,dd40,df7c,df9a,e658,e6c2,e72c,e7ee,e806,e82e,e890,e89e	40010800,40012c00,40020000
+0000be7e	4	paddle_dma_setup	DMA for converter 1	read	0	no	c000	a034	
+0000be82	92	paddle_dma_setup_entry	entry of the same code	read	4	no		a064,daf4,db90,df7c	
+0000bee2	30	analog_inputs_setup	converter 1: paddles and rotary switches	read	0	no		a064,df9a	40010800,40010c00,40011000,40012400,40020000
+0000bf00	20	analog_inputs_setup_entry	entry of the same code	read	0	no		df02,df9a	40010800,40010c00,40011000,40012400,40020000
+0000c000	114	analog_inputs_calibrate	self-calibration, then starts	read	0	no		be7e,d8b4,d8be,d8c6,d8d0,d8d8,d9a8,d9c0,dbc8	40012400,40020000
+0000c080	46	switch_position_scale	scales one analog switch reading	guess	6	yes			
+0000c0b6	460	dials_read	dial steps from the timers	read	0	no	15122	a01a,ea80	40000000,40000400,40000800
+0000c282	220	light_encode	one light colour into pulse lengths, with a limit per light	read	5	no	c35e,c584,c7a4,d142,d47e		
+0000c35e	30	light_one_grey	one light to a fixed colour	read	0	no	ca6e,d47e	a034,c282	
+0000c380	24	buttons_and_outputs_setup	button pins and outputs	read	0	no		de00,df9a	40010800,40010c00,40011000,40011400
+0000c584	544	rev_lights_step	rev lights and their brightness	read	0	no	14c48	a00c,a044,c282	
+0000c7a4	134	lights_group_set	one colour for a group of lights	read	0	no	14c48	a01a,c282	
+0000ca6e	18	lights_test_colours	fixed colour on the first light	read	0	no	14c48	a034,c35e	
+0000cd56	4	hsv_to_rgb_entry	entry of the same code	read	0	no	d142	a004	
+0000cd5a	456	hsv_to_rgb	colour conversion with software floating point	read	6	no		a040,13618,138ca,13926,139ac,13c3c,13fc4,14026,140ec	
+0000cfc6	2	lights_effect_step	light effects from the base's settings	read	0	no			
+0000d142	204	lights_breathe_step	brightness up and down	read	0	no		a044,c282,cd56	
+0000d47e	374	lights_test_all	fixed colours on all lights	read	0	no	b220	a034,c282,c35e	
+0000d5f4	234	clock_reset	chip library start code	library	0	no	d770		40021000
+0000d6de	18	dial_timer_interrupt	clears the flag of timer 3 (same code as in rim)	read	0	no		ea84	40000400
+0000d6f0	6	input_pass_count	number of input passes	read	0	yes	15122		
+0000d6fa	2	endless_loop	endless loop	read	0	no			
+0000d6fc	2	endless_loop	endless loop	read	0	no			
+0000d6fe	2	endless_loop	endless loop	read	0	no			
+0000d700	2	endless_loop	endless loop	read	0	no			
+0000d702	2	endless_loop	endless loop	read	0	no			
+0000d704	2	endless_loop	endless loop	read	0	no			
+0000d706	2	endless_loop	endless loop	read	0	no			
+0000d708	2	endless_loop	endless loop	read	0	no			
+0000d70a	2	endless_loop	endless loop	read	0	no			
+0000d70c	2	endless_loop	endless loop	read	0	no			
+0000d70e	2	endless_loop	endless loop	read	0	no			
+0000d710	2	endless_loop	endless loop	read	0	no			
+0000d712	2	endless_loop	endless loop	read	0	no			
+0000d714	2	endless_loop	endless loop	read	0	no			
+0000d716	2	endless_loop	endless loop	read	0	no			
+0000d718	2	endless_loop	endless loop	read	0	no			
+0000d71a	2	endless_loop	endless loop	read	0	no			
+0000d71c	2	endless_loop	endless loop	read	0	no			
+0000d71e	2	endless_loop	endless loop	read	0	no			
+0000d720	2	endless_loop	endless loop	read	0	no			
+0000d722	2	endless_loop	endless loop	read	0	no			
+0000d724	2	endless_loop	endless loop	read	0	no			
+0000d726	2	endless_loop	endless loop	read	0	no			
+0000d728	2	endless_loop	endless loop	read	0	no			
+0000d72a	2	endless_loop	endless loop	read	0	no			
+0000d72e	2	endless_loop	endless loop	read	0	no			
+0000d730	2	endless_loop	endless loop	read	0	no			
+0000d732	2	endless_loop	endless loop	read	0	no			
+0000d734	2	endless_loop	endless loop	read	0	no			
+0000d736	2	endless_loop	endless loop	read	0	no			
+0000d738	2	endless_loop	endless loop	read	0	no			
+0000d73a	2	endless_loop	endless loop	read	0	no			
+0000d73c	2	endless_loop	endless loop	read	0	no			
+0000d740	2	endless_loop	endless loop	read	0	no			
+0000d742	2	endless_loop	endless loop	read	0	no			
+0000d744	2	endless_loop	endless loop	read	0	no			
+0000d746	2	endless_loop	endless loop	read	0	no			
+0000d748	2	endless_loop	endless loop	read	0	no			
+0000d74a	2	endless_loop	endless loop	read	0	no			
+0000d74c	2	endless_loop	endless loop	read	0	no			
+0000d74e	2	endless_loop	endless loop	read	0	no			
+0000d750	2	endless_loop	endless loop	read	0	no			
+0000d752	2	endless_loop	endless loop	read	0	no			
+0000d754	2	endless_loop	endless loop	read	0	no			
+0000d75a	2	endless_loop	endless loop	read	0	no			
+0000d75c	2	endless_loop	endless loop	read	0	no			
+0000d75e	2	endless_loop	endless loop	read	0	no			
+0000d760	2	endless_loop	endless loop	read	0	no			
+0000d766	2	endless_loop	endless loop	read	0	no			
+0000d768	2	endless_loop	endless loop	read	0	no			
+0000d76a	2	endless_loop	endless loop	read	0	no			
+0000d76c	2	endless_loop	endless loop	read	0	no			
+0000d76e	2	endless_loop	endless loop	read	0	no			
+0000d770	138	reset_entry	fills RAM, sets the clock, then main (same code as in rim)	read	0	no		d5f4	
+0000d8b4	10	ADC_ResetCalibration	chip library	library	1	no	c000		
+0000d8be	8	ADC_GetResetCalibrationStatus	chip library	library	1	yes	c000,d9c4		
+0000d8c6	10	ADC_StartCalibration	chip library	library	1	no	c000		
+0000d8d0	8	ADC_GetCalibrationStatus	chip library	library	1	yes	c000,d9c4		
+0000d8d8	24	ADC_SoftwareStartConvCmd	chip library	library	2	no	c000		
+0000d9a8	24	ADC_BufferCmd	chip library	library	2	no	c000		
+0000d9c0	4	ADC_CalibrationValue	chip library	library	0	yes	c000	a034	
+0000d9c4	304	ADC_CalibrationValue_entry	chip library	library	1	yes		d8be,d8d0	
+0000daf4	156	DMA_DeInit	chip library	library	1	no	bd18,be82		40020000
+0000db90	56	DMA_Init	chip library	library	2	no	bd18,be82		
+0000dbc8	20	DMA_Cmd	chip library	library	2	no	bd18,c000		
+0000dbdc	106	EXTI_Init	chip library	library	1	no	b12a		40010400
+0000dc46	10	EXTI_ClearITPendingBit	chip library	library	1	no	b0e2,b12a,efde		40010400
+0000dc50	14	flash_lock_bit	chip library	library	0	no	dc7c		40022000
+0000dc5e	30	FLASH_Unlock_Fast	chip library	library	0	no	b220,edaa,15aee		40022000
+0000dc7c	12	FLASH_Lock_Fast	chip library	library	0	no	b220,edaa,15aee	a034,dc50	
+0000dc88	46	FLASH_ErasePage_Fast	chip library	library	1	no	b220,edaa,15aee		40022000
+0000dcb6	100	FLASH_ProgramPage_Fast	chip library	library	2	no	b220,edaa,15aee		40022000
+0000dd40	192	GPIO_Init	chip library	library	2	no	bb6c,bd18		
+0000de00	14	GPIO_StructInit	chip library	library	1	no	bb6c,c380		
+0000de0e	10	GPIO_ReadInputDataBit	chip library	library	2	yes	ea90,15122		
+0000de1c	10	GPIO_WriteBit	chip library	library	3	no	eb3c		
+0000de2c	166	NVIC_Init	chip library	library	1	no	b12a		e000e400
+0000ded2	22	PWR_BackupAccessCmd	chip library	library	1	no	ef80		40007000
+0000df02	18	RCC_ADCCLKConfig	chip library	library	1	no	bf00		40021000
+0000df14	40	RCC_LSEConfig	chip library	library	1	no	ef80		40021000
+0000df3c	20	RCC_LSICmd	chip library	library	1	no	ef80		40021000
+0000df50	12	RCC_RTCCLKConfig	chip library	library	1	no	ef80		
+0000df5c	32	RCC_RTCCLKCmd	chip library	library	1	no	ef80		
+0000df7c	30	RCC_AHBPeriphClockCmd	chip library	library	2	no	bd18,be82,ee5e		40021000
+0000df9a	30	RCC_APB2PeriphClockCmd	chip library	library	2	no	b16e,bb6c,bd18,bee2,bf00,c380		40021000
+0000dfb8	30	RCC_APB1PeriphClockCmd	chip library	library	2	no	bb6c,ef80		40021000
+0000dfd6	30	RCC_APB2PeriphResetCmd	chip library	library	2	no	e5ce		40021000
+0000dff4	30	RCC_APB1PeriphResetCmd	chip library	library	2	no	e5ce		40021000
+0000e012	18	RTC_EnterConfigMode	chip library	library	0	no	e072,e09e		40002800
+0000e024	24	RTC_ExitConfigMode	chip library	library	0	no	e072,e09e		40002800
+0000e03c	54	RTC_GetCounter	chip library	library	0	yes	e0fc		40002800
+0000e072	44	RTC_SetCounter	chip library	library	0	no	ef80	a034,e012,e024	40002800
+0000e09e	46	RTC_SetPrescaler	chip library	library	0	no	ef80	a034,e012,e024	40002800
+0000e0cc	16	RTC_WaitForLastTask	chip library	library	0	no	ef80,efde		40002800
+0000e0dc	20	rtc_flag_clear	chip library	library	1	no	e0f0		40002800
+0000e0f0	12	RTC_ClearITPendingBit	chip library	library	0	no	efde	a034,e0dc	
+0000e0fc	998	slow_clock_calibrate	measures the slow clock against the crystal	library	0	no	ed80	a004,a040,e03c	40022000
+0000e5ce	138	TIM_DeInit	chip library	library	0	no	bb6c	a034,dfd6,dff4	40000000,40000400,40000800,40000c00,40012c00
+0000e658	106	TIM_TimeBaseInit	chip library	library	2	no	bd18		40000000,40000400,40000800,40000c00,40012c00
+0000e6c2	106	TIM_OC1Init	chip library	library	2	no	bd18		40012c00
+0000e72c	150	TIM_OC2Init	chip library	library	2	no	bd18		40012c00
+0000e7ee	24	TIM_Cmd	chip library	library	2	no	bd18		
+0000e806	22	TIM_CtrlPWMOutputs	chip library	library	2	no	bd18		
+0000e81c	18	timer_interrupt_bits	chip library	library	3	no	e82e		
+0000e82e	12	TIM_ITConfig	chip library	library	0	no	bd18	a034,e81c	
+0000e890	14	TIM_OC1PreloadConfig	chip library	library	2	no	bd18		
+0000e89e	22	TIM_OC4PreloadConfig	chip library	library	2	no	bd18		
+0000ea80	4	TIM_GetCounter	chip library	library	1	yes	c0b6		
+0000ea84	12	TIM_ClearITPendingBit	chip library	library	2	no	d6de		
+0000ea90	50	example_key_poll	maker's radio example	library	0	no	edd4	a034,de0e	40010c00
+0000eac2	122	example_led_blink	maker's radio example	library	0	no	ebd2	a01a,f21e,f2a8	
+0000eb3c	80	example_led_write	maker's radio example	library	0	no	eb8c,ec3e	a034,de1c	40010c00
+0000eb8c	70	example_led_set	maker's radio example	library	0	no	ebd2,ec34	a01a,eb3c	
+0000ebd2	42	example_led_flash	maker's radio example	library	0	no	ec16	a034,eac2,eb8c	
+0000ebfc	30	example_led_command	maker's radio example	library	2	yes	ec3e	a034	
+0000ec16	18	example_led_mode_a	maker's radio example	library	1	yes		ebd2	
+0000ec28	12	example_led_mode_b	maker's radio example	library	1	yes			
+0000ec34	6	example_led_mode	maker's radio example	library	0	yes		eb8c	
+0000ec3e	280	example_led_update	maker's radio example	library	0	no	edd4	a00c,a044,eb3c,ebfc,f21e,f2a8	
+0000ed56	42	temperature_average	average of 30 converter readings for the radio library (same code as in rim)	read	0	yes			
+0000ed80	14	slow_clock_calibrate_run	calibration with level 3	library	0	no	edd4,ef80	a034,e0fc	
+0000ed8e	24	radio_store_read	reads the library's saved data	library	0	yes		a034,15d18	
+0000eda6	4	radio_store_write_entry	entry of the same code	library	0	yes		a034	
+0000edaa	42	radio_store_write	writes the library's saved data in flash	library	3	yes		dc5e,dc7c,dc88,dcb6,f024	
+0000edd4	138	radio_support_task	calibration every two minutes, maker's example	library	0	yes		a034,ea90,ec3e,ed80,f090,f2a8,10706,15bce	
+0000ee5e	250	radio_library_setup	checks the library version text, gives it memory (same code as in rim)	read	0	no	b220	a034,df7c,f58e,15d4c,15da4	40022000,e000e000
+0000ef58	40	radio_support_start	starts the support task	library	0	no	b220	a034,ef80,f2a8,f552	
+0000ef80	94	slow_clock_setup	real-time clock from the internal slow clock (same code as in rim)	read	0	no	ef58	a034,ded2,df14,df3c,df50,df5c,dfb8,e072,e09e,e0cc,ed80,f7f6	
+0000efde	32	rtc_alarm_interrupt	wake-up time reached (same code as in rim)	read	0	no		dc46,e0cc,e0f0,160fc	
+0000f024	54	endless_loop	endless loop	read	0	no	edaa		
+0000f05a	54	endless_loop	endless loop	read	0	no	b220,b644		
+0000f090	40	lib_message_free	task system; maker's closed library, role from what it touches (same code as in rim)	guess	1	yes	edd4,f148,14eba	169ca	
+0000f0b8	10	lib_message_list_init	task system; maker's closed library, role from what it touches	guess	0	no	f434		
+0000f0c2	134	lib_timed_callbacks_run	task system; maker's closed library, role from what it touches (same code as in rim)	guess	2	yes			
+0000f148	132	lib_timed_callbacks_task	task system; maker's closed library, role from what it touches (same code as in rim)	guess	2	yes		f090,15bce	
+0000f1cc	82	lib_random_next	random numbers; maker's closed library, role from what it touches (same code as in rim)	guess	0	no	f74c,f770		
+0000f21e	50	lib_clock_now	task system clock; maker's closed library, role from what it touches (same code as in rim)	guess	0	yes	eac2,ec3e		
+0000f250	42	lib_event_set	task system; maker's closed library, role from what it touches (same code as in rim)	guess	2	yes	109c2,110e0,116b8,118fc,11c8a,14c48,15072,15bce,15e0a		
+0000f27a	46	lib_event_clear	task system; maker's closed library, role from what it touches (same code as in rim)	guess	2	yes	f3ae		
+0000f2a8	16	lib_timer_start	task system; maker's closed library, role from what it touches	guess	3	yes	eac2,ec3e,edd4,ef58,10f14,11804,14eba,15000		
+0000f2b8	246	lib_timer_start_entry	entry of the same code	guess	3	yes		13286,15c42,16902	
+0000f3ae	82	lib_timer_stop	task system; maker's closed library, role from what it touches (same code as in rim)	guess	2	yes	115a8,11634,15bce	f27a,15c42	
+0000f400	30	lib_clock_init	task system clock; maker's closed library, role from what it touches (same code as in rim)	guess	1	yes	f7f6		
+0000f41e	22	lib_state_function_set	radio library; maker's closed library, role from what it touches (same code as in rim)	guess	2	no	109a2,10c58,115a8,12002		
+0000f434	286	lib_task_system_init	task system; maker's closed library, role from what it touches (same code as in rim)	guess	0	no	f58e	f0b8,f880,130ac,15d4c,16902	
+0000f552	60	lib_task_register	task system; maker's closed library, role from what it touches (same code as in rim)	guess	1	yes	ef58,12002,15072		
+0000f58e	330	lib_library_init	radio library; maker's closed library, role from what it touches (same code as in rim)	guess	1	yes	ee5e	f434,15d18,15d4c,15de8	
+0000f6d8	116	lib_clock_convert	task system clock; maker's closed library, role from what it touches (same code as in rim)	guess	0	yes		13286	
+0000f74c	36	lib_random_byte_range	random numbers; maker's closed library, role from what it touches (same code as in rim)	guess	2	yes	1062e	f1cc	
+0000f770	36	lib_random_word_range	random numbers; maker's closed library, role from what it touches (same code as in rim)	guess	2	yes	1062e	f1cc	
+0000f794	98	lib_temperature_check	asks for a new calibration after a temperature change; maker's closed library, role from what it touches (same code as in rim)	guess	0	no	109c2,11804,118fc,11c8a	10706	
+0000f7f6	138	lib_library_clock_init	task system clock; maker's closed library, role from what it touches (same code as in rim)	guess	1	yes	ef80	f400	40024000
+0000f880	180	lib_saved_items_init	saved items; maker's closed library, role from what it touches (same code as in rim)	guess	0	yes	f434	15d4c,16902,169ca	
+0000f934	612	lib_saved_item_read	saved items; maker's closed library, role from what it touches (same code as in rim)	guess	3	yes	11c8a	15d18,16902,169ca	
+0000fb98	86	lib_saved_items_release	saved items; maker's closed library, role from what it touches (same code as in rim)	guess	1	no	11c8a	169ca	
+0000fbee	684	lib_saved_item_write	saved items; maker's closed library, role from what it touches (same code as in rim)	guess	3	yes	11c8a	15d18,16902	
+0000fe9a	362	lib_next_wake_time	radio library; maker's closed library, role from what it touches (same code as in rim)	guess	1	yes	15c62	13286	
+00010004	80	lib_channel_count	radio library; maker's closed library, role from what it touches (same code as in rim)	guess	1	yes	118fc		
+00010054	346	lib_test_receive	direct test mode; maker's closed library (same code as in rim)	guess	0	no	10504	103da	
+000101ae	150	lib_radio_base_setup	radio registers; maker's closed library (same code as in rim)	guess	0	no	10706,15c62		40001000
+00010244	100	lib_power_level	transmit power table; maker's closed library (same code as in rim)	guess	1	yes	118fc,11c8a		
+000102a8	306	lib_radio_transmit_setup	radio registers; maker's closed library, role from what it touches (same code as in rim)	guess	2	no	110e0,118fc,11c8a,1629c		
+000103da	246	lib_radio_receive_setup	radio registers; maker's closed library, role from what it touches (same code as in rim)	guess	3	no	10054,109c2,10f14,116b8,11c8a,13122		
+000104d0	52	lib_state_change	radio library; maker's closed library, role from what it touches (same code as in rim)	guess	0	no	10706,10c58,10f14,110e0,1639c		
+00010504	160	lib_state_step	radio library state; maker's closed library (same code as in rim)	guess	0	no	15ef4	10054,10eec,13122	
+000105a4	138	lib_radio_stop	radio registers; maker's closed library, role from what it touches (same code as in rim)	guess	0	no	109a2,110e0,115a8,118fc,11c8a,1639c		
+0001062e	216	lib_access_address_make	random radio address with the Bluetooth rules; maker's closed library, role from what it touches (same code as in rim)	guess	0	yes	118fc	f74c,f770	
+00010706	198	lib_radio_calibrate	radio registers; maker's closed library, role from what it touches (same code as in rim)	guess	0	no	edd4,f794,107cc	101ae,104d0,1082a,12082,121f8,12278,122b2,12fd2	40024000
+000107cc	94	lib_radio_memory_setup	radio registers; maker's closed library, role from what it touches (same code as in rim)	guess	0	no	12002	10706	40024000,40025000
+0001082a	64	lib_radio_timing_setup	radio registers; maker's closed library, role from what it touches (same code as in rim)	guess	0	no	10706,15c62		
+0001086a	312	lib_channel_set	radio registers; maker's closed library, role from what it touches (same code as in rim)	guess	2	no	10c58,10f14,1685c		
+000109a2	32	lib_radio_shut	radio library, private 2.4 GHz mode; maker's closed library, role from what it touches (same code as in rim)	guess	0	yes	109c2,110e0,116b8	f41e,105a4	
+000109c2	398	lib_link_simple_step	radio library, private 2.4 GHz mode; maker's closed library, role from what it touches (same code as in rim)	guess	0	no		f250,f794,103da,109a2,16218,1629c	
+00010b50	264	lib_link_config	radio library, private 2.4 GHz mode; maker's closed library, role from what it touches (same code as in rim)	guess	1	yes	14c48,15072,15122	15d18,15d4c,16902,169ca	
+00010c58	660	lib_link_send_start	radio library, private 2.4 GHz mode; maker's closed library, role from what it touches (same code as in rim)	guess	4	yes	116b8,11c8a,14eba	f41e,104d0,1086a,15d18,1629c,167ea	
+00010eec	40	lib_link_receive_start	private 2.4 GHz mode; maker's closed library	guess	4	yes	10504,110e0,118fc,14eba		
+00010f14	460	lib_link_receive_start_entry	entry of the same code	guess	4	yes		f2a8,103da,104d0,1086a,15d18,16902	
+000110e0	1224	lib_link_auto_step	radio library, private 2.4 GHz mode with answers; maker's closed library, role from what it touches (same code as in rim)	guess	0	no		f250,102a8,104d0,105a4,109a2,10eec,161e0,16218,1629c	
+000115a8	140	lib_link_end	radio library, private 2.4 GHz mode; maker's closed library, role from what it touches (same code as in rim)	guess	0	yes	11634,118fc,11c8a,14c48,14eba,15122	f3ae,f41e,105a4,169ca	
+00011634	132	lib_link_pair_end	radio library, pairing; maker's closed library, role from what it touches (same code as in rim)	guess	0	no	116b8,11804	f3ae,115a8	
+000116b8	332	lib_link_pair_send	radio library, pairing; maker's closed library, role from what it touches (same code as in rim)	guess	0	no	11804	f250,103da,109a2,10c58,11634,1629c	
+00011804	248	lib_link_pair_task	radio library, pairing; maker's closed library, role from what it touches (same code as in rim)	guess	2	yes		f2a8,f794,11634,116b8	
+000118fc	910	lib_link_pair_start_host	radio library, pairing; maker's closed library, role from what it touches (same code as in rim)	guess	1	yes	14eba	f250,f794,10004,10244,102a8,105a4,1062e,10eec,115a8,15d18,15da4,161e0,16218,1639c	
+00011c8a	888	lib_link_pair_start_device	radio library, pairing; maker's closed library, role from what it touches (same code as in rim)	guess	1	yes	14eba	f250,f794,f934,fb98,fbee,10244,102a8,103da,105a4,10c58,115a8,15d18,15da4,15de8,16218,1629c	
+00012002	76	lib_link_role_init	radio library; maker's closed library, role from what it touches (same code as in rim)	guess	0	yes	b220	f41e,f552,107cc,15d4c	
+0001204e	52	lib_radio_analog_reset	radio registers; maker's closed library, role from what it touches (same code as in rim)	guess	0	no	12082		
+00012082	374	lib_radio_analog_setup	radio registers; maker's closed library, role from what it touches (same code as in rim)	guess	0	no	10706	1204e	40000000
+000121f8	128	lib_radio_calibrate_a	radio registers; maker's closed library, role from what it touches (same code as in rim)	guess	0	no	10706		
+00012278	58	lib_radio_calibrate_b	radio registers; maker's closed library, role from what it touches (same code as in rim)	guess	0	no	10706		
+000122b2	3360	lib_radio_calibrate_channels	radio registers, long table work; maker's closed library, role from what it touches (same code as in rim)	guess	0	no	10706	168d2	
+00012fd2	20	lib_radio_calibrate_end	radio registers; maker's closed library, role from what it touches (same code as in rim)	guess	0	no	10706		
+00012fe6	158	lib_radio_test_tone	sets a fixed channel for a radio test; maker's closed library	guess	1	yes	b220		
+00013084	40	lib_heap_free_size	memory; maker's closed library, role from what it touches (same code as in rim)	guess	0	yes	130ac		
+000130ac	118	lib_heap_init	memory; maker's closed library, role from what it touches (same code as in rim)	guess	0	no	f434	13084	
+00013122	356	lib_test_transmit	direct test mode; maker's closed library (same code as in rim)	guess	0	no	10504	103da	
+00013286	914	uint64_div	compiler library	library	4	yes	f2b8,f6d8,fe9a		
+00013618	690	float_div	compiler library	library	2	yes	cd5a	141ba	
+000138ca	92	float_not_equal	compiler library	library	2	yes	cd5a		
+00013926	134	float_compare	compiler library	library	2	yes	cd5a		
+000139ac	656	float_mul	compiler library	library	2	yes	cd5a	141ba	
+00013c3c	904	float_add_or_sub	compiler library	library	2	yes	cd5a	141ba	
+00013fc4	98	float_to_int	compiler library	library	1	yes	cd5a		
+00014026	198	int_to_float	compiler library	library	1	yes	cd5a	141ba	
+000140ec	206	uint_to_float	compiler library	library	1	yes	cd5a	141ba	
+000141ba	110	count_leading_zeros	compiler library	library	1	yes	13618,139ac,13c3c,14026,140ec		
+00014228	36	memcmp	compiler library	library	3	yes	14c48		
+0001424c	178	memcpy	compiler library	library	3	no	14c48		
+00014300	4			not read	?	?			
+00014330	4			not read	?	?			
+0001438c	8			not read	0	no		14490	
+00014490	1			not read	0	no	1438c		
+000146f6	2			not read	0	no			
+00014b34	64			not read	0	no			
+00014c3e	40	radio_received_entry	counts failed answers, then the same code (same code as in rim)	read	1	no		a01a	
+00014c48	596	radio_received	lights, rev lights, power-off and pairing messages from the base	read	6	no		c584,c7a4,ca6e,f250,10b50,115a8,14228,1424c,15d18,15d4c	
+00014eba	398	radio_task	sends the input message or the pairing message	read	0	yes		a01a,f090,f2a8,10c58,10eec,115a8,118fc,11c8a,15bce,15d18	
+00015000	38	radio_retry_step	entry of the same code	read	6	yes		f2a8	
+00015072	140	radio_link_setup	address from the chip number	read	0	no		f250,f552,10b50,15d4c	
+00015122	2484	input_task	buttons, three rotary switches, paddles, dials, lights	read	0	no		a064,c0b6,d6f0,de0e,10b50,115a8,15d4c	40010800,40010c00,40011000,40011400
+00015aee	104	update_request_check	buttons that ask for the loader: writes the mark, restarts (same code as in rim)	read	0	no		a064,dc5e,dc7c,dc88,dcb6	e000e000
+00015bce	116	lib_message_receive	task system; maker's closed library, role from what it touches (same code as in rim)	guess	1	yes	edd4,f148,14eba	f250,f3ae	
+00015c42	32	lib_timer_find	task system; maker's closed library, role from what it touches (same code as in rim)	guess	2	yes	f2b8,f3ae		
+00015c62	182	lib_sleep_check	radio library; maker's closed library, role from what it touches (same code as in rim)	guess	0	no	15ef4	fe9a,101ae,1082a	
+00015d18	28	lib_copy_bytes	memory; maker's closed library, role from what it touches (same code as in rim)	guess	3	no	ed8e,f58e,f934,fbee,10b50,10c58,10f14,118fc,11c8a,14c48,14eba,15d72		
+00015d4c	18	lib_set_bytes	memory; maker's closed library, role from what it touches (same code as in rim)	guess	3	no	ee5e,f434,f58e,f880,10b50,12002,14c48,15072,15122,1639c		
+00015d72	50	lib_copy_to_new_block	memory; maker's closed library, role from what it touches (same code as in rim)	guess	2	yes		15d18,16902	
+00015da4	42	lib_bytes_equal	memory; maker's closed library, role from what it touches (same code as in rim)	guess	3	yes	ee5e,118fc,11c8a		
+00015de8	34	lib_bytes_all_same	memory; maker's closed library, role from what it touches (same code as in rim)	guess	3	yes	f58e,11c8a		
+00015e0a	234	lib_timers_step	task system; maker's closed library, role from what it touches (same code as in rim)	guess	0	no	15ef4	f250,169ca	
+00015ef4	470	lib_task_system_loop	task system: one round of all tasks; maker's closed library, role from what it touches (same code as in rim)	guess	0	no		10504,15c62,15e0a,161e0,1685c	
+000160ca	50	lib_clock_read_hardware	task system clock; maker's closed library, role from what it touches (same code as in rim)	guess	0	yes			40024000
+000160fc	2	sleep_hook_empty	does nothing	read	0	no	efde		
+000160fe	226	lib_radio_interrupt_step	radio registers; maker's closed library, role from what it touches (same code as in rim)	guess	0	no	bb38		
+000161e0	56	lib_radio_wait_finish	radio registers; maker's closed library, role from what it touches (same code as in rim)	guess	0	no	110e0,118fc,15ef4		
+00016218	132	lib_radio_receive_result	radio registers; maker's closed library, role from what it touches (same code as in rim)	guess	4	yes	109c2,110e0,118fc,11c8a		
+0001629c	256	lib_radio_start	radio registers; maker's closed library, role from what it touches (same code as in rim)	guess	3	no	109c2,10c58,110e0,116b8,11c8a	102a8	
+0001639c	482	lib_radio_noise_read	radio registers; maker's closed library, role from what it touches (same code as in rim)	guess	2	no	118fc	104d0,105a4,15d4c	
+0001657e	492	lib_radio_timer_interrupt	radio registers; maker's closed library, role from what it touches (same code as in rim)	guess	0	no	bb40		
+0001676a	128	lib_channel_hop	radio library; maker's closed library, role from what it touches (same code as in rim)	guess	0	no	167ea,1685c		
+000167ea	114	lib_channel_hop_wait	radio library; maker's closed library, role from what it touches (same code as in rim)	guess	0	yes	10c58	1676a	
+0001685c	118	lib_channel_hop_step	radio library; maker's closed library, role from what it touches (same code as in rim)	guess	0	no	15ef4	1086a,1676a	
+000168d2	48	lib_radio_calibrate_wait	radio registers; maker's closed library, role from what it touches (same code as in rim)	guess	0	no	122b2		
+00016902	200	lib_heap_alloc	memory; maker's closed library, role from what it touches (same code as in rim)	guess	2	yes	f2b8,f434,f880,f934,fbee,10b50,10f14,15d72		
+000169ca	210	lib_heap_release	memory; maker's closed library, role from what it touches (same code as in rim)	guess	1	no	f090,f880,f934,fb98,10b50,115a8,15e0a		

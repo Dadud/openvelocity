@@ -13,6 +13,7 @@ so parallel branches don't edit the same lines.
 | | |
 |---|---|
 | Goal | [Mission and milestones](../ROADMAP.md); the release is the approved [v1 target](v1-target.md) |
+| Stock programs | Every function [listed](firmware/functions/README.md), read in outline; the radio maker's library is not read |
 | Our firmware | Main and panel programs written from scratch; both run in simulation, never on a wheel |
 | Virtual wheel | Both programs run together with timed links, USB, motor and supply ([how faithful](simulation/fidelity.md)). Updates run in it too, with a stand-in loader. Stock programs haven't been tried yet |
 | Companion app | Reads a real wheel on Windows. Recognises our firmware and changes its settings on a simulated wheel only ([decision 0009](decisions/0009-recognising-our-firmware.md)) |
@@ -20,7 +21,7 @@ so parallel branches don't edit the same lines.
 | Gate 1 | Open. Passive Tuner recording by the owner ([capture plan](protocol/capture-plan.md)) |
 | Gate 2 | Open. Decision 0003 (the rules for settings writes) is accepted. A stock wheel still waits for a recording, and every kind of write for the owner's yes |
 | Hardware posture | Read-only. No device writes, flashing or motor tests ([safety](safety.md)) |
-| Last verified | 573 tests pass without the private archive (34 are skipped, nearly all for lack of it); evidence register up to EV-221 |
+| Last verified | 592 tests pass without the private archive (34 are skipped, nearly all for lack of it); evidence register up to EV-266 |
 | Full history | [Checkpoint index](checkpoints/README.md) |
 
 ## Open blockers

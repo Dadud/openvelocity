@@ -1,0 +1,242 @@
+address	size	name	role	confidence	args	returns	callers	callees	registers
+08000228	4	run_main	start-up code hands over to main	library	0	no	8005628	800057c	
+0800024a	6	set_main_stack	sets the stack pointer	library	1	no	8003110		
+08000258	40	flash_erase_options_wait	waits for the flash to finish	library	0	no	8002806		40022000
+08000288	124	clock_setup	crystal to full speed (writes the multiplier bits of the clone chip too) (same code as in panel)	read	0	no	800057c	80018a0,80018e0,8001926,80019aa,80019c8,80019ce,80019ea,80019fc,8001a0e,8001a98,8005404	
+08000304	60	calendar_setup	starts the chip's calendar counter (same code as in panel)	read	0	no	800057c	8001a9e,8001aaa,8001bbc,8001cf0,8001d3c,8001d4e,8002be0,8002cba	
+08000340	8	time_ms	reads the calendar counter as a clock	read	0	no	8000458	8001cc4	
+08000348	272	base_link_setup	port 1 on PA9 and PA10 with DMA (same code as in pedals)	read	1	no	800057c	80015ac,8001b88,8001ba2,8001fc4,8002108,800215e,800229e,80023ca,800242c,80055e6	40010800,40013800,40020000
+08000458	292	loader_link_poll	loader copy: takes update messages from the port (same code as in pedals)	read	0	no	800057c	8000340,8001182,800218c,80055b4	40020000
+0800057c	130	main	starts the program at 0x08010000 unless update mode is asked for by the stored mark or by a pin; otherwise runs the update loop	read	0	no	8000228	8000288,8000304,8000348,8000458,80016d2,8002d70,8002dea,8003110,800315a,80032f0,8003394,8004768	40010c00
+080005fe	30	debug_putc	writes a byte to port 3 (same code as in panel)	read	1	yes	800061c	80024a4,8002580	40004800
+0800061c	24	debug_putc_newline	adds a return before each new line (same code as in panel)	read	1	no		80005fe	
+08000680	502	loader_panel_report	loader copy: shared wheel code, button report on change (same code as in pedals)	read	0	no	8000a20	8002f88	
+08000876	426	loader_button_pins	loader copy: shared wheel code, button pins (same code as in pedals)	read	0	no	800109e	80015ac,8001ba2	40010800,40010c00
+08000a20	360	loader_buttons_read	loader copy: shared wheel code, reads buttons (same code as in pedals)	read	0	no		8000680,80016d2	40010800,40010c00
+08000bec	144	loader_pin_interrupts	loader copy: shared wheel code (same code as in pedals)	read	4	no		800180a,8001dd6,8001ec4	
+08000c7c	90	dial_interrupt	shared wheel code, with debug text	read	0	no		80016d2,80056a4	40010800
+08000cd6	18	pin1_interrupt	only clears its flag (same code as in panel)	read	0	no		8001f90,8001fb2	
+08000ce8	20	pin2_interrupt	only clears its flag (same code as in panel)	read	0	no		8001f90,8001fb2	
+08000cfc	20	pin3_interrupt	only clears its flag (same code as in panel)	read	0	no		8001f90,8001fb2	
+08000d10	58	pin3_interrupt	shared wheel code	read	0	no		80016d2,8001f90,8001fb2,80056a4	40010c00
+08000d4a	58	pin4_interrupt	shared wheel code	read	0	no		80016d2,8001f90,8001fb2,80056a4	40010c00
+08000d84	202	pin5_9_interrupt	shared wheel code	read	0	no		80016d2,8001f90,8001fb2,80056a4	40010c00
+08000e4e	456	pin10_15_interrupt	shared wheel code	read	0	no		80016d2,8001f90,8001fb2,80056a4	40010800,40010c00
+0800109e	8	inputs_setup	shared wheel code	read	0	no		8000876	
+080010c8	48	loader_erase_program	erases 0x08010000 to 0x08030000 (same code as in pedals)	read	0	no	8001182	8002672,800268a,80026fc	
+080010f8	104	loader_write_piece	writes 14 half-words or words of one update message (same code as in pedals)	read	2	no	8001182	8002672,800268a,8002882	
+08001160	34	loader_answer	short answer on USB (same code as in pedals)	read	1	no	8001182	8004cf0,80053a0	
+08001182	232	loader_update_message	update commands 80, 81, 83, a0, a1, a3, b0, b1 (same code as in pedals)	read	2	no	8000458,800126a	80010c8,80010f8,8001160,800314c,80055b4	e000ec00
+0800126a	16	loader_update_entry	passes a message on (same code as in pedals)	read	2	no	8003580	8001182	
+080012a8	8	reset_handler	chip set-up, then copies start-up data and enters main (same code as in motor)	read	0	no		80013da	
+080012c2	2	endless_loop	endless loop	read	0	no			
+080012cc	2	empty	returns at once	read	0	no			
+080012ce	2	endless_loop	endless loop	read	0	no			
+080012d0	2	endless_loop	endless loop	read	0	no			
+080012d2	2	endless_loop	endless loop	read	0	no			
+080012d4	2	endless_loop	endless loop	read	0	no			
+080012d6	2	endless_loop	endless loop	read	0	no			
+080012d8	2	endless_loop	endless loop	read	0	no			
+080012da	2	endless_loop	endless loop	read	0	no			
+080012dc	2	endless_loop	endless loop	read	0	no			
+080012de	2	empty	returns at once	read	0	no			
+080012e0	2	empty	returns at once	read	0	no			
+080012e2	2	empty	returns at once	read	0	no			
+080012e4	2	empty	returns at once	read	0	no			
+080012e6	8	usb_interrupt	hands over to the USB library	read	0	no		80035c4	
+080012ee	12	pin18_interrupt	clears the USB wake-up line (same code as in panel)	read	0	no		8001fb2	
+080012fc	214	SetSysClockTo72	chip library	library	0	no	80013d2		40021000,40022000
+080013d2	8	SetSysClock	chip library	library	0	no	80013da	80012fc	
+080013da	78	SystemInit	chip library	library	0	no	80012a8	80013d2	40021000,e000ec00
+08001428	160	SystemCoreClockUpdate	chip library	library	0	yes			40021000
+080014ec	172	GPIO_DeInit	chip library	library	1	no		8001bd6	40010800,40010c00,40011000,40011400,40011800,40011c00,40012000
+08001598	20	GPIO_AFIODeInit	chip library	library	0	no		8001bd6	
+080015ac	278	GPIO_Init	chip library	library	2	yes	8000348,8000876,8002f0e,800315a,80032f0		
+080016c2	16	gpio_init_defaults	chip library	library	1	no	800315a		
+080016d2	18	GPIO_ReadOutputOrInputBit	chip library	library	2	yes	800057c,8000a20,8000c7c,8000d10,8000d4a,8000d84,8000e4e		
+0800174e	138	GPIO_PinRemapConfig	chip library	library	2	no			40010000
+0800180a	66	GPIO_EXTILineConfig	chip library	library	2	no	8000bec		40010000
+080018a0	64	RCC_DeInit	chip library	library	0	no	8000288		40021000
+080018e0	70	RCC_HSEConfig	chip library	library	1	no	8000288		40021000
+08001926	56	clock_flag_get	chip library	library	1	yes	8000288,800195e		40021000
+0800195e	56	RCC_WaitForHSEStartUp	chip library	library	0	yes		8001926	
+080019aa	6	RCC_HSICmd	chip library	library	1	no	8000288		
+080019c8	6	clock_pll_enable	chip library	library	1	no	8000288		
+080019ce	18	clock_source	chip library	library	1	no	8000288		40021000
+080019ea	18	clock_ahb_divider	chip library	library	1	no	8000288		40021000
+080019fc	18	clock_apb1_divider	chip library	library	1	no	8000288		40021000
+08001a0e	20	clock_apb2_divider	chip library	library	1	no	8000288		40021000
+08001a3c	22	RCC_USBCLKConfig	chip library, with one more divider bit than an STM32F103 has	library	1	no	80032f0		40021000
+08001a98	6	RCC_LSICmd	chip library	library	1	no	8000288		
+08001a9e	12	RCC_RTCCLKConfig	chip library	library	1	no	8000304		40021000
+08001aaa	8	RCC_RTCCLKCmd	chip library	library	1	no	8000304		
+08001ab2	214	RCC_GetClocksFreq	chip library	library	1	no	800229e		40021000
+08001b88	26	RCC_AHBPeriphClockCmd	chip library	library	2	no	8000348,8002e44,8002eac		40021000
+08001ba2	26	RCC_APB2PeriphClockCmd	chip library	library	2	no	8000348,8000876,8002f0e,800315a,80032f0,8003394		40021000
+08001bbc	26	RCC_APB1PeriphClockCmd	chip library	library	2	no	8000304,8002f0e,80032f0		40021000
+08001bd6	26	RCC_APB2PeriphResetCmd	chip library	library	2	no	80014ec,8001598,8002218		40021000
+08001bf0	26	RCC_APB1PeriphResetCmd	chip library	library	2	no	8002218,8002ca4		40021000
+08001c0a	8	RCC_BackupResetCmd	chip library	library	1	no	8002be0		
+08001c9e	18	RTC_EnterConfigMode	chip library	library	0	no	8001cd6,8001cf0,8001d0c		40002800
+08001cb0	20	RTC_ExitConfigMode	chip library	library	0	no	8001cd6,8001cf0,8001d0c		40002800
+08001cc4	18	RTC_GetCounter	chip library	library	0	yes	8000340		40002800
+08001cd6	26	RTC_SetCounter	chip library	library	2	no		8001c9e,8001cb0	40002800
+08001cf0	28	RTC_SetPrescaler	chip library	library	2	no	8000304	8001c9e,8001cb0	40002800
+08001d0c	26	RTC_SetAlarm	chip library	library	2	no		8001c9e,8001cb0	40002800
+08001d3c	18	RTC_WaitForLastTask	chip library	library	0	no	8000304		40002800
+08001d4e	36	RTC_WaitForSynchro	chip library	library	0	no	8000304		40002800
+08001dcc	10	nvic_priority_group	chip library	library	1	no	80032f0		e000ec00
+08001dd6	100	NVIC_Init	chip library	library	1	no	8000bec,80032f0		e000e000,e000e400,e000ec00
+08001e6a	40	SysTick_CLKSourceConfig	chip library	library	1	no	8002d70		e000e000
+08001ec4	142	EXTI_Init	chip library	library	1	no	8000bec		40010400
+08001f90	34	EXTI_GetITStatus	chip library	library	1	yes	8000cd6,8000ce8,8000cfc,8000d10,8000d4a,8000d84,8000e4e		40010400
+08001fb2	8	exti_pending_clear	chip library	library	1	no	8000cd6,8000ce8,8000cfc,8000d10,8000d4a,8000d84,8000e4e,80012ee		40010400
+08001fc4	324	DMA_DeInit	chip library	library	1	no	8000348,8002e44,8002eac		40020000,40020400
+08002108	60	DMA_Init	chip library	library	2	no	8000348,8002e44,8002eac		
+0800215e	24	DMA_Cmd	chip library	library	2	no	8000348,8002e44,8002f88,8002fde		
+08002188	4	DMA_SetCurrDataCounter	chip library	library	2	no	8002fde		
+0800218c	8	dma_remaining	chip library	library	1	yes	8000458,8002fde		
+08002218	134	USART_DeInit	chip library	library	1	no		8001bd6,8001bf0	40004400,40004800,40004c00,40005000,40013800
+0800229e	230	USART_Init	chip library	library	2	no	8000348,8002f0e	8001ab2	40013800
+0800239c	34	USART_ClockInit	chip library	library	2	no			
+080023ca	24	USART_Cmd	chip library	library	2	no	8000348,8002f0e		
+080023e2	74	USART_ITConfig	chip library	library	3	no			
+0800242c	18	USART_DMACmd	chip library	library	3	no	8000348,8002e44,8002eac		
+080024a4	8	USART_SendData	chip library	library	2	no	80005fe		
+08002580	26	USART_GetFlagStatus	chip library	library	2	yes	80005fe		
+0800259a	18	uart_flag_clear	chip library	library	2	no	8002f88		
+080025ac	84	USART_GetITStatus	chip library	library	2	yes			
+08002614	30	USART_ClearITPendingBit	chip library	library	2	no			
+08002672	12	flash_unlock	chip library	library	0	no	80010c8,80010f8,80031f6		40022000
+0800268a	14	flash_lock	chip library	library	0	no	80010c8,80010f8,80031f6		40022000
+080026a6	48	FLASH_GetBank1Status	chip library	library	0	yes	80026d6,8002788		40022000
+080026d6	38	FLASH_WaitForLastOperation	chip library	library	2	yes	80026fc,8002744,8002806,8002882,80028e8,8002924,800296c,8002a34,8002adc	80026a6	
+080026fc	72	FLASH_ErasePage	chip library	library	1	yes	80010c8,80031f6	80026d6	40022000
+08002744	68	FLASH_EraseAllPages	chip library; no caller found	library	0	yes		80026d6	40022000
+08002788	38	FLASH_WaitForLastOperation	chip library	library	2	yes	80027ae	80026a6	
+080027ae	68	FLASH_EraseAllPages	chip library; no caller found	library	0	yes		8002788	40022000
+080027f2	20	FLASH_GetReadOutProtectionStatus	chip library	library	0	yes	8002806		40022000
+08002806	124	FLASH_EraseOptionBytes	chip library; no caller found	library	0	yes		8000258,80026d6,80027f2	40022000
+08002882	102	FLASH_ProgramWord	chip library	library	2	yes	80010f8	80026d6	40022000
+080028e8	60	FLASH_ProgramHalfWord	chip library	library	2	yes	80031ae	80026d6	40022000
+08002924	72	FLASH_ProgramOptionByteData	chip library; no caller found	library	2	yes		80026d6	40022000
+0800296c	182	FLASH_EnableWriteProtection	chip library; no caller found	library	1	yes		80026d6	40022000
+08002a34	168	FLASH_ReadOutProtection	chip library; no caller found	library	1	yes		80026d6	40022000
+08002adc	88	FLASH_UserOptionByteConfig	chip library; no caller found	library	3	yes		80026d6	40022000
+08002be0	16	BKP_DeInit	chip library	library	0	no	8000304	8001c0a	
+08002c32	24	BKP_WriteBackupRegister	chip library	library	2	no			40006c00
+08002c4a	26	BKP_ReadBackupRegister	chip library	library	1	yes			40006c00
+08002ca4	22	PWR_DeInit	chip library	library	0	no		8001bf0	
+08002cba	6	PWR_BackupAccessCmd	chip library	library	1	no	8000304		
+08002ce0	54	PWR_EnterSTOPMode	chip library; no caller found	library	2	no			40007000,e000ec00
+08002d70	50	delay_init	delay scale from the clock speed (same code as in panel)	read	0	no	800057c	8001e6a	
+08002dea	72	delay_ms	waits with the tick timer (same code as in panel)	read	1	no	800057c		e000e000
+08002e44	104	main_link_receive_setup	DMA ring of 1024 bytes (same code as in panel)	read	0	no	8002fc4	8001b88,8001fc4,8002108,800215e,800242c,80055e6	40004800,40020000
+08002eac	98	loader_port3_dma	loader copy: DMA for port 3 (same code as in pedals)	read	0	no	8002fc4	8001b88,8001fc4,8002108,800242c,80055e6	40004800,40020000
+08002f0e	122	loader_port3_setup	loader copy: port 3 on PB10 and PB11 (same code as in pedals)	read	1	no	8002fc4	80015ac,8001ba2,8001bbc,800229e,80023ca	40004800,40010c00
+08002f88	60	loader_port3_send	loader copy: sends on port 3 (same code as in pedals)	read	2	no	8000680,8003092	800215e,800259a,80055b4	40004800,40020000
+08002fc4	20	main_link_setup	port and both DMA channels (same code as in panel)	read	1	no		8002e44,8002eac,8002f0e	
+08002fde	128	loader_port3_received	loader copy: hands on 16-byte pieces (same code as in pedals)	read	4	yes		800215e,8002188,800218c,80055b4,80055e6	40020000
+0800305e	52	main_link_queue	puts a message in the send queue (same code as in panel)	read	2	no		80055b4	
+08003092	76	main_link_queue_step	sends the first queued message and moves the rest up (same code as in panel)	read	0	no		8002f88,80055b4	
+08003100	16	flash_read_half	reads two bytes (same code as in panel)	read	1	yes			
+08003110	30	loader_program_entry	stack, then the start-up routine (same code as in pedals)	read	0	no	800057c	800024a	
+0800314c	14	flash_store_100	stores 100 half-words at 0x08009000; no caller found (same code as in panel)	read	0	no	8001182	80031f6	
+0800315a	54	loader_leds_setup	loader copy: PB12 output and 100 stored values from 0x0800d000 (same code as in pedals)	read	0	no	800057c	80015ac,80016c2,8001ba2,80031d4	40010c00
+080031a8	6	flash_read_half	reads two bytes	read	1	yes	80031d4		
+080031ae	38	flash_write_halves	writes without erasing (same code as in panel)	read	3	no	80031f6	80028e8	
+080031d4	34	flash_read_halves	reads a block (same code as in panel)	read	3	no	800315a,80031f6	80031a8	
+080031f6	226	flash_write	writes a block, erasing the page first when needed (same code as in panel)	read	3	no	800314c,80032d8	8002672,800268a,80026fc,80031ae,80031d4	
+080032d8	16	flash_write_one	writes one half-word; no caller found (same code as in panel)	read	4	no		80031f6	
+080032f0	124	usb_setup	clock, pins and interrupts for USB (same code as in panel)	read	4	no	800057c	80015ac,8001a3c,8001ba2,8001bbc,8001dcc,8001dd6	40010800
+08003382	18	usb_cable_stub	chip library glue	library	1	no	8003a10,8003a56		40005c00
+08003394	86	loader_usb_connect	pulls the USB lines low or lets them go (same code as in pedals)	read	1	no	800057c	8001ba2	40005c00,40010800
+080033ea	258	usb_demo_joystick	sample report from pins; no caller found (same code as in panel)	read	0	no		8004cf0,80053a0	40010800
+080034ec	62	number_to_text	hexadecimal digits for the USB serial text	library	3	no	800352a		
+0800352a	42	usb_serial_from_chip_id	builds the USB serial text from the chip number	library	0	no	80037a0	80034ec	
+08003580	32	loader_usb_received	USB update message (same code as in pedals)	read	0	no		800126a,8004d20,80053ce	
+080035a0	26	loader_usb_received_2	second USB pipe: reads and drops (same code as in pedals)	read	0	no		8004c5a,80053ce	
+080035c4	422	usb_interrupt_work	USB events	library	0	no	80012e6	80037be,8003a72,8003b10,80047a4	40005000,40005c00
+080037a0	30	usb_device_init	chip library example code	library	0	no	8004768	800352a,8003a10,8005384	
+080037be	160	loader_usb_reset	chip library example code	library	0	no	80035c4	800464a,8004bb8,8004bec,8004c1e,8004c5a,8004d20,8004d98,8004f82,8004f9a,8005026	
+0800385e	14	usb_set_configuration	chip library example code	library	0	no			
+0800386c	8	usb_set_address	chip library example code	library	0	no			
+0800388c	14	usb_hid_descriptor	chip library example code	library	1	no		800400a	
+0800389a	14	usb_hid_descriptor	chip library example code	library	1	no	80038a8	800400a	
+080038a8	188	usb_data_setup	chip library example code	library	1	yes		800389a	
+08003964	14	usb_set_protocol	chip library example code	library	0	yes	8003972		
+08003972	32	usb_nodata_setup	chip library example code	library	1	yes		8003964	
+08003992	14	usb_hid_descriptor	chip library example code	library	1	no		800400a	
+080039a0	14	usb_hid_descriptor	chip library example code	library	1	no		800400a	
+080039ae	32	usb_string_descriptor	chip library example code	library	1	yes		800400a	
+080039ce	22	usb_get_interface	chip library example code	library	2	yes			
+08003a10	70	usb_power_on	chip library example code	library	0	yes	80037a0	8003382,8004b8a	40005c00
+08003a56	28	usb_power_off	chip library example code	library	0	yes		8003382	40005c00
+08003a72	134	usb_suspend	chip library example code	library	0	no	80035c4		40005000,40005c00
+08003af8	24	usb_resume_init	chip library example code	library	0	no	8003b10		40005c00
+08003b10	186	usb_resume	chip library example code	library	1	no	80035c4	8003af8	40005c00
+08003bec	34	Standard_GetConfiguration	USB library	library	1	yes	80042be		
+08003c0e	60	Standard_SetConfiguration	USB library	library	0	yes	8004196		
+08003c4a	34	Standard_GetInterface	USB library	library	1	yes	80042be		
+08003c6c	96	Standard_SetInterface	USB library	library	0	yes	8004196		
+08003ccc	238	Standard_GetStatus	USB library	library	1	yes	80042be		40005000,40005c00
+08003dba	342	Standard_ClearFeature	USB library	library	0	yes	8004196	8004c1e,8004ee2,8004f12,8005026	40005000,40005c00
+08003f10	192	Standard_SetEndPointFeature	USB library	library	0	yes	8004196		40005000,40005c00
+08003fec	30	Standard_SetDeviceFeature	USB library	library	0	yes	8004196		
+0800400a	32	Standard_GetDescriptorData	USB library	library	2	yes	800388c,800389a,8003992,80039a0,80039ae		
+0800402a	198	DataStageOut	USB library	library	0	no	80046f2	8004b54,8004fca,8004fe2	40005c00,40006000
+080040f0	166	DataStageIn	USB library	library	0	no	80042be,8004690	8004b20,8004fb4,8004fe2	40005c00,40006000
+08004196	296	NoData_Setup0	USB library	library	0	no	80045a0	8003c0e,8003c6c,8003dba,8003f10,8003fec	40005c00,40006000
+080042be	638	Data_Setup0	USB library	library	0	no	80045a0	8003bec,8003c4a,8003ccc,80040f0	40005000,40005c00
+0800456a	54	Post0_Process	USB library	library	0	yes	80045a0,8004690,80046f2	8005026	
+080045a0	170	Setup0_Process	USB library	library	0	no	80047a4	8004196,80042be,800456a,8005378	40005c00,40006000
+0800464a	70	SetDeviceAddress	USB library	library	1	no	80037be,8004690		40005000,40005c00
+08004690	98	In0_Process	USB library	library	0	no	80047a4	80040f0,800456a,800464a	
+080046f2	70	Out0_Process	USB library	library	0	no	80047a4	800402a,800456a	
+08004738	2	empty	returns at once	read	0	no	80047a4		
+08004768	36	USB_Init	USB library	library	0	no	800057c	80037a0	
+080047a4	682	CTR_LP	USB library	library	0	no	80035c4	80045a0,8004690,80046f2,8004738	40005000,40005c00
+08004a4e	178	CTR_HP	USB library	library	0	no			40005000,40005c00
+08004b20	52	UserToPMABufferCopy	USB library	library	3	no	80040f0,80053a0		40006000
+08004b54	34	PMAToUserBufferCopy	USB library	library	3	no	800402a,80053ce		40006000
+08004b8a	8	SetISTR	USB library	library	1	no	8003a10		40005c00
+08004bb8	14	SetBTABLE	USB library	library	1	no	80037be		40005c00
+08004bdc	16	GetENDPOINT	USB library	library	1	yes	8004c96		40005000,40005c00
+08004bec	32	SetEPType	USB library	library	2	no	80037be		40005000,40005c00
+08004c1e	60	SetEPTxStatus	USB library	library	2	no	80037be,8003dba		40005000,40005c00
+08004c5a	60	SetEPRxStatus	USB library	library	2	no	80035a0,80037be		40005000,40005c00
+08004c96	54	SetDouBleBuffEPStall	USB library	library	2	no		8004bdc	40005000,40005c00
+08004cf0	48	SetEPTxValid	USB library	library	1	no	8001160,80033ea		40005000,40005c00
+08004d20	48	SetEPRxValid	USB library	library	1	no	8003580,80037be		40005000,40005c00
+08004d98	34	Clear_Status_Out	USB library	library	1	no	80037be		40005000,40005c00
+08004ee2	48	ClearDTOG_RX	USB library	library	1	no	8003dba		40005000,40005c00
+08004f12	48	ClearDTOG_TX	USB library	library	1	no	8003dba		40005000,40005c00
+08004f42	38	SetEPAddress	USB library	library	2	no			40005000,40005c00
+08004f82	24	SetEPTxAddr	USB library	library	2	no	80037be		40005c00,40006000
+08004f9a	26	SetEPRxAddr	USB library	library	2	no	80037be		40005c00,40006000
+08004fb4	22	GetEPTxAddr	USB library	library	1	yes	80040f0,80053a0		40005c00,40006000
+08004fca	24	GetEPRxAddr	USB library	library	1	yes	800402a,80053ce		40005c00,40006000
+08004fe2	20	SetEPTxCount	USB library	library	2	no	800402a,80040f0,80053a0		40005c00,40006000
+08005026	68	SetEPRxCount	USB library	library	2	no	80037be,8003dba,800456a		40005c00,40006000
+08005084	26	GetEPRxCount	USB library	library	1	yes	80053ce		40005c00,40006000
+0800509e	44	SetEPDblBuffAddr	USB library	library	3	no			40005c00,40006000
+080050ca	24	SetEPTxAddr	USB library	library	2	no			40005c00,40006000
+080050e2	26	SetEPRxAddr	USB library	library	2	no			40005c00,40006000
+0800512a	186	SetEPDblBuffCount	USB library	library	3	no			40005c00,40006000
+080051e4	96	SetEPDblBuf0Count	USB library	library	3	no			40005c00,40006000
+08005244	96	SetEPDblBuf1Count	USB library	library	3	no			40005c00,40006000
+08005316	78	FreeUserBuffer	USB library	library	2	no			40005000,40005c00
+08005378	12	ByteSwap	USB library	library	1	yes	80045a0		
+08005384	28	USB_SIL_Init	USB library	library	0	yes	80037a0		40005c00
+080053a0	46	USB_SIL_Write	USB library	library	3	yes	8001160,80033ea	8004b20,8004fb4,8004fe2	
+080053ce	46	USB_SIL_Read	USB library	library	2	yes	8003580,80035a0	8004b54,8004fca,8005084	
+08005404	236	clone_pll_setup	the clock maker's own routine for the clone chip: unlocks and sets multipliers beyond an STM32F103 (same code as in panel)	read	3	yes	8000288		40016c00,40021000,40022000
+080055b4	36	memcpy	compiler library	library	3	no	8000458,8001182,8002f88,8002fde,800305e,8003092		
+080055d8	14	memset_core	compiler library	library	3	no	80055e6,80055ea		
+080055e6	4	memclr	compiler library	library	2	no	8000348,8002e44,8002eac,8002fde	80055d8	
+080055ea	18	memset	compiler library	library	3	yes		80055d8	
+080055fc	44	uint_div	compiler library	library	2	yes	80056e4		
+08005628	36	startup_data_copy	fills RAM, then main	library	0	no		8000228,800564c	
+0800564c	86	startup_data_unpack	unpacks compressed start-up data	library	3	no	8005628		
+080056a4	22	printf	compiler library	library	4	no	8000c7c,8000d10,8000d4a,8000d84,8000e4e	80056e4	
+080056e4	336	printf_core	compiler library	library	4	yes	80056a4	80055fc	
