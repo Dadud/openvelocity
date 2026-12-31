@@ -77,3 +77,4 @@ without editing the same lines.
 - [2026-12-30: cli, open-firmware settings in the companion](2026-12-30-cli-companion-settings.md)
 - [2026-12-30: firmware, kerb hit in the simulated motor chip](2026-12-30-firmware-motor-bench.md)
 - [2026-12-30: firmware, wall hit in the simulated motor chip](2026-12-30-firmware-wall-hit.md)
+- [2026-12-30: firmware, recording BeamNG force to catch a shut-off](2026-12-30-firmware-beamng-recording.md)

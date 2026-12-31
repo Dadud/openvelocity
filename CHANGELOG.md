@@ -25,6 +25,7 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 ### firmware
 
+- `tools/beamng/record.py` records BeamNG's force next to the wheel's reports, to catch a shut-off. It only listens to the wheel.
 - The simulated motor chip runs the stock force code on a kerb hit and a wall hit (`python -m openvelocity.motor_bench`); the offline interpreter gained single-precision instructions.
 - Menus on the wheel's screen in the open main firmware: SELECT switches the D-pad and second dial between screen and game, with seven settings, four profiles and bindable menu controls. Simulation only.
 - One settings format for the wheel, USB and the app (`settings`, decision 0007), saved safely against power loss.

@@ -23,7 +23,7 @@ blocked / next task.
 | Gate 1 | Open. Owner-run passive Tuner trace ([capture runbook](protocol/capture-plan.md)) |
 | Gate 2 | Open. Settings writes blocked until a live capture confirms transaction semantics |
 | Hardware posture | Read-only. No device writes, flashing or motor tests ([safety](safety.md)) |
-| Last verified | 381 tests pass; 37/37 archive entries match; evidence register up to EV-190 |
+| Last verified | 381 tests pass; 37/37 archive entries match; evidence register up to EV-191 |
 | Full history | [Checkpoint index](checkpoints/README.md) |
 
 ## Open blockers
@@ -60,15 +60,23 @@ blocked / next task.
 | T12 | Force feedback in the open main firmware | claude | `openfw/main`: USB force reports, end stops, relay to the motor chip | DONE in simulation: the stock motor program ends up with the same effects, end stops match (EV-167, EV-168); never run on hardware or a real computer | T5 for any flash |
 | T13 | Menus and SELECT latch in the open main firmware | claude | `openfw/main`: display link, settings, bindable buttons | DONE in simulation (EV-170 to EV-174): seven settings, four profiles, eight bindable menu controls, saved on the wheel; never run on hardware | T5 for any flash |
 | T14 | Companion app for the open firmware | claude | `openvelocity companion --simulate`: settings page for profiles, screen and menu controls | DONE against a simulated wheel, also with the compiled firmware behind it; no link to a real wheel | Recognising our firmware; decision 0003; T5 |
-| T11 | Motor model and effect comparison (stock force code runs in `motor_bench`; motor and supply not modelled yet) | claude-agent | simulated motor, effects compared with stock | Simulation only; safety gate before hardware | EV-158/159, EV-184 to EV-190 |
+| T11 | Motor model and effect comparison (stock force code runs in `motor_bench`; motor and supply not modelled yet) | claude-agent | simulated motor, effects compared with stock | Simulation only; safety gate before hardware | EV-158/159, EV-184 to EV-191 |
 
-In order:
+In order (goal: one release with both the open firmware and the companion app):
 
-1. **P0** — T1 offline updater simulator. No real device transport.
-2. **P1** — T2 menu/panel-button handling; prioritize the owner's button requests
-   (SELECT latch, power button) as first custom-firmware targets.
-3. **P2** — T3 companion application interface.
-4. Deferred: Linux ecosystem surveys, telemetry integrations, cosmetic repository work,
+1. **P0** — T11: compare the current-loop settings of 1.5.6 and 1.9.2, add a motor model with
+   labelled assumptions, and design a limit on how fast force can turn round (EV-190, EV-191).
+2. **P1** — simulate interrupted and damaged updates in full, with the missing loader part
+   marked as a guess.
+3. **P1** — remaining gaps in the open main firmware: F1-style rim, headphone jack, the rest of
+   the panel lights.
+4. **P2** — let the companion recognise our firmware, and our own USB ID, before any link to a
+   real wheel.
+5. **Owner only** — a read-only backup of the chips or a spare wheel (T5), then a decision on
+   each first flash.
+6. Parked: finding the cause of the shut-offs under strong force. Resume with
+   `python tools/beamng/record.py --steps 100` when the owner wants to.
+7. Deferred: Linux ecosystem surveys, telemetry integrations, cosmetic repository work,
    release preparation, unrelated device support, research without an engineering
    question.
 
