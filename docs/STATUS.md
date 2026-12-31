@@ -15,12 +15,12 @@ so parallel branches don't edit the same lines.
 | Goal | [Mission and milestones](../ROADMAP.md); the release is the approved [v1 target](v1-target.md) |
 | Our firmware | Main and panel programs written from scratch; both run in simulation, never on a wheel |
 | Virtual wheel | Both programs run together with timed links, USB, motor and supply ([how faithful](simulation/fidelity.md)). Updates run in it too, with a stand-in loader. Stock programs haven't been tried yet |
-| Companion app | Reads a real wheel on Windows. Changes settings on a simulated wheel only |
+| Companion app | Reads a real wheel on Windows. Recognises our firmware and changes its settings on a simulated wheel only ([decision 0009](decisions/0009-recognising-our-firmware.md)) |
 | Install and return | Simulated for each guess about the loader (EV-195, EV-198, EV-207) |
 | Gate 1 | Open. Passive Tuner recording by the owner ([capture plan](protocol/capture-plan.md)) |
 | Gate 2 | Open. Settings writes wait for a recording and decision 0003 |
 | Hardware posture | Read-only. No device writes, flashing or motor tests ([safety](safety.md)) |
-| Last verified | 504 tests pass without the private archive (34 are skipped, nearly all for lack of it); evidence register up to EV-214 |
+| Last verified | 531 tests pass without the private archive (34 are skipped, nearly all for lack of it); evidence register up to EV-214 |
 | Full history | [Checkpoint index](checkpoints/README.md) |
 
 ## Open blockers
@@ -39,4 +39,4 @@ All tasks are in the [backlog](backlog.md). First three:
 
 1. Flash stock onto the virtual wheel and compare it with the real one (B-01).
 2. Candidates for the missing loader code (B-02).
-3. How the app recognises our firmware (B-03).
+3. The stock motor program inside the virtual wheel (B-04).

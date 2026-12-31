@@ -36,8 +36,8 @@ def hid_device_paths(vid: int, pid: int) -> list[str]:
 
 
 def parse_descriptor(data: bytes) -> dict:
-    """Top-level usage and the longest input report, in bytes including the report ID."""
-    state, stack, bits = {}, [], {}
+    """Top-level usage and the longest report of each kind, in bytes including the report ID (0: none)."""
+    state, stack, bits = {}, [], {8: {}, 9: {}, 11: {}}  # by item tag: input, output, feature
     usage, top, depth, pos = None, None, 0, 0
     while pos < len(data):
         prefix = data[pos]
@@ -66,14 +66,15 @@ def parse_descriptor(data: bytes) -> dict:
                 depth += 1
             elif tag == 12:
                 depth -= 1
-            elif tag == 8:
+            elif tag in bits:
                 report = state.get(8, 0)
-                bits[report] = bits.get(report, 0) + state.get(7, 0) * state.get(9, 0)
+                bits[tag][report] = bits[tag].get(report, 0) + state.get(7, 0) * state.get(9, 0)
             usage = None
     if top is None:
         raise ValueError("HID descriptor has no collection")
-    longest = max(((n + 7) // 8 for n in bits.values()), default=0)
-    return {"usage_page": top[0], "usage": top[1], "input_length": longest + 1}
+    longest = {tag: max(((n + 7) // 8 + 1 for n in sizes.values()), default=0) for tag, sizes in bits.items()}
+    return {"usage_page": top[0], "usage": top[1], "input_length": longest[8], "output_length": longest[9],
+            "feature_length": longest[11]}
 
 
 def query_caps(path: str) -> dict:
@@ -86,7 +87,9 @@ def query_caps(path: str) -> dict:
         return {
             "attributes": {"version_number": int(release, 16)},
             "caps": {"usage_page": f"0x{descriptor['usage_page']:04X}", "usage": f"0x{descriptor['usage']:04X}",
-                     "input_report_byte_length": descriptor["input_length"]},
+                     "input_report_byte_length": descriptor["input_length"],
+                     "output_report_byte_length": descriptor["output_length"],
+                     "feature_report_byte_length": descriptor["feature_length"]},
         }
     except (OSError, ValueError) as exc:
         return {"error": f"cannot query device: {type(exc).__name__}"}

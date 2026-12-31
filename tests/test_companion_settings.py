@@ -91,9 +91,7 @@ def test_without_the_open_firmware():
 
 
 def test_the_real_firmware_behind_the_app(wheel):  # noqa: F811
-    class Link:
-        simulated = True
-
+    class Link(SimulatedWheel):
         def read(self):
             return wheel.read().encode()
 
@@ -167,7 +165,7 @@ def test_command_shows_a_connected_wheel(monkeypatch):
         yield 0.0, controls_report()
         raise wheels.WheelError("unplugged")
 
-    monkeypatch.setattr(wheels, "find_wheel", lambda: object())
+    monkeypatch.setattr(wheels, "find_wheel", lambda: wheels.Wheel("p", 0x7077, "1.92", 57))
     monkeypatch.setattr(wheels, "read_reports", reports)
     monkeypatch.setattr(companion, "make_server", lambda app, *_: seen.update(app=app) or Server())
     for flags in ([], ["--simulate"]):

@@ -11,7 +11,7 @@ from collections.abc import Iterator
 from contextlib import closing
 from dataclasses import dataclass, field
 
-from . import race_reports
+from . import identity, race_reports
 
 VENDOR_ID = 0x10F5
 RACE_PID = 0x7077
@@ -34,6 +34,7 @@ class Wheel:
     product_id: int
     base_version: str              # from the USB device release number
     input_length: int
+    program: str = "stock"         # or "OpenVelocity", judged without asking the wheel anything
 
 
 def _platform():
@@ -54,8 +55,19 @@ def usb_modes() -> list[str]:
     return [mode for pid, mode in PRODUCT_MODES.items() if hid.hid_device_paths(VENDOR_ID, pid)]
 
 
+def _open_wheels(hid) -> list[Wheel]:
+    """Wheels that look like they run our firmware. Good enough to listen to, never to change settings."""
+    found = []
+    for vendor, product in sorted(identity.USB_IDS):
+        for path in hid.hid_device_paths(vendor, product):
+            seen = identity.Usb.from_caps(vendor, product, hid.query_caps(path))
+            if seen and identity.looks_like_ours(seen):
+                found.append(Wheel(path, product, identity.release_version(seen.release), seen.input_length, identity.NAME))
+    return found
+
+
 def find_wheel() -> Wheel:
-    """The one connected PC/Xbox Race in normal mode. Opens it with query access only."""
+    """The one connected PC/Xbox Race, with stock (normal mode) or our firmware. Opens it with query access only."""
     hid = _platform()
     found = []
     for path in hid.hid_device_paths(VENDOR_ID, RACE_PID):
@@ -65,6 +77,7 @@ def find_wheel() -> Wheel:
         if joystick and attributes:
             found.append(Wheel(path, RACE_PID, race_reports.release_version(attributes["version_number"]),
                                caps["input_report_byte_length"]))
+    found += _open_wheels(hid)
     if len(found) != 1:
         raise WheelError("no VelocityOne Race found (USB 10F5:7077)" if not found else
                          f"found {len(found)} wheels; connect only one")

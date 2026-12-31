@@ -18,6 +18,7 @@ def collect(wait_s: float = 4.0) -> dict:
     info = {
         "known_device": {"vid": "10F5", "pid": "7077", "name": "VelocityOne Race"},
         "present": bool(interfaces),
+        "program": "stock" if interfaces else None,
         "interfaces": interfaces,
         "versions": {"base": None, "base_heartbeat": None, "display": None, "pedals": None, "shifter": None},
         "inferred_versions": list(INFERRED),
@@ -29,6 +30,10 @@ def collect(wait_s: float = 4.0) -> dict:
     try:
         found = wheel.find_wheel()
         info["versions"]["base"] = found.base_version
+        info["program"] = found.program
+        if found.program != "stock":  # it sends none of stock's status reports
+            info["present"] = True
+            return info
         state = wheel.read_state(found, wait_s)
     except wheel.WheelError as exc:
         info["problem"] = str(exc)
@@ -45,6 +50,9 @@ def collect(wait_s: float = 4.0) -> dict:
 
 
 def render(info: dict) -> str:
+    if info["program"] not in (None, "stock"):
+        return (f"VelocityOne Race: connected, looks like {info['program']} {info['versions']['base']}\n"
+                "  Its settings can't be changed from here yet: that isn't allowed on a real wheel.")
     lines = [f"VelocityOne Race (10F5:7077): {'connected' if info['present'] else 'not found'}"]
     if info["present"]:
         for name in ("base", "display", "pedals", "shifter"):

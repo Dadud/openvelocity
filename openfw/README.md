@@ -50,6 +50,7 @@ the same inputs and compare the results. The simulation doesn't cover electrical
 - Controls let go half a second after a device goes quiet. Stock waits five seconds.
 - Four ways back to the loader: the update command, View and Menu held at power-on, three
   starts in a row that each last under ten seconds, or a damaged program. It checks itself at every start.
+- It tells the app what it is, in [a report of its own](../docs/decisions/0009-recognising-our-firmware.md).
 - Its USB number, `1209:0001`, is reserved for private testing. **It must not be released with it.**
 
 [What every program here must always do](RULES.md), rule by rule, with the tests that hold each one. `check.py` reads

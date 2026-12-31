@@ -30,7 +30,7 @@ What it contains is the approved [v1 target](docs/v1-target.md). Until then ther
 | 3. Our main and panel programs | Written; run in simulation |
 | 4. Updates that go wrong, simulated | Done for each guess about the loader (EV-195, EV-198) |
 | 5. **Stock firmware runs on the virtual wheel** and matches the real one | Next. The owner's acceptance test for the simulation |
-| 6. The app recognises our firmware and changes its settings | App works on a simulated wheel; design open |
+| 6. The app recognises our firmware and changes its settings | Done on a simulated wheel (EV-208). A real one needs decision 0003 |
 | 7. Stock put back on spare hardware | Needs spare hardware |
 | 8. First flash of our main program, then stock again | Needs 5 to 7 and the owner's yes |
 | 9. The app installs ours and puts stock back | **Release** |

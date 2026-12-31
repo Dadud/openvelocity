@@ -13,7 +13,8 @@ DESCRIPTOR = bytes.fromhex("05010904a1018501150026ff00750895388102850295088102c0
 
 
 def test_descriptor_usage_and_length():
-    assert hid_linux.parse_descriptor(DESCRIPTOR) == {"usage_page": 1, "usage": 4, "input_length": 57}
+    assert hid_linux.parse_descriptor(DESCRIPTOR) == {"usage_page": 1, "usage": 4, "input_length": 57,
+                                                     "output_length": 0, "feature_length": 0}
 
 
 @pytest.mark.parametrize("data", [b"", b"\x05", b"\xfe\x00\x00", b"\xb4"])

@@ -54,5 +54,5 @@ happens if power is lost during an erase and leaves odd data behind.
 
 - The app can be written and tested against the simulated wheel without touching stock's protocol.
 - This report exists only in our firmware. It must never be sent to a wheel that runs stock, so
-  the app has to recognise our firmware before it writes.
+  the app has to recognise our firmware before it writes ([decision 0009](0009-recognising-our-firmware.md)).
 - Decision 0003 and Gate 2 still govern writes to a stock wheel.

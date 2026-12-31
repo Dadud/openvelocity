@@ -106,7 +106,7 @@ What we took from reading it and other wheel projects (EV-175), written as our o
 | Resend an unchanged report when the computer asks | USB HID's idle rate; OpenFFBoard has a timer | Done, at the computer's rate |
 | Settings saved on the wheel | OpenFFBoard, [Arduino-FFB-wheel](https://github.com/ranenbg/Arduino-FFB-wheel) | Done, safe against power loss |
 | Limits on speed and torque change, tunable filters, smoothing between updates | OpenFFBoard | Planned for [motor firmware](open-firmware-plan.md#motor-controller) |
-| Own USB number | [pid.codes](https://pid.codes) for open hardware | Needed before any release |
+| Own USB number | [pid.codes](https://pid.codes) for open hardware | Needed before any release ([options](decisions/0009-recognising-our-firmware.md#the-usb-number)) |
 
 ### DWIN DGUS II display (report-`0x24` bridge, show-file tooling)
 

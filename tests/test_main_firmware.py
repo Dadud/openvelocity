@@ -502,6 +502,7 @@ def test_computer_can_identify_the_wheel(ready):
     descriptor = ready.request(0x81, 6, 0x2200, 0, length)
     assert len(descriptor) == length and ready.request(0x81, 6, 0x2200, 0, 4096) == descriptor
     sizes, buttons = parse_reports(descriptor)
+    assert sizes["feature", 0x50] == 32 * 8
     assert sizes["in", 1] == 56 * 8 and sizes["in", 0x4E] == 8 and sizes["feature", 0x4F] == 112 * 8 and sizes["out", 0x67] == 63 * 8
     assert buttons == set(range(1, 125))
     names = [ready.request(0x80, 6, 0x0300 + i, 0, 255) for i in (1, 2)]

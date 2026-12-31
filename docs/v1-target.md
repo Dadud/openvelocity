@@ -52,8 +52,8 @@ On the screen, a change works at once. A keeps it; B undoes it, or leaves when t
 | 4 | Does the wheel accept a program that isn't Turtle Beach's? | No check found so far, but the deciding part is missing from our files. Only a spare wheel or a full chip read settles it | Owner | First flash |
 | 5 | What does the stock power button do, exactly? | With the companion open: a tap, a 3 s hold and a longer hold, noting what shows up and when it switches off | Owner, 2 minutes | Power button |
 | 6 | Does our main program work with the stock panel, radio and rim? | Run it against the stock panel program in simulation; radio and rim need a wheel | Claude, then owner | First flash |
-| 7 | How does the app recognise our firmware safely? | Design it, then the owner accepts decision 0003 (settings writes) | Claude, then owner | App settings |
-| 8 | Which USB ID do we ship with? | Apply for an open-source ID | Owner approves | Public release |
+| 7 | How does the app recognise our firmware safely? | **Designed and built, in simulation** ([decision 0009](decisions/0009-recognising-our-firmware.md)). The owner still has to accept decision 0003 (settings writes) | Owner | App settings |
+| 8 | Which USB ID do we ship with? | Recommended: a free one from pid.codes ([options](decisions/0009-recognising-our-firmware.md#the-usb-number)) | Owner approves | Public release |
 | 9 | Do media keys and extra buttons work without upsetting games? | Add them to the simulated wheel, then check on Windows with a spare wheel | Claude, then owner | Button binds |
 | 10 | Can our program see where a toggle switch sits? | **Yes, from the stock code (EV-199).** The panel reports the position all the time; stock's main program shortens it to a 22 ms tap. Still to do: flick each switch on a wheel that runs ours | Owner | Nothing until then |
 | 11 | Why does the wheel shut off? | Record at normal force with `tools/beamng/record.py`; note whether the power button brings it back | Owner | Nothing in v1 |

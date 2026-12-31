@@ -6,18 +6,27 @@
  * from the public STM32F103 reference manual, requests from the USB 2.0 and HID 1.11 specs.
  */
 #include "force.h"
+#include "identity.h"
 #include "settings.h"
 #include "usb.h"
 
 /* ---- descriptors, our own ----------------------------------------------------------- */
 
-/*
- * 1209:0001 is the pid.codes number reserved for private testing. It must never ship:
- * a released firmware needs its own number.
- */
 static const u8 device_descriptor[18] = {
-    18, 1, 0x00, 0x02, 0, 0, 0, 64, 0x09, 0x12, 0x01, 0x00, 0x01, 0x00, 1, 2, 0, 1,
+    18, 1, 0x00, 0x02, 0, 0, 0, 64, USB_VENDOR & 0xFFu, USB_VENDOR >> 8, USB_PRODUCT & 0xFFu, USB_PRODUCT >> 8,
+    VERSION_MINOR << 4 | VERSION_PATCH, VERSION_MAJOR, 1, 2, 0, 1,
 };
+
+/* The report number, then struct identity. */
+static const struct {
+    u8 report;
+    struct identity is;
+} identity = {
+    IDENTITY_REPORT,
+    {{'O', 'p', 'e', 'n', 'V', 'e', 'l', 'o', 'c', 'i', 't', 'y'}, 1, 1, VERSION_MAJOR, VERSION_MINOR, VERSION_PATCH,
+     TEST_BUILD, SETTINGS_VERSION, 0x92, 0x01, {0}},
+};
+_Static_assert(sizeof identity == 33, "no gap after the report number");
 
 /* Same byte positions as docs/protocol/tuner-report-layouts.md, so existing readers work. */
 static const u8 report_descriptor[] = {
@@ -41,6 +50,7 @@ static const u8 report_descriptor[] = {
     0x75, 0x08, 0x95, 0x09, 0x81, 0x02,
     0x85, COMMAND_REPORT, 0x09, 0x03, 0x95, 0x3F, 0x91, 0x02, /* commands */
     0x85, SETTINGS_REPORT, 0x09, 0x04, 0x95, sizeof(struct settings), 0xB1, 0x02, /* settings, both ways */
+    0x85, IDENTITY_REPORT, 0x09, 0x05, 0x95, sizeof(struct identity), 0xB1, 0x02, /* who we are, read-only */
 
     /*
      * Force feedback, from the public "Device Class Definition for PID" 1.0. The byte
@@ -376,6 +386,8 @@ static void ep0_setup(void)
             ep0_answer(force_capacity, sizeof force_capacity, asked);
         else if (value == (0x0300u | SETTINGS_REPORT))
             ep0_answer(usb_settings(), SETTINGS_LENGTH, asked);
+        else if (value == (0x0300u | IDENTITY_REPORT))
+            ep0_answer(&identity, sizeof identity, asked);
         else
             break;
         return;
@@ -441,7 +453,7 @@ static void ep0_event(void)
                     ep0_answer(text, 0, 0);
                 else
                     ep0_refuse(); /* tells the program on the computer that nothing changed */
-            } else if (complete) {
+            } else if (complete && !(incoming_feature && whole[0] == IDENTITY_REPORT)) {
                 ep0_answer(text, 0, 0);
                 if (!incoming_feature)
                     usb_received(whole, length);
