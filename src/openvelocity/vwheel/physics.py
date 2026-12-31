@@ -28,7 +28,7 @@ class Range:
 
 GUESS = "guess from similar motors"
 RANGES = {
-    "peak_torque": Range(6.5, 7.2, 7.5, "Nm", "7.2 Nm advertised; tolerance guessed"),
+    "peak_torque": Range(6.0, 7.2, 7.5, "Nm", "7.2 Nm advertised, 6 Nm in the manual filed with the FCC (EV-222)"),
     "wheel_inertia": Range(0.012, 0.018, 0.031, "kg m2", "1.36 kg advertised, 0.15 m radius; share of mass at the edge guessed"),
     "rotor_inertia": Range(0.001, 0.003, 0.008, "kg m2", GUESS),
     "friction": Range(0.05, 0.15, 0.4, "Nm", GUESS),
@@ -36,8 +36,8 @@ RANGES = {
     "torque_per_amp": Range(0.4, 0.7, 1.1, "Nm/A", GUESS),
     "resistance": Range(0.3, 0.8, 1.5, "ohm", GUESS),
     "inductance": Range(0.0004, 0.0012, 0.003, "H", GUESS),
-    "supply_volts": Range(22.8, 24.0, 25.2, "V", "limits in the stock program (EV-181); adapter label unread"),
-    "supply_amps": Range(3.0, 6.0, 12.0, "A", "unknown; adapter label unread"),
+    "supply_volts": Range(22.8, 24.0, 25.2, "V", "24 V adapter (EV-222); 5% either way guessed"),
+    "supply_amps": Range(5.0, 6.0, 7.5, "A", "rated 5 A (EV-222); how far above that it gives in is a guess from similar adapters"),
     "supply_resistance": Range(0.05, 0.15, 0.4, "ohm", GUESS),
     "capacitance": Range(0.0005, 0.0015, 0.005, "F", GUESS),
     "other_load": Range(5.0, 10.0, 18.0, "W", "guess for display, lights and chips"),

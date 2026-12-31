@@ -514,7 +514,7 @@ def stock_end_stop(program, position, gentle):
     put(0x2000A466, 0x20, 1)      # position known
     put(0x20000280, position)
     put(0x2000026C, 20_475)
-    put(0x2000022C, gentle, 1)    # the first 20 seconds
+    put(0x2000022C, gentle, 1)    # the gentle phase
     sim.stubs[0x08023DB6] = lambda s: 0
     sim.stubs[0x0801AD7A] = lambda s: 0
     sim.call(0x08013FD0)

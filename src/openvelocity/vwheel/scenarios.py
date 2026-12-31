@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from ..thumb_sim import SimError
 from ..updater_sim import MAIN, MOTOR, PANEL, RADIO, StockPackage, safe_plan, stock_plan
 from ..settings import REPORT_ID, Profile, Settings
-from . import physics_runs
+from . import physics_runs, stock_runs
 from .loader import CANDIDATES, NOTE, Updater, describe
 from .physics import Hands, Plant
 from .verdict import BLOCKED, Result, judge
@@ -137,8 +137,8 @@ def noisy_link(lab: Lab, flip: float = 0.01) -> Result:
     w.run(60)
     w.motor_wires[0].flip = w.motor_wires[1].flip = flip
     allowed, wrong = {0}, set()
-    for i in range(40):
-        level = 1000 + 100 * i
+    for i in range(200):               # enough that some flips land in a force; 40 left it to luck
+        level = 1000 + 40 * i
         allowed.add(level)
         w.send(w.constant(slot, level)).run(12)
         got = w.motor.effects.get(slot, {}).get("constant")
@@ -222,11 +222,11 @@ def package(panel: bytes, main: bytes) -> StockPackage:
 def starts(w: Wheel, limit_ms: int = 1500) -> str:
     """Press the power button and see: "runs", "update mode" or "dead".
 
-    A damaged program often spins. A good start takes under 2 million instructions, so 6 million
-    without a result counts as dead: a watchdog restart would find the same damage.
+    A damaged program often spins. A good start takes under 2 million instructions (stock: 30 million),
+    so three times that without a result counts as dead: a watchdog restart would find the same damage.
     """
-    first = w.main.cpu.steps
-    done = lambda: w.main.state == "loader" or w.computer.ready_at is not None or w.main.cpu.steps - first > 6_000_000
+    first, enough = w.main.cpu.steps, 90_000_000 if w.main.extras else 6_000_000
+    done = lambda: w.main.state == "loader" or w.computer.ready_at is not None or w.main.cpu.steps - first > enough
     try:
         w.power().run(50)
         w.held.add("POWER")
@@ -305,6 +305,7 @@ SCENARIOS: dict[str, Callable[[Lab], Result]] = {
     "stuck-forgetful": lambda lab: stuck(lab, 100 * MS), "noise": noisy_link, "power-cut": power_cut,
     "no-crystal": no_crystal, "end-stop": end_stop, "clock": quantum,
     "update": full_update, "update-cut": interrupted, "stock-back-cut": lambda lab: interrupted(lab, True),
+    **stock_runs.RUNS,
     "wall": lambda lab: physics_runs.shut_off(lab.seed),
     "wall-half": lambda lab: physics_runs.shut_off(lab.seed, strength=0.5),
     "wall-ramp": lambda lab: physics_runs.shut_off(lab.seed, ramp=0.05),

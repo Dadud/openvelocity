@@ -297,10 +297,10 @@ static void drop_stale(void)
 #define ALIGNED 0x20u
 #define ALIGNING 0x04u
 
-#define MOTOR_GAP_MS 4u        /* the motor chip needs this long between messages */
+#define MOTOR_GAP_MS 4u        /* between messages to the motor chip. Stock leaves 0.4 ms (EV-226) */
 #define SETTINGS_MS 20u
 #define END_STOP_MAX 9500      /* stock's limit */
-#define GENTLE_MS 20000u       /* a third of the end-stop torque this long after aligning */
+#define GENTLE_MS 20000u       /* a third of the end-stop torque this long after aligning. Stock: 2 s */
 
 #define NEW_LIMIT_MS 3000u     /* and this long after the rotation setting changes */
 
@@ -413,36 +413,30 @@ static u32 pressed_now(u32 i) { return !(GPIO_IDR(own_pins[i].port) >> own_pins[
 
 #define HOLD_MS 15u            /* after a change, ignore contact bounce for this long */
 
-/* The power button works as in stock, which looks at it every 10 ms (EV-163, EV-192). */
-#define POWER_CHECK_MS 10u
-#define POWER_ON_CHECKS 250u   /* held this long, a game sees button 36 */
-#define POWER_LET_GO_CHECKS 50u /* until this long after it is let go */
-#define POWER_OFF_CHECKS 3000u /* held longer than this, the wheel switches off */
+/* The power button works as in stock, which looks at it every millisecond (EV-226). */
+#define POWER_ON_MS 250u       /* held this long, a game sees button 36 */
+#define POWER_LET_GO_MS 50u    /* until this long after it is let go */
+#define POWER_OFF_MS 3000u     /* held longer than this, the wheel switches off */
+#define POWER_TAP_MS 20u       /* shorter is contact bounce, not a tap */
 
 static u8 own[OWN_BUTTONS];
-static u32 power_low;          /* checks in a row that found it pressed */
+static u32 power_low;          /* ms in a row that it was pressed */
 
 /* Returns 1 when the wheel should switch off. */
 static int power_button_poll(void)
 {
-    static u32 wait, differs;
-    u32 now;
+    static u32 differs;
+    u32 now = pressed_now(POWER);
 
-    if (wait) {
-        wait--;
-        return 0;
-    }
-    wait = POWER_CHECK_MS - 1u;
-    now = pressed_now(POWER);
     if (now == own[POWER])
         differs = 0;
-    else if (++differs >= (now ? POWER_ON_CHECKS : POWER_LET_GO_CHECKS)) {
+    else if (++differs >= (now ? POWER_ON_MS : POWER_LET_GO_MS)) {
         own[POWER] = (u8)now;
         differs = 0;
     }
     if (now)
-        return ++power_low > POWER_OFF_CHECKS;
-    if (power_low >= 2u && power_low < POWER_ON_CHECKS)
+        return ++power_low > POWER_OFF_MS;
+    if (power_low >= POWER_TAP_MS && power_low < POWER_ON_MS)
         controls_power_tap(); /* does nothing unless the player gave it a job */
     power_low = 0;
     return 0;

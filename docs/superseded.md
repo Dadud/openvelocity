@@ -17,6 +17,8 @@ Evidence rows are never edited: a new row corrects the old one.
 | 2026-12-31 | The board with the BOOT pad is "RP2040-class", so files can be dragged onto it | Unknown chip, no such route | C-06 |
 | 2026-12-31 | Two of our tests agreeing on one interpreter proves equal behavior | Now also checked against another emulator | EV-201; C-03 |
 | 2026-12-31 | Settings format 1, 44 bytes | Format 2, 112 bytes | Decision 0007 |
+| 2026-12-31 | EV-130, EV-163, EV-167, EV-192: main program times in milliseconds (power button 2.5 s and 30 s, own buttons 200 ms, timeouts 5 s, gentle end stop 20 s) | A tenth of that | EV-226: its clock counts 0.1 ms |
+| 2026-12-31 | EV-205: 83 of 200 possible wheels switch off in a full wall hit | 55, with the adapter's rating | EV-227 |
 | 2026-12-31 | Holding POWER cuts all force after 0.3 s | Works as in stock, no cut | Owner's choice, v1 target |
 
 ## Plans and decisions replaced

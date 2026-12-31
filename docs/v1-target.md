@@ -10,9 +10,9 @@ companion app, and anyone can put stock back.
 
 | Part | What v1 must do | Today |
 |---|---|---|
-| Main program | Steering, pedals, buttons and game force work like stock | Matches stock in simulation |
+| Main program | Steering, pedals, buttons and game force work like stock | Matches stock in simulation, side by side with stock's own program (EV-224) |
 | Screen controls | By default, a long press on SELECT latches screen mode; let go, then D-pad to move, A to accept, B to go back. Every control can be changed | Works in simulation: long press, double press or a toggle, each with its own controls |
-| Power button | **Exactly like stock by default.** Any extra use is something the player turns on, and holding it always switches off | Stock's timing, read from its code, works in simulation. Not yet compared with the wheel |
+| Power button | **Exactly like stock by default.** Any extra use is something the player turns on, and holding it always switches off | Stock's timing works in simulation: 0.25 s to register, off after 3 s (EV-226; we had read it ten times too long). Not yet compared with the wheel |
 | Button binds | Short press and long press can do different things. A bind can be a game button, a spare button (for push-to-talk) or a PC media key (volume, mute) | Works in simulation: 16 binds |
 | Companion app | Shows live controls; changes our firmware's settings | Live controls work. Every setting above can be changed, on a simulated wheel only |
 | Install and return | One clear way to install ours and to put stock back | Built, for a simulated wheel only. [What it still needs](protocol/firmware-update.md#our-install-and-return-tool) |
@@ -50,8 +50,8 @@ On the screen, a change works at once. A keeps it; B undoes it, or leaves when t
 | 2 | Can the chips be read out, or are they locked? | Open a base, find the debug pads, connect read-only. **Never unlock a locked chip:** that erases it, and part of its loader is in none of our files | Owner | A full backup |
 | 3 | Is there a way into update mode when the main program won't start? | Try Menu + View at power-on, on a spare wheel first | Owner | First flash |
 | 4 | Does the wheel accept a program that isn't Turtle Beach's? | No check found so far, but the deciding part is missing from our files. Only a spare wheel or a full chip read settles it | Owner | First flash |
-| 5 | What does the stock power button do, exactly? | With the companion open: a tap, a 3 s hold and a longer hold, noting what shows up and when it switches off | Owner, 2 minutes | Power button |
-| 6 | Does our main program work with the stock panel, radio and rim? | Run it against the stock panel program in simulation; radio and rim need a wheel | Claude, then owner | First flash |
+| 5 | What does the stock power button do, exactly? | With the companion open: a tap, a 1 s hold, then a hold until it switches off, noting what shows up and when it switches off. Expected from stock's code: button 36 after 0.25 s, off after 3 s (EV-226) | Owner, 2 minutes | Power button |
+| 6 | Does our main program work with the stock panel, radio and rim? | **Stock panel: yes, in simulation** (EV-199, EV-229): buttons and game force work. Radio and rim are stand-ins there, so they still need a wheel | Owner | First flash |
 | 7 | How does the app recognise our firmware safely? | **Designed and built, in simulation** ([decision 0009](decisions/0009-recognising-our-firmware.md)). Decision 0003 is accepted; its [question about force strengths](decisions/0003-allowlisted-write-path.md#open-question) is open | Owner | App settings |
 | 8 | Which USB ID do we ship with? | Put off by the owner until a release is near. Recommended: a free one from pid.codes ([options](decisions/0009-recognising-our-firmware.md#the-usb-number)) | Owner | Public release |
 | 9 | Do media keys and extra buttons work without upsetting games? | Add them to the simulated wheel, then check on Windows with a spare wheel | Claude, then owner | Button binds |
@@ -60,7 +60,7 @@ On the screen, a change works at once. A keeps it; B undoes it, or leaves when t
 
 ## Order of work
 
-1. Questions 6 and 7 on paper and in simulation. Question 1 and the install and return tool, simulated, are done.
+1. **Done in simulation:** questions 6 and 7, question 1, and the install and return tool.
    The power button, screen mode, button binds and their settings page are done in simulation.
 2. The two-minute power button check.
 3. The owner decides between a spare wheel (recommended) and opening the current one.

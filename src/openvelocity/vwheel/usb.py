@@ -13,6 +13,7 @@ from .world import MS, US
 
 RETRY = 50 * US        # how soon a computer asks again after "not ready"
 GIVE_UP = 500 * MS
+FORCE = bytes([0x05, 0x0F])   # the force feedback page in a report description
 
 
 class Block:
@@ -26,6 +27,7 @@ class Block:
     def reset(self) -> None:
         self.ep, self.cells = [0] * 8, [0] * 256
         self.cntr, self.istr, self.address, self.table = 3, 0, 0, 0
+        self.pull = 1   # the resistor that tells a computer someone is there. On the clone it's inside (EV-223)
 
     @property
     def awake(self) -> bool:
@@ -47,6 +49,8 @@ class Block:
                 if value & 0x8080:
                     return self.istr | 0x8000 | n | bool(value & 0x8000) << 4
             return self.istr
+        if at == 0x54 and self.chip.extras:
+            return self.pull
         known = {0x40: self.cntr, 0x4C: self.address, 0x50: self.table}
         if at not in known:
             self.chip.world.lacks(f"{self.chip.name}: read of USB register {at:#x}")
@@ -69,6 +73,8 @@ class Block:
             self.address = value
         elif at == 0x50:
             self.table = value
+        elif at == 0x54 and self.chip.extras:
+            self.pull = value & 1
         else:
             self.chip.world.lacks(f"{self.chip.name}: write to USB register {at:#x}")
 
@@ -103,6 +109,23 @@ class Block:
         return "ok"
 
 
+def controls(config: bytes) -> list[dict[str, int]]:
+    """The HID parts of a configuration: number, size of the report description, and endpoints."""
+    found, at, inside = [], 0, False
+    while at + 2 <= len(config) and config[at]:
+        size, kind, d = config[at], config[at + 1], config[at:at + config[at]]
+        if kind == 4:
+            inside = d[5] == 3
+            if inside:
+                found.append({"number": d[2], "size": 0, "in": 0, "out": 0})
+        elif kind == 0x21 and inside:
+            found[-1]["size"] = int.from_bytes(d[7:9], "little")
+        elif kind == 5 and inside:
+            found[-1]["in" if d[2] & 0x80 else "out"] = d[2] & 15
+        at += size
+    return found
+
+
 class Refused(Exception):
     pass
 
@@ -120,14 +143,15 @@ class Computer:
         self.errors: list[str] = []
         self.ready_at: int | None = None
         self.descriptors: dict[str, bytes] = {}
+        self.port = {"number": 0, "size": 0, "in": 1, "out": 1}
         self._connection = 0
         self._seen = False
         self.world.every(MS, self._frame)
 
     # -- the cable ----------------------------------------------------------------------
     def _attached(self) -> bool:
-        held_low = self.chip.pin_mode("A", 12) & 3 and self.chip.output("A", 12) == 0 if self.chip.alive else True
-        return self.plugged and self.awake and self.block.awake and not held_low
+        # Once the USB part is on, it has the pins, whatever the port settings say (RM0008, 9.1.11)
+        return self.plugged and self.awake and self.block.awake and bool(self.block.pull)
 
     def _frame(self) -> None:
         attached = self._attached()
@@ -146,7 +170,7 @@ class Computer:
         self._seen = attached
         if self.ready_at is None or not attached:
             return
-        got = self.block.take(1)
+        got = self.block.take(self.port["in"])
         if isinstance(got, tuple):
             data, mark = got
             if mark != self.in_mark:
@@ -154,7 +178,7 @@ class Computer:
             else:
                 self.in_mark ^= 1
                 self.reports.append((self.world.now, data))
-        if self.outgoing and self.block.give(1, self.outgoing[0], self.out_mark) == "ok":
+        if self.outgoing and self.block.give(self.port["out"], self.outgoing[0], self.out_mark) == "ok":
             self.outgoing.pop(0)
             self.out_mark ^= 1
 
@@ -185,10 +209,15 @@ class Computer:
         yield 2 * MS
         if self.block.address != 0x89:
             raise Refused("the wheel did not take its address")
-        config = yield from self.transfer(0x80, 6, 0x0200, length=255)
+        config = yield from self.transfer(0x80, 6, 0x0200, length=9)
+        config = yield from self.transfer(0x80, 6, 0x0200, length=int.from_bytes(config[2:4], "little"))
         yield from self.transfer(0x00, 9, 1)
-        report = yield from self.transfer(0x81, 6, 0x2200, length=int.from_bytes(config[25:27], "little"))
-        self.descriptors = {"device": device, "config": config, "report": report}
+        self.descriptors = {"device": device, "config": config}
+        for port in controls(config):
+            report = yield from self.transfer(0x81, 6, 0x2200, length=port["size"], index=port["number"])
+            self.descriptors[f"report {port['number']}"] = report
+            if "report" not in self.descriptors or FORCE in report and FORCE not in self.descriptors["report"]:
+                self.descriptors["report"], self.port = report, port   # the one that takes effects is the wheel
         self.in_mark = self.out_mark = 0
         self.ready_at = self.world.now
         while True:
@@ -203,13 +232,13 @@ class Computer:
     def request(self, kind: int, request: int, value: int = 0, data: bytes | None = None, length: int = 0) -> list:
         """Queue a request. The returned list gets the answer, or None if the wheel refused."""
         answer: list = []
-        self.requests.append(((kind, request, value, data, length), answer))
+        self.requests.append(((kind, request, value, data, length, self.port["number"] if kind & 0x7F == 0x21 else 0), answer))
         return answer
 
     def transfer(self, kind: int, request: int, value: int = 0, data: bytes | None = None,
-                 length: int = 0) -> Generator[int, None, bytes]:
+                 length: int = 0, index: int = 0) -> Generator[int, None, bytes]:
         length = len(data) if data is not None else length
-        head = bytes([kind, request]) + value.to_bytes(2, "little") + bytes(2) + length.to_bytes(2, "little")
+        head = bytes([kind, request]) + value.to_bytes(2, "little") + index.to_bytes(2, "little") + length.to_bytes(2, "little")
         name = f"request {kind:02x} {request:02x} {value:04x}"
         yield from self._until(lambda: self.block.give(0, head, 0, True), name)
         mark, answer = 1, b""

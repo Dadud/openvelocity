@@ -25,6 +25,8 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 ### firmware
 
+- Stock's main and panel programs run on the virtual wheel, also after a simulated update from ours (`stock-*` scenarios, needs a private file).
+- Our power button follows stock's real times: button 36 after 0.25 s, off after 3 s.
 - Our main program describes itself in read-only USB report `0x50` (decision 0009).
 - A virtual wheel runs our panel and main programs together, with timed serial, flash and USB, a motor and supply model, and results that say what they rest on (`python -m openvelocity.vwheel`).
 - The install tool saves and returns settings, checks which build started, shows what it would do, and writes a report. `python -m openvelocity.vwheel.install` plays it against the virtual wheel. Simulation only.

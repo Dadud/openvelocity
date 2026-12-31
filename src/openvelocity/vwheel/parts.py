@@ -181,6 +181,8 @@ class MotorChip:
                 self.counter = m[2]
                 self.act(m[3:24])
             self.main.send(b"\x1e\x03\0")
+        elif m[:2] in (b"\x1d\x02", b"\x1b\x01"):  # only stock sends these; it repeats them until answered
+            self.main.send(m[:2] + b"\0")
 
     def _found(self) -> None:
         self.aligning, self.aligned = False, True

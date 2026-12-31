@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from ..thumb_sim import M32, SimError, ThumbSim
 from .blocks import Block
+from .clone import SET_CLOCK
 
 if TYPE_CHECKING:
     from .f103 import Chip
@@ -60,6 +61,9 @@ class Core(ThumbSim):
         at = pc - FLASH_START
         if 0x10000 <= at < FLASH_SIZE:
             return self.flash[at] | self.flash[at + 1] << 8
+        if pc == SET_CLOCK and self.chip.extras:
+            self.chip.extras.rom_call()
+            return 0x4770  # bx lr
         raise SimError(f"{self.chip.name}: runs code outside its program, at {pc:#x}")
 
     def read(self, addr: int, size: int) -> int:
@@ -127,6 +131,13 @@ class Core(ThumbSim):
         number, r = self.next, self.r
         assert number is not None
         vector = self.read(self.chip.vectors + 4 * number, 4)
+        if number == 15 and not vector and self.chip.vectors == FLASH_START:
+            # The loader leaves its tick on (EV-152), so it answers it until the program brings its own table.
+            self.pending.discard(number)
+            self.chip.world.assumed.add("A-20")
+            self.chip.t += 30 * self.chip.cost
+            self.decide()
+            return
         if not vector & 1 or not FLASH_START + 0x10000 <= vector < FLASH_START + FLASH_SIZE:
             raise SimError(f"{self.chip.name}: exception {number} has no handler ({vector:#x})")
         own = not self.active and self.control >> 1 & 1
