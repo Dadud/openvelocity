@@ -27,7 +27,7 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 - Menus on the wheel's screen in the open main firmware: SELECT switches the D-pad and second dial between screen and game, with seven settings, four profiles and bindable menu controls. Simulation only.
 - One settings format for the wheel, USB and the app (`settings`, decision 0007), saved safely against power loss.
-- Habits borrowed from other open wheel firmware: force fades in, holding POWER cuts it, endless effects and the USB idle rate are handled.
+- Habits borrowed from other open wheel firmware: force only rises gradually, holding POWER cuts it, endless effects and the USB idle rate are handled.
 - Force feedback and end stops in the open main-chip firmware. In simulation the stock motor program ends up with the same effects as with stock.
 - Open main-chip firmware written from scratch, controls only (`openfw/main`). A USB game controller for PCs; in simulation its buttons and steering match stock.
 - Open control-panel firmware written from scratch (`openfw/panel`). In simulation its reports match stock.
@@ -59,6 +59,8 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 ### cli
 
+- Settings page for the open firmware in `openvelocity companion --simulate`, on a simulated wheel only.
+- Fixed the companion's live controls, which never appeared with a wheel connected.
 - `openvelocity companion`: local web app with versions, live controls, setting changes, health and dash preview — reads only (`companion.py`).
 - `monitor` shows profile and setting changes made on the wheel, by name.
 - `capture convert` runs the USBPcap and usbmon converter.

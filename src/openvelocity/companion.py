@@ -1,8 +1,8 @@
-"""Local web companion: versions, live controls, health and dash preview. Listens only.
+"""Local web companion: versions, live controls, health, dash preview and open-firmware settings.
 
 Stdlib server on 127.0.0.1; every device interaction is a HID read via the same
-code path as the `monitor` command. There is no device write anywhere in this
-module (tests/test_no_write_paths.py guards that).
+code path as the `monitor` command. Settings go to a simulated wheel only. There is no
+device write anywhere in this module (tests/test_no_write_paths.py guards that).
 """
 from __future__ import annotations
 
@@ -15,6 +15,11 @@ from pathlib import Path
 
 from . import monitor, wheel
 from . import race_reports
+from . import settings as fmt
+from .companion_page import SETTINGS_HTML
+from .open_wheel import SettingsChanged, SettingsNotSaved, SettingsStore
+
+MAX_BODY = 16384
 
 
 class Latest:
@@ -50,14 +55,20 @@ class ReaderThread(threading.Thread):
         super().__init__(daemon=True)
         self._reports = reports
         self._latest = latest
-        self._stop = False
+        self._stopping = False  # Thread has a _stop of its own
 
     def stop(self) -> None:
-        self._stop = True
+        self._stopping = True
 
     def run(self) -> None:
+        try:
+            self._read()
+        except wheel.WheelError as exc:  # unplugged, for example
+            self._latest.set_error(str(exc))
+
+    def _read(self) -> None:
         for elapsed, report in self._reports:
-            if self._stop:
+            if self._stopping:
                 return
             controls = race_reports.decode_controls(report) if report else None
             if controls is not None and (rec := monitor.as_record(elapsed, controls)):
@@ -98,15 +109,20 @@ class Companion:
     """Pure request handlers, independent of the HTTP plumbing."""
 
     def __init__(self, latest: Latest, info_fn, health_fn,
-                 dash_png: Path | None = None):
+                 dash_png: Path | None = None, settings: SettingsStore | None = None):
         self.latest = latest
         self.info_fn = info_fn
         self.health_fn = health_fn
         self.dash_png = dash_png
+        self.settings = settings
 
     def handle(self, path: str) -> tuple[int, str, bytes]:
         if path in ("/", "/index.html"):
             return 200, "text/html; charset=utf-8", build_html().encode()
+        if path == "/settings":
+            return 200, "text/html; charset=utf-8", SETTINGS_HTML.encode()
+        if path == "/api/settings":
+            return self._settings()
         if path == "/api/state":
             return 200, "application/json", json.dumps(self.latest.snapshot()).encode()
         if path == "/api/info":
@@ -122,6 +138,45 @@ class Companion:
                 return 200, "image/png", Path(self.dash_png).read_bytes()
             return 404, "application/json", b'{"error": "no dash preview built"}'
         return 404, "application/json", b'{"error": "not found"}'
+
+    def _settings(self) -> tuple[int, str, bytes]:
+        if self.settings is None:
+            return _reply(503, error="No wheel with the open firmware. Start the companion with "
+                                     "--simulate to try the settings on a simulated one.")
+        try:
+            now = self.settings.load()
+        except fmt.SettingsError as exc:
+            return _reply(502, error=f"the wheel's settings can't be read: {exc}")
+        return _reply(200, simulated=self.settings.simulated, settings=fmt.to_dict(now),
+                      defaults=fmt.to_dict(fmt.Settings()), controls=fmt.control_choices())
+
+    def post(self, path: str, body: bytes) -> tuple[int, str, bytes]:
+        if path not in ("/api/settings", "/api/settings/check"):
+            return _reply(404, error="not found")
+        try:
+            data = json.loads(body)
+        except (ValueError, RecursionError):
+            return _reply(400, error="not JSON")
+        if not isinstance(data, dict):
+            return _reply(400, error="expected an object")
+        try:
+            new = fmt.from_dict(data.get("settings"))
+            if path.endswith("/check"):
+                return _reply(200, settings=fmt.to_dict(new))
+            if self.settings is None:
+                return _reply(503, error="no wheel with the open firmware")
+            saved = self.settings.save(new, fmt.from_dict(data.get("expected")))
+        except fmt.SettingsError as exc:
+            return _reply(400, error=str(exc))
+        except SettingsChanged as exc:
+            return _reply(409, error=str(exc), settings=fmt.to_dict(exc.current))
+        except SettingsNotSaved as exc:
+            return _reply(502, error=str(exc))
+        return _reply(200, settings=fmt.to_dict(saved))
+
+
+def _reply(status: int, **body) -> tuple[int, str, bytes]:
+    return status, "application/json", json.dumps(body).encode()
 
 
 def build_html() -> str:
@@ -141,6 +196,7 @@ def build_html() -> str:
  img{max-width:100%;border-radius:6px}
 </style></head><body>
 <h1>OpenVelocity Companion <small style="color:#777;font-size:0.8rem">listens only</small></h1>
+<p><a href="/settings" style="color:#9fd0a8">Open-firmware settings</a></p>
 <div class="grid">
  <div class="card"><h2>Versions</h2><pre id="info">loading…</pre></div>
  <div class="card"><h2>Live controls</h2><div id="live">waiting for a control…</div>
@@ -161,8 +217,9 @@ async function tick(){
    h+='<div class="chips">'+(body.controls.buttons||[]).join(' ')+'</div>';
    if(body.controls.hat)h+='<div>hat: '+body.controls.hat+'</div>';
    L.innerHTML=h;
-   document.getElementById('changes').textContent=body.changes.join(' | ')||'—';
-  }}catch(e){}
+  }
+  document.getElementById('changes').textContent=body.changes.join(' | ')||'—';
+  }catch(e){}
 }
 async function once(){
  try{const {ok,body}=await j('/api/info');
@@ -179,9 +236,34 @@ tick();once();setInterval(tick,1000);
 class _Handler(BaseHTTPRequestHandler):
     companion: Companion
 
+    def _local(self) -> bool:
+        """Only this computer's own pages: other sites can point a name at 127.0.0.1."""
+        port = self.server.server_address[1]
+        hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
+        origin = self.headers.get("Origin")
+        return self.headers.get("Host") in hosts and (origin is None or origin in {f"http://{h}" for h in hosts})
+
     def do_GET(self) -> None:  # noqa: N802 (http.server API)
-        status, ctype, body = self.companion.handle(self.path.split("?", 1)[0])
+        if not self._local():
+            return self._answer(*_reply(403, error="open the companion at 127.0.0.1"))
+        self._answer(*self.companion.handle(self.path.split("?", 1)[0]))
+
+    def do_POST(self) -> None:  # noqa: N802
+        self.close_connection = True  # an unread body must not become the next request
+        if not self._local():
+            return self._answer(*_reply(403, error="open the companion at 127.0.0.1"))
+        # Another site can't send this type without asking first, and we never agree.
+        if self.headers.get_content_type() != "application/json":
+            return self._answer(*_reply(415, error="expected JSON"))
+        length = self.headers.get("Content-Length", "")
+        if not (length.isascii() and length.isdigit()) or int(length) > MAX_BODY:
+            return self._answer(*_reply(413, error="too big, or no length"))
+        self._answer(*self.companion.post(self.path.split("?", 1)[0], self.rfile.read(int(length))))
+
+    def _answer(self, status: int, ctype: str, body: bytes) -> None:
         self.send_response(status)
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Frame-Options", "DENY")
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
@@ -193,8 +275,6 @@ class _Handler(BaseHTTPRequestHandler):
 
 def make_server(companion: Companion, host: str = "127.0.0.1", port: int = 8765
                 ) -> ThreadingHTTPServer:
-    handler = type("Handler", (BaseHTTPRequestHandler,), {"companion": companion,
-                                                          "do_GET": _Handler.do_GET,
-                                                          "log_message": _Handler.log_message})
+    handler = type("Handler", (_Handler,), {"companion": companion, "timeout": 10})
     server = ThreadingHTTPServer((host, port), handler)
     return server

@@ -72,19 +72,24 @@ def cmd_companion(args) -> int:
 
     latest = companion.Latest()
     reader = None
+    store = None
+    if args.simulate:
+        from .open_wheel import SettingsStore, SimulatedWheel
+
+        store = SettingsStore(SimulatedWheel())
     try:
         found = wheel.find_wheel()
     except wheel.WheelError:
         found = None
     if found is not None:
         reader = companion.ReaderThread(
-            lambda: wheel.read_reports(found, timeout_ms=100), latest)
+            wheel.read_reports(found, timeout_ms=100), latest)
         reader.start()
     else:
         latest.set_error("wheel not connected; versions and health still work")
     dash = Path(args.dash) if args.dash else None
     app = companion.Companion(latest, info_fn=wheel_info.collect,
-                              health_fn=health.run, dash_png=dash)
+                              health_fn=health.run, dash_png=dash, settings=store)
     url = f"http://127.0.0.1:{args.port}/"
     print(f"companion on {url} (listens only; Ctrl+C stops)", file=sys.stderr)
     server = companion.make_server(app, "127.0.0.1", args.port)
@@ -280,6 +285,8 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("companion", help="local web app: versions, live controls, health, dash (listens only)")
     s.add_argument("--port", type=int, default=8765, help="local port; default 8765")
     s.add_argument("--dash", metavar="PNG", help="dash preview image to serve at /dash.png")
+    s.add_argument("--simulate", action="store_true",
+                   help="try the open-firmware settings page on a simulated wheel")
     s.set_defaults(fn=cmd_companion)
 
     s = sub.add_parser("manifest", help="archive manifest operations")

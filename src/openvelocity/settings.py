@@ -5,7 +5,7 @@ openfw/main/settings.h. This module only converts and checks them. It has no dev
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field, fields, replace
+from dataclasses import asdict, dataclass, field, fields, replace
 
 REPORT_ID = 0x4F
 VERSION = 1
@@ -36,6 +36,11 @@ def control_number(name: str) -> int:
 
 def control_name(number: int) -> str:
     return _NAMES.get(number, f"rim_{number}")
+
+
+def control_choices() -> list[str]:
+    """Every control a menu job can have, \"none\" first."""
+    return [control_name(number) for number in range(LAST_CONTROL + 1)]
 
 
 def _whole(name: str, value: object, low: int, high: int) -> None:
@@ -121,3 +126,31 @@ def decode(data: bytes) -> Settings:
     if result.encode() != bytes(data):
         raise SettingsError("reserved bytes must be zero")
     return result
+
+
+def to_dict(settings: Settings) -> dict:
+    """Plain values for JSON: the app's messages and settings files."""
+    settings.check()
+    return {"version": VERSION, "active": settings.active, "brightness": settings.brightness,
+            "controls": asdict(settings.controls), "profiles": [asdict(p) for p in settings.profiles]}
+
+
+def _exact(name: str, value: object, keys: set[str]) -> dict:
+    if not isinstance(value, dict) or set(value) != keys:
+        raise SettingsError(f"{name} must have exactly: {', '.join(sorted(keys))}")
+    return value
+
+
+def from_dict(data: object) -> Settings:
+    """The reverse of `to_dict`. Anything missing, extra or out of range is an error."""
+    top = _exact("settings", data, {"version", "active", "brightness", "controls", "profiles"})
+    if type(top["version"]) is not int or top["version"] != VERSION:
+        raise SettingsError(f"unknown settings version {top['version']!r}")
+    controls = _exact("controls", top["controls"], {f.name for f in fields(MenuControls)})
+    if not all(isinstance(name, str) for name in controls.values()):
+        raise SettingsError("controls must be names")
+    if not isinstance(top["profiles"], list):
+        raise SettingsError("profiles must be a list")
+    names = {f.name for f in fields(Profile)}
+    profiles = tuple(Profile(**_exact("a profile", p, names)) for p in top["profiles"])
+    return Settings(top["active"], top["brightness"], MenuControls(**controls), profiles).check()

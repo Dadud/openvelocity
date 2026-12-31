@@ -29,7 +29,8 @@ the same inputs and compare the results. The simulation doesn't cover electrical
 - PCs only. It leaves the console authentication chip alone, so an Xbox won't accept it.
 - **Force needs a live computer.** When USB goes away or sleeps, effects are dropped and every
   strength is sent as 0. Only the end stops stay.
-- Force returns over half a second after connecting, waking up or aligning, instead of all at once.
+- Strengths only rise by 1% every 20 ms, after connecting, waking up or a changed setting. They
+  drop at once.
 - Holding the power button takes all force away after 0.3 seconds, end stops included. Letting go
   before it switches off brings force back gradually. This is software, **not an emergency stop**.
 - Strengths start at stock's lowest setting, 25%. A new rotation limit pushes gently for three seconds.

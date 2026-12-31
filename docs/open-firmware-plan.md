@@ -45,6 +45,5 @@ then it runs against a simulated motor only.
 
 ## Next steps
 
-1. Companion app: settings, profiles and menu controls for our firmware, against a simulated wheel.
-2. Motor: a simulated motor, and the effect calculations compared with stock on the same inputs.
-3. On a spare wheel: prove recovery, then try the panel program first.
+1. Motor: a simulated motor, and the effect calculations compared with stock on the same inputs.
+2. On a spare wheel: prove recovery, then try the panel program first.

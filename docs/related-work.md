@@ -97,7 +97,7 @@ What we took from reading it and other wheel projects (EV-175), written as our o
 
 | Practice | Seen in | Here |
 |---|---|---|
-| Fade force in after start, wake-up or a stop | OpenFFBoard | Done, half a second |
+| Fade force in after start, wake-up or a stop | OpenFFBoard | Done; every increase is gradual |
 | Drop all effects when USB sleeps or goes away | OpenFFBoard | Already done |
 | End stop doesn't depend on the game's strength | OpenFFBoard's effect ratio | Already done |
 | A way to cut force right away | OpenFFBoard's stop input | Hold POWER; software only. A hardware cutoff is still required for motor work |

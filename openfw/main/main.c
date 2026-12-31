@@ -341,7 +341,6 @@ static void drop_stale(void)
 #define END_STOP_MAX 9500      /* stock's limit */
 #define GENTLE_MS 20000u       /* a third of the end-stop torque this long after aligning */
 
-#define FADE_MS 500u           /* from no force to the chosen strengths */
 #define LET_GO_MS 300u         /* hold the power button this long to cut all force */
 #define NEW_LIMIT_MS 3000u     /* and this long after the rotation setting changes */
 
@@ -374,24 +373,27 @@ static s32 end_stop(void)
 static void motor_settings(void)
 {
     const struct profile *p = profile();
-    static u32 fade;
+    static u32 level[3];           /* force, damper and spring as sent */
+    const u32 chosen[3] = {p->force, p->damper, p->spring};
+    u32 i;
     u32 cut = power_held >= LET_GO_MS, torque = cut ? 0 : (u32)end_stop(), sum;
 
     if (cut)
         new_limit_ms = NEW_LIMIT_MS; /* the end stops come back gently too */
     if (cut || !usb_ready() || aligned_ms < SETTINGS_MS)
-        fade = 0;
-    else if (fade < FADE_MS)
-        fade += SETTINGS_MS;
+        level[0] = level[1] = level[2] = 0;
+    else
+        for (i = 0; i < 3; i++) /* up by 1% every 20 ms, down at once */
+            level[i] = level[i] < chosen[i] ? level[i] + 1u : chosen[i];
 
     motor_tx[1] = 0x01;
     motor_tx[2] = (u8)torque;
     motor_tx[3] = (u8)(torque >> 8);
     motor_tx[4] = (u8)p->rotation;
     motor_tx[5] = (u8)(p->rotation >> 8);
-    motor_tx[7] = (u8)(p->force * fade / FADE_MS);
-    motor_tx[9] = (u8)(p->damper * fade / FADE_MS);
-    motor_tx[10] = (u8)(p->spring * fade / FADE_MS);
+    motor_tx[7] = (u8)level[0];
+    motor_tx[9] = (u8)level[1];
+    motor_tx[10] = (u8)level[2];
     motor_tx[8] = p->smoothing;
     motor_tx[15] = aligned_ms < 300u; /* stock marks its first 15 settings */
     sum = sum16(motor_tx, 16);

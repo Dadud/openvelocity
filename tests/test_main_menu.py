@@ -105,6 +105,15 @@ class Wheel:
         self.b.poke(at, to)
         return self
 
+    def settle(self):
+        """Skip the slow rise of the strengths, after checking that nothing overshoots."""
+        sent, p = self.settings[-1], self.read().profiles[self.read().active]
+        assert sent[7] <= p.force and sent[9] <= p.damper and sent[10] <= p.spring
+        level = next(v for name, v in self.b.symbols.items() if name.split(".")[0] == "level")
+        for i in range(3):
+            self.b.poke(level + 4 * i, 100)
+        return self.run(40)
+
     def save(self):
         self.skip("wait", (1, 2000), 1).b.run(45)
 
@@ -115,7 +124,7 @@ class Wheel:
 
 @pytest.fixture
 def wheel(ready):  # noqa: F811
-    return Wheel(ready).run(260).skip("fade", (60, 260), 500).run(20)
+    return Wheel(ready).run(260).settle()
 
 
 def record(number, settings, spoil=False):
@@ -284,7 +293,7 @@ def test_changing_a_setting_reaches_the_motor_chip(wheel, page, field, low, high
                        (127, None), (127, None), (127, high), (-1, high - step)):
         wheel.turn(turn)
         if want is not None:
-            got = wheel.read()
+            got = wheel.settle().read()
             assert getattr(got.profiles[0], field) == want == wheel.panel.vp[VALUE[page]]
             assert got == Settings().with_profile(0, **{field: want})
             sent = wheel.settings[-1]
@@ -303,7 +312,7 @@ def test_brightness_and_profiles(wheel):
     wheel.goto(FORCE).turn(15)
     got = wheel.read()
     assert got.active == 1 and [p.force for p in got.profiles] == [25, 40, 25, 25]
-    assert wheel.settings[-1][7] == 40
+    assert wheel.settle().settings[-1][7] == 40
     wheel.goto(PROFILE).turn(-1)
     assert wheel.settings[-1][7] == 25 and wheel.panel.vp[0x1468] == 25
     wheel.turn(9)
@@ -360,7 +369,12 @@ def test_settings_over_usb(wheel):
     assert wheel.read() == Settings()
     new = replace(Settings(), active=2, brightness=40).with_profile(2, force=60, spring=10, damper=5, smoothing=80, rotation=540)
     assert wheel.write(new) and wheel.read() == new
+    wheel.settings.clear()
     wheel.run(200)
+    force, damper = [f[7] for f in wheel.settings], [f[9] for f in wheel.settings]
+    assert force == list(range(force[0], force[0] + len(force))) and 25 <= force[0] <= 27  # up slowly
+    assert set(damper[1:]) == {5}  # down at once
+    wheel.settle()
     assert wheel.settings[-1][4:11] == bytes([540 & 255, 540 >> 8, 0, 60, 80, 5, 10])
     assert wheel.panel.light == 40 and wheel.panel.vp[0x130B] == 540
     good = new.encode()

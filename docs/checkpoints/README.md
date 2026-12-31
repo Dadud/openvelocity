@@ -74,3 +74,4 @@ without editing the same lines.
 - [2026-12-30: firmware, our own main program, controls only](2026-12-30-firmware-open-main.md)
 - [2026-12-30: firmware, force feedback in our main program](2026-12-30-firmware-open-main-force.md)
 - [2026-12-30: firmware, menus and settings in our main program](2026-12-30-firmware-open-main-menus.md)
+- [2026-12-30: cli, open-firmware settings in the companion](2026-12-30-cli-companion-settings.md)
