@@ -32,6 +32,14 @@ Design facts only. **Nothing for this chip may run on hardware** until the gate 
   force when the voltage sags. The owner reports shut-offs under strong force on 1.9.x (EV-180);
   the cause is unknown, so a replacement must limit force before the supply gives up.
 
+- **Force scaling.** Force drops to a tenth as one analog reading (ADC4 channel 6) falls. That
+  looks like overheat protection, not a response to the supply (EV-185).
+- **Hard hits.** `python -m openvelocity.motor_bench BASE_FILE` runs a straight and then a kerb on
+  the stock program. Both 1.9.2 and the older unlabeled build ask for 84% of full force in one
+  step, so the relax-when-still feature in 1.9.2 does not explain the shut-offs (EV-186). Force is
+  refreshed every 10 ms; a ramp needs tens of milliseconds to help and leaves the peak alone
+  (EV-187).
+
 ## Still open
 
 Current-sensor scaling, motor constants, fault inputs, temperature and over-current limits,

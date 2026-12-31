@@ -1,13 +1,14 @@
-"""A small Thumb-2 (Cortex-M3) interpreter for testing firmware patches offline.
+"""A small Thumb-2 (Cortex-M3, M4F) interpreter for testing firmware patches offline.
 
-Pure Python, no device access. It covers the integer instructions the stock wheel code
-and our patches use, and raises `Unsupported` for anything else rather than guessing.
+Pure Python, no device access. It covers the integer and single-precision
+instructions the stock wheel code and our patches use, and raises `Unsupported` for anything else rather than guessing.
 Timing, interrupts and peripherals are not modelled: peripheral reads return what the
 test put there (0 by default) or what its `io` hook returns, so a pass here says nothing about real hardware timing.
 """
 from __future__ import annotations
 
 from collections.abc import Callable
+import math
 import struct
 
 M32 = 0xFFFFFFFF
@@ -37,12 +38,34 @@ def _mapped(addr: int) -> bool:
             or 0xE000E000 <= addr < 0xE000F000)
 
 
+def to_float(bits: int) -> float:
+    return struct.unpack("<f", struct.pack("<I", bits))[0]
+
+
+def to_bits(value: float) -> int:
+    """The nearest single-precision number, as the FPU stores it."""
+    if math.isnan(value):
+        return 0x7FC00000
+    try:
+        return struct.unpack("<I", struct.pack("<f", value))[0]
+    except OverflowError:
+        return 0x7F800000 | (0x80000000 if value < 0 else 0)
+
+
+def _divide(a: float, b: float) -> float:
+    if b:
+        return a / b
+    return math.nan if not a or math.isnan(a) else math.copysign(math.inf, a) * math.copysign(1, b)
+
+
 class ThumbSim:
     def __init__(self, flash: bytes, base: int, *, sp: int = 0x2000F700):
         self.base, self.flash = base, bytes(flash)
         self.ram: dict[int, int] = {}
         self.r = [0] * 16
         self.r[13] = sp
+        self.s = [0] * 32  # floating-point registers, as stored bits
+        self.fp_flags = (False,) * 4
         self.n = self.z = self.c = self.v = False
         self.io: Callable[[int, int], int] | None = None  # (register address, stored value)
         self.stubs: dict[int, Callable[[ThumbSim], int | None]] = {}
@@ -311,7 +334,9 @@ class ThumbSim:
         r = self.r
         rn, rd, rt, rm = h1 & 15, h2 >> 8 & 15, h2 >> 12, h2 & 15
         s = bool(h1 >> 4 & 1)
-        if h1 >> 11 == 0b11110 and h2 >> 15:
+        if h1 >> 10 == 0b111011 and h2 >> 9 & 7 == 5:
+            self._float(h1, h2, pc)
+        elif h1 >> 11 == 0b11110 and h2 >> 15:
             self._wide_branch(h1, h2, pc)
         elif h1 >> 11 == 0b11110 and not h1 >> 9 & 1:  # modified immediate
             enc = (h1 >> 10 & 1) << 11 | (h2 >> 12 & 7) << 8 | h2 & 0xFF
@@ -383,11 +408,12 @@ class ThumbSim:
             r[rd] = int.from_bytes(r[rm].to_bytes(4, "little"), "big")
             if h2 >> 4 & 1:
                 r[rd] = _ror(r[rd], 16)
-        elif h1 & 0xFFD0 == 0xFB80 and h2 >> 4 & 15 == 0:  # SMULL, UMULL
+        elif h1 & 0xFF90 == 0xFB80 and h2 >> 4 & 15 == 0:  # SMULL, UMULL, SMLAL, UMLAL
             a, b = r[rn], r[rm]
             if not h1 >> 5 & 1:
                 a, b = _sx(a, 32), _sx(b, 32)
-            r[rt], r[rd] = a * b & M32, a * b >> 32 & M32
+            total = a * b + ((r[rd] << 32 | r[rt]) if h1 >> 6 & 1 else 0)
+            r[rt], r[rd] = total & M32, total >> 32 & M32
         elif h1 & 0xFFF0 == 0xFB00 and h2 >> 4 & 15 in (0, 1):
             acc = 0 if rt == 15 else r[rt]
             prod = r[rn] * r[rm]
@@ -398,6 +424,87 @@ class ThumbSim:
                 a, b = _sx(a, 32), _sx(b, 32)
             q = abs(a) // abs(b) if b else 0
             r[rd] = (-q if (a < 0) != (b < 0) else q) & M32
+        else:
+            raise Unsupported(f"{h1:#06x} {h2:#06x} at {pc:#x}")
+
+    def _float(self, h1: int, h2: int, pc: int) -> None:
+        r, fp = self.r, self.s
+        rn, rt, double = h1 & 15, h2 >> 12, h2 >> 8 & 1
+        d = rt << 1 | h1 >> 6 & 1
+        if h1 >> 9 == 0b1110110 and h1 & 0x01A0:  # VLDR, VSTR, VLDM, VSTM
+            count, up, back, load = h2 & 0xFF, h1 >> 7 & 1, h1 >> 5 & 1, h1 >> 4 & 1
+            first = (h1 >> 6 & 1) << 5 | rt << 1 if double else d
+            src = (pc + 4) & ~3 if rn == 15 else r[rn]
+            moved = src + count * (4 if up else -4)
+            single = h1 >> 8 & 1 and not back
+            addr = moved if single or not up else src
+            for i in range(1 + double if single else count & ~double):
+                if load:
+                    fp[first + i] = self.read(addr + 4 * i, 4)
+                else:
+                    self.write(addr + 4 * i, 4, fp[first + i])
+            if back:
+                r[rn] = moved & M32
+            return
+        n, m, op = rn << 1 | h2 >> 7 & 1, (h2 & 15) << 1 | h2 >> 5 & 1, h2 >> 6 & 1
+        if h1 & 0xFFE0 == 0xEC40 and h2 & 0xD0 == 0x10:  # VMOV, two registers at once
+            first = (m & 1) << 5 | m & 30 if double else m
+            if h1 >> 4 & 1:
+                r[rt], r[rn] = fp[first], fp[first + 1]
+            else:
+                fp[first], fp[first + 1] = r[rt], r[rn]
+            return
+        if double or h1 >> 8 != 0xEE:
+            raise Unsupported(f"{h1:#06x} {h2:#06x} at {pc:#x}")
+        if h2 >> 4 & 1:
+            if h1 & 0xFFE0 == 0xEE00:  # VMOV to and from a core register
+                if h1 >> 4 & 1:
+                    r[rt] = fp[n]
+                else:
+                    fp[n] = r[rt]
+            elif h1 == 0xEEF1 and rt == 15:  # VMRS to the flags
+                self.n, self.z, self.c, self.v = self.fp_flags
+            else:
+                raise Unsupported(f"{h1:#06x} {h2:#06x} at {pc:#x}")
+            return
+        kind = (h1 >> 7 & 1) << 2 | h1 >> 4 & 3
+        x, y, acc = to_float(fp[n]), to_float(fp[m]), to_float(fp[d])
+        if kind == 0:  # VMLA, VMLS: rounded twice, as the chip does
+            fp[d] = to_bits(acc + to_float(to_bits(x * y)) * (-1 if op else 1))
+        elif kind == 1:  # VNMLS, VNMLA
+            fp[d] = to_bits(-acc + to_float(to_bits(x * y)) * (-1 if op else 1))
+        elif kind == 2:
+            fp[d] = to_bits(-(x * y) if op else x * y)
+        elif kind == 3:
+            fp[d] = to_bits(x - y if op else x + y)
+        elif kind == 4 and not op:
+            fp[d] = to_bits(_divide(x, y))
+        elif kind == 7:
+            self._float_other(h1, h2, pc, d, m)
+        else:
+            raise Unsupported(f"{h1:#06x} {h2:#06x} at {pc:#x}")
+
+    def _float_other(self, h1: int, h2: int, pc: int, d: int, m: int) -> None:
+        fp, what, top = self.s, h1 & 15, h2 >> 7 & 1
+        if not h2 >> 6 & 1:  # VMOV with a built-in number
+            imm = what << 4 | h2 & 15
+            fp[d] = (imm >> 7) << 31 | (0b011111 if imm >> 6 & 1 else 0b100000) << 25 | (imm & 0x3F) << 19
+        elif what == 0:
+            fp[d] = fp[m] & 0x7FFFFFFF if top else fp[m]
+        elif what == 1:
+            val = to_float(fp[m])
+            fp[d] = to_bits(math.sqrt(val) if val >= 0 else math.nan) if top else fp[m] ^ 0x80000000
+        elif what in (4, 5):
+            a, b = to_float(fp[d]), 0.0 if what == 5 else to_float(fp[m])
+            unordered = math.isnan(a) or math.isnan(b)
+            self.fp_flags = (a < b, a == b, unordered or a >= b, unordered)
+        elif what == 8:
+            fp[d] = to_bits(float(_sx(fp[m], 32) if top else fp[m]))
+        elif what in (12, 13) and top:  # to a whole number, towards zero, held at the limits
+            val = to_float(fp[m])
+            least, most = (0, M32) if what == 12 else (-0x80000000, 0x7FFFFFFF)
+            whole = 0 if math.isnan(val) else int(max(min(val, most), least))
+            fp[d] = whole & M32
         else:
             raise Unsupported(f"{h1:#06x} {h2:#06x} at {pc:#x}")
 

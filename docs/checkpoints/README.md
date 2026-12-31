@@ -75,3 +75,4 @@ without editing the same lines.
 - [2026-12-30: firmware, force feedback in our main program](2026-12-30-firmware-open-main-force.md)
 - [2026-12-30: firmware, menus and settings in our main program](2026-12-30-firmware-open-main-menus.md)
 - [2026-12-30: cli, open-firmware settings in the companion](2026-12-30-cli-companion-settings.md)
+- [2026-12-30: firmware, kerb hit in the simulated motor chip](2026-12-30-firmware-motor-bench.md)

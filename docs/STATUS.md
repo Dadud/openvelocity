@@ -23,7 +23,7 @@ blocked / next task.
 | Gate 1 | Open. Owner-run passive Tuner trace ([capture runbook](protocol/capture-plan.md)) |
 | Gate 2 | Open. Settings writes blocked until a live capture confirms transaction semantics |
 | Hardware posture | Read-only. No device writes, flashing or motor tests ([safety](safety.md)) |
-| Last verified | 370 tests pass; 37/37 archive entries match; evidence register up to EV-183 |
+| Last verified | 380 tests pass; 37/37 archive entries match; evidence register up to EV-188 |
 | Full history | [Checkpoint index](checkpoints/README.md) |
 
 ## Open blockers
@@ -60,7 +60,7 @@ blocked / next task.
 | T12 | Force feedback in the open main firmware | claude | `openfw/main`: USB force reports, end stops, relay to the motor chip | DONE in simulation: the stock motor program ends up with the same effects, end stops match (EV-167, EV-168); never run on hardware or a real computer | T5 for any flash |
 | T13 | Menus and SELECT latch in the open main firmware | claude | `openfw/main`: display link, settings, bindable buttons | DONE in simulation (EV-170 to EV-174): seven settings, four profiles, eight bindable menu controls, saved on the wheel; never run on hardware | T5 for any flash |
 | T14 | Companion app for the open firmware | claude | `openvelocity companion --simulate`: settings page for profiles, screen and menu controls | DONE against a simulated wheel, also with the compiled firmware behind it; no link to a real wheel | Recognising our firmware; decision 0003; T5 |
-| T11 | Motor model and effect comparison | unassigned | simulated motor, effects compared with stock | Simulation only; safety gate before hardware | EV-158/159 |
+| T11 | Motor model and effect comparison (stock force code runs in `motor_bench`; motor and supply not modelled yet) | claude-agent | simulated motor, effects compared with stock | Simulation only; safety gate before hardware | EV-158/159, EV-184 to EV-188 |
 
 In order:
 
