@@ -8,7 +8,7 @@
 - ADC owners: FUN_080107a8 (13 refs) and FUN_0801074c (2, also ADC2) — the
   load-cell / analog sampling block. GPIOA users: FUN_0801d3ea (8),
   FUN_08013264, FUN_0801d394.
-- **Converter** (EV-262, answers U-04): converter 1 with DMA reads PA3, PA4 and PA5, and averages 30 readings. A job every 10 ms sends the
+- **Converter** (EV-262, answers U-04): converter 1 with DMA reads PA3, PA4 and PA5, and averages 30 readings. A job every millisecond (EV-267) sends the
   `23 01` message to the base at 921,600 baud and the USB report.
 - **It updates its own loader** (EV-262). The program carries a loader image at `0x0801a000`. At start, if that image adds up and differs from
   `0x08000000` to `0x08006000`, it erases and rewrites the loader, up to ten tries. A power cut then would leave pedals that don't

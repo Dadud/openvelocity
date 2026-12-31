@@ -4,12 +4,12 @@ address	size	name	role	confidence	args	returns	callers	callees	registers
 08010268	244	wake_inputs_setup	pin interrupts and one converter channel for waking	read	4	yes	801042e,8013b40,8014e94	801331e,802330c,8023486,802355e,802361c,8024a86,8024c72	40004400,40004800,40004c00,40010800,40010c00,40011000,40011400
 0801035c	78	wake_check	flashes the dash light while waiting for a wake-up	guess	0	no	80106d4	8011fce,8022bc2	40005c00
 080103b2	124	clock_setup	crystal to 216 MHz on the clone chip	read	0	no	801042e,80106d4	8023aa0,8023ad2,8023b02,8023b68,8023b7e,8023b84,8023b9c,8023baa,8023bb8,8023c16,802bdac	40021000
-0801042e	536	sleep_loop	computer asleep: after 10 s everything off, waits for the computer or the button	read	0	no	80106d4	8010268,80103b2,8011fce,8012568,8013392,80136b2,80139dc,80139fa,8013afc,8013b40,801405a,801e48a,8022eea,8022fb8,802355a,802355e,8025220	40003800,40003c00,40010800,40011000,40012400
+0801042e	536	sleep_loop	computer asleep: after 1 s everything off, waits for the computer or the button	read	0	no	80106d4	8010268,80103b2,8011fce,8012568,8013392,80136b2,80139dc,80139fa,8013afc,8013b40,801405a,801e48a,8022eea,8022fb8,802355a,802355e,8025220	40003800,40003c00,40010800,40011000,40012400
 08010646	62	calendar_setup	starts the chip's calendar counter (same code as in shifter)	read	0	no	80106d4	8023a0c,8023c1c,8023c26,8023ce6,8023de2,8023e2c,8023e38,8024d18	
 08010684	108	display_step	refreshes the display queue, dials and the game picture data	read	0	no	80106a8	8011418,801e51c,801e5c6,8025904,8025b0c	
-080106a8	44	display_job	runs the display step every 45 or 82 ms	read	0	no	80106d4	8010684,80139dc	
+080106a8	44	display_job	runs the display step every 4.5 or 8.2 ms	read	0	no	80106d4	8010684,80139dc	
 080106d4	426	main	start-up order, then the endless loop over every job	read	4	no	8010228	801035c,80103b2,801042e,8010646,80106a8,8011f88,8011fce,80122d0,8013392,80136b2,80139dc,8013afc,8014be4,8014efa,8018dee,80192ee,8019dd2,801ae76,801e090,801e158,801e48a,801e49e,801e572,801ee1e,801f020,8020520,8020e94,8020fc0,8023532,802355a,80239ca,8023dc8,8024c68,8024cd0,8025506,8025634,80256de,802582e	40005c00,40010800
-080108f6	76	display_first_pages	first display pages after 50 s without an answer	read	4	no		8011fce,80139dc,801e51c,8025494,80254b6,802593a	
+080108f6	76	display_first_pages	first display pages after 5.5 s without an answer	read	4	no		8011fce,80139dc,801e51c,8025494,80254b6,802593a	
 08010942	8	usb_asleep_set	marks the computer asleep	read	0	no	80222c4		
 0801094a	8	usb_asleep_clear	marks it awake	read	0	no	80222c4		
 08010952	34	pin7_interrupt	wake-up flag	read	0	no		80233ac,80233c8	
@@ -129,7 +129,7 @@ address	size	name	role	confidence	args	returns	callers	callees	registers
 08019150	246	radio_interrupt	length and header check, then marks the message	read	0	no		80139dc,8018e94,8018f22,8018f42,8018f5c,8023256,802327c,8023280,8024bf4,8024c08,802bfa0	40004800,40020000
 08019246	24	radio_queue	one message slot for the radio	read	2	no	80192c0,8019468,80194aa,8019554,801996e,8019c08	802bfa0	
 080192c0	46	app_send_d3	answer d3 to the phone app	read	0	no	80192ee,80194ec	8019246,802bfd2	
-080192ee	88	radio_watch	restarts the port after 150 ms of silence, repeats a message	read	0	no	80106d4	80139dc,8018f42,8018fa4,80192c0	
+080192ee	88	radio_watch	restarts the port after 15 ms of silence, repeats a message	read	0	no	80106d4	80139dc,8018f42,8018fa4,80192c0	
 08019346	64	base_link_send	12-byte pedal message to the base with DMA (same code as in pedals)	read	2	no	8019dd2,801ab3a,8021baa	8023256,8024aca,8024c02,802bfa0	40004800,40020000
 08019386	226	rim_buttons_long_press	counts how long five rim buttons are held	read	0	no	8019dd2		
 08019468	66	app_send_slots	answer d3 with accessory states	read	1	no	8019c08	8019246,802bfd2	
@@ -203,9 +203,9 @@ address	size	name	role	confidence	args	returns	callers	callees	registers
 0801ee1e	10	console_settings_load	120 bytes from 0x08039000	read	0	no	80106d4	801f842	
 0801ee28	452	profiles_defaults	ten profiles with the start values	read	0	no	8019c08,801f020,8021baa	802bfc4,802bfd2	
 0801f020	138	settings_load	profiles from 0x0803c000 if their mark is there, else the start values	read	0	no	80106d4	80139b8,801e6de,801e798,801e97c,801ee28,802bfa0	
-0801f0aa	350	settings_store_later	writes both blocks 30 s after the last change	read	0	no	8014be4	8012568,80139dc,8013b40,801f85a	
+0801f0aa	350	settings_store_later	writes both blocks 3 s after the last change	read	0	no	8014be4	8012568,80139dc,8013b40,801f85a	
 0801f208	536	profile_reset	one profile back to the start values	read	1	no	80260fe	80139b8,80139dc,801e6de,801e798,801e97c,802bfc4,802bfd2	
-0801f484	852	menu_hold_repeat	repeats a menu button that is held, after the first minute	guess	0	no	8014be4	80139dc,8026566,802bf5c	
+0801f484	852	menu_hold_repeat	repeats a menu button that is held, after the first 6 s	guess	0	no	8014be4	80139dc,8026566,802bf5c	
 0801f81c	38	flash_write_halves	writes without erasing (same code as in shifter)	read	3	no	801f85a	8024fc2	
 0801f842	24	flash_read_halves	reads a block (same code as in shifter)	read	3	no	801ee1e,801f85a		
 0801f85a	200	flash_write	writes a block, erasing the page first when needed	read	3	no	801479e,801f0aa,801f916,80212b8,8021baa,80260fe	801f81c,801f842,8024de2,8024e56	40022000

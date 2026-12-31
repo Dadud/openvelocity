@@ -91,7 +91,7 @@ Linux's `hid-pidff` and from Wine's driver, which was written by testing Windows
 ## Messages: the 55-byte frame
 
 The [radio](part1-radio.md#the-55-byte-message) builds it and sends it by itself, at least every 6.25 ms (EV-250; the time is
-inferred). The first ones come before the main chip has finished starting. Stock restarts its receiver after 150 ms of silence.
+inferred). The first ones come before the main chip has finished starting. Stock restarts its receiver after 15 ms of silence.
 
 One 55-byte frame, each part with its own check:
 
@@ -141,7 +141,7 @@ The part of the base loader we have doesn't use them either (EV-177).
 ## Wi-Fi
 
 **UART4, 115,200 baud, on PC10 and PC11** (EV-254), with PD2 and PC12 as control pins. The program stays silent until the module says
-`ready`, asks its version with `AT+GMR`, and waits for `WIFI CONNECTED`. If an exchange stalls for 30 s, **the main chip restarts
+`ready`, asks its version with `AT+GMR`, and waits for `WIFI CONNECTED`. If an exchange stalls for 3 s, **the main chip restarts
 itself**. The program does nothing more with Wi-Fi than that. We leave the port alone.
 
 ## Start-up, switch-off, interrupts, saved data
@@ -158,7 +158,7 @@ itself**. The program does nothing more with Wi-Fi than that. We leave the port 
 
 **Switch-off:** sound off, lights off, three times `45 f0 01` (stock's motor program ignores it), "off" to the rim and a motor message with every force setting
 0, then PA8, PA4 and PA10 low. It waits until PA5 and PA7 are let go and restarts itself, which ends in step 2. A computer that
-sleeps for 10 s has the same effect, but then the computer can also wake the wheel.
+sleeps for 1 s has the same effect, but then the computer can also wake the wheel.
 
 **Restart** (center calibration, some settings, the console): the same without telling the others, through a watchdog of about 0.15 s.
 
@@ -166,7 +166,7 @@ sleeps for 10 s has the same effect, but then the computer can also wake the whe
 timers (44, 46, 66, 70, 71). Only timer 7 runs jobs. A program fault stops in an endless loop.
 
 **Saved:** `0x08039000`, 120 bytes with the update mark first; `0x0803c000`, ten profiles of 150 bytes behind a mark.
-Both are written 30 s after the last change, so a change is lost if the power goes before that.
+Both are written 3 s after the last change, so a change is lost if the power goes before that.
 
 ## Toggle switches
 
