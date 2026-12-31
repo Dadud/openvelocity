@@ -16,6 +16,7 @@ enum { START = 1, SOLO, STOP };
 #define MOST_AT_ONCE 6u    /* messages one request can add */
 #define RETRY_MS 10u
 #define GIVE_UP 20u        /* tries */
+#define LEVEL_MAX 10000u
 #define NO_END 0x7FFFu     /* a duration that never runs out */
 
 static u8 queue[QUEUE][BODY];
@@ -192,6 +193,12 @@ void force_report(const u8 *report, u32 length)
         body[2] &= 0x0Fu; /* the axis */
         if (body[2] > 1u)
             return;
+        /* Both saturations and the dead band. Windows writes -1 for a value out of range. */
+        for (i = 9; i < 15u; i += 2)
+            if (get16(body + i) > LEVEL_MAX) {
+                body[i] = (u8)LEVEL_MAX;
+                body[i + 1] = LEVEL_MAX >> 8;
+            }
         break;
     case OPERATION:
         if (body[2] == START || body[2] == SOLO)

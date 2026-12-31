@@ -151,6 +151,71 @@ def test_descriptor_matches_what_the_motor_chip_reads(ready):  # noqa: F811
     assert ready.request(0xA1, 1, 0x0102, 0, 3) == b"\x02\x1e\0"
 
 
+def fields(descriptor):
+    """Every field as (kind, report, first bit, size, count, flags, usages, collections, globals)."""
+    state, local, stack, at, i, out = {}, [], [], {}, 0, []
+    while i < len(descriptor):
+        head = descriptor[i]
+        size = (0, 1, 2, 4)[head & 3]
+        raw = descriptor[i + 1:i + 1 + size]
+        assert len(raw) == size and head != 0xFE
+        value, i, tag = int.from_bytes(raw, "little"), i + 1 + size, head & 0xFC
+        if tag in (0x08, 0x18, 0x28):
+            local.append(value if size == 4 else state[0x04] << 16 | value)
+        elif tag == 0xA0:
+            stack.append(local[0])
+            local = []
+        elif tag == 0xC0:
+            stack.pop()
+            assert not local
+        elif tag in (0x80, 0x90, 0xB0):
+            key = {0x80: "in", 0x90: "out", 0xB0: "feature"}[tag], state[0x84]
+            start = at.get(key, 0)
+            at[key] = start + state[0x74] * state[0x94]
+            out.append((*key, start, state[0x74], state[0x94], value, local, tuple(stack), dict(state)))
+            local = []
+        else:
+            assert tag in (0x04, 0x14, 0x24, 0x34, 0x44, 0x54, 0x64, 0x74, 0x84, 0x94), hex(head)
+            state[tag] = int.from_bytes(raw, "little", signed=tag in (0x14, 0x24, 0x34, 0x44))
+    assert not stack and all(bits % 8 == 0 for bits in at.values())
+    return out
+
+
+def test_descriptor_is_one_that_drivers_accept(ready):  # noqa: F811
+    """What Linux hid-pidff checks, and what Wine's driver learned by testing Windows."""
+    found, reports = {}, {}
+    for kind, report, start, size, count, flags, usages, inside, g in fields(ready.request(0x81, 6, 0x2200, 0, 4096)):
+        if flags & 1:
+            assert not usages
+            continue
+        assert g[0x14] < g[0x24] and g.get(0x34, 0) <= g.get(0x44, 0) and size <= 32
+        assert g[0x24] < 1 << size and (g[0x14] >= 0 or -g[0x14] <= 1 << size - 1)
+        assert start // 8 == (start + size - 1) // 8 or start % 8 == 0
+        if inside[-1] >> 16 != 0x0F:
+            continue
+        assert len(set(usages)) == len(usages)
+        # A list of choices, or one name per value: Linux skips anything else.
+        assert len(usages) == (count if flags & 2 else g[0x24] - g[0x14] + 1) or usages == [0xF00AC]
+        assert reports.setdefault((kind, report), inside[1]) == inside[1]  # one report, one purpose
+        for usage in usages:
+            found[inside[1] & 0xFF, inside[-1] & 0xFF, usage & 0xFFFF] = kind, g
+    purposes = {(kind, purpose & 0xFF) for (kind, _), purpose in reports.items()}
+    assert purposes == {("in", 0x92), ("feature", 0xAB), ("feature", 0x89), ("feature", 0x7F)} | \
+        {("out", p) for p in (0x21, 0x5A, 0x5F, 0x6E, 0x73, 0x74, 0x77, 0x90, 0x96, 0x7D)}
+    for (purpose, where, usage), (_, g) in found.items():
+        if usage == 0x22:
+            assert (g[0x14], g[0x24]) == (1, 13), purpose  # Linux takes the number of effects from this
+        if usage in (0x50, 0x51, 0x54, 0x5C, 0x5E, 0x72):
+            assert (g[0x64], g[0x54]) == (0x1003, 0xFD)  # milliseconds
+        elif usage == 0x71 or purpose == 0x21 and where == 0x57:
+            assert (g[0x64], g[0x54]) == (0x14, 0xFE)  # hundredths of a degree
+        else:
+            assert not g.get(0x64) and not g.get(0x54)
+    for where, usages in ((0x25, (0x26, 0x27, *range(0x30, 0x35), *range(0x40, 0x44))), (0x78, range(0x79, 0x7C)),
+                          (0x96, range(0x97, 0x9D)), (0x8B, range(0x8C, 0x8F))):
+        assert {u for _, w, u in found if w == where} == set(usages)
+
+
 def test_starts_clean(ready):  # noqa: F811
     motor = Motor()
     motor.counter = 1  # the first message is ignored, because its counter happens to match
@@ -205,6 +270,12 @@ def test_a_reused_slot_has_nothing_left_in_it(rig):
     assert rig.create(3)[0] == slot and rig.run().motor.level(slot) == 0
     rig.send(bytes([11, slot]), bytes([11, keep])).run()
     assert rig.motor.applied[-1][:2] == b"\x0b\xff"
+
+
+def test_limits_a_driver_could_not_express(rig):
+    slot = rig.create(8)[0]
+    rig.send(set_effect(slot, 8), bytes([3, slot, 0]) + u16(-5) + u16(9000) + u16(-9000) + b"\xff" * 6).run()
+    assert rig.motor.slots[slot][16:28] == u16(-5) + u16(9000) + u16(-9000) + u16(10_000) * 3
 
 
 def test_starting_again_does_not_stretch_the_effect(rig):
@@ -467,6 +538,10 @@ def stock_motor(stock_main):  # noqa: F811
 def test_stock_motor_ends_up_with_the_same_effects(ready, stock_motor):  # noqa: F811
     """A random game played through our firmware, and the same reports straight into stock."""
     rng = random.Random(8)
+
+    def condition(slot, axis):
+        return bytes([3, slot, axis]) + rng.randbytes(6) + b"".join(u16(rng.randrange(10_001)) for _ in range(3))
+
     ours, theirs = StockMotor(stock_motor), StockMotor(stock_motor)
     rig = Rig(ready, ours).run(80)
     for _ in range(3):
@@ -475,8 +550,8 @@ def test_stock_motor_ends_up_with_the_same_effects(ready, stock_motor):  # noqa:
             theirs.call(0x0801179C, b"\x05\x01\0\0")
             assert theirs.sim.ram[0x20000179] == slot
             for report in (set_effect(slot, rng.randrange(1, 12), rng.randrange(1, 9000), rng.randrange(256), rng.randrange(256)),
-                           bytes([2, slot]) + rng.randbytes(8), bytes([3, slot, 0]) + rng.randbytes(12),
-                           bytes([3, slot, 1]) + rng.randbytes(12), bytes([4, slot]) + rng.randbytes(8),
+                           bytes([2, slot]) + rng.randbytes(8), condition(slot, 0),
+                           condition(slot, 1), bytes([4, slot]) + rng.randbytes(8),
                            constant(slot, rng.randrange(-10_000, 10_000)), bytes([6, slot]) + rng.randbytes(4),
                            operation(slot, rng.choice((1, 1, 2, 3)), rng.choice((0, 1, 3, 255)))):
                 rig.send(report).run(12)

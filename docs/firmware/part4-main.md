@@ -80,6 +80,14 @@ Four things in stock that our program works around:
 
 Slots 1 to 13 are usable, although stock's USB description says 14.
 
+**What computers expect** (EV-169). There's no Microsoft document that lists it, so this comes from
+Linux's `hid-pidff` and from Wine's driver, which was written by testing Windows:
+
+- The slot range must start at 1. Linux works out the number of effects from it.
+- Windows writes -1 for a value it can't express, such as an endless duration. Ours caps those.
+- The state report (playing, paused, enabled) can be declared and never sent. Stock does that, and
+  so do we. Windows then keeps track of what is playing by itself.
+
 ## Messages: radio
 
 One 55-byte frame, each part with its own check:

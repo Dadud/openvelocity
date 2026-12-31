@@ -23,7 +23,7 @@ blocked / next task.
 | Gate 1 | Open. Owner-run passive Tuner trace ([capture runbook](protocol/capture-plan.md)) |
 | Gate 2 | Open. Settings writes blocked until a live capture confirms transaction semantics |
 | Hardware posture | Read-only. No device writes, flashing or motor tests ([safety](safety.md)) |
-| Last verified | 329 tests pass; 37/37 archive entries match; evidence register up to EV-168 |
+| Last verified | 331 tests pass; 37/37 archive entries match; evidence register up to EV-169 |
 | Full history | [Checkpoint index](checkpoints/README.md) |
 
 ## Open blockers
