@@ -17,6 +17,7 @@ import json
 from pathlib import Path
 import tempfile
 
+from ..hid_linux import parse_descriptor
 from ..identity import REPORT_ID as IDENTITY, SIZE as IDENTITY_SIZE, STOCK_VENDOR, NotOurs, Usb, recognise
 from ..installer import (GONE, OURS, RUNNING, STOCK, STOCK_VERSION, UNKNOWN, UPDATING, Installer, InstallError, Seen)
 from ..settings import REPORT_ID as SETTINGS, SIZE as SETTINGS_SIZE
@@ -67,7 +68,12 @@ class VirtualLink:
         if not w.main.alive or computer.ready_at is None:
             return Seen(GONE)
         device = computer.descriptors["device"]
-        usb = Usb(*(int.from_bytes(device[at:at + 2], "little") for at in (8, 10, 12)), 1, 4, 57, 64, 1 + SETTINGS_SIZE)
+        try:
+            d = parse_descriptor(computer.descriptors["report"])
+        except ValueError:
+            return Seen(RUNNING, UNKNOWN)
+        usb = Usb(*(int.from_bytes(device[at:at + 2], "little") for at in (8, 10, 12)), d["usage_page"], d["usage"],
+                  d["input_length"], d["output_length"], d["feature_length"])
         if usb.vendor == STOCK_VENDOR:  # a real one would also have to give its version (O-05)
             return Seen(RUNNING, STOCK, STOCK_VERSION)
         try:

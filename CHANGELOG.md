@@ -54,6 +54,7 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 ### protocol
 
+- Device paths on Windows are masked for real: the mask looked for a backslash where Windows writes `#` (`hid_windows`).
 - Offline updater simulator (`updater_sim`): deterministic virtual wheel, strict stock package validation, tag-targeted four-part sequence and a fault matrix (interrupted, missing block, wrong variant, disconnect, verify fail).- Complete static decode of every Tuner→wheel write command (profile write, slot select, calibrations, reset, shift mode, boot mode `67 64`, shifter file blocks, erase/firmware blocks, and the report-`0x24` DGUS display bridge) (`tools/tuner-il`).
 
 - Stock base update sequence read from the Tuner: four image parts, boot mode, block format (EV-093, EV-094). Nothing is sent.
@@ -69,6 +70,7 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 ### ci
 
+- The slow firmware tests run once instead of on three Python versions, and not at all when a pull request only changes documents. The app's own tests run on the oldest (3.10) and newest (3.14) Python only.
 - Checks on `main` work again: GCC 13 on Ubuntu returns from a function in a form `openfw/check.py` took for a jump through a pointer, and the suite had outgrown its 10 minutes. The virtual wheel has its own job.
 - CI tests Python 3.10 (the declared minimum), 3.12 and 3.14; runs once per pull request; Dependabot keeps the pinned actions current; docs checks for STATUS shape, checkpoint names and index, and new evidence rows.
 

@@ -70,12 +70,33 @@ def test_random_instructions_do_the_same_translated():
     assert len(taken) > 200  # of 256 first bytes, less what is left to `core`
 
 
+def test_a_write_to_flash_takes_as_long_translated():
+    """The processor stands still while flash is written. The random test above leaves flash locked."""
+    ends = []
+    for quick in (True, False):
+        c = chip()
+        c.cpu.quick = quick
+        c.flash[0x10100:0x10108] = asm(0x8001, 0x3201, 0x3201, 0xE7FE)  # strh r1, [r0]; adds r2, #1, twice; b .
+        c.store(RCC, 4, 0x83)
+        c.store(FLASH + 4, 4, 0x45670123)
+        c.store(FLASH + 4, 4, 0xCDEF89AB)
+        c.store(FLASH + 16, 4, 1)
+        c.cpu.r[0], c.cpu.r[1], c.cpu.r[2], c.cpu.r[15] = APP + 0x400, 0x1234, 0, APP + 0x100
+        start = c.t
+        c.run(start + 100 * US)
+        ends.append((c.t - start, c.cpu.steps, c.cpu.r[:], bytes(c.flash)))
+        assert c.flash[0x10400:0x10402] == b"\x34\x12" and c.cpu.r[2] == 2 and not c.world.misuse
+        assert c.cpu.steps < 100 * US / c.cost / 2  # it stood still for more than half of the time
+    assert ends[0] == ends[1]
+
+
 def test_a_whole_wheel_runs_the_same_translated(lab):
     def play(quick: bool) -> list:
         w, seen = lab.wheel(), []
         for one in (w.main, w.panel):
             one.cpu.quick = quick
         w.ready()
+        scenarios.set_strength(w, 40)  # makes the main program write flash
         slot = w.start_constant(3000)
         w.held.add("B1")
         for _ in range(3):

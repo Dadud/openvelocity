@@ -38,10 +38,10 @@ Order within a group is by how much it moves the release or teaches us.
 | 4 Messages | USB, panel, motor and display links documented | B-08, O-05 |
 | 5 Virtual wheel | Runs our programs. Stock not tried | B-01, B-04, B-18 |
 | 6 Motor and physics | Model with ranges. Cogging, encoder and phase currents left out | O-02, O-06, B-12 |
-| 7 Force scenarios | 22 drives with graphs and a comparison of two builds (EV-217) | B-16, and stock for comparison (B-01) | Decide what our main program does when the game freezes under load, or the position freezes or jumps (EV-218). First look at what stock does, after B-01 | Decision written, and the three drives show it | Safety of our force code |
-| 8 Dashboard | Resources, pages and addresses documented; our own pages replayed in a drive | B-15 | Virtual dashboard, the rest: `vwheel/drives.py` replays our pages with live pedals and shift dot. Still to do: speed, gear and other game telemetry, and stock's own pages | A drive with telemetry can be replayed and looked at without a wheel | Own dashboards (B-13) |
+| 7 Force scenarios | 22 drives with graphs and a comparison of two builds (EV-217) | B-16, and stock for comparison (B-01) |
+| 8 Dashboard | Resources, pages and addresses documented; our own pages replayed in a drive | B-15 |
 | 9 Install research | Done as far as files allow | O-03 |
-| 10 Updater | Install, return, inspect, settings backup, check and report on the virtual wheel (EV-220) | B-20 | The rest of the updater: the install tool with the real stock file, and with a loader that answers nothing. Faults through the tool itself are done (EV-221) | Stock goes back on through the tool, or it stops with clear advice | v1 |
+| 10 Updater | Install, return, inspect, settings backup, check and report on the virtual wheel (EV-220) | B-20 |
 | 11 Failures | 16 faults for each loader guess (EV-215) | PS5 file on a PC wheel |
 | 12 Back to stock | [Levels](recovery.md#how-far-restored-goes) defined, level 1 and 2 simulated | O-03 |
 | 13 Test validation | Verdicts, seeds, reports, planted bugs, coverage | B-17 |

@@ -1,5 +1,7 @@
 import struct
 
+import pytest
+
 from openvelocity import dashboard, dgus_catalog
 
 SHOW_TEMPLATE = b'\x14DGUS_2\x10' + b'\x00' * 8
@@ -38,11 +40,8 @@ def test_show_round_trips_through_the_repository_parser():
 
 def test_show_rejects_bad_templates_and_empty_pages():
     for template, pages in [(SHOW_TEMPLATE, []), (b'nope' + b'\x00' * 12, [[b'\x00' * 32]])]:
-        try:
+        with pytest.raises(ValueError):
             dashboard.encode_show(template, pages)
-        except ValueError:
-            continue
-        raise AssertionError('expected rejection')
 
 
 def test_init_bounds_reject_out_of_window_and_overlapping_vps():

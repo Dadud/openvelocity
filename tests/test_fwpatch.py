@@ -2,9 +2,11 @@
 from dataclasses import replace
 from pathlib import Path
 import random
+import re
 
 import pytest
 
+from openvelocity import fwpatch
 from openvelocity.config import resolve_archive
 from openvelocity.fwpatch import (
     PROTECTED, Edit, Patch, PatchError, apply_patch, load_patch, main, part_bytes, sha256, verify)
@@ -255,3 +257,16 @@ def test_stock_menu_functions_do_what_the_patch_assumes(images):
     assert menu_step(stock, back, MENU)[0] == [DASH]
     assert menu_step(stock, next_item, MENU) == ([], 1)
     assert menu_step(stock, previous, MENU)[1] != 1
+
+
+def test_every_tool_and_the_docs_agree_where_each_program_is():
+    """A wrong border would let a patch reach the radio or motor program."""
+    from openvelocity import updater_sim
+
+    text = (Path(__file__).parents[1] / "docs/protocol/firmware-update.md").read_text(encoding="utf-8")
+    rows = re.findall(r"^\| (\d) \| `(0x\w+)`–(?:`(0x\w+)`|end) \| `(0x\w+)`", text, re.M)
+    documented = {int(n): (int(a, 16), int(b, 16) if b else None, int(tag, 16)) for n, a, b, tag in rows}
+    ours = {**fwpatch.PATCHABLE, **fwpatch.PROTECTED}
+    assert {n: (r.start, r.end) for n, r in ours.items()} == {n: d[:2] for n, d in documented.items()}
+    assert [(p.start, p.end, p.tag) for p in updater_sim.PARTS] == [documented[n] for n in (1, 2, 3, 4)]
+    assert set(fwpatch.PATCHABLE) == {3, 4}

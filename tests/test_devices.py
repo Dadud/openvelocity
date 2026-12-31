@@ -1,5 +1,6 @@
 import json
 
+from openvelocity import devices
 from openvelocity.devices import mask_serial, parse_pnp_json, velocityone_present
 
 
@@ -60,3 +61,12 @@ def test_non_usb_paths_have_no_usb_record():
     )
     devices = parse_pnp_json(ps_output)
     assert devices[0]["usb"] is None
+
+
+def test_the_list_we_show_has_no_serial_anywhere(monkeypatch):
+    raw = json.dumps([{"Status": "OK", "Class": "USB", "FriendlyName": "Race",
+                       "InstanceId": "USB\\VID_10F5&PID_7077\\123456789012"}])
+    monkeypatch.setattr(devices.sys, "platform", "win32")
+    monkeypatch.setattr(devices.subprocess, "run", lambda *a, **k: devices.subprocess.CompletedProcess(a, 0, raw, ""))
+    assert "123456789012" not in str(devices.enumerate_velocityone())
+    assert "123456789012" in str(devices.enumerate_velocityone(mask=False))  # only when asked for

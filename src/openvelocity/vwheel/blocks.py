@@ -5,7 +5,7 @@ it could be wrong where they are right: `tests/test_vwheel.py` runs both ways si
 register, flag, byte and picosecond to agree. Anything unusual ends a run and is left to `core`.
 
 A run is only entered when no interrupt, event or other chip can get in between. It stops right after
-any access to a peripheral, because that can change what comes next.
+any access to a peripheral and any store to flash, because those can change what comes next.
 """
 from __future__ import annotations
 
@@ -62,7 +62,8 @@ class _Writer:
         self("else:")
         self(f" r[15]={self.pc};c.steps=s+{self.i + 1};h.t=t+{self.i}*k")
         self(f" y=c.read(p,{size})" if load is not None else f" c.write(p,{size},{value})")
-        self(" if p>=536870912:")
+        # a store that isn't to RAM may stop the clock, change the program or wake something, so it ends the run
+        self(" if p>=536870912:" if load is not None else " if 1:")
         for line in filter(None, (after, f"r[{load}]={fix}" if load is not None else "")):
             self("  " + line)
         self(f"  r[15]={self.next};h.t+=k;return")
