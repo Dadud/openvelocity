@@ -23,7 +23,7 @@ blocked / next task.
 | Gate 1 | Open. Owner-run passive Tuner trace ([capture runbook](protocol/capture-plan.md)) |
 | Gate 2 | Open. Settings writes blocked until a live capture confirms transaction semantics |
 | Hardware posture | Read-only. No device writes, flashing or motor tests ([safety](safety.md)) |
-| Last verified | 381 tests pass; 37/37 archive entries match; evidence register up to EV-191 |
+| Last verified | 401 tests pass; 37/37 archive entries match; evidence register up to EV-193 |
 | Full history | [Checkpoint index](checkpoints/README.md) |
 
 ## Open blockers
@@ -43,6 +43,8 @@ blocked / next task.
 
 ## Next priorities
 
+**The target is [v1](v1-target.md)**, approved by the owner on 2026-12-31. Motor work (T11) comes after it.
+
 **Task queue (authoritative — one agent per task, do not duplicate):**
 
 | # | Task | Agent | Deliverable | Acceptance | Dependencies |
@@ -59,19 +61,19 @@ blocked / next task.
 | T10 | Open main-chip firmware, controls | claude | `openfw/main`, PC only | DONE in simulation, controls match stock (EV-165); never run on hardware | T5 for any flash |
 | T12 | Force feedback in the open main firmware | claude | `openfw/main`: USB force reports, end stops, relay to the motor chip | DONE in simulation: the stock motor program ends up with the same effects, end stops match (EV-167, EV-168); never run on hardware or a real computer | T5 for any flash |
 | T13 | Menus and SELECT latch in the open main firmware | claude | `openfw/main`: display link, settings, bindable buttons | DONE in simulation (EV-170 to EV-174): seven settings, four profiles, eight bindable menu controls, saved on the wheel; never run on hardware | T5 for any flash |
-| T14 | Companion app for the open firmware | claude | `openvelocity companion --simulate`: settings page for profiles, screen and menu controls | DONE against a simulated wheel, also with the compiled firmware behind it; no link to a real wheel | Recognising our firmware; decision 0003; T5 |
+| T14 | Companion app for the open firmware | claude | `openvelocity companion --simulate`: settings page for profiles, screen mode, button binds and the power button | DONE against a simulated wheel, also with the compiled firmware behind it; no link to a real wheel | Recognising our firmware; decision 0003; T5 |
+| T15 | Screen mode, binds and stock power button in the open main firmware | claude | `openfw/main/controls.c`, settings format 2 | DONE in simulation (EV-192, EV-193); never run on hardware | T5 for any flash; owner's two-minute power button check |
 | T11 | Motor model and effect comparison (stock force code runs in `motor_bench`; motor and supply not modelled yet) | claude-agent | simulated motor, effects compared with stock | Simulation only; safety gate before hardware | EV-158/159, EV-184 to EV-191 |
 
 In order (goal: one release with both the open firmware and the companion app):
 
-1. **P0** — T11: compare the current-loop settings of 1.5.6 and 1.9.2, add a motor model with
-   labelled assumptions, and design a limit on how fast force can turn round (EV-190, EV-191).
-2. **P1** — simulate interrupted and damaged updates in full, with the missing loader part
-   marked as a guess.
-3. **P1** — remaining gaps in the open main firmware: F1-style rim, headphone jack, the rest of
-   the panel lights.
-4. **P2** — let the companion recognise our firmware, and our own USB ID, before any link to a
-   real wheel.
+1. **P0** — simulate interrupted and damaged updates in full, with the missing loader part
+   marked as a guess, then the install and return tool, simulated.
+2. **P0** — run our main program against the stock panel program in simulation.
+3. **P1** — let the companion recognise our firmware, and our own USB ID, before any link to a
+   real wheel. Settings writes need the owner to accept decision 0003.
+4. **After v1** — T11: motor model and a limit on how fast force can turn round (EV-190, EV-191);
+   F1-style rim, headphone jack, the rest of the panel lights.
 5. **Owner only** — a read-only backup of the chips or a spare wheel (T5), then a decision on
    each first flash.
 6. Parked: finding the cause of the shut-offs under strong force. Resume with

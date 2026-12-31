@@ -78,3 +78,4 @@ without editing the same lines.
 - [2026-12-30: firmware, kerb hit in the simulated motor chip](2026-12-30-firmware-motor-bench.md)
 - [2026-12-30: firmware, wall hit in the simulated motor chip](2026-12-30-firmware-wall-hit.md)
 - [2026-12-30: firmware, recording BeamNG force to catch a shut-off](2026-12-30-firmware-beamng-recording.md)
+- [2026-12-31: firmware, screen mode, button binds and the power button](2026-12-31-firmware-screen-mode-and-binds.md)

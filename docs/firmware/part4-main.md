@@ -11,7 +11,7 @@ the link. The chip is the same family as the [panel's](part3-panel.md): STM32F10
 |---|---|
 | PC4, PB0, PC5 | View, Menu, Share. Low when pressed |
 | PA7 | Reported as GUIDE. Low when pressed |
-| PA0 | Reported as ENGINE (HID button 36) after 2.5 s. Low for 30 s switches off. **Likely the power button** (inferred) |
+| PA0 | Reported as ENGINE (HID button 36) after 2.5 s, until 0.5 s after release. Low for 30 s switches off (EV-192). **Likely the power button** (inferred) |
 | PA1 | A button stock reads but we haven't matched to a control |
 | PA5 | Analog. Reads near 0 while the power button is held; this starts the wheel |
 | PA8 | High while the wheel is on, raised once the motor link is ready. Likely motor and radio power (inferred) |

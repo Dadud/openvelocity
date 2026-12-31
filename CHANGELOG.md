@@ -27,6 +27,7 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 - `tools/beamng/record.py` records BeamNG's force next to the wheel's reports, to catch a shut-off. It only listens to the wheel.
 - The simulated motor chip runs the stock force code on a kerb hit and a wall hit (`python -m openvelocity.motor_bench`); the offline interpreter gained single-precision instructions.
+- Open main firmware: 16 button binds with short and long presses (game buttons, spare buttons, media keys), and screen mode latched by a long press, a double press or a toggle switch, with accept and back. The power button now has stock's timing and no longer cuts the force. Settings format version 2. Simulation only.
 - Menus on the wheel's screen in the open main firmware: SELECT switches the D-pad and second dial between screen and game, with seven settings, four profiles and bindable menu controls. Simulation only.
 - One settings format for the wheel, USB and the app (`settings`, decision 0007), saved safely against power loss.
 - Habits borrowed from other open wheel firmware: force only rises gradually, holding POWER cuts it, endless effects and the USB idle rate are handled.

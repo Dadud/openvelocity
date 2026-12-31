@@ -1,9 +1,9 @@
 /*
  * Menus on the wheel's screen. Written from scratch.
  *
- * SELECT hands the D-pad and the second dial to the screen, and takes them back. Up and down
- * choose a setting, the dial or left and right change it. Changes work at once. While the
- * menu is open a game doesn't see these controls. Which controls do this is a setting.
+ * Screen mode hands a set of controls to the screen until it is left again. Up and down choose
+ * a setting, left, right or a dial change it. Changes work at once. Accept keeps a change; back
+ * undoes it, or leaves when there is nothing to undo. A game doesn't see these controls.
  */
 #include "display.h"
 #include "menu.h"
@@ -16,60 +16,59 @@
 enum { FORCE, SPRING, DAMPER, SMOOTHING, ROTATION, PROFILE, BRIGHTNESS, ITEMS };
 static const u8 pages[ITEMS] = {50, 51, 53, 49, 16, 10, 26};
 
-static u8 open, item;
-static u32 before, hidden, repeat;
-static s32 clicks[2];          /* E1, E2 */
-
-void menu_dials(s32 e1, s32 e2)
-{
-    clicks[0] += e1;
-    clicks[1] += e2;
-}
+static u8 open, item;          /* open: 0, or 1 + the way it was opened */
+static u8 changed;             /* since arriving at this setting or accepting */
+static s32 undo;               /* its value before that */
+static u32 repeat;
+static struct keys before, sticky;
 
 static s32 limited(s32 value, s32 low, s32 high)
 {
     return value < low ? low : value > high ? high : value;
 }
 
-static void change(s32 steps)
+static s32 value(void)
 {
-    struct profile *p = profile();
-    u32 was = (u32)p->rotation << 16 | (u32)settings.active << 8 | settings.brightness;
-    u8 *strength, old;
+    const struct profile *p = profile();
 
     switch (item) {
-    case ROTATION:
-        p->rotation = (u16)limited(p->rotation + 10 * steps, 90, 2600);
-        break;
-    case PROFILE:
-        settings.active = (u8)limited(settings.active + steps, 0, PROFILES - 1);
-        break;
-    case BRIGHTNESS:
-        settings.brightness = (u8)limited(settings.brightness + 10 * steps, 10, 100);
-        break;
-    default:
-        strength = item == FORCE ? &p->force : item == SPRING ? &p->spring :
-                   item == DAMPER ? &p->damper : &p->smoothing;
-        old = *strength;
-        *strength = (u8)limited(old + steps, 0, 100);
-        if (*strength != old)
-            settings_changed();
+    case FORCE: return p->force;
+    case SPRING: return p->spring;
+    case DAMPER: return p->damper;
+    case SMOOTHING: return p->smoothing;
+    case ROTATION: return p->rotation;
+    case PROFILE: return settings.active;
+    default: return settings.brightness;
     }
-    if (was != ((u32)p->rotation << 16 | (u32)settings.active << 8 | settings.brightness))
+}
+
+static void set_value(s32 wanted)
+{
+    struct profile *p = profile();
+    s32 was = value();
+
+    switch (item) {
+    case FORCE: p->force = (u8)limited(wanted, 0, 100); break;
+    case SPRING: p->spring = (u8)limited(wanted, 0, 100); break;
+    case DAMPER: p->damper = (u8)limited(wanted, 0, 100); break;
+    case SMOOTHING: p->smoothing = (u8)limited(wanted, 0, 100); break;
+    case ROTATION: p->rotation = (u16)limited(wanted, 90, 2600); break;
+    case PROFILE: settings.active = (u8)limited(wanted, 0, PROFILES - 1); break;
+    default: settings.brightness = (u8)limited(wanted, 10, 100);
+    }
+    if (value() != was)
         settings_changed();
 }
 
-/* Clicks of a dial, when the control is one of a dial's two directions. */
-static s32 dial(u32 control)
+static void change(s32 steps)
 {
-    s32 turned;
+    s32 was = value();
 
-    if (control < E2_LEFT)
-        return 0;
-    turned = clicks[control < E1_LEFT];
-    if (control == E2_LEFT || control == E1_LEFT)
-        turned = -turned;
-    return turned > 0 ? turned : 0;
+    set_value(was + steps * (item == ROTATION || item == BRIGHTNESS ? 10 : 1));
+    if (!changed && value() != was) {
+        changed = 1;
+        undo = was;
+    }
 }
 
 static void show(void)
@@ -108,56 +107,85 @@ static void show(void)
     display_page(open ? pages[item] : DASH_PAGE);
 }
 
-u32 menu_hides(void) { return hidden; }
+void menu_forget(void) { changed = 0; }
 
-void menu_poll(u32 held)
+void menu_enter(u32 way)
 {
-    u32 pressed, i, screen = 0;
-    s32 turned[ROLES];
+    if (!open)
+        open = (u8)(way + 1u);
+    changed = 0;
+}
 
-    /* A control used as a button may also be a dial: a click then counts as a press. */
-    held &= ~1u;
-    pressed = held & ~before;
-    before = held;
-    for (i = 0; i < ROLES; i++) {
-        u32 control = settings.controls[i];
+void menu_leave(u32 way)
+{
+    if (open == way + 1u)
+        open = 0;
+}
 
-        turned[i] = dial(control) + (control && pressed >> control & 1u);
-        if (control && (i == OPEN || open))
-            screen |= 1u << control;
-    }
-    clicks[0] = clicks[1] = 0;
+void menu_switch(u32 way)
+{
+    if (open)
+        open = 0;
+    else
+        menu_enter(way);
+}
 
-    if (!display_ready()) {
-        open = 0; /* no screen, no menu: every control belongs to the game */
-        hidden &= held;
-        show();
-        return;
-    }
-    if (turned[OPEN] || (open && (turned[BACK] || !settings.controls[OPEN])))
-        open = !open;
-    else if (open) {
-        s32 steps = turned[MORE] + turned[DIAL_MORE] - turned[LESS] - turned[DIAL_LESS];
-        s32 move = turned[NEXT] - turned[PREVIOUS];
-        u32 more = settings.controls[MORE], less = settings.controls[LESS];
+void menu_takes(struct keys *k)
+{
+    u32 i;
+
+    *k = sticky;
+    if (open)
+        for (i = 0; i < ROLES; i++)
+            if (settings.ways[open - 1u].jobs[i])
+                add(k, settings.ways[open - 1u].jobs[i]);
+}
+
+void menu_poll(const struct keys *held, const s32 *turns)
+{
+    struct keys taken;
+    const u8 *jobs;
+    u32 i;
+    s32 turned[ROLES], steps, move;
+
+    /* What the screen took stays hidden until it is let go, so a game never sees half a press. */
+    menu_takes(&taken);
+    sticky.w[0] = taken.w[0] & held->w[0];
+    sticky.w[1] = taken.w[1] & held->w[1];
+
+    if (!display_ready() || (open && !settings.ways[open - 1u].opener))
+        open = 0; /* nothing to look at, or no way to close it */
+    if (open) {
+        jobs = settings.ways[open - 1u].jobs;
+        for (i = 0; i < ROLES; i++)
+            turned[i] = (s32)(dial_clicks(turns, jobs[i]) + (jobs[i] && has(held, jobs[i]) && !has(&before, jobs[i])));
+        steps = turned[MORE] + turned[DIAL_MORE] - turned[LESS] - turned[DIAL_LESS];
+        move = turned[NEXT] - turned[PREVIOUS];
 
         /* Holding left or right keeps going. */
-        if ((more && held >> more & 1u) != (less && held >> less & 1u)) {
+        if ((jobs[MORE] && has(held, jobs[MORE])) != (jobs[LESS] && has(held, jobs[LESS]))) {
             if (++repeat >= REPEAT_AFTER_MS) {
                 repeat -= REPEAT_MS;
-                steps += more && held >> more & 1u ? 1 : -1;
+                steps += jobs[MORE] && has(held, jobs[MORE]) ? 1 : -1;
             }
         } else
             repeat = 0;
-        if (move)
+        if (turned[BACK]) {
+            if (changed)
+                set_value(undo);
+            else
+                open = 0;
+            changed = 0;
+        } else if (turned[ACCEPT])
+            changed = 0;
+        else if (move) {
             item = (u8)((item + (u32)(move % (s32)ITEMS + (s32)ITEMS)) % ITEMS);
-        else if (steps)
+            changed = 0;
+        } else if (steps)
             change(steps);
     }
     if (!open)
         repeat = 0;
-
-    /* What the screen took stays hidden until it is let go, so a game never sees half a press. */
-    hidden = ((hidden | screen) & held) | (screen & ~((1u << E2_LEFT) - 1u));
+    before = *held;
     show();
 }

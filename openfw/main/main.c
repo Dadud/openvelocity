@@ -11,13 +11,13 @@
  *     power-on, or three starts in a row that each last under ten seconds.
  *  2. Force needs a live computer: with USB gone or asleep, every effect is dropped and every
  *     strength sent is 0. Only the end stops remain, limited as in stock. Force comes back
- *     gradually, and holding the power button takes all of it away, end stops included.
+ *     gradually.
  *  3. No interrupts, and nothing in the main loop waits. A hang trips the watchdog.
  *  4. Only documented STM32F103 features at 72 MHz.
  */
+#include "controls.h"
 #include "display.h"
 #include "force.h"
-#include "menu.h"
 #include "settings.h"
 #include "start.h"
 #include "usb.h"
@@ -274,7 +274,7 @@ static void radio_frame(const u8 *f)
     if (f[0] == 0x24 && f[1] == 0x01 && (sum16(f, 14) & 0xFFu) == f[14]) {
         copy(rim, f, sizeof rim);
         rim_time = now_ms;
-        menu_dials((s8)f[12], (s8)f[13]);
+        controls_dials((s8)f[12], (s8)f[13]);
     }
     if (f[21] == 0x23 && (f[22] == 0x01 || f[22] == 0x11) && sum16(f + 21, 10) == get16(f + 31)) {
         copy(pedals, f + 21, sizeof pedals);
@@ -341,12 +341,10 @@ static void drop_stale(void)
 #define END_STOP_MAX 9500      /* stock's limit */
 #define GENTLE_MS 20000u       /* a third of the end-stop torque this long after aligning */
 
-#define LET_GO_MS 300u         /* hold the power button this long to cut all force */
 #define NEW_LIMIT_MS 3000u     /* and this long after the rotation setting changes */
 
 static u32 aligned_ms;         /* how long the motor chip has known its position */
 static u32 new_limit_ms;
-static u32 power_held;         /* how long, in milliseconds */
 
 /* Pushes back past the end of the rotation, harder the further it goes. */
 static s32 end_stop(void)
@@ -376,11 +374,9 @@ static void motor_settings(void)
     static u32 level[3];           /* force, damper and spring as sent */
     const u32 chosen[3] = {p->force, p->damper, p->spring};
     u32 i;
-    u32 cut = power_held >= LET_GO_MS, torque = cut ? 0 : (u32)end_stop(), sum;
+    u32 torque = (u32)end_stop(), sum;
 
-    if (cut)
-        new_limit_ms = NEW_LIMIT_MS; /* the end stops come back gently too */
-    if (cut || !usb_ready() || aligned_ms < SETTINGS_MS)
+    if (!usb_ready() || aligned_ms < SETTINGS_MS)
         level[0] = level[1] = level[2] = 0;
     else
         for (i = 0; i < 3; i++) /* up by 1% every 20 ms, down at once */
@@ -452,43 +448,71 @@ enum { VIEW, MENU, SHARE, GUIDE, POWER, SPARE, OWN_BUTTONS };
 static const struct { u32 port; u8 pin; } own_pins[OWN_BUTTONS] = {
     {GPIOC, 4}, {GPIOB, 0}, {GPIOC, 5}, {GPIOA, 7}, {GPIOA, 0}, {GPIOA, 1},
 };
-#define HOLD_MS 15u            /* after a change, ignore contact bounce for this long */
-#define POWER_OFF_MS 2000u     /* hold the power button this long to switch off */
-#define POWER_TAP_MS 60u       /* how long a game sees a short press */
-
-static u8 own[OWN_BUTTONS];
-static u32 power_tap;
-
 static u32 pressed_now(u32 i) { return !(GPIO_IDR(own_pins[i].port) >> own_pins[i].pin & 1u); }
 
-/* Called every millisecond. Returns 1 when the wheel should switch off. */
-static int own_buttons_poll(void)
+#define HOLD_MS 15u            /* after a change, ignore contact bounce for this long */
+
+/* The power button works as in stock, which looks at it every 10 ms (EV-163, EV-192). */
+#define POWER_CHECK_MS 10u
+#define POWER_ON_CHECKS 250u   /* held this long, a game sees button 36 */
+#define POWER_LET_GO_CHECKS 50u /* until this long after it is let go */
+#define POWER_OFF_CHECKS 3000u /* held longer than this, the wheel switches off */
+
+static u8 own[OWN_BUTTONS];
+static u32 power_low;          /* checks in a row that found it pressed */
+
+/* Returns 1 when the wheel should switch off. */
+static int power_button_poll(void)
+{
+    static u32 wait, differs;
+    u32 now;
+
+    if (wait) {
+        wait--;
+        return 0;
+    }
+    wait = POWER_CHECK_MS - 1u;
+    now = pressed_now(POWER);
+    if (now == own[POWER])
+        differs = 0;
+    else if (++differs >= (now ? POWER_ON_CHECKS : POWER_LET_GO_CHECKS)) {
+        own[POWER] = (u8)now;
+        differs = 0;
+    }
+    if (now)
+        return ++power_low > POWER_OFF_CHECKS;
+    if (power_low >= 2u && power_low < POWER_ON_CHECKS)
+        controls_power_tap(); /* does nothing unless the player gave it a job */
+    power_low = 0;
+    return 0;
+}
+
+/* Called every millisecond. */
+static void own_buttons_poll(void)
 {
     static u8 hold[OWN_BUTTONS];
     u32 i;
 
-    if (power_tap)
-        power_tap--;
     for (i = 0; i < OWN_BUTTONS; i++) {
+        if (i == POWER)
+            continue;
         if (hold[i])
             hold[i]--;
         else if (pressed_now(i) != own[i]) {
             own[i] ^= 1u;
             hold[i] = HOLD_MS;
-            /* A short press of the power button belongs to the game, on release. */
-            if (i == POWER && !own[i])
-                power_tap = POWER_TAP_MS;
         }
     }
-    power_held = own[POWER] ? power_held + 1u : 0;
-    return power_held >= POWER_OFF_MS;
 }
 
 /* ---- control report ----------------------------------------------------------------- */
 
 static u8 report[CONTROL_SIZE], sent[CONTROL_SIZE];
 
+static u8 media[2] = {MEDIA_REPORT};
+
 const u8 *usb_current(void) { return report; }
+const u8 *usb_media(void) { return media; }
 
 static void set_bit(u32 byte, u32 bit, u32 on)
 {
@@ -615,13 +639,15 @@ static void hat(u32 pad)
 /* Called every millisecond: the click lengths above count calls. */
 static void report_build(void)
 {
-    u32 hidden = menu_hides() >> 1, panel_bits, i, left, right; /* bit 0 is now control 1 */
-    u32 r4 = rim[4] & ~hidden, r5 = rim[5] & ~(hidden >> 8), r6 = rim[6] & ~(hidden >> 12);
+    const struct keys *game = controls_game();
+    const u32 *bound = controls_buttons();
+    u32 panel_bits, i, left, right;
+    u32 r4 = game->w[0] >> 1 & 0xFFu, r5 = game->w[0] >> 9 & 0xFFu, r6 = (game->w[0] >> 17 & 0xFu) << 4;
     s8 e1 = (s8)rim[12], e2 = (s8)rim[13];
 
-    if (hidden >> (e1 < 0 ? E1_LEFT - 1u : E1_RIGHT - 1u) & 1u)
+    if (!has(game, e1 < 0 ? E1_LEFT : E1_RIGHT))
         e1 = 0;
-    if (hidden >> (e2 < 0 ? E2_LEFT - 1u : E2_RIGHT - 1u) & 1u)
+    if (!has(game, e2 < 0 ? E2_LEFT : E2_RIGHT))
         e2 = 0;
 
     clear(report, sizeof report);
@@ -650,14 +676,14 @@ static void report_build(void)
     hat(r6 >> 4 & 0xFu);
 
     /* the base's own buttons */
-    set_bit(18, 0, own[GUIDE]);
-    set_bit(18, 1, own[VIEW]);
-    set_bit(18, 2, own[SHARE]);
-    set_bit(18, 3, own[MENU]);
-    set_bit(20, 3, power_tap);
+    set_bit(18, 0, has(game, FIRST_OWN + GUIDE));
+    set_bit(18, 1, has(game, FIRST_OWN + VIEW));
+    set_bit(18, 2, has(game, FIRST_OWN + SHARE));
+    set_bit(18, 3, has(game, FIRST_OWN + MENU));
+    set_bit(20, 3, own[POWER]);
 
     /* control panel, wired or by radio */
-    panel_bits = toggles(status[8] | panel[2]) | (u32)((status[9] | panel[3]) & 1u) << 8;
+    panel_bits = toggles((game->w[0] >> FIRST_TOGGLE & 0x7Fu) | (game->w[1] & 3u) << 7);
     report[18] |= (u8)(panel_bits << 4);
     report[19] = (u8)(panel_bits >> 4 & 0x1Fu);
     for (i = 0; i < 3; i++) {
@@ -689,6 +715,22 @@ static void report_build(void)
     set_bit(37, 0, own[SPARE]);
     set_bit(37, 1, e2 < 0);
     set_bit(37, 2, e2 > 0);
+
+    for (i = 1; i <= GAME_BUTTONS; i++)
+        if (bound[i >> 5] >> (i & 31u) & 1u)
+            set_bit(i <= 36u ? 16u + (i - 1u) / 8u : 37u + (i - 37u) / 8u, i <= 36u ? (i - 1u) % 8u : (i - 37u) % 8u, 1);
+}
+
+/* Before the control report, which changes so often that this one might never get a turn. */
+static void media_poll(void)
+{
+    static u8 media_sent;
+
+    media[1] = (u8)controls_media();
+    if (!usb_ready())
+        media_sent = 0; /* a computer that just connected takes every key as released */
+    else if (media[1] != media_sent && usb_send(media, sizeof media))
+        media_sent = media[1];
 }
 
 static void report_poll(void)
@@ -707,7 +749,7 @@ static void report_poll(void)
         ;
     if (i == CONTROL_SIZE && (!usb_idle() || now_ms - sent_ms < usb_idle()))
         return;
-    if (usb_send(report)) {
+    if (usb_send(report, CONTROL_SIZE)) {
         copy(sent, report, CONTROL_SIZE);
         sent_ms = now_ms;
     }
@@ -760,7 +802,12 @@ static void screen_poll(void)
 {
     s32 wheel = (s16)get16(report + 1);
 
-    menu_poll((u32)rim[4] << 1 | (u32)rim[5] << 9 | (u32)(rim[6] >> 4) << 17);
+    struct keys held;
+    u32 panel_now = status[8] | panel[2] | (u32)((status[9] | panel[3]) & 1u) << 8;
+
+    held.w[0] = (u32)rim[4] << 1 | (u32)rim[5] << 9 | (u32)(rim[6] >> 4) << 17 | panel_now << FIRST_TOGGLE;
+    held.w[1] = panel_now >> 7 | (u32)own[VIEW] << 2 | (u32)own[MENU] << 3 | (u32)own[SHARE] << 4 | (u32)own[GUIDE] << 5;
+    controls_poll(&held);
     display_set(STEERING_DOT, (u32)(2101 + (wheel + 32768) * 91 / 65535));
     display_set(CLUTCH_BAR, bar(11));
     display_set(BRAKE_BAR, bar(9));
@@ -858,13 +905,15 @@ int main(void)
         WATCHDOG_KICK();
         if (loader_wanted)
             enter_loader();
-        if (own_buttons_poll())
+        own_buttons_poll();
+        if (power_button_poll())
             switch_off();
         drop_stale();
         force_poll();
         settings_poll();
         motor_talk();
         screen_poll();
+        media_poll();
         report_poll();
         if (!started && now_ms >= 10000u) {
             started = 1;

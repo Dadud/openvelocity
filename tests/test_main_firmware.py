@@ -284,8 +284,8 @@ class Board:
     def request(self, kind, request, value=0, index=0, length=0, data=None):
         """A control transfer. Returns the answer, or None if the wheel refused."""
         self.offer(0, bytes([kind, request]) + b"".join(v.to_bytes(2, "little") for v in (value, index, length)), True)
-        if data is not None:
-            self.offer(0, data)
+        for i in range(0, len(data or b""), 64):
+            self.offer(0, data[i:i + 64])
         out = b""
         while True:
             part = self.next_packet()
@@ -355,23 +355,38 @@ def test_stays_off_until_the_power_button(image):
     assert b.level(GPIOA, 8) and b.level(GPIOA, 4)
 
 
-def test_holding_power_switches_off_and_a_tap_does_not(image):
+def skip_checks(b, name, checks):
+    """Move a counter of the power button's 10 ms checks on, after checking that it runs."""
+    at = next(v for n, v in b.symbols.items() if n.split(".")[0] == name)
+    assert 1 <= b.word(at) <= 6, b.word(at)
+    b.poke(at, checks)
+
+
+def test_the_power_button_works_as_in_stock(image):
     b = board(image).connect()
     b.held.add("POWER")
-    b.run(300)
-    assert 163 not in bits(b.report())
+    b.run(50)
+    skip_checks(b, "differs", 240)
+    b.run(60)
+    assert 163 not in bits(b.report())  # button 36 needs 250 checks
+    b.run(60)
+    assert 163 in bits(b.report()) and b.level(GPIOA, 8)
     b.held.clear()
-    b.run(25)
-    assert 163 in bits(b.report())  # button 36, on release
-    b.run(100)
-    assert 163 not in bits(b.report()) and b.level(GPIOA, 8)
+    b.run(460)
+    assert 163 in bits(b.report())  # and 50 to go away
+    b.run(60)
+    assert not bits(b.report()) and b.level(GPIOA, 8)
+    b.held.add("POWER")
+    b.run(300)
+    b.held.clear()
+    for _ in range(4):  # a tap does nothing
+        b.run(20)
+        assert not bits(b.report())
     b.held.add("POWER")
     b.power = 1
-    b.run(30)
-    held = b.word(b.symbols["power_held"])
-    assert 20 < held < 40 and b.level(GPIOA, 8)
-    b.poke(b.symbols["power_held"], held + 1900)  # skip most of the two seconds
-    b.run(30)
+    b.run(50)
+    skip_checks(b, "power_low", 2990)  # 30 seconds switch off
+    b.run(60)
     assert b.level(GPIOA, 8)
     b.until(lambda: not b.level(GPIOA, 8))
     b.until(lambda: not b.level(GPIOA, 4))
@@ -462,7 +477,7 @@ def test_computer_can_identify_the_wheel(ready):
     descriptor = ready.request(0x81, 6, 0x2200, 0, length)
     assert len(descriptor) == length and ready.request(0x81, 6, 0x2200, 0, 4096) == descriptor
     sizes, buttons = parse_reports(descriptor)
-    assert sizes["in", 1] == 56 * 8 and sizes["out", 0x67] == 63 * 8
+    assert sizes["in", 1] == 56 * 8 and sizes["in", 0x4E] == 8 and sizes["feature", 0x4F] == 112 * 8 and sizes["out", 0x67] == 63 * 8
     assert buttons == set(range(1, 125))
     names = [ready.request(0x80, 6, 0x0300 + i, 0, 255) for i in (1, 2)]
     assert all(n[0] == len(n) and n[1] == 3 for n in names)

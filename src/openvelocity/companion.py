@@ -148,7 +148,10 @@ class Companion:
         except fmt.SettingsError as exc:
             return _reply(502, error=f"the wheel's settings can't be read: {exc}")
         return _reply(200, simulated=self.settings.simulated, settings=fmt.to_dict(now),
-                      defaults=fmt.to_dict(fmt.Settings()), controls=fmt.control_choices())
+                      defaults=fmt.to_dict(fmt.Settings()),
+                      choices={"buttons": fmt.BUTTONS, "dials": fmt.DIALS, "toggles": fmt.TOGGLES,
+                               "media": list(fmt.MEDIA), "spare": fmt.SPARE_BUTTONS,
+                               "game_buttons": fmt.GAME_BUTTONS, "binds": fmt.BINDS})
 
     def post(self, path: str, body: bytes) -> tuple[int, str, bytes]:
         if path not in ("/api/settings", "/api/settings/check"):
