@@ -144,9 +144,8 @@ _USAGE_PAGES = {
 
 
 def mask_path(path: str) -> str:
-    return re.sub(r"(?i)(vid_[0-9a-f]{4}&pid_[0-9a-f]{4}(?:&mi_\d+)?\\)([^&#]+)(@?)",
-                  lambda m: m.group(1) + m.group(2)[:3] + "…" + (m.group(2)[-4:] if len(m.group(2)) > 8 else "***") + m.group(3),
-                  path)
+    """Hide the part of a device path that is particular to one device. Windows separates with # here."""
+    return re.sub(r"(?i)(vid_[0-9a-f]{4}&pid_[0-9a-f]{4}(?:&\w+)*[\\#])[^\\#]+", r"\1***", path)
 
 
 def _err(msg: str) -> str:
