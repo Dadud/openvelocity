@@ -57,8 +57,12 @@ to be read from a chip.
 
 - The pedals loader stays put until an update finishes, so an interrupted update can be
   repeated. The base loader probably does the same (inferred).
-- The base loader reads the Menu and View buttons at start-up, which suggests a
-  hold-to-recover combination (inferred, never tried).
+- **Likely button combination: hold Menu and View while switching on** (inferred, never tried). The
+  loader makes just these two buttons ready, in the same routine that loads the "stay in update mode"
+  note (EV-200). The code that looks at them is in the missing part, so whether it wants both, either
+  one or for how long is unknown.
+- We found no combination in stock's running main program. The only way in that we found is the USB command.
+- **Not update mode:** holding SELECT on one settings screen erases the saved profiles and restarts.
 
 Both need a spare wheel to confirm. See [recovery](../hardware-recovery.md).
 
