@@ -31,6 +31,11 @@ class Block:
     def awake(self) -> bool:
         return self.chip.alive and self.chip.clocked(USB) and not self.cntr & 3
 
+    def wants(self) -> bool:
+        """Something happened that the program asked to be interrupted for."""
+        done = 0x8000 if any(value & 0x8080 for value in self.ep) else 0
+        return bool((self.istr | done) & self.cntr & 0xFF00)
+
     def load(self, addr: int) -> int:
         if addr >= PMA:
             return self.cells[(addr - PMA) // 4]
@@ -126,9 +131,11 @@ class Computer:
 
     def _frame(self) -> None:
         attached = self._attached()
+        if attached:
+            self.block.istr |= 0x0200  # a new millisecond on the bus
+            self.chip.lines()
         if attached and not self._seen:
             self._connection += 1
-            self.quiet = 0
             self.world.after(100 * MS, lambda c=self._connection: self._enumerate(c))
         elif not attached and self._seen:
             self._connection += 1

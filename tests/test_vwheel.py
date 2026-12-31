@@ -3,6 +3,7 @@ import json
 import math
 from pathlib import Path
 import random
+import subprocess
 import sys
 
 import pytest
@@ -10,7 +11,7 @@ import pytest
 from openvelocity.thumb_sim import SimError, asm
 from openvelocity.vwheel import physics, physics_runs, scenarios, verdict
 from openvelocity.vwheel.f103 import APP, SECOND, Chip
-from openvelocity.vwheel.parts import MotorChip, Port, Screen, Wire, add_sum
+from openvelocity.vwheel.parts import MotorChip, Port, Screen, Wire, add_sum, join
 from openvelocity.vwheel.world import MS, US, Unmodelled, World
 from openvelocity.vwheel.wheel import decode_lights
 
@@ -363,3 +364,61 @@ def test_report_says_what_it_rests_on(lab, tmp_path):
     assert {"A-02", "A-04", "A-20"} <= set(saved["results"][0]["assumes"])
     known = (Path(__file__).parents[1] / "docs" / "assumptions.md").read_text(encoding="utf-8")
     assert all(f"| {row} |" in known for row in saved["results"][0]["assumes"])
+
+
+# -- interrupts, with a program from the compiler, the way stock's was made ------------------------
+
+
+@pytest.fixture(scope="module")
+def interrupts(tmp_path_factory):
+    """What tests/firmware/interrupts.c saw. Expected values come from its settings, not from a run."""
+    gcc = find_tool("arm-none-eabi-gcc")
+    if not gcc:
+        pytest.skip("arm-none-eabi-gcc not installed")
+    out = tmp_path_factory.mktemp("interrupts") / "test.elf"
+    source = Path(__file__).parent / "firmware" / "interrupts.c"
+    subprocess.run([gcc, "-mcpu=cortex-m3", "-mthumb", "-Os", "-nostdlib", "-ffreestanding", "-Wl,--build-id=none",
+                    f"-Wl,--section-start=.vectors={APP:#x}", f"-Wl,-Ttext={APP + 0x200:#x}",
+                    "-Wl,--section-start=.seen=0x20000000", "-Wl,-Tbss=0x20000100", "-Wl,-e,0",
+                    "-o", out, source], check=True, capture_output=True)
+    image = out.with_suffix(".bin")
+    subprocess.run([find_tool("arm-none-eabi-objcopy"), "-O", "binary", "-j", ".vectors", "-j", ".text", "-j", ".rodata",
+                    out, image], check=True)
+    world = World()
+    c = Chip(world, "test", image.read_bytes(), dirty=False)
+    got = bytearray()
+    port = Port(world, 115200, got.extend)
+    join(next(u for u in c.usarts.values() if u.name == "USART2"), port)
+    c.power()
+    world.at(4 * MS, lambda: port.send(b"hello"))
+    world.at(7 * MS, lambda: port.send(b"abcd"))
+    world.run(20 * MS)
+    names = "done ticks timer nested masked o0 o1 o2 o3 orders sent half whole idle left kept psp svc".split()
+    seen = {n: int.from_bytes(c.ram[4 * i:4 * i + 4], "little") for i, n in enumerate(names)}
+    return c, seen, got
+
+
+def test_interrupts_wait_while_masked_and_come_by_priority(interrupts):
+    _, seen, _ = interrupts
+    assert seen["done"] == 1 and seen["masked"] == 0
+    assert (seen["orders"], seen["o0"], seen["o1"]) == (2, 2, 1)
+
+
+def test_registers_flags_and_both_stacks_survive_an_interrupt(interrupts):
+    _, seen, _ = interrupts
+    assert seen["svc"] == 1 and seen["kept"] == 0x12345678 and seen["psp"] == 0
+
+
+def test_timers_interrupt_on_time_and_break_into_slower_work(interrupts):
+    c, seen, _ = interrupts
+    assert seen["ticks"] == 10
+    assert abs(seen["timer"] - 100) <= 1      # every 100 us for 10 ms
+    assert seen["nested"] >= 10               # the long tick lasts over 1 ms
+    assert c.t >= 20 * MS and c.cpu.asleep
+
+
+def test_serial_interrupts_send_receive_and_notice_silence(interrupts):
+    _, seen, got = interrupts
+    assert bytes(got) == b"abcde"
+    assert seen["idle"] == 2 and (seen["half"], seen["whole"]) == (1, 1)
+    assert seen["left"] == 8 - (9 - 8)        # nine bytes into eight places

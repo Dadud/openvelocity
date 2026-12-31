@@ -26,7 +26,7 @@ CLAIMS = {
     "physics": "how a motor and supply might respond, with guessed numbers",
 }
 NEVER_MODELLED = [
-    "interrupts, so no complete stock image runs", "exact instruction and bus timing", "electrical noise, levels and heat of the chips",
+    "the complete stock programs, which have not been tried yet", "exact instruction and bus timing", "electrical noise, levels and heat of the chips",
     "torque ripple, magnetic saturation and the motor's switching stage", "the radio and rim programs",
     "Windows, game drivers and USB bus errors", "the base loader",
 ]

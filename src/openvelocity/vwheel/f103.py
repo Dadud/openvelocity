@@ -5,7 +5,7 @@ speed the program really set up, flash writes stop the processor, the watchdog a
 memory starts with rubbish, and a peripheral whose clock is off doesn't answer. A register that
 isn't modelled raises `Unmodelled` instead of reading as 0.
 
-Not modelled: interrupts (our firmware uses none; a stock image needs them), exact instruction
+Not modelled: exact instruction
 timing (`cpi` is an average), bus contention, and electrical behavior.
 """
 from __future__ import annotations
@@ -13,11 +13,10 @@ from __future__ import annotations
 from collections.abc import Callable
 import random
 
-from ..thumb_sim import SimError, ThumbSim
+from .core import FLASH_SIZE, FLASH_START, PENDSV, RAM_START, TICK, Core
 from .world import MS, US, World
 
-FLASH_START, FLASH_SIZE, APP, PAGE = 0x08000000, 0x40000, 0x08010000, 0x800
-RAM_START = 0x20000000
+APP, PAGE = 0x08010000, 0x800
 HSI, HSE = 8_000_000, 8_000_000
 SECOND = 1_000_000 * US
 
@@ -26,9 +25,10 @@ HSE_START, PLL_LOCK = 2 * MS, 200 * US
 PROGRAM, ERASE = 52_500_000, 30 * MS   # one halfword 40-70 us; one page 20-40 ms
 LSI_HZ = 40_000                        # 30-60 kHz
 
-RCC, FLASHC, DMA, AFIO, ADC = 0x40021000, 0x40022000, 0x40020000, 0x40010000, 0x40012400
+RCC, FLASHC, DMA, AFIO, ADC, EXTI = 0x40021000, 0x40022000, 0x40020000, 0x40010000, 0x40012400, 0x40010400
 PORTS = {"A": 0x40010800, "B": 0x40010C00, "C": 0x40011000}
-TIMERS = {0x40012C00: "TIM1", 0x40000000: "TIM2", 0x40000400: "TIM3"}
+TIMERS = {0x40012C00: "TIM1", 0x40000000: "TIM2", 0x40000400: "TIM3", 0x40000800: "TIM4", 0x40000C00: "TIM5",
+          0x40001000: "TIM6", 0x40001400: "TIM7"}
 USARTS = {0x40013800: "USART1", 0x40004400: "USART2", 0x40004800: "USART3"}
 IWDG, BKP, PWR, USB, PMA = 0x40003000, 0x40006C00, 0x40007000, 0x40005C00, 0x40006000
 SYSTICK, NVIC, SCB = 0xE000E010, 0xE000E100, 0xE000ED00
@@ -36,52 +36,17 @@ SYSTICK, NVIC, SCB = 0xE000E010, 0xE000E100, 0xE000ED00
 # peripheral block: (enable register, bit)
 CLOCKED = {DMA: ("AHB", 0), AFIO: ("APB2", 0), PORTS["A"]: ("APB2", 2), PORTS["B"]: ("APB2", 3),
            PORTS["C"]: ("APB2", 4), ADC: ("APB2", 9), 0x40012C00: ("APB2", 11), 0x40013800: ("APB2", 14),
-           0x40000000: ("APB1", 0), 0x40000400: ("APB1", 1), 0x40004400: ("APB1", 17),
-           0x40004800: ("APB1", 18), USB: ("APB1", 23), PMA: ("APB1", 23), BKP: ("APB1", 27), PWR: ("APB1", 28)}
+           **{0x40000000 + 0x400 * n: ("APB1", n) for n in range(6)},
+           0x40004400: ("APB1", 17), 0x40004800: ("APB1", 18), USB: ("APB1", 23), PMA: ("APB1", 23), BKP: ("APB1", 27), PWR: ("APB1", 28)}
 TX_CHANNEL = {"USART1": 4, "USART2": 7, "USART3": 2}
+INTERRUPT = {"TIM1": 25, "TIM2": 28, "TIM3": 29, "TIM4": 30, "TIM5": 50, "TIM6": 54, "TIM7": 55,
+             "USART1": 37, "USART2": 38, "USART3": 39, "USB": 20}
 RX_CHANNEL = {"USART1": 5, "USART2": 6, "USART3": 3}
 STORED = {  # registers that only configure things we model elsewhere, or don't affect us
-    AFIO: {4}, ADC: {0x10, 0x34}, PWR: {0},
+    AFIO: {4, 8, 0xC, 0x10, 0x14}, ADC: {0x10, 0x34}, PWR: {0},
     **{t: {0, 8, 0xC, 0x14, 0x18, 0x1C, 0x20, 0x28, 0x2C, 0x40} for t in TIMERS},
     **{u: {8, 0xC, 0x14} for u in USARTS},
 }
-
-
-class Cpu(ThumbSim):
-    """The interpreter on flat memory, with everything else handed to the chip."""
-
-    def __init__(self, chip: Chip):
-        super().__init__(b"", FLASH_START)
-        self.chip, self.flash, self.mem = chip, chip.flash, chip.ram
-
-    def fetch(self, pc: int) -> int:
-        at = pc - FLASH_START
-        if not 0x10000 <= at < FLASH_SIZE:
-            raise SimError(f"{self.chip.name}: runs code outside its program, at {pc:#x}")
-        return self.flash[at] | self.flash[at + 1] << 8
-
-    def read(self, addr: int, size: int) -> int:
-        addr &= 0xFFFFFFFF
-        if addr % size:
-            raise SimError(f"unaligned {size}-byte read at {addr:#x}")
-        at = addr - FLASH_START
-        if 0 <= at < FLASH_SIZE:
-            return int.from_bytes(self.flash[at:at + size], "little")
-        at = addr - RAM_START
-        if 0 <= at < len(self.mem):
-            return int.from_bytes(self.mem[at:at + size], "little")
-        return self.chip.load(addr, size)
-
-    def write(self, addr: int, size: int, value: int) -> None:
-        addr &= 0xFFFFFFFF
-        if addr % size:
-            raise SimError(f"unaligned {size}-byte write at {addr:#x}")
-        at = addr - RAM_START
-        value &= (1 << 8 * size) - 1
-        if 0 <= at < len(self.mem):
-            self.mem[at:at + size] = value.to_bytes(size, "little")
-        else:
-            self.chip.store(addr, size, value)
 
 
 class Usart:
@@ -93,6 +58,7 @@ class Usart:
     def reset(self) -> None:
         self.free = 0                 # when the wire is idle again
         self.data, self.full, self.overrun, self.sr_read = 0, False, False, False
+        self.idle, self.heard = False, 0
 
     def reg(self, offset: int) -> int:
         return self.chip.regs.get(self.base + offset, 0)
@@ -117,6 +83,9 @@ class Usart:
         mode = chip.pin_mode(port, pin)
         end = max(start, self.free) + self.byte_time
         self.free = end
+        if self.reg(0xC) & 0xC0:  # it wants to know when the line is free
+            for when in (end - self.byte_time, end):
+                chip.world.at(when, chip.lines)
         if not self.on(3) or mode & 8 == 0 or mode & 3 == 0:
             chip.world.misuse[f"{chip.name}: {self.name} sends with its transmitter or pin off"] += 1
             return end
@@ -133,7 +102,28 @@ class Usart:
         if abs(baud / self.baud - 1) > 0.03:
             chip.world.misuse[f"{chip.name}: {self.name} hears {baud} baud at {self.baud}"] += 1
             byte ^= chip.world.rng.randrange(1, 256)
-        channel = RX_CHANNEL[self.name]
+        self.heard = chip.world.now
+        chip.world.after(self.byte_time * 11 // 10, self._quiet)  # a bit late: a byte may be on its way
+        self._take(byte)
+        chip.lines()
+
+    def _quiet(self) -> None:
+        if self.chip.alive and self.on(2) and self.chip.world.now - self.heard >= self.byte_time:
+            self.idle = True
+            self.chip.lines()
+
+    def status(self) -> int:
+        """Register SR."""
+        t = self.chip.t
+        return (self.overrun << 3 | self.idle << 4 | self.full << 5 | (t >= self.free) << 6
+                | (t >= self.free - self.byte_time if self.baud else 1) << 7)
+
+    def wants(self) -> bool:
+        control, status = self.reg(0xC), self.status()
+        return bool(control >> 13 & 1 and (control & status & 0xF0 or control >> 5 & 1 and self.overrun))
+
+    def _take(self, byte: int) -> None:
+        chip, channel = self.chip, RX_CHANNEL[self.name]
         if self.overrun:
             return
         if self.reg(0x14) >> 6 & 1 and chip.dma_ready(channel, self.base + 4):
@@ -154,7 +144,7 @@ class Chip:
         self.flash[:0x8000] = bytes(0x8000)  # the loader, which we don't have
         self.flash[APP - FLASH_START:APP - FLASH_START + len(image)] = image
         self.ram = bytearray(rng.randbytes(ram_size))
-        self.cpu = Cpu(self)
+        self.cpu = Core(self)
         self.usarts = {base: Usart(self, base) for base in USARTS}
         self.pins: Callable[[str, int], int | None] = lambda port, pin: None  # what drives a pin, if anything
         self.analog: Callable[[int], int] = lambda channel: 0
@@ -199,6 +189,11 @@ class Chip:
         self.watch: list[int] | None = None
         self.unlocked, self.flash_cr, self.flash_ar, self.flash_sr, self.key = False, 0x80, 0, 0, 0
         self.adc_done = self.adc_wait = 0
+        self.dma_flags, self.overflowed, self.edge_flags = 0, set(), 0
+        self.inputs = None
+        self.due = 1 << 100       # when a timer or the tick next needs attention
+        self.vectors = FLASH_START
+        self.cpu.restart()
         self.spin = 0, 0
         self.work_from: int | None = None
         self.worked = self.longest = 0      # time spent busy in the main loop, and the longest pass
@@ -230,7 +225,6 @@ class Chip:
         self.clock()
         cpu = self.cpu
         cpu.r = [self.world.rng.getrandbits(32) for _ in range(13)] + [cpu.read(APP, 4), 0xFFFFFFFF, cpu.read(APP + 4, 4) & ~1]
-        cpu._it = []
 
     @property
     def alive(self) -> bool:
@@ -244,12 +238,143 @@ class Chip:
     # -- running ------------------------------------------------------------------------
     def run(self, limit: int) -> None:
         self.limit = limit
-        step, writes = self.cpu.step, self.cpu.writes
-        epoch = self.epoch
+        cpu, epoch = self.cpu, self.epoch
+        step = cpu.step
         while self.t < self.limit and self.epoch == epoch:
+            if self.t >= self.due:
+                self.plan()
+            if cpu.next is not None and not cpu._it:
+                cpu.interrupt()
+            elif cpu.asleep:
+                self.t = min(self.limit, max(self.t, self.due))
+                continue
             step()
             self.t += self.cost
-        writes.clear()
+        cpu.writes.clear()
+
+    # -- interrupts -----------------------------------------------------------------------
+    def plan(self) -> None:
+        """Note what the timers have done by now, and when to look again."""
+        t, self.due = self.t, 1 << 100
+        control = self.regs.get(SYSTICK, 0)
+        if control & 3 == 3:
+            period = (self.regs.get(SYSTICK + 4, 0) + 1) * SECOND // self.hz
+            passed = (t - self.tick_at) // period
+            if passed > self.tick_seen:
+                self.lost_ticks += passed - self.tick_seen - 1
+                self.tick_seen = passed
+                self.cpu.pending.add(TICK)
+            self.due = self.tick_at + (passed + 1) * period
+        for timer in TIMERS:
+            if self.regs.get(timer, 0) & 1 and self.regs.get(timer + 8, 0) & 7 != 3:
+                self.due = min(self.due, self.overflow(timer)) if self.regs.get(timer + 0xC, 0) & 1 else self.due
+        self.lines()
+
+    def overflow(self, timer: int) -> int:
+        """Bring a running timer up to date. Returns when it next starts over."""
+        value, since = self.timers[timer]
+        each = (self.regs.get(timer + 0x28, 0) + 1) * SECOND // self.hz
+        top = self.regs.get(timer + 0x2C, 0xFFFF) + 1
+        end = since + max(1, top - value) * each
+        if self.t >= end:
+            turns = (self.t - end) // (top * each)
+            self.timers[timer] = [0, end + turns * top * each]
+            self.overflowed.add(timer)
+            if self.regs.get(timer, 0) >> 3 & 1:  # one pulse
+                self.regs[timer] &= ~1
+            end = self.timers[timer][1] + top * each
+        return end
+
+    def lines(self) -> None:
+        """Which peripherals ask for attention. Costs nothing for a program without interrupts."""
+        cpu = self.cpu
+        if not cpu.enabled and not cpu.pending:
+            cpu.next = None
+            return
+        ask = cpu.pending
+        for timer in self.overflowed:
+            if self.regs.get(timer + 0xC, 0) & 1:
+                ask.add(16 + INTERRUPT[TIMERS[timer]])
+        for u in self.usarts.values():
+            if 16 + INTERRUPT[u.name] in cpu.enabled and u.wants():
+                ask.add(16 + INTERRUPT[u.name])
+        for n in range(1, 8):
+            if self.dma_flags >> 4 * (n - 1) & self.dma[n][0] & 14:
+                ask.add(16 + 10 + n)
+        for line in range(16):
+            if self.edge_flags >> line & 1:
+                ask.add(16 + (6 + line if line < 5 else 23 if line < 10 else 40))
+        if self.usb and 16 + 20 in cpu.enabled and self.usb.wants():
+            ask.add(16 + 20)
+        ask -= {n for n in cpu.active if n >= 16}  # still asking when it returns: asked again then
+        cpu.decide()
+
+    def edges(self) -> None:
+        """Call after a pin's level may have changed: finds edges the program asked to hear about."""
+        rising, falling, mask = (self.regs.get(EXTI + at, 0) for at in (8, 0xC, 0))
+        if not (rising | falling):
+            self.inputs = None
+            return
+        now = 0
+        for line in range(16):
+            port = "ABC"[self.regs.get(AFIO + 8 + line // 4 * 4, 0) >> 4 * (line % 4) & 3]
+            now |= self.level(port, line) << line
+        if self.inputs is not None:
+            self.edge_flags |= (now & ~self.inputs & rising | self.inputs & ~now & falling) & mask
+        self.inputs = now
+        self.lines()
+
+    def core_register(self, block: int, offset: int, value: int | None) -> int | None:
+        """Interrupt controller and system block. Returns None for a register we don't know."""
+        cpu = self.cpu
+        if block == NVIC:
+            bank, first = offset & ~0x1F, 16 + (offset & 0x1F) * 8
+            group = {0: cpu.enabled, 0x80: cpu.enabled, 0x100: cpu.pending, 0x180: cpu.pending}.get(bank)
+            if group is not None:
+                if value is None:
+                    return sum(1 << i for i in range(32) if first + i in group)
+                chosen = {first + i for i in range(32) if value >> i & 1}
+                group.difference_update(chosen) if bank & 0x80 else group.update(chosen)
+            elif bank == 0x200 and value is None:
+                return sum(1 << i for i in range(32) if first + i in cpu.active)
+            elif 0x300 <= offset < 0x3F0:
+                first = 16 + offset - 0x300
+                if value is None:
+                    return sum(cpu.priority.get(first + i, 0) << 8 * i for i in range(4))
+                cpu.priority.update({first + i: value >> 8 * i & 0xF0 for i in range(4)})
+            else:
+                return None
+        elif offset == 4:
+            if value is None:
+                return (cpu.active[-1] if cpu.active else 0) | (PENDSV in cpu.pending) << 28 | (TICK in cpu.pending) << 26
+            for bit, number, on in ((28, PENDSV, 1), (27, PENDSV, 0), (26, TICK, 1), (25, TICK, 0)):
+                if value >> bit & 1:
+                    cpu.pending.add(number) if on else cpu.pending.discard(number)
+        elif offset == 8:
+            if value is None:
+                return self.vectors
+            self.vectors = value
+        elif offset == 0xC:
+            if value is None:
+                return 0xFA050000 | cpu.group << 8
+            if value >> 16 == 0x05FA:
+                cpu.group = value >> 8 & 7
+                if value & 4:
+                    self.reset("software", 1 << 28 | 1 << 26)
+                    return 0
+        elif offset in (0x18, 0x1C, 0x20):
+            first = offset - 0x18 + 4
+            if value is None:
+                return sum(cpu.priority.get(first + i, 0) << 8 * i for i in range(4))
+            cpu.priority.update({first + i: value >> 8 * i & 0xF0 for i in range(4)})
+        elif offset in (0x10, 0x14, 0x24):  # sleep and fault settings, stored only
+            if value is None:
+                return self.regs.get(block + offset, 0)
+            self.regs[block + offset] = value
+        else:
+            return None
+        self.lines()
+        return 0
 
     def clock(self) -> None:
         source = self.cfgr & 3
@@ -258,7 +383,9 @@ class Chip:
         if self.hz > 72_000_000:
             self.world.misuse[f"{self.name}: runs at {self.hz} Hz, over the chip's limit"] += 1
         self.apb1_divider = 1 if self.cfgr >> 8 & 7 < 4 else 2 << (self.cfgr >> 8 & 3)
+        self.cycle = SECOND // self.hz
         self.cost = round(SECOND * self.cpi / self.hz)
+        self.plan()
 
     def clocked(self, block: int) -> bool:
         gate = CLOCKED.get(block)
@@ -291,6 +418,16 @@ class Chip:
                     return self.ports[name][offset // 4 if offset < 8 else 2]
         if block in TIMERS and offset == 0x24:
             return self.count(block)
+        if block in TIMERS and offset == 0x10:
+            if self.regs.get(block, 0) & 1 and self.regs.get(block + 8, 0) & 7 != 3:
+                self.overflow(block)
+            return int(block in self.overflowed)
+        if block == DMA and offset == 0:
+            return self.dma_flags
+        if block == EXTI and offset in (0, 4, 8, 0xC, 0x14):
+            return self.edge_flags if offset == 0x14 else self.regs.get(addr, 0)
+        if block in (NVIC, SCB) and (known := self.core_register(block, offset, None)) is not None:
+            return known
         if block == DMA and offset >= 8 and (offset - 8) % 20 < 16 and offset < 8 + 140:
             n, r = divmod(offset - 8, 20)
             return self.remaining(n + 1) if r == 4 else self.dma[n + 1][r // 4]
@@ -298,10 +435,11 @@ class Chip:
             u = self.usarts[block]
             if offset == 0:
                 u.sr_read = True
-                return u.overrun << 3 | u.full << 5 | (t >= u.free) << 6 | (t >= u.free - u.byte_time if u.baud else 1) << 7
+                return u.status()
             u.full = False
             if u.sr_read:
-                u.overrun = u.sr_read = False
+                u.overrun = u.sr_read = u.idle = False
+            self.lines()
             return u.data
         if block == RCC:
             if offset == 0:
@@ -339,7 +477,7 @@ class Chip:
         if FLASH_START <= addr < FLASH_START + FLASH_SIZE:
             return self.program(addr, size, value)
         block, offset = self.block(addr), addr - self.block(addr)
-        if size != 4:
+        if size != 4 and addr & 3 and block not in (NVIC, SCB):  # a short write to the first bytes is taken as a whole one
             self.world.lacks(f"{self.name}: {size}-byte write to {addr:#x}")
         if not self.clocked(block):
             self.world.misuse[f"{self.name}: writes {addr:#x} with its clock off"] += 1
@@ -387,17 +525,41 @@ class Chip:
             if offset != 8:
                 self.regs[addr] = value
             self.tick_at, self.tick_seen = t, 0
-        elif block == NVIC:
-            pass  # only used to switch interrupts off, and we have none
-        elif addr == SCB + 8:
-            self.regs[addr] = value
-        elif addr == SCB + 0xC:
-            if value == 0x05FA0004:
-                self.reset("software", 1 << 28 | 1 << 26)
+            self.plan()
+        elif block in (NVIC, SCB):
+            if size != 4:  # priorities may be written one at a time
+                keep = self.core_register(block, offset & ~3, None) or 0
+                shift = 8 * (offset & 3)
+                value, offset = keep & ~((1 << 8 * size) - 1 << shift) | value << shift, offset & ~3
+            if self.core_register(block, offset, value) is None:
+                self.world.lacks(f"{self.name}: write to {addr:#x}")
+        elif block == DMA and offset == 4:
+            for n in range(7):
+                group = value >> 4 * n & 15
+                self.dma_flags &= ~((15 if group & 1 else group) << 4 * n)
+            self.dma_tidy()
+            self.lines()
+        elif block == EXTI and offset in (0, 4, 8, 0xC, 0x14):
+            if offset == 0x14:
+                self.edge_flags &= ~value
+                self.lines()
+            else:
+                self.regs[addr] = value
+                self.edges()
+        elif block in TIMERS and offset == 0x10:
+            if not value & 1:
+                self.overflowed.discard(block)
+            self.lines()
         elif offset in STORED.get(block, ()):
             if block in TIMERS and offset in (0, 0x14, 0x28, 0x2C):
                 self.timers[block] = [0 if offset == 0x14 else self.count(block), t]
             self.regs[addr] = value
+            if block in TIMERS:
+                if offset == 0x14 and value & 1 and not self.regs.get(block, 0) >> 2 & 1:
+                    self.overflowed.add(block)
+                self.plan()
+            elif block in USARTS:
+                self.lines()
         else:
             self.world.lacks(f"{self.name}: write to {addr:#x}")
         return None
@@ -536,7 +698,10 @@ class Chip:
                     self.world.misuse[f"{self.name}: DMA to {u.name}, which doesn't ask for it"] += 1
                     return
                 start = max(self.t, u.free)
-                self.sending[n] = (start, u.byte_time, count)
+                self.sending[n] = ticket = (start, u.byte_time, count)
+                self.world.at(start + (count - 1) * u.byte_time, lambda: self._sent(n, ticket, 2))
+                if self.dma[n][0] >> 2 & 1:
+                    self.world.at(start + count // 2 * u.byte_time, lambda: self._sent(n, ticket, 4))
                 for byte in data:
                     u.send(byte, start)
                 return
@@ -554,6 +719,20 @@ class Chip:
         start, each, count = self.sending[n]
         return max(0, count - 1 - (self.t - start) // each) if self.t >= start else count
 
+    def dma_flag(self, n: int, what: int) -> None:
+        self.dma_flags |= (what | 1) << 4 * (n - 1)
+        self.lines()
+
+    def dma_tidy(self) -> None:
+        """The "any" bit of a channel follows the others."""
+        for n in range(7):
+            if not self.dma_flags >> 4 * n & 14:
+                self.dma_flags &= ~(1 << 4 * n)
+
+    def _sent(self, n: int, ticket: tuple[int, int, int], what: int) -> None:
+        if self.sending.get(n) is ticket:
+            self.dma_flag(n, what)
+
     def dma_ready(self, n: int, source: int) -> bool:
         control, left, peripheral, *_ = self.dma[n]
         return bool(control & 1 and not control >> 4 & 1 and left and peripheral == source and self.clocked(DMA))
@@ -562,8 +741,12 @@ class Chip:
         channel = self.dma[n]
         self.ram[channel[3] - RAM_START + channel[4] - channel[1]] = byte
         channel[1] -= 1
-        if not channel[1] and channel[0] >> 5 & 1:
-            channel[1] = channel[4]
+        if channel[1] == channel[4] // 2:
+            self.dma_flag(n, 4)
+        if not channel[1]:
+            self.dma_flag(n, 2)
+            if channel[0] >> 5 & 1:
+                channel[1] = channel[4]
 
     # -- analog -------------------------------------------------------------------------
     def adc_write(self, value: int) -> None:

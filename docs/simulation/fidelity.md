@@ -10,7 +10,7 @@ are A-01 to A-38 in [assumptions](../assumptions.md).
 | Part | How it is modelled | Missing | Trust |
 |---|---|---|---|
 | Our main and panel programs | The compiled programs, instruction by instruction. The interpreter is checked against another emulator (EV-201) | | High |
-| Main and panel chips | From ST's public manual: clock start, clock gating, serial, DMA, flash and its delays, watchdog, converter, USB. Unknown registers stop the run | Interrupts, exact instruction time, bus conflicts. The real chip may be a clone (A-01) | Medium |
+| Main and panel chips | From ST's public manual: clock start, clock gating, serial, DMA, flash and its delays, watchdog, converter, USB. Unknown registers stop the run | Exact instruction time, faults inside interrupts, clone-only registers, bus conflicts. The real chip may be a clone (A-01) | Medium |
 | Serial lines | Every byte takes its time; wrong speed, noise, loss and delay | Electrical levels | High for timing |
 | Computer | USB requests, polling, repeats, sleep and unplugging | Windows and Linux drivers, bus errors | Medium |
 | Motor chip | **A stand-in** from documented messages | The stock program itself, its filters, faults and own end stop | Low for force, medium for messages |
