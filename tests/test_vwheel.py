@@ -401,10 +401,11 @@ def interrupts(tmp_path_factory):
         pytest.skip("arm-none-eabi-gcc not installed")
     out = tmp_path_factory.mktemp("interrupts") / "test.elf"
     source = Path(__file__).parent / "firmware" / "interrupts.c"
-    subprocess.run([gcc, "-mcpu=cortex-m3", "-mthumb", "-Os", "-nostdlib", "-ffreestanding", "-Wl,--build-id=none",
+    made = subprocess.run([gcc, "-mcpu=cortex-m3", "-mthumb", "-Os", "-nostdlib", "-ffreestanding", "-Wl,--build-id=none",
                     f"-Wl,--section-start=.vectors={APP:#x}", f"-Wl,-Ttext={APP + 0x200:#x}",
                     "-Wl,--section-start=.seen=0x20000000", "-Wl,-Tbss=0x20000100", "-Wl,-e,0",
-                    "-o", out, source], check=True, capture_output=True)
+                    "-o", out, source], capture_output=True, text=True)
+    assert made.returncode == 0, made.stderr
     image = out.with_suffix(".bin")
     subprocess.run([find_tool("arm-none-eabi-objcopy"), "-O", "binary", "-j", ".vectors", "-j", ".text", "-j", ".rodata",
                     out, image], check=True)
