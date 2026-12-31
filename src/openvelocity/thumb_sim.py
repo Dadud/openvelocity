@@ -340,6 +340,10 @@ class ThumbSim:
             elif kind in (20, 28):
                 val = r[rn] >> lsb & ((1 << (low + 1)) - 1)
                 r[rd] = _sx(val, low + 1) & M32 if kind == 20 else val
+            elif kind in (16, 18, 24, 26):  # SSAT, USAT
+                val = _sx(self._shift(r[rn], kind & 2, lsb)[0], 32)
+                least, most = (0, (1 << low) - 1) if kind & 8 else (-1 << low, (1 << low) - 1)
+                r[rd] = min(max(val, least), most) & M32
             else:
                 raise Unsupported(f"{h1:#06x} {h2:#06x} at {pc:#x}")
         elif h1 >> 9 == 0b1110101:  # shifted register
@@ -375,6 +379,10 @@ class ThumbSim:
                      4: _sx(val & 0xFF, 8) & M32, 5: val & 0xFF}[kind]
         elif h1 & 0xFFF0 == 0xFAB0 and h2 & 0xF0F0 == 0xF080:  # CLZ
             r[rd] = 32 - r[rm].bit_length()
+        elif h1 & 0xFFF0 == 0xFA90 and h2 & 0xF0E0 == 0xF080:  # REV, REV16
+            r[rd] = int.from_bytes(r[rm].to_bytes(4, "little"), "big")
+            if h2 >> 4 & 1:
+                r[rd] = _ror(r[rd], 16)
         elif h1 & 0xFFD0 == 0xFB80 and h2 >> 4 & 15 == 0:  # SMULL, UMULL
             a, b = r[rn], r[rm]
             if not h1 >> 5 & 1:

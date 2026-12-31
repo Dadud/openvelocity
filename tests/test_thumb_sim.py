@@ -43,6 +43,8 @@ def test_long_multiply():
     # high half in r0, low half in r1
     assert run(asm(0xFBA0, 0x1001, 0x4770), 0xFFFFFFFF, 2) == 1  # umull r1, r0, r0, r1
     assert run(asm(0xFB80, 0x1001, 0x4770), 0xFFFFFFFF, 2) == 0xFFFFFFFF  # smull r1, r0, r0, r1
+    assert run(asm(0xFA91, 0xF081, 0x4770), 0, 0x11223344) == 0x44332211  # rev.w r0, r1
+    assert run(asm(0xFA91, 0xF091, 0x4770), 0, 0x11223344) == 0x22114433  # rev16.w r0, r1
     assert run(asm(0xFBA0, 0x0101, 0x4770), 0xFFFFFFFF, 2) == 0xFFFFFFFE  # umull r0, r1, r0, r1
 
 
@@ -50,6 +52,9 @@ def test_bitfields_and_divide():
     assert run(asm(0xF3C0, 0x1080, 0x4770), 0b1010000) == 0b101 & 1  # ubfx r0, r0, #6, #1
     assert run(asm(0xF361, 0x00C7, 0x4770), 0xFF, 0) == 0b111  # bfi r0, r1, #3, #5
     assert run(asm(0xFBB0, 0xF0F1, 0x4770), 100, 7) == 14  # udiv r0, r0, r1
+    for value, want in ((-5, 0), (2, 2), (9, 3)):
+        assert run(asm(0xF380, 0x0002, 0x4770), value & 0xFFFFFFFF) == want  # usat r0, #2, r0
+    assert run(asm(0xF300, 0x0002, 0x4770), 0xFFFFFFF0) == 0xFFFFFFFC  # ssat r0, #3, r0
 
 
 def test_it_block_leaves_flags_alone():

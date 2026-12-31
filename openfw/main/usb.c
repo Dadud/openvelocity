@@ -6,6 +6,7 @@
  * from the public STM32F103 reference manual, requests from the USB 2.0 and HID 1.11 specs.
  */
 #include "force.h"
+#include "settings.h"
 #include "usb.h"
 
 /* ---- descriptors, our own ----------------------------------------------------------- */
@@ -39,6 +40,7 @@ static const u8 report_descriptor[] = {
     0x06, 0x00, 0xFF, 0x09, 0x02, 0x26, 0xFF, 0x00, /* bytes 48 to 56: rim detail */
     0x75, 0x08, 0x95, 0x09, 0x81, 0x02,
     0x85, COMMAND_REPORT, 0x09, 0x03, 0x95, 0x3F, 0x91, 0x02, /* commands */
+    0x85, SETTINGS_REPORT, 0x09, 0x04, 0x95, sizeof(struct settings), 0xB1, 0x02, /* settings, both ways */
 
     /*
      * Force feedback, from the public "Device Class Definition for PID" 1.0. The byte
@@ -123,6 +125,8 @@ static const u8 config_descriptor[41] = {
 /* The second name makes a 64-byte answer, the length USB treats specially. Tests rely on it. */
 static const char *const strings[] = {"OpenVelocity", "OpenVelocity wheel (test build)"};
 
+#define SETTINGS_LENGTH (1u + sizeof(struct settings))
+
 /* ---- hardware ----------------------------------------------------------------------- */
 
 #define EP0_TX 0x040u
@@ -204,7 +208,7 @@ static void bus_reset(void)
 {
     u32 i;
 
-    configured = suspended = new_address = sending = incoming = 0;
+    configured = suspended = new_address = sending = incoming = idle_rate = 0;
     reply_left = 0;
     reply_short = 0;
     USB_BTABLE = 0;
@@ -362,6 +366,8 @@ static void ep0_setup(void)
             ep0_answer(usb_effect_created(), 5, asked);
         else if (value == 0x0307u)
             ep0_answer(force_capacity, sizeof force_capacity, asked);
+        else if (value == (0x0300u | SETTINGS_REPORT))
+            ep0_answer(usb_settings(), SETTINGS_LENGTH, asked);
         else
             break;
         return;
@@ -371,7 +377,7 @@ static void ep0_setup(void)
         incoming = (u8)asked;
         incoming_feature = value >> 8 == 3u;
         return;
-    case 0x210A: /* HID set idle: remembered; reports go out when something changes */
+    case 0x210A: /* HID set idle, in steps of 4 ms */
         idle_rate = (u8)(value >> 8);
         ep0_answer(text, 0, 0);
         return;
@@ -413,7 +419,12 @@ static void ep0_event(void)
             u32 complete = length == incoming;
 
             incoming = 0;
-            if (complete) {
+            if (complete && incoming_feature && packet[0] == SETTINGS_REPORT) {
+                if (length >= SETTINGS_LENGTH && usb_new_settings(packet))
+                    ep0_answer(text, 0, 0);
+                else
+                    ep0_refuse(); /* tells the program on the computer that nothing changed */
+            } else if (complete) {
                 ep0_answer(text, 0, 0);
                 if (!incoming_feature)
                     usb_received(packet, length);
@@ -469,6 +480,7 @@ void usb_stop(void)
 }
 
 int usb_ready(void) { return configured && !suspended; }
+u32 usb_idle(void) { return 4u * idle_rate; }
 
 int usb_send(const u8 *report)
 {

@@ -73,3 +73,4 @@ without editing the same lines.
 - [2026-12-30: firmware, our own panel program and the open firmware plan](2026-12-30-firmware-open-panel.md)
 - [2026-12-30: firmware, our own main program, controls only](2026-12-30-firmware-open-main.md)
 - [2026-12-30: firmware, force feedback in our main program](2026-12-30-firmware-open-main-force.md)
+- [2026-12-30: firmware, menus and settings in our main program](2026-12-30-firmware-open-main-menus.md)

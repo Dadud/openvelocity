@@ -34,5 +34,5 @@ Static reading of the USART2 TX/RX helpers and their users.
   only in state 5 with the update flag clear does it take the 0xAA-01
   handshake (`len>=8, buf[4]==0, buf[5]==0xAA, buf[6]==1`); it also parses a
   9-byte `83 19 99` message with a 16-bit value; otherwise → `FUN_08025718`.
-- The USART2 peer is still unidentified; candidates so far: the RMD display
-  bridge or the BLE module (part 1). Not proven either way.
+- The USART2 peer is the display (EV-170). Its commands are in
+  [part 4](../firmware/part4-main.md#display-link).

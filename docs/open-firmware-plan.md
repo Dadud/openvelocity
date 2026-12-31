@@ -6,7 +6,7 @@ Source lives in [`openfw/`](../openfw/README.md).
 | Order | Chip | What it does | What our own version would bring | State |
 |---|---|---|---|---|
 | 1 | Control panel | Buttons, dials, lights | Clean button presses, lights we control, proof that the whole route works | **Written; passes against stock in simulation** |
-| 2 | Main | USB, menus, profiles, link to everything else | SELECT latch, bindable controls, open settings | **Controls, force feedback and end stops written; match stock in simulation.** Menus next |
+| 2 | Main | USB, menus, profiles, link to everything else | SELECT latch, bindable controls, open settings | **Controls, force feedback, end stops, menus and settings written; work in simulation** |
 | 3 | Motor controller | Turns the motor **and computes every force effect** | Finer position, smoother damping, tunable filters | Facts partly known |
 | 4 | Radio and rim | Wireless link to the rim | Little, so far | Keep stock |
 
@@ -33,6 +33,10 @@ Improvements worth designing for:
 2. **Better speed estimate.** Stock takes one speed value per 15 position readings and smooths it.
    Damping and friction depend on speed, so a better estimate should feel smoother.
 3. **Filters you can tune**, with the stock behavior as the default.
+4. **Limits in the torque loop**, as OpenFFBoard has: how fast torque may change, and less torque
+   when the wheel spins too fast. Both act on every step of the motor loop, so they can't live in
+   the main chip.
+5. **Smooth steps between game updates.** Games send force far less often than the motor loop runs.
 
 What it needs before any code runs on a motor: current-sensor scaling, motor constants, the
 meaning of the fault inputs, and the safety gate: independent power cutoff, emergency stop,
@@ -41,6 +45,6 @@ then it runs against a simulated motor only.
 
 ## Next steps
 
-1. Main chip: the display menus and the SELECT latch.
+1. Companion app: settings, profiles and menu controls for our firmware, against a simulated wheel.
 2. Motor: a simulated motor, and the effect calculations compared with stock on the same inputs.
 3. On a spare wheel: prove recovery, then try the panel program first.

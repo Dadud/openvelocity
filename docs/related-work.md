@@ -93,6 +93,21 @@ offers a concrete tool or reference for a chip we need to build or recover on.
   effect handling and motor-control architecture. Different MCU (STM32F4), but
   the direct reference for our FFB and HID work.
 
+What we took from reading it and other wheel projects (EV-175), written as our own code:
+
+| Practice | Seen in | Here |
+|---|---|---|
+| Fade force in after start, wake-up or a stop | OpenFFBoard | Done, half a second |
+| Drop all effects when USB sleeps or goes away | OpenFFBoard | Already done |
+| End stop doesn't depend on the game's strength | OpenFFBoard's effect ratio | Already done |
+| A way to cut force right away | OpenFFBoard's stop input | Hold POWER; software only. A hardware cutoff is still required for motor work |
+| Duration 0 means endless | OpenFFBoard; Linux drivers also fixed endless effects | Done |
+| Ignore bad effect numbers, limit bad values | OpenFFBoard, Linux drivers | Already done |
+| Resend an unchanged report when the computer asks | USB HID's idle rate; OpenFFBoard has a timer | Done, at the computer's rate |
+| Settings saved on the wheel | OpenFFBoard, [Arduino-FFB-wheel](https://github.com/ranenbg/Arduino-FFB-wheel) | Done, safe against power loss |
+| Limits on speed and torque change, tunable filters, smoothing between updates | OpenFFBoard | Planned for [motor firmware](open-firmware-plan.md#motor-controller) |
+| Own USB number | [pid.codes](https://pid.codes) for open hardware | Needed before any release |
+
 ### DWIN DGUS II display (report-`0x24` bridge, show-file tooling)
 
 - **[edward1987/opendgus](https://github.com/edward1987/opendgus)** —
@@ -136,6 +151,8 @@ licence, but copying any of its code does — so the rules are:
 | xorbit/CH32V203-makefile-example | BSD-2-Clause | reference (keep notice if copied) |
 | cheyao/comu | no licence detected | reference only; nothing copied |
 | Ultrawipf/OpenFFBoard | MIT | reference for HID PID/FFB architecture |
+| ranenbg/Arduino-FFB-wheel | none stated | readme only; nothing copied |
+| JacKeTUs/universal-pidff | GPL-2.0 | readme only; nothing copied |
 | edward1987/opendgus | GPL-3.0 | tool / protocol cross-check; never copied |
 | ginge/libdgus_ii | MIT | reference; keep notice if copied |
 | Adiakys/SimRig | GPL-3.0 | tool / reference only |

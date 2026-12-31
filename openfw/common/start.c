@@ -74,6 +74,26 @@ int clock_init(void)
     return crystal;
 }
 
+/* The compiler calls these to copy and clear structures. */
+void *memcpy(void *to, const void *from, u32 length)
+{
+    u8 *t = to;
+    const u8 *f = from;
+
+    while (length--)
+        *t++ = *f++;
+    return to;
+}
+
+void *memset(void *to, int value, u32 length)
+{
+    u8 *t = to;
+
+    while (length--)
+        *t++ = (u8)value;
+    return to;
+}
+
 extern u32 _data_load, _data_start, _data_end, _bss_start, _bss_end, _stack_top;
 
 void reset_handler(void)

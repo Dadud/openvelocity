@@ -76,6 +76,7 @@ typedef int s32;
 #define GPIO_BSRR(p) REG32((p) + 0x10u)
 #define GPIO_BRR(p) REG32((p) + 0x14u)
 #define USART1 0x40013800u
+#define USART2 0x40004400u
 #define USART3 0x40004800u
 #define USART_SR(u) REG32((u) + 0x00u)
 #define USART_DR(u) REG32((u) + 0x04u)

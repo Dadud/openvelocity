@@ -25,16 +25,30 @@ Offline catalogues only (`dgus_catalog`, `dgus_pages`, `dgus_bindings`).
 
 ## Menu paths — what is and is not known
 
-- Unknown: which VPs encode page numbers / menu state, and how the on-wheel
-  (rim) menu navigation maps to VP writes. The WP-level mapping (page index ↔
-  VP value ranges, touch-page VPs) needs the per-page VP dump joined against
-  observed screen behaviour — the catalogue side is ready (see above), the
-  observation side is owner-gated.
+The main program picks the page itself, with register 0x0084 (EV-171, EV-172). Read from its code
+and the show file, not yet watched on the screen:
+
+| Page | Screen | Value | Step and range |
+|---|---|---|---|
+| 7 | Dash | see below | |
+| 8 | Menu | | |
+| 10 | Profile | name 0x1335, icon 0x1336 (208 + number) | |
+| 16 | Rotation | 0x1355 | 10, 90–2600 |
+| 26 | Brightness | 0x1386 | 1, 0–10 |
+| 49 | Smoothing | 0x1467 | 1, 0–100 |
+| 50 | Force strength | 0x1468 | 1, 0–100 |
+| 51 | Center spring | 0x1469 | 1, 0–100 |
+| 53 | Damping | 0x146A | 1, 0–100 |
+
+Dash: profile text 0x1004, last control icon 0x1301, strength text 0x1305, force mode text 0x1307,
+rotation 0x130B, firmware text 0x130D, steering dot 0x1311 (pictures 2101–2192), clutch, brake,
+throttle and fourth bar 0x1312–0x1315 (pictures 62–161).
+
 - The 0x24 bridge frames the Tuner sends for UI uploads (`WriteUIPiece`,
   `WriteUIBlock`, `WriteUIComplete` in EV-128) are documented in
   `docs/protocol/tuner-report-layouts.md`.
 
 ## Open
 
-- Page ↔ VP semantic table; on-wheel menu state machine; the RMD's own kernel
+- The remaining pages; the RMD's own kernel
   (absent from the archive).

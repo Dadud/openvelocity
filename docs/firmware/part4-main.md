@@ -108,8 +108,23 @@ In PC mode, `67 64` sends `36 02 03` to the motor chip, waits 90 ms, sets the fi
 that byte to 2 and also erases `0x08030000` to `0x08037000` (EV-164, corrects EV-150). What the
 base loader does with 1 or 2 is in the part of it we don't have.
 
+## Display link
+
+USART2 is the display, at 460800 baud on PA2 and PA3 (EV-170). It speaks DWIN's DGUS II: `5A A5`,
+length, `82` write or `83` read, address, data, high bytes first. Stock's commands (EV-171):
+
+| Bytes | Effect |
+|---|---|
+| `5A A5 07 82 00 84 5A 01 00 PAGE` | Show a page |
+| `5A A5 04 82 00 82 PERCENT` | Brightness |
+| `5A A5 04 83 00 80 02` | Read the setup word. If the last two bits of the reply aren't 1, the picture is turned |
+| `5A A5 07 82 00 80 5A 00 00 29` | Turn it back |
+
+Pages and variables are in the [VP map](../display/vp-map.md). Saved data lives at `0x08039000` and
+`0x0803C000`. We found no use of `0x0803E000` to `0x0803EFFF`; our settings go there (EV-173).
+
 ## Still open
 
-- PC7, PA9, PB2 and the display and Wi-Fi links.
+- PC7, PA9, PB2 and the Wi-Fi link.
 - What PA0, PA1 and PA7 are printed as on the wheel.
 - Whether the radio needs any message before it sends.

@@ -23,7 +23,7 @@ blocked / next task.
 | Gate 1 | Open. Owner-run passive Tuner trace ([capture runbook](protocol/capture-plan.md)) |
 | Gate 2 | Open. Settings writes blocked until a live capture confirms transaction semantics |
 | Hardware posture | Read-only. No device writes, flashing or motor tests ([safety](safety.md)) |
-| Last verified | 331 tests pass; 37/37 archive entries match; evidence register up to EV-169 |
+| Last verified | 362 tests pass; 37/37 archive entries match; evidence register up to EV-175 |
 | Full history | [Checkpoint index](checkpoints/README.md) |
 
 ## Open blockers
@@ -58,7 +58,8 @@ blocked / next task.
 | T9 | Open panel firmware | claude | `openfw/panel` | DONE in simulation, reports match stock (EV-157); never run on hardware | T5 for any flash |
 | T10 | Open main-chip firmware, controls | claude | `openfw/main`, PC only | DONE in simulation, controls match stock (EV-165); never run on hardware | T5 for any flash |
 | T12 | Force feedback in the open main firmware | claude | `openfw/main`: USB force reports, end stops, relay to the motor chip | DONE in simulation: the stock motor program ends up with the same effects, end stops match (EV-167, EV-168); never run on hardware or a real computer | T5 for any flash |
-| T13 | Menus and SELECT latch in the open main firmware | claude | `openfw/main`: display link, settings, bindable buttons | Settings change from the wheel, in simulation | T12 |
+| T13 | Menus and SELECT latch in the open main firmware | claude | `openfw/main`: display link, settings, bindable buttons | DONE in simulation (EV-170 to EV-174): seven settings, four profiles, eight bindable menu controls, saved on the wheel; never run on hardware | T5 for any flash |
+| T14 | Companion app for the open firmware | claude | `openvelocity.settings` and the app: settings, profiles, menu controls | Works against a simulated wheel; no device writes | T13 |
 | T11 | Motor model and effect comparison | unassigned | simulated motor, effects compared with stock | Simulation only; safety gate before hardware | EV-158/159 |
 
 In order:

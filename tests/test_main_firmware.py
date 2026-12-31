@@ -17,13 +17,18 @@ BASE, SAVED = 0x08010000, 0x08039000
 GPIOA, GPIOB, GPIOC, TIM2 = 0x40010800, 0x40010C00, 0x40011000, 0x40000000
 RCC, SYSTICK, AIRCR, IWDG, BKP = 0x40021000, 0xE000E010, 0xE000ED0C, 0x40003000, 0x40006C04
 ADC, FLASH, USB, PMA = 0x40012400, 0x40022000, 0x40005C00, 0x40006000
-USART1, USART3 = 0x40013800, 0x40004800
-MOTOR_RX, MOTOR_TX, RADIO_RX = 5, 4, 3
+USART1, USART2, USART3 = 0x40013800, 0x40004400, 0x40004800
+MOTOR_RX, MOTOR_TX, RADIO_RX, DISPLAY_RX, DISPLAY_TX = 5, 4, 3, 6, 7
+LOG = (0x0803E000, 0x0803E800)  # flash pages for our own settings
 PRESSED = {"VIEW": ("C", 4), "MENU": ("B", 0), "SHARE": ("C", 5), "GUIDE": ("A", 7),
            "POWER": ("A", 0), "SPARE": ("A", 1)}
 
 
 class Restarted(Exception):
+    pass
+
+
+class PowerCut(Exception):
     pass
 
 
@@ -73,13 +78,14 @@ class Board:
 
     symbols: dict[str, int] = {}
 
-    def __init__(self, image: bytes, *, crystal=True, watchdog=True, starts=0, power=0, held=(), saved=None):
+    def __init__(self, image: bytes, *, crystal=True, watchdog=True, starts=0, power=0, held=(), saved=None, log=None):
         self.crystal, self.starts, self.held, self.power = crystal, starts, set(held), power
         self.us = self.reads = self.ticks = self.kicks = 0
         self.toggle = False
         self.sent: list[tuple[int, bytes]] = []
         self.direct = bytearray()
-        self.received = {MOTOR_RX: 0, RADIO_RX: 0}
+        self.received = {MOTOR_RX: 0, RADIO_RX: 0, DISPLAY_RX: 0}
+        self.written: list[tuple[int, bytes]] = []  # to the display
         self.ep = [0, 0]
         self.istr = 0
         self.address = None
@@ -87,10 +93,14 @@ class Board:
         self.unlock: list[int] = []
         self.sim = sim = ThumbSim(image, BASE)
         self.page = bytearray(saved if saved is not None else random.Random(1).randbytes(0x800))
+        self.log = log if log is not None else [bytearray(b"\xff" * 0x800) for _ in LOG]
+        self.pages = {SAVED: self.page, **dict(zip(LOG, self.log))}
+        self.power_cut = None  # writes to flash that still succeed
         self.csr = 1 << 29 if watchdog else 0
         store, load = sim.write, sim.read
 
         def write(addr, size, value):
+            addr &= 0xFFFFFFFF
             if 0x08000000 <= addr < 0x08080000:
                 return self.program(addr, size, value)
             before = self.word(addr & ~3) if addr >= 0x40000000 else 0
@@ -98,8 +108,10 @@ class Board:
             self.wrote(addr, value, before)
 
         def read(addr, size):
-            if SAVED <= addr < SAVED + 0x800:
-                return int.from_bytes(self.page[addr - SAVED:addr - SAVED + size], "little")
+            addr &= 0xFFFFFFFF
+            page = self.pages.get(addr & ~0x7FF)
+            if page is not None:
+                return int.from_bytes(page[addr & 0x7FF:(addr & 0x7FF) + size], "little")
             return load(addr, size)
 
         sim.write, sim.read, sim.io = write, read, self.read
@@ -172,6 +184,10 @@ class Board:
             source, count = self.word(self.dma(MOTOR_TX, 12)), self.word(self.dma(MOTOR_TX, 4))
             self.sent.append((self.ticks, bytes(self.sim.ram[source + i] for i in range(count))))
             self.poke(self.dma(MOTOR_TX, 4), 0)
+        if addr == self.dma(DISPLAY_TX, 0) and value & 1:
+            source, count = self.word(self.dma(DISPLAY_TX, 12)), self.word(self.dma(DISPLAY_TX, 4))
+            self.written.append((self.ticks, bytes(self.sim.ram[source + i] for i in range(count))))
+            self.poke(self.dma(DISPLAY_TX, 4), 0)
         if addr == USART1 + 4:
             self.direct.append(value)
         if addr == FLASH + 4:
@@ -182,8 +198,7 @@ class Board:
             if value & 0x40:
                 assert value == 0x42 and self.unlock == [0x45670123, 0xCDEF89AB]
                 self.erased.append(self.word(FLASH + 20))
-                assert self.erased[-1] == SAVED
-                self.page[:] = b"\xff" * 0x800
+                self.pages[self.erased[-1]][:] = b"\xff" * 0x800
         if addr in (USB, USB + 4):
             n = (addr - USB) // 4
             now = self.ep[n]
@@ -195,9 +210,14 @@ class Board:
             self.address = value
 
     def program(self, addr, size, value):
-        assert size == 2 and self.unlock and self.word(FLASH + 16) == 1 and SAVED <= addr < SAVED + 0x800
-        assert self.page[addr - SAVED:addr - SAVED + 2] == b"\xff\xff"
-        self.page[addr - SAVED:addr - SAVED + 2] = value.to_bytes(2, "little")
+        assert size == 2 and self.unlock and self.word(FLASH + 16) == 1
+        page, at = self.pages[addr & ~0x7FF], addr & 0x7FF
+        assert page[at:at + 2] == b"\xff\xff"
+        if self.power_cut is not None:
+            if not self.power_cut:
+                raise PowerCut
+            self.power_cut -= 1
+        page[at:at + 2] = value.to_bytes(2, "little")
 
     # -- running ----------------------------------------------------------------------
     def until(self, done, limit=3_000_000):
@@ -320,10 +340,10 @@ def test_image_fits_and_every_interrupt_restarts(image):
 def test_clock_links_and_power_rails(image):
     b = board(image)
     assert b.word(RCC + 4) & 0x3FFFFF == 0x1D840A and not b.word(RCC + 4) >> 22 & 1  # 72 MHz, USB at 48
-    assert b.word(USART1 + 8) == 18 and b.word(USART3 + 8) == 39
+    assert b.word(USART1 + 8) == 18 and b.word(USART3 + 8) == 39 and b.word(USART2 + 8) == 78
     assert [b.level(GPIOA, 8), b.level(GPIOA, 4), b.level(GPIOB, 14)] == [1, 1, 0]
     b = board(image, crystal=False)  # still runs, without USB
-    assert b.word(USART1 + 8) == 16 and b.word(USART3 + 8) == 35 and not b.word(RCC + 0x1C) >> 23 & 1
+    assert b.word(USART1 + 8) == 16 and b.word(USART3 + 8) == 35 and b.word(USART2 + 8) == 69 and not b.word(RCC + 0x1C) >> 23 & 1
 
 
 def test_stays_off_until_the_power_button(image):
@@ -486,6 +506,13 @@ def test_reports_go_out_only_on_change_and_none_are_lost_in_sleep(ready):
     ready.istr |= 0x1000
     ready.run(5)
     assert bits(ready.packet(1)) == set()
+    assert ready.request(0x21, 10, 25 << 8) == b""  # "again every 100 ms, please"
+    came = []
+    for _ in range(330):
+        ready.run(1)
+        if ready.packet(1):
+            came.append(ready.ticks)
+    assert len(came) == 3 and {b - a for a, b in zip(came, came[1:])} <= {99, 100, 101}
 
 
 # -- the other chips ------------------------------------------------------------------------
@@ -500,9 +527,14 @@ def test_aligns_the_motor_then_sends_settings(ready):
     ready.sent.clear()
     ready.feed(motor_status(500), times=200)
     frames = [m for _, m in ready.sent if m[0] == 0x45]
-    want = b"\x45\x01\0\0" + (900).to_bytes(2, "little") + bytes([0, 25, 100, 25, 25, 0, 0, 0, 0])
-    first = frames.count(with_sum(want + b"\1"))  # stock marks its first 15 settings too
-    assert 13 <= first <= 16 and frames[first:] == [with_sum(want + b"\0")] * (len(frames) - first) and frames[first:]
+
+    def settings(strength, first):
+        body = b"\x45\x01\0\0" + (900).to_bytes(2, "little") + bytes([0, strength, 100, strength, strength, 0, 0, 0, 0])
+        return with_sum(body + bytes([first]))
+
+    first = sum(f[15] for f in frames)  # stock marks its first 15 settings too
+    assert 13 <= first <= 16 and len(frames) > first
+    assert frames == [settings(min(i, 25), i < first) for i in range(len(frames))]  # half a second to full
 
 
 def test_steering(ready):

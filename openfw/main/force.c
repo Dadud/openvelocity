@@ -181,7 +181,7 @@ void force_report(const u8 *report, u32 length)
     case SET_EFFECT:
         if (!body[2] || body[2] > EFFECT_TYPES)
             return;
-        if (get16(body + 3) > NO_END) {
+        if (!get16(body + 3) || get16(body + 3) > NO_END) { /* 0 also means endless */
             body[3] = (u8)NO_END;
             body[4] = NO_END >> 8;
         }

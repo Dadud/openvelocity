@@ -10,18 +10,21 @@
  *  1. There is always a way back into the loader: the 67 64 command, View and Menu held at
  *     power-on, or three starts in a row that each last under ten seconds.
  *  2. Force needs a live computer: with USB gone or asleep, every effect is dropped and every
- *     strength sent is 0. Only the end stops remain, limited as in stock.
+ *     strength sent is 0. Only the end stops remain, limited as in stock. Force comes back
+ *     gradually, and holding the power button takes all of it away, end stops included.
  *  3. No interrupts, and nothing in the main loop waits. A hang trips the watchdog.
  *  4. Only documented STM32F103 features at 72 MHz.
  */
+#include "display.h"
 #include "force.h"
+#include "menu.h"
+#include "settings.h"
 #include "start.h"
 #include "usb.h"
 
 #define SAVED_PAGE 0x08039000u     /* first byte tells the loader what to do */
 #define PAGE_SIZE 0x800u
 #define STAY_IN_LOADER 1u
-#define ROTATION 900u              /* degrees from lock to lock */
 #define COUNTS_PER_DEGREE_X2 91    /* 45.5 position counts per degree */
 
 /* ---- time --------------------------------------------------------------------------- */
@@ -142,6 +145,7 @@ static void enter_loader(void)
     u32 i;
 
     usb_stop();
+    settings_flush();
     /* The motor chip and panel follow us into their own loaders, as with stock. */
     DMA_CCR(4) = 0;
     USART_CR3(USART1) = 0;
@@ -270,6 +274,7 @@ static void radio_frame(const u8 *f)
     if (f[0] == 0x24 && f[1] == 0x01 && (sum16(f, 14) & 0xFFu) == f[14]) {
         copy(rim, f, sizeof rim);
         rim_time = now_ms;
+        menu_dials((s8)f[12], (s8)f[13]);
     }
     if (f[21] == 0x23 && (f[22] == 0x01 || f[22] == 0x11) && sum16(f + 21, 10) == get16(f + 31)) {
         copy(pedals, f + 21, sizeof pedals);
@@ -331,25 +336,23 @@ static void drop_stale(void)
 #define ALIGNED 0x20u
 #define ALIGNING 0x04u
 
-/*
- * Percentages, stock's lowest choices: a game's force, its springs and its dampers. A game
- * still sets its own strength on top. SMOOTHING is stock's default filter choice.
- */
-#define FORCE_STRENGTH 25u
-#define SPRING_STRENGTH 25u
-#define DAMPER_STRENGTH 25u
-#define SMOOTHING 100u
 #define MOTOR_GAP_MS 4u        /* the motor chip needs this long between messages */
 #define SETTINGS_MS 20u
 #define END_STOP_MAX 9500      /* stock's limit */
 #define GENTLE_MS 20000u       /* a third of the end-stop torque this long after aligning */
 
+#define FADE_MS 500u           /* from no force to the chosen strengths */
+#define LET_GO_MS 300u         /* hold the power button this long to cut all force */
+#define NEW_LIMIT_MS 3000u     /* and this long after the rotation setting changes */
+
 static u32 aligned_ms;         /* how long the motor chip has known its position */
+static u32 new_limit_ms;
+static u32 power_held;         /* how long, in milliseconds */
 
 /* Pushes back past the end of the rotation, harder the further it goes. */
 static s32 end_stop(void)
 {
-    s32 limit = (s32)(ROTATION * COUNTS_PER_DEGREE_X2 / 4u) + 100;
+    s32 limit = (s32)(profile()->rotation * COUNTS_PER_DEGREE_X2 / 4u) + 100;
     s32 position = (s32)(get16(status + 4) | get16(status + 6) << 16), over, torque;
 
     if (position > limit)
@@ -363,26 +366,33 @@ static s32 end_stop(void)
     torque = over * 57 / 10;
     if (torque > END_STOP_MAX)
         torque = END_STOP_MAX;
-    if (aligned_ms < GENTLE_MS)
+    if (aligned_ms < GENTLE_MS || new_limit_ms)
         torque /= 3;
     return position > 0 ? -torque : torque;
 }
 
 static void motor_settings(void)
 {
-    u32 torque = (u32)end_stop(), sum;
+    const struct profile *p = profile();
+    static u32 fade;
+    u32 cut = power_held >= LET_GO_MS, torque = cut ? 0 : (u32)end_stop(), sum;
+
+    if (cut)
+        new_limit_ms = NEW_LIMIT_MS; /* the end stops come back gently too */
+    if (cut || !usb_ready() || aligned_ms < SETTINGS_MS)
+        fade = 0;
+    else if (fade < FADE_MS)
+        fade += SETTINGS_MS;
 
     motor_tx[1] = 0x01;
     motor_tx[2] = (u8)torque;
     motor_tx[3] = (u8)(torque >> 8);
-    motor_tx[4] = (u8)ROTATION;
-    motor_tx[5] = (u8)(ROTATION >> 8);
-    if (usb_ready()) {
-        motor_tx[7] = FORCE_STRENGTH;
-        motor_tx[9] = DAMPER_STRENGTH;
-        motor_tx[10] = SPRING_STRENGTH;
-    }
-    motor_tx[8] = SMOOTHING;
+    motor_tx[4] = (u8)p->rotation;
+    motor_tx[5] = (u8)(p->rotation >> 8);
+    motor_tx[7] = (u8)(p->force * fade / FADE_MS);
+    motor_tx[9] = (u8)(p->damper * fade / FADE_MS);
+    motor_tx[10] = (u8)(p->spring * fade / FADE_MS);
+    motor_tx[8] = p->smoothing;
     motor_tx[15] = aligned_ms < 300u; /* stock marks its first 15 settings */
     sum = sum16(motor_tx, 16);
     motor_tx[16] = (u8)sum;
@@ -393,8 +403,15 @@ static void motor_settings(void)
 /* Called every millisecond. */
 static void motor_talk(void)
 {
-    static u32 gap, settings_in;
+    static u32 gap, settings_in, rotation;
     u32 aligned = status_ok && status[2] & ALIGNED;
+
+    if (rotation != profile()->rotation) {
+        if (rotation) /* not at power-on */
+            new_limit_ms = NEW_LIMIT_MS;
+        rotation = profile()->rotation;
+    } else if (new_limit_ms)
+        new_limit_ms--;
 
     aligned_ms = aligned ? aligned_ms + 1u : 0;
     force_link(aligned);
@@ -438,7 +455,7 @@ static const struct { u32 port; u8 pin; } own_pins[OWN_BUTTONS] = {
 #define POWER_TAP_MS 60u       /* how long a game sees a short press */
 
 static u8 own[OWN_BUTTONS];
-static u32 power_tap, power_held;
+static u32 power_tap;
 
 static u32 pressed_now(u32 i) { return !(GPIO_IDR(own_pins[i].port) >> own_pins[i].pin & 1u); }
 
@@ -492,7 +509,7 @@ static void raise16(u32 at, u32 value)
 /* Left is positive in the motor chip's count and negative in the report. */
 static u32 steering(void)
 {
-    s32 half = (s32)(ROTATION * COUNTS_PER_DEGREE_X2 / 4u);
+    s32 half = (s32)(profile()->rotation * COUNTS_PER_DEGREE_X2 / 4u);
     s32 position = (s32)(get16(status + 4) | get16(status + 6) << 16);
 
     if (!(status[2] & ALIGNED) || position == 0)
@@ -596,8 +613,14 @@ static void hat(u32 pad)
 /* Called every millisecond: the click lengths above count calls. */
 static void report_build(void)
 {
-    u32 r4 = rim[4], r5 = rim[5], panel_bits, i, left, right;
+    u32 hidden = menu_hides() >> 1, panel_bits, i, left, right; /* bit 0 is now control 1 */
+    u32 r4 = rim[4] & ~hidden, r5 = rim[5] & ~(hidden >> 8), r6 = rim[6] & ~(hidden >> 12);
     s8 e1 = (s8)rim[12], e2 = (s8)rim[13];
+
+    if (hidden >> (e1 < 0 ? E1_LEFT - 1u : E1_RIGHT - 1u) & 1u)
+        e1 = 0;
+    if (hidden >> (e2 < 0 ? E2_LEFT - 1u : E2_RIGHT - 1u) & 1u)
+        e2 = 0;
 
     clear(report, sizeof report);
     report[0] = CONTROL_REPORT;
@@ -619,10 +642,10 @@ static void report_build(void)
     set_bit(49, 4, e1 < 0);
     set_bit(49, 5, e1 > 0);
     report[50] = (u8)((r4 >> 4 & 3u) | (r4 & 0x0Fu) << 2);
-    report[52] = (u8)((rim[6] >> 4 & 1u) | (rim[6] >> 6 & 1u) << 1 | (rim[6] >> 7) << 2 |
-                      (rim[6] >> 5 & 1u) << 3);
+    report[52] = (u8)((r6 >> 4 & 1u) | (r6 >> 6 & 1u) << 1 | (r6 >> 7 & 1u) << 2 |
+                      (r6 >> 5 & 1u) << 3);
     report[53] = (u8)((r4 >> 6 & 1u) << 5 | (r4 >> 7) << 6);
-    hat(rim[6] >> 4);
+    hat(r6 >> 4 & 0xFu);
 
     /* the base's own buttons */
     set_bit(18, 0, own[GUIDE]);
@@ -669,6 +692,7 @@ static void report_build(void)
 static void report_poll(void)
 {
     static int was_ready;
+    static u32 sent_ms;
     u32 i;
 
     if (!was_ready)
@@ -679,8 +703,12 @@ static void report_poll(void)
     report_build();
     for (i = 0; i < CONTROL_SIZE && report[i] == sent[i]; i++)
         ;
-    if (i < CONTROL_SIZE && usb_send(report))
+    if (i == CONTROL_SIZE && (!usb_idle() || now_ms - sent_ms < usb_idle()))
+        return;
+    if (usb_send(report)) {
         copy(sent, report, CONTROL_SIZE);
+        sent_ms = now_ms;
+    }
 }
 
 /* ---- commands from the computer ----------------------------------------------------- */
@@ -698,6 +726,16 @@ void usb_received(const u8 *data, u32 length)
 int usb_room(void) { return force_room(); }
 void usb_create_effect(u32 type) { force_create(type); }
 const u8 *usb_effect_created(void) { return force_loaded(); }
+int usb_new_settings(const u8 *r) { return settings_replace(r + 1); }
+
+const u8 *usb_settings(void)
+{
+    static u8 answer[1u + sizeof settings];
+
+    answer[0] = SETTINGS_REPORT;
+    copy(answer + 1, (const u8 *)&settings, sizeof settings);
+    return answer;
+}
 
 /* A computer that leaves or falls asleep takes its effects with it. */
 static void force_poll(void)
@@ -708,6 +746,25 @@ static void force_poll(void)
     if (was_ready && !ready)
         force_reset();
     was_ready = ready;
+}
+
+/* ---- the wheel's screen ------------------------------------------------------------- */
+
+/* 0 to 65535 as one of the bar's 100 pictures. */
+static u32 bar(u32 at) { return 62u + get16(report + at) * 99u / 0xFFFFu; }
+
+/* Called every millisecond, before the report is built. */
+static void screen_poll(void)
+{
+    s32 wheel = (s16)get16(report + 1);
+
+    menu_poll((u32)rim[4] << 1 | (u32)rim[5] << 9 | (u32)(rim[6] >> 4) << 17);
+    display_set(STEERING_DOT, (u32)(2101 + (wheel + 32768) * 91 / 65535));
+    display_set(CLUTCH_BAR, bar(11));
+    display_set(BRAKE_BAR, bar(9));
+    display_set(THROTTLE_BAR, bar(7));
+    display_set(FOURTH_BAR, 62);
+    display_poll();
 }
 
 /* ---- power -------------------------------------------------------------------------- */
@@ -734,6 +791,7 @@ static void switch_on(void)
     GPIO_BSRR(GPIOA) = POWER_LED;
     motor_link_init();
     radio_link_init();
+    display_start(crystal);
     wait_ms(5);
     GPIO_BSRR(GPIOA) = MOTOR_POWER;
     GPIO_BRR(GPIOB) = RADIO_RESET;
@@ -744,6 +802,7 @@ static void switch_off(void)
 {
     usb_stop();
     GPIO_BRR(GPIOA) = MOTOR_POWER;
+    settings_flush();
     wait_ms(5);
     GPIO_BRR(GPIOA) = PA4_RAIL | POWER_LED;
     /* Wait for the button to be let go, or we would switch straight back on. */
@@ -774,6 +833,7 @@ int main(void)
     }
     BKP_DR1 = (BKP_DR1 & 0xFFFFu) + 1u;
 
+    settings_load();
     if (!crashed)
         wait_for_power();
     switch_on();
@@ -800,7 +860,9 @@ int main(void)
             switch_off();
         drop_stale();
         force_poll();
+        settings_poll();
         motor_talk();
+        screen_poll();
         report_poll();
         if (!started && now_ms >= 10000u) {
             started = 1;
