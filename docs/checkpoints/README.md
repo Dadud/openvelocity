@@ -81,3 +81,4 @@ without editing the same lines.
 - [2026-12-31: firmware, screen mode, button binds and the power button](2026-12-31-firmware-screen-mode-and-binds.md)
 - [2026-12-31: firmware, updates that go wrong](2026-12-31-firmware-failed-updates.md)
 - [2026-12-31: firmware, methods taken from Ferrite](2026-12-31-firmware-ferrite-methods.md)
+- [2026-12-31: firmware, install and return tool](2026-12-31-firmware-install-tool.md)

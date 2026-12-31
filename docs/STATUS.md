@@ -23,7 +23,7 @@ blocked / next task.
 | Gate 1 | Open. Owner-run passive Tuner trace ([capture runbook](protocol/capture-plan.md)) |
 | Gate 2 | Open. Settings writes blocked until a live capture confirms transaction semantics |
 | Hardware posture | Read-only. No device writes, flashing or motor tests ([safety](safety.md)) |
-| Last verified | 443 tests pass; 37/37 archive entries match; evidence register up to EV-197 |
+| Last verified | 468 tests pass; 37/37 archive entries match; evidence register up to EV-198 |
 | Full history | [Checkpoint index](checkpoints/README.md) |
 
 ## Open blockers
@@ -67,12 +67,11 @@ blocked / next task.
 
 In order (goal: one release with both the open firmware and the companion app):
 
-1. **P0** — the install and return tool, simulated. Interrupted and damaged updates are simulated
-   (EV-194, EV-195).
-2. **P0** — run our main program against the stock panel program in simulation.
-3. **P1** — let the companion recognise our firmware, and our own USB ID, before any link to a
+1. **P0** — run our main program against the stock panel program in simulation. The install and
+   return tool is done for the simulated wheel (EV-198).
+2. **P1** — let the companion recognise our firmware, and our own USB ID, before any link to a
    real wheel. Settings writes need the owner to accept decision 0003.
-4. **After v1** — T11: motor model and a limit on how fast force can turn round (EV-190, EV-191);
+3. **After v1** — T11: motor model and a limit on how fast force can turn round (EV-190, EV-191);
    F1-style rim, headphone jack, the rest of the panel lights.
 5. **Owner only** — a read-only backup of the chips or a spare wheel (T5), then a decision on
    each first flash.

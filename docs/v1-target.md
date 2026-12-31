@@ -15,7 +15,7 @@ companion app, and anyone can put stock back.
 | Power button | **Exactly like stock by default.** Any extra use is something the player turns on, and holding it always switches off | Stock's timing, read from its code, works in simulation. Not yet compared with the wheel |
 | Button binds | Short press and long press can do different things. A bind can be a game button, a spare button (for push-to-talk) or a PC media key (volume, mute) | Works in simulation: 16 binds |
 | Companion app | Shows live controls; changes our firmware's settings | Live controls work. Every setting above can be changed, on a simulated wheel only |
-| Install and return | One clear way to install ours and to put stock back | **Not built.** Only an update simulator exists |
+| Install and return | One clear way to install ours and to put stock back | Built, for a simulated wheel only. [What it still needs](protocol/firmware-update.md#our-install-and-return-tool) |
 
 The motor, radio, rim and display keep their stock programs. So does the panel, unless ours turns
 out to be needed.
@@ -60,7 +60,7 @@ On the screen, a change works at once. A keeps it; B undoes it, or leaves when t
 
 ## Order of work
 
-1. Questions 6 and 7 on paper and in simulation (question 1 is done), then the install and return tool, simulated.
+1. Questions 6 and 7 on paper and in simulation. Question 1 and the install and return tool, simulated, are done.
    The power button, screen mode, button binds and their settings page are done in simulation.
 2. The two-minute power button check.
 3. The owner decides between a spare wheel (recommended) and opening the current one.

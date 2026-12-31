@@ -92,3 +92,27 @@ The main program (part 4). It gets rewritten in any update, and the SELECT latch
 A first patch is built and tested in simulation: [firmware patches](../../tools/firmware-patch/README.md).
 We have not found the power button in the main or panel program (EV-154), so changing what it does
 needs more work.
+
+## Our install and return tool
+
+`src/openvelocity/installer.py` installs our main program and puts stock back, **on a simulated wheel
+only**. It refuses a real one. To watch it work, with the power cut halfway:
+
+```powershell
+python openfw/build.py generated/openfw
+python -m openvelocity.installer generated/openfw/main.bin --fault cut
+```
+
+- It starts only with a stock 1.92 copy that matches the archive's record, and only on a wheel that runs
+  stock 1.92 or our program.
+- It writes the main chip and nothing else.
+- Before touching the wheel it leaves a note on disk. After a power cut, running it again carries on.
+- When a reply is missing it starts over from the erase, three times at most, and never sends "finish".
+
+What has to be known before it may meet a real wheel (EV-198):
+
+1. Does the base loader answer every packet? If it doesn't, the tool stops right after the erase, and
+   the stock Tuner has to put stock back.
+2. Does the loader stay in update mode after a power cut, and does Menu + View open it?
+3. How a wheel tells us it runs our program. The simulated wheel simply knows.
+4. Decision 0003 accepted, and the owner's yes for each flash.

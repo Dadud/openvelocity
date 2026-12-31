@@ -25,6 +25,7 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 ### firmware
 
+- A tool that installs our main program and puts stock back, on a simulated wheel only (`python -m openvelocity.installer`). It writes only the main chip, needs a checked stock copy first, and picks up an interrupted update.
 - Methods taken from the Ferrite project (`docs/methods.md`): numbered rules with a test for each, a check of what the compiled programs can write and how much stack they need (`openfw/check.py`), and random use of the simulated wheel that shrinks failures (`tests/monkey.py`).
 - `tools/beamng/record.py` records BeamNG's force next to the wheel's reports, to catch a shut-off. It only listens to the wheel.
 - The simulated motor chip runs the stock force code on a kerb hit and a wall hit (`python -m openvelocity.motor_bench`); the offline interpreter gained single-precision instructions.
