@@ -21,5 +21,5 @@ Offline work only. Nothing was sent to a wheel.
 
 ## Open
 
-- The owner picks the USB number (O-08). They accepted decision 0003 on 2026-12-31; whether the app may set force strengths is open (O-04).
+- The owner puts off the USB number until a release is near (O-08). They accepted decision 0003 on 2026-12-31; whether the app may set force strengths is open (O-04).
 - Windows' own view of the new report lengths was worked out from the descriptor, not seen on a PC.

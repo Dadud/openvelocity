@@ -31,6 +31,6 @@ Order within a group is by how much it moves the release or teaches us.
 | O-05 | Passive recording of the stock Tuner | [Capture plan](protocol/capture-plan.md); needs one restart for USBPcap |
 | O-06 | Shut-off recording | `python tools/beamng/record.py --steps 100`, at normal force |
 | O-07 | Chip markings and debug pads | Only if a wheel gets opened anyway |
-| O-08 | **v1** Our USB number | Choose, then send the [prepared request](decisions/0009-recognising-our-firmware.md#the-usb-number). Needed before a release, not before |
+| O-08 | **v1** Our USB number | The owner chose on 2026-12-31 to wait until a release is near. Ask again a couple of months before, because answers can take weeks. The [request is prepared](decisions/0009-recognising-our-firmware.md#the-usb-number) |
 
 Dropped by the owner: a first flash that reads the wheel's memory out. Parked: Linux surveys, new devices, cosmetic work.

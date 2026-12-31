@@ -1,6 +1,7 @@
 # Decision 0009: how the app recognises our firmware, and our USB number
 
-Date: 2026-12-31 · Status: recognition built, in simulation only. **The USB number waits for the owner.**
+Date: 2026-12-31 · Status: recognition built, in simulation only. **The owner chose to
+apply for a USB number only when a release is near.** Until then we keep the test number
 
 ## Context
 
