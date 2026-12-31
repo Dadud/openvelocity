@@ -9,10 +9,12 @@
  * Rules this program must keep:
  *  1. There is always a way back into the loader: the 67 64 command, View and Menu held at
  *     power-on, or three starts in a row that each last under ten seconds.
- *  2. It never asks for force. The end-stop torque and every force setting it sends are 0.
+ *  2. Force needs a live computer: with USB gone or asleep, every effect is dropped and every
+ *     strength sent is 0. Only the end stops remain, limited as in stock.
  *  3. No interrupts, and nothing in the main loop waits. A hang trips the watchdog.
  *  4. Only documented STM32F103 features at 72 MHz.
  */
+#include "force.h"
 #include "start.h"
 #include "usb.h"
 
@@ -159,7 +161,7 @@ static void enter_loader(void)
 
 /* ---- serial links ------------------------------------------------------------------- */
 
-static u8 motor_rx[256], radio_rx[256], motor_tx[20];
+static u8 motor_rx[256], radio_rx[256], motor_tx[FORCE_FRAME];
 static u8 motor_start, radio_start;
 static u8 status[30], status_ok;   /* last good frame from the motor chip */
 static u8 rim[21], pedals[12], panel[10], accessories[10];
@@ -230,13 +232,25 @@ static void motor_send(u32 length)
     DMA_CCR(4) = 0x91u;
 }
 
-/* The motor chip's frames follow each other closely, so find them by header and checksum. */
+/*
+ * The motor chip's frames follow each other closely, so find them by header and checksum.
+ * Its 3-byte "force message received" has neither, so it only counts between frames.
+ */
 static void motor_receive(void)
 {
-    u8 head = (u8)(256u - DMA_CNDTR(5)), frame[30], i;
+    u8 head = (u8)(256u - DMA_CNDTR(5)), frame[30], i, have;
 
-    while ((u8)(head - motor_start) >= sizeof frame) {
-        if (motor_rx[motor_start] == 0x25 && motor_rx[(u8)(motor_start + 1u)] == 0x01) {
+    while ((have = (u8)(head - motor_start)) >= 3u) {
+        u8 a = motor_rx[motor_start], b = motor_rx[(u8)(motor_start + 1u)];
+
+        if (a == 0x1E && b == 0x03 && !motor_rx[(u8)(motor_start + 2u)]) {
+            force_confirmed();
+            motor_start = (u8)(motor_start + 3u);
+            continue;
+        }
+        if (a == 0x25 && b == 0x01) {
+            if (have < sizeof frame)
+                break;
             for (i = 0; i < sizeof frame; i++)
                 frame[i] = motor_rx[(u8)(motor_start + i)];
             if (sum16(frame, 28) == get16(frame + 28)) {
@@ -317,29 +331,100 @@ static void drop_stale(void)
 #define ALIGNED 0x20u
 #define ALIGNING 0x04u
 
-/* Called every 10 ms. */
-static void motor_talk(void)
-{
-    u32 sum;
+/*
+ * Percentages, stock's lowest choices: a game's force, its springs and its dampers. A game
+ * still sets its own strength on top. SMOOTHING is stock's default filter choice.
+ */
+#define FORCE_STRENGTH 25u
+#define SPRING_STRENGTH 25u
+#define DAMPER_STRENGTH 25u
+#define SMOOTHING 100u
+#define MOTOR_GAP_MS 4u        /* the motor chip needs this long between messages */
+#define SETTINGS_MS 20u
+#define END_STOP_MAX 9500      /* stock's limit */
+#define GENTLE_MS 20000u       /* a third of the end-stop torque this long after aligning */
 
-    if (DMA_CNDTR(4))
-        return;
-    clear(motor_tx, sizeof motor_tx);
-    motor_tx[0] = 0x45;
-    if (!(status[2] & ALIGNED)) {
-        if (status[2] & ALIGNING)
-            return;
-        motor_tx[1] = 0x0F; /* find the wheel's position */
-        motor_send(4);
-        return;
-    }
-    motor_tx[1] = 0x01; /* settings: no end-stop torque, no force */
+static u32 aligned_ms;         /* how long the motor chip has known its position */
+
+/* Pushes back past the end of the rotation, harder the further it goes. */
+static s32 end_stop(void)
+{
+    s32 limit = (s32)(ROTATION * COUNTS_PER_DEGREE_X2 / 4u) + 100;
+    s32 position = (s32)(get16(status + 4) | get16(status + 6) << 16), over, torque;
+
+    if (position > limit)
+        over = position - limit;
+    else if (position < -limit)
+        over = -limit - position;
+    else
+        return 0;
+    if (over > 2000)
+        over = 2000; /* already far past the maximum below */
+    torque = over * 57 / 10;
+    if (torque > END_STOP_MAX)
+        torque = END_STOP_MAX;
+    if (aligned_ms < GENTLE_MS)
+        torque /= 3;
+    return position > 0 ? -torque : torque;
+}
+
+static void motor_settings(void)
+{
+    u32 torque = (u32)end_stop(), sum;
+
+    motor_tx[1] = 0x01;
+    motor_tx[2] = (u8)torque;
+    motor_tx[3] = (u8)(torque >> 8);
     motor_tx[4] = (u8)ROTATION;
     motor_tx[5] = (u8)(ROTATION >> 8);
+    if (usb_ready()) {
+        motor_tx[7] = FORCE_STRENGTH;
+        motor_tx[9] = DAMPER_STRENGTH;
+        motor_tx[10] = SPRING_STRENGTH;
+    }
+    motor_tx[8] = SMOOTHING;
+    motor_tx[15] = aligned_ms < 300u; /* stock marks its first 15 settings */
     sum = sum16(motor_tx, 16);
     motor_tx[16] = (u8)sum;
     motor_tx[17] = (u8)(sum >> 8);
     motor_send(18);
+}
+
+/* Called every millisecond. */
+static void motor_talk(void)
+{
+    static u32 gap, settings_in;
+    u32 aligned = status_ok && status[2] & ALIGNED;
+
+    aligned_ms = aligned ? aligned_ms + 1u : 0;
+    force_link(aligned);
+    if (settings_in)
+        settings_in--;
+    if (gap) {
+        gap--;
+        return;
+    }
+    if (DMA_CNDTR(4))
+        return;
+    if (settings_in) {
+        if (aligned && force_frame(motor_tx, now_ms)) {
+            motor_send(FORCE_FRAME);
+            gap = MOTOR_GAP_MS - 1u;
+        }
+        return;
+    }
+    if (!aligned && status[2] & ALIGNING)
+        return;
+    clear(motor_tx, sizeof motor_tx);
+    motor_tx[0] = 0x45;
+    settings_in = SETTINGS_MS;
+    gap = MOTOR_GAP_MS - 1u;
+    if (aligned)
+        motor_settings();
+    else {
+        motor_tx[1] = 0x0F; /* find the wheel's position */
+        motor_send(4);
+    }
 }
 
 /* ---- the base's own buttons --------------------------------------------------------- */
@@ -606,6 +691,23 @@ void usb_received(const u8 *data, u32 length)
 {
     if (length >= 2u && data[0] == COMMAND_REPORT && data[1] == 0x64)
         loader_wanted = 1;
+    else
+        force_report(data, length);
+}
+
+int usb_room(void) { return force_room(); }
+void usb_create_effect(u32 type) { force_create(type); }
+const u8 *usb_effect_created(void) { return force_loaded(); }
+
+/* A computer that leaves or falls asleep takes its effects with it. */
+static void force_poll(void)
+{
+    static int was_ready;
+    int ready = usb_ready();
+
+    if (was_ready && !ready)
+        force_reset();
+    was_ready = ready;
 }
 
 /* ---- power -------------------------------------------------------------------------- */
@@ -697,8 +799,8 @@ int main(void)
         if (own_buttons_poll())
             switch_off();
         drop_stale();
-        if (now_ms % 10u == 0)
-            motor_talk();
+        force_poll();
+        motor_talk();
         report_poll();
         if (!started && now_ms >= 10000u) {
             started = 1;

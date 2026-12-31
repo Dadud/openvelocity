@@ -375,6 +375,11 @@ class ThumbSim:
                      4: _sx(val & 0xFF, 8) & M32, 5: val & 0xFF}[kind]
         elif h1 & 0xFFF0 == 0xFAB0 and h2 & 0xF0F0 == 0xF080:  # CLZ
             r[rd] = 32 - r[rm].bit_length()
+        elif h1 & 0xFFD0 == 0xFB80 and h2 >> 4 & 15 == 0:  # SMULL, UMULL
+            a, b = r[rn], r[rm]
+            if not h1 >> 5 & 1:
+                a, b = _sx(a, 32), _sx(b, 32)
+            r[rt], r[rd] = a * b & M32, a * b >> 32 & M32
         elif h1 & 0xFFF0 == 0xFB00 and h2 >> 4 & 15 in (0, 1):
             acc = 0 if rt == 15 else r[rt]
             prod = r[rn] * r[rm]

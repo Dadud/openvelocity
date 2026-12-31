@@ -23,7 +23,7 @@ blocked / next task.
 | Gate 1 | Open. Owner-run passive Tuner trace ([capture runbook](protocol/capture-plan.md)) |
 | Gate 2 | Open. Settings writes blocked until a live capture confirms transaction semantics |
 | Hardware posture | Read-only. No device writes, flashing or motor tests ([safety](safety.md)) |
-| Last verified | 276 tests pass; 37/37 archive entries match; evidence register up to EV-159 |
+| Last verified | 329 tests pass; 37/37 archive entries match; evidence register up to EV-168 |
 | Full history | [Checkpoint index](checkpoints/README.md) |
 
 ## Open blockers
@@ -56,8 +56,9 @@ blocked / next task.
 | T7 | Autonomous research completion (W1-W7) + live Tuner walk | hermes | `docs/research-plan.md` closure rows; Tuner live walk done (EV-135 to EV-137) | Open rows listed per closure row | live capture optional |
 | T8 | SELECT latch patch | claude | `tools/firmware-patch/`, `fwpatch`, `thumb_sim` | DONE in simulation against the real stock code (EV-155); never run on hardware | T5 for any flash |
 | T9 | Open panel firmware | claude | `openfw/panel` | DONE in simulation, reports match stock (EV-157); never run on hardware | T5 for any flash |
-| T10 | Open main-chip firmware, controls | claude | `openfw/main`, PC only | DONE in simulation, controls match stock (EV-165); no force feedback; never run on hardware | T5 for any flash |
-| T12 | Force feedback in the open main firmware | claude | `openfw/main`: USB force reports, end stops, relay to the motor chip | Same messages to the motor chip as stock for the same game input, in simulation | T10 |
+| T10 | Open main-chip firmware, controls | claude | `openfw/main`, PC only | DONE in simulation, controls match stock (EV-165); never run on hardware | T5 for any flash |
+| T12 | Force feedback in the open main firmware | claude | `openfw/main`: USB force reports, end stops, relay to the motor chip | DONE in simulation: the stock motor program ends up with the same effects, end stops match (EV-167, EV-168); never run on hardware or a real computer | T5 for any flash |
+| T13 | Menus and SELECT latch in the open main firmware | claude | `openfw/main`: display link, settings, bindable buttons | Settings change from the wheel, in simulation | T12 |
 | T11 | Motor model and effect comparison | unassigned | simulated motor, effects compared with stock | Simulation only; safety gate before hardware | EV-158/159 |
 
 In order:

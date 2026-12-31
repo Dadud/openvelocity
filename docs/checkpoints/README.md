@@ -72,3 +72,4 @@ without editing the same lines.
 - [2026-12-30: firmware, the update path re-read and the first patch](2026-12-30-firmware-update-path-and-first-patch.md)
 - [2026-12-30: firmware, our own panel program and the open firmware plan](2026-12-30-firmware-open-panel.md)
 - [2026-12-30: firmware, our own main program, controls only](2026-12-30-firmware-open-main.md)
+- [2026-12-30: firmware, force feedback in our main program](2026-12-30-firmware-open-main-force.md)

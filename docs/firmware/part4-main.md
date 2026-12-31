@@ -1,6 +1,6 @@
 # Base part 4: main chip
 
-Facts used to write [`openfw/main`](../../openfw/README.md) (EV-160 to EV-165). Read from the
+Facts used to write [`openfw/main`](../../openfw/README.md) (EV-160 to EV-168). Read from the
 stock program, from running its start-up code in simulation, and from the motor chip's side of
 the link. The chip is the same family as the [panel's](part3-panel.md): STM32F103-compatible,
 8 MHz crystal, program at `0x08010000`, saved settings at `0x08039000` and `0x0803c000`.
@@ -37,7 +37,7 @@ Sums are 16-bit totals of all bytes before them, low byte first.
 | from motor | `25 01`, 28 bytes, sum | Status, 30 bytes in all. Byte 2: bit 5 position known, bit 2 finding it. 4–7 position (45.5 per degree, left positive). 8–12 panel bits and dials. 13 accessory types. 14–19 throttle, brake, clutch. 20–27 two accessories |
 | from motor | `1b 01 00`, `1d 02 00`, `1e 03 00` | Got it, for the three force messages below |
 | to motor | `45 0f 00 00` | Find the position. Repeated until byte 2 answers |
-| to motor | `45 01`, 14 bytes, sum | Settings, 18 bytes. 2–3 end-stop torque (stock limits it to ±9500), 4–5 rotation in degrees, 7–15 strength, filter, lights |
+| to motor | `45 01`, 14 bytes, sum | Settings, 18 bytes. 2–3 end-stop torque (stock limits it to ±9500), 4–5 rotation in degrees. Percentages: 7 force, 8 smoothing, 9 damper, 10 spring. 11–13 light color. 14 never used by the motor chip. 15 is 1 in the first 15 messages |
 | to motor | `45 02 nn` …, sum | Center calibration, step 1 or 2 |
 | to motor | `1e 03 <counter>` + 21 bytes | A force report from the game, as received. Acted on when the counter changes |
 | to motor | `1d 02 <counter>` + 5 bytes | Create an effect |
@@ -45,8 +45,40 @@ Sums are 16-bit totals of all bytes before them, low byte first.
 | to motor | `25 00 e0 00` | Clears a state; purpose unknown |
 | to motor | `36 02 03` | Restart into the loader, passed on to the panel |
 
-**The end stop is only as real as this link:** the main chip works out its torque and sends it in the
-settings message.
+**End stops.** Past half the rotation plus 100 counts, the main chip asks for 5.7 torque units per
+count, at most 9500, and a third of that for the first 20 seconds. The motor chip also has an end
+stop of its own from the rotation it was given (EV-167).
+
+Stock's choices for force, damper and spring are 25, 50, 75 or a custom percentage. For smoothing
+they are 100, 60, 80 or custom. Stock leaves at least 4 ms between messages to the motor chip.
+
+## Force reports
+
+Bytes of the game's reports as the motor chip reads them, report number first (EV-166). All numbers
+are 16 bits, low byte first, unless noted.
+
+| Report | Bytes |
+|---|---|
+| 1 set effect | 1 slot, 2 type (1 to 11), 3–4 duration, 9 gain (one byte), 11 axes, 12 and 13 direction (255 is a full turn) |
+| 2 envelope | 1 slot, 2 attack level, 4 fade level, 6 attack time, 8 fade time |
+| 3 condition | 1 slot, 2 axis, then offset, two coefficients, two saturations, dead band |
+| 4 periodic | 1 slot, 2 magnitude, 4 offset, 6 phase, 8 period |
+| 5 constant, 6 ramp | 1 slot, 2 level; for ramps 4 is the end level |
+| 10 operation | 1 slot, 2 is 1 start, 2 start alone, 3 stop. 3 repeats, 255 for endless |
+| 11 free | 1 slot, or 255 for all |
+| 12 device | 1 enable, 2 disable, 3 stop all, 4 forget all, 5 pause, 6 continue |
+| 13 | Overall gain, one byte |
+
+Four things in stock that our program works around:
+
+- **It never checks the slot number** in reports 1 to 6. A bad one writes elsewhere in memory. Ours checks.
+- **Stopping an effect also marks its slot free**, so a new effect can take over one the game still
+  has. Ours hands out slots itself and never sends `1d 02`; the motor chip doesn't need it.
+- **Starting multiplies the stored duration by the repeats every time.** Ours sends the original again first.
+- Stock tells the computer that envelope times and periods are 32 bits, but the motor chip reads
+  16. Fade time is lost. Ours declares 16.
+
+Slots 1 to 13 are usable, although stock's USB description says 14.
 
 ## Messages: radio
 

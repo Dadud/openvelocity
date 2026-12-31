@@ -20,6 +20,12 @@ int usb_send(const u8 *report);
 void wait_ms(u32 ms);
 /* Supplied by the main program: a complete report arrived. */
 void usb_received(const u8 *report, u32 length);
+/* Supplied by the main program: 0 makes the computer wait before sending another report. */
+int usb_room(void);
+/* Supplied by the main program: the computer asks for a new force effect. */
+void usb_create_effect(u32 type);
+/* Supplied by the main program: the 5-byte answer about the last new effect. */
+const u8 *usb_effect_created(void);
 /* Supplied by the main program: the current control report, for a computer that asks. */
 const u8 *usb_current(void);
 

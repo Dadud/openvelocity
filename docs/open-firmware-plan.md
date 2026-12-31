@@ -6,7 +6,7 @@ Source lives in [`openfw/`](../openfw/README.md).
 | Order | Chip | What it does | What our own version would bring | State |
 |---|---|---|---|---|
 | 1 | Control panel | Buttons, dials, lights | Clean button presses, lights we control, proof that the whole route works | **Written; passes against stock in simulation** |
-| 2 | Main | USB, menus, profiles, link to everything else | SELECT latch, bindable controls, open settings | **Controls written; match stock in simulation.** Force feedback and menus next |
+| 2 | Main | USB, menus, profiles, link to everything else | SELECT latch, bindable controls, open settings | **Controls, force feedback and end stops written; match stock in simulation.** Menus next |
 | 3 | Motor controller | Turns the motor **and computes every force effect** | Finer position, smoother damping, tunable filters | Facts partly known |
 | 4 | Radio and rim | Wireless link to the rim | Little, so far | Keep stock |
 
@@ -41,7 +41,6 @@ then it runs against a simulated motor only.
 
 ## Next steps
 
-1. Main chip: force feedback over USB, passed to the stock motor chip as stock does, with end
-   stops. Then the display menus and the SELECT latch.
+1. Main chip: the display menus and the SELECT latch.
 2. Motor: a simulated motor, and the effect calculations compared with stock on the same inputs.
 3. On a spare wheel: prove recovery, then try the panel program first.

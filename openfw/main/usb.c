@@ -5,6 +5,7 @@
  * receives commands. Everything is polled; there are no interrupts. Register behavior is
  * from the public STM32F103 reference manual, requests from the USB 2.0 and HID 1.11 specs.
  */
+#include "force.h"
 #include "usb.h"
 
 /* ---- descriptors, our own ----------------------------------------------------------- */
@@ -38,6 +39,74 @@ static const u8 report_descriptor[] = {
     0x06, 0x00, 0xFF, 0x09, 0x02, 0x26, 0xFF, 0x00, /* bytes 48 to 56: rim detail */
     0x75, 0x08, 0x95, 0x09, 0x81, 0x02,
     0x85, COMMAND_REPORT, 0x09, 0x03, 0x95, 0x3F, 0x91, 0x02, /* commands */
+
+    /*
+     * Force feedback, from the public "Device Class Definition for PID" 1.0. The byte
+     * positions are those the motor chip understands. It reads times as 16 bits.
+     */
+    0x05, 0x0F,
+#define PHYSICAL(low, high) 0x35, low, 0x46, (high) & 0xFF, (high) >> 8
+#define GROUP(usage) 0x09, usage, 0xA1, 0x02
+#define END 0xC0
+#define SLOT 0x09, 0x22, 0x15, 1, 0x25, EFFECTS, PHYSICAL(1, EFFECTS), 0x75, 8, 0x95, 1, 0x91, 0x02
+#define CHOICE(count) 0x15, 1, 0x25, count, PHYSICAL(1, count), 0x75, 8, 0x95, 1
+#define TIMES(count) 0x15, 0, 0x26, 0xFF, 0x7F, PHYSICAL(0, 0x7FFF), 0x66, 0x03, 0x10, 0x55, 0xFD, \
+    0x75, 16, 0x95, count, 0x91, 0x02, 0x55, 0, 0x65, 0
+#define SIGNED(count) 0x16, 0xF0, 0xD8, 0x26, 0x10, 0x27, 0x36, 0xF0, 0xD8, 0x46, 0x10, 0x27, \
+    0x75, 16, 0x95, count, 0x91, 0x02
+#define LEVELS(count) 0x15, 0, 0x26, 0x10, 0x27, PHYSICAL(0, 10000), 0x75, 16, 0x95, count, 0x91, 0x02
+#define GAIN_BYTE 0x15, 0, 0x26, 0xFF, 0, PHYSICAL(0, 10000), 0x75, 8, 0x95, 1, 0x91, 0x02
+#define TYPES 0x09, 0x26, 0x09, 0x27, 0x09, 0x30, 0x09, 0x31, 0x09, 0x32, 0x09, 0x33, 0x09, 0x34, \
+    0x09, 0x40, 0x09, 0x41, 0x09, 0x42, 0x09, 0x43
+#define XY 0x0B, 0x01, 0, 0x0A, 0, 0x0B, 0x02, 0, 0x0A, 0 /* two instances, one per axis */
+
+    GROUP(0x92), 0x85, 2, /* state: paused, enabled, switches, power; then playing and slot */
+    0x09, 0x9F, 0x09, 0xA0, 0x09, 0xA4, 0x09, 0xA5, 0x09, 0xA6, 0x15, 0, 0x25, 1, PHYSICAL(0, 1),
+    0x75, 1, 0x95, 5, 0x81, 0x02, 0x95, 3, 0x81, 0x03,
+    0x09, 0x94, 0x95, 1, 0x81, 0x02,
+    0x09, 0x22, 0x15, 0, 0x25, EFFECTS, PHYSICAL(0, EFFECTS), 0x75, 7, 0x81, 0x02, END,
+
+    GROUP(0x21), 0x85, 1, SLOT, /* set effect */
+    GROUP(0x25), TYPES, CHOICE(EFFECT_TYPES), 0x91, 0x00, END,
+    0x09, 0x50, 0x09, 0x54, 0x09, 0x51, TIMES(3),
+    0x09, 0x52, GAIN_BYTE,
+    0x09, 0x53, CHOICE(8), 0x91, 0x02,
+    GROUP(0x55), 0x05, 0x01, 0x09, 0x30, 0x09, 0x31, 0x15, 0, 0x25, 1, PHYSICAL(0, 1), 0x75, 1, 0x95, 2, 0x91, 0x02, END,
+    0x05, 0x0F, 0x09, 0x56, 0x95, 1, 0x91, 0x02, 0x95, 5, 0x91, 0x03,
+    GROUP(0x57), XY, 0x65, 0x14, 0x55, 0xFE, 0x15, 0, 0x26, 0xFF, 0, 0x35, 0, 0x47, 0xA0, 0x8C, 0, 0,
+    0x75, 8, 0x95, 2, 0x91, 0x02, 0x55, 0, 0x65, 0, END,
+    GROUP(0x58), XY, 0x26, 0xFD, 0x7F, PHYSICAL(0, 0x7FFD), 0x75, 16, 0x91, 0x02, END, END,
+
+    GROUP(0x5A), 0x85, 2, SLOT, 0x09, 0x5B, 0x09, 0x5D, LEVELS(2), 0x09, 0x5C, 0x09, 0x5E, TIMES(2), END,
+
+    GROUP(0x5F), 0x85, 3, SLOT, /* spring, damper, inertia, friction */
+    0x09, 0x23, 0x15, 0, 0x25, 1, PHYSICAL(0, 1), 0x75, 4, 0x91, 0x02,
+    GROUP(0x58), XY, 0x25, 3, PHYSICAL(0, 3), 0x75, 2, 0x95, 2, 0x91, 0x02, END,
+    0x09, 0x60, 0x09, 0x61, 0x09, 0x62, SIGNED(3), 0x09, 0x63, 0x09, 0x64, 0x09, 0x65, LEVELS(3), END,
+
+    GROUP(0x6E), 0x85, 4, SLOT, 0x09, 0x70, LEVELS(1), 0x09, 0x6F, SIGNED(1), /* periodic */
+    0x09, 0x71, 0x66, 0x14, 0, 0x55, 0xFE, 0x15, 0, 0x27, 0x9F, 0x8C, 0, 0, 0x35, 0, 0x47, 0x9F, 0x8C, 0, 0,
+    0x91, 0x02, 0x55, 0, 0x65, 0, 0x09, 0x72, TIMES(1), END,
+
+    GROUP(0x73), 0x85, 5, SLOT, 0x09, 0x70, SIGNED(1), END,              /* constant */
+    GROUP(0x74), 0x85, 6, SLOT, 0x09, 0x75, 0x09, 0x76, SIGNED(2), END,  /* ramp */
+    GROUP(0x77), 0x85, 10, SLOT,                                         /* start, solo, stop */
+    GROUP(0x78), 0x09, 0x79, 0x09, 0x7A, 0x09, 0x7B, CHOICE(3), 0x91, 0x00, END,
+    0x09, 0x7C, 0x15, 0, 0x26, 0xFF, 0, PHYSICAL(0, 255), 0x91, 0x02, END,
+    GROUP(0x90), 0x85, 11, SLOT, END,                                    /* free */
+    GROUP(0x96), 0x85, 12, 0x09, 0x97, 0x09, 0x98, 0x09, 0x99, 0x09, 0x9A, 0x09, 0x9B, 0x09, 0x9C,
+    CHOICE(6), 0x91, 0x00, END,                                          /* device control */
+    GROUP(0x7D), 0x85, 13, 0x09, 0x7E, GAIN_BYTE, END,                   /* overall strength */
+
+    GROUP(0xAB), 0x85, 5, GROUP(0x25), TYPES, CHOICE(EFFECT_TYPES), 0xB1, 0x00, END, /* new effect */
+    0x05, 0x01, 0x09, 0x3B, 0x15, 0, 0x26, 0xFF, 0x01, PHYSICAL(0, 511), 0x75, 10, 0xB1, 0x02,
+    0x75, 6, 0xB1, 0x01, 0x05, 0x0F, END,
+    GROUP(0x89), 0x85, 6, 0x09, 0x22, 0x15, 0, 0x25, EFFECTS, PHYSICAL(0, EFFECTS), 0x75, 8, 0xB1, 0x02, /* its slot */
+    GROUP(0x8B), 0x09, 0x8C, 0x09, 0x8D, 0x09, 0x8E, CHOICE(3), 0xB1, 0x00, END,
+    0x09, 0xAC, 0x15, 0, 0x27, 0xFF, 0xFF, 0, 0, 0x35, 0, 0x47, 0xFF, 0xFF, 0, 0, 0x75, 16, 0xB1, 0x00, END,
+    GROUP(0x7F), 0x85, 7, 0x09, 0x80, 0xB1, 0x02,                        /* capacity */
+    0x09, 0x83, 0x26, 0xFF, 0, PHYSICAL(0, 255), 0x75, 8, 0xB1, 0x02,
+    0x09, 0xA9, 0x09, 0xAA, 0x25, 1, PHYSICAL(0, 1), 0x75, 1, 0x95, 2, 0xB1, 0x02, 0x75, 6, 0x95, 1, 0xB1, 0x03, END,
     0xC0,
 };
 #define REPORT_LENGTH (sizeof report_descriptor)
@@ -73,6 +142,7 @@ static u8 reply_short;          /* finish with an empty packet */
 static u8 text[72];             /* a string descriptor or other small answer */
 static u8 packet[64];
 static u8 incoming;             /* bytes still expected in a "set report" request */
+static u8 incoming_feature;     /* that request is about a feature, not a plain report */
 
 /* Endpoint registers mix plain, toggle-on-1 and clear-on-0 bits. Change only the states. */
 static void ep_state(u32 n, u32 mask, u32 want)
@@ -164,6 +234,11 @@ static void ep1_open(void)
     USB_EP(1) = 0x0601u | (now & 0x4040u) | ((now ^ (NAK << 4 | VALID << 12)) & 0x3030u);
     configured = 1;
 }
+
+/* enabled, with power, and the "safety" and "override" switches in their normal position */
+static const u8 force_state[3] = {2, 0x1E, 0};
+/* room for 13 effects of 60 bytes, all at once, managed by us */
+static const u8 force_capacity[5] = {7, (EFFECTS * 60u) & 0xFFu, (EFFECTS * 60u) >> 8, EFFECTS, 3};
 
 /* ---- requests ----------------------------------------------------------------------- */
 
@@ -279,14 +354,22 @@ static void ep0_setup(void)
         ep0_answer(text, 0, 0);
         return;
     case 0xA101: /* HID get report */
-        if (value != (0x0100u | CONTROL_REPORT))
+        if (value == (0x0100u | CONTROL_REPORT))
+            ep0_answer(usb_current(), CONTROL_SIZE, asked);
+        else if (value == 0x0102u)
+            ep0_answer(force_state, sizeof force_state, asked);
+        else if (value == 0x0306u)
+            ep0_answer(usb_effect_created(), 5, asked);
+        else if (value == 0x0307u)
+            ep0_answer(force_capacity, sizeof force_capacity, asked);
+        else
             break;
-        ep0_answer(usb_current(), CONTROL_SIZE, asked);
         return;
     case 0x2109: /* HID set report: same as a report on endpoint 1 */
         if (!asked || asked > sizeof packet)
             break;
         incoming = (u8)asked;
+        incoming_feature = value >> 8 == 3u;
         return;
     case 0x210A: /* HID set idle: remembered; reports go out when something changes */
         idle_rate = (u8)(value >> 8);
@@ -314,7 +397,11 @@ static void ep0_event(void)
             ep0_send_next();
     }
     if (now & 0x8000u) {
-        u32 length = copy_in(0, EP0_RX);
+        u32 length;
+
+        if (incoming && !(now & 0x0800u) && !usb_room())
+            return; /* leave it there; the computer waits */
+        length = copy_in(0, EP0_RX);
 
         USB_EP(0) = (USB_EP(0) & 0x070Fu) | 0x0080u;
         if (now & 0x0800u) {
@@ -328,7 +415,10 @@ static void ep0_event(void)
             incoming = 0;
             if (complete) {
                 ep0_answer(text, 0, 0);
-                usb_received(packet, length);
+                if (!incoming_feature)
+                    usb_received(packet, length);
+                else if (packet[0] == 5 && length > 1)
+                    usb_create_effect(packet[1]);
             } else
                 ep0_refuse();
         }
@@ -344,7 +434,7 @@ static void ep1_event(void)
         USB_EP(1) = (now & 0x070Fu) | 0x8000u;
         sending = 0;
     }
-    if (now & 0x8000u) {
+    if (now & 0x8000u && usb_room()) {
         u32 length = copy_in(1, EP1_RX);
 
         USB_EP(1) = (USB_EP(1) & 0x070Fu) | 0x0080u;
@@ -393,7 +483,7 @@ int usb_send(const u8 *report)
 
 void usb_poll(void)
 {
-    u32 events = USB_ISTR, i;
+    u32 events = USB_ISTR;
 
     if (events & 0x0400u) {
         USB_ISTR = (u16)~0x0400u;
@@ -410,10 +500,8 @@ void usb_poll(void)
         USB_ISTR = (u16)~0x0800u;
         suspended = 1;
     }
-    for (i = 0; i < 4u && (events = USB_ISTR) & 0x8000u; i++) {
-        if (events & 0xFu)
-            ep1_event();
-        else
-            ep0_event();
-    }
+    if (USB_EP(0) & 0x8080u)
+        ep0_event();
+    if (USB_EP(1) & 0x8080u)
+        ep1_event();
 }

@@ -25,7 +25,8 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 ### firmware
 
-- Open main-chip firmware written from scratch, controls only (`openfw/main`). A USB game controller for PCs; in simulation its buttons and steering match stock. No force feedback yet.
+- Force feedback and end stops in the open main-chip firmware. In simulation the stock motor program ends up with the same effects as with stock.
+- Open main-chip firmware written from scratch, controls only (`openfw/main`). A USB game controller for PCs; in simulation its buttons and steering match stock.
 - Open control-panel firmware written from scratch (`openfw/panel`). In simulation its reports match stock.
 - Plan for open firmware on every chip, motor controller included, with the safety rules unchanged (decision 0006).
 - First custom patch, the SELECT latch: SELECT on the main dash hands the D-pad to the wheel's screen. Tested in simulation only (`tools/firmware-patch`).

@@ -442,7 +442,7 @@ def test_computer_can_identify_the_wheel(ready):
     descriptor = ready.request(0x81, 6, 0x2200, 0, length)
     assert len(descriptor) == length and ready.request(0x81, 6, 0x2200, 0, 4096) == descriptor
     sizes, buttons = parse_reports(descriptor)
-    assert sizes == {("in", 1): 56 * 8, ("out", 0x67): 63 * 8}
+    assert sizes["in", 1] == 56 * 8 and sizes["out", 0x67] == 63 * 8
     assert buttons == set(range(1, 125))
     names = [ready.request(0x80, 6, 0x0300 + i, 0, 255) for i in (1, 2)]
     assert all(n[0] == len(n) and n[1] == 3 for n in names)
@@ -491,18 +491,18 @@ def test_reports_go_out_only_on_change_and_none_are_lost_in_sleep(ready):
 # -- the other chips ------------------------------------------------------------------------
 
 
-def test_never_asks_the_motor_for_force(ready):
-    ready.run(30)
+def test_aligns_the_motor_then_sends_settings(ready):
+    ready.run(45)
     assert ready.sent and all(m == b"\x45\x0f\0\0" for _, m in ready.sent)
     ready.sent.clear()
     ready.feed(motor_status(flags=4), times=15)  # finding its position: leave it alone
     assert all(m == b"\x45\x0f\0\0" for _, m in ready.sent[:1]) and len(ready.sent) <= 1
     ready.sent.clear()
-    for position in (0, 30_000, -30_000):
-        ready.feed(motor_status(position), times=15)
-    frames = [m for _, m in ready.sent]
-    assert len(frames) > 5
-    assert set(frames) == {with_sum(b"\x45\x01\0\0" + (900).to_bytes(2, "little") + bytes(10))}
+    ready.feed(motor_status(500), times=200)
+    frames = [m for _, m in ready.sent if m[0] == 0x45]
+    want = b"\x45\x01\0\0" + (900).to_bytes(2, "little") + bytes([0, 25, 100, 25, 25, 0, 0, 0, 0])
+    first = frames.count(with_sum(want + b"\1"))  # stock marks its first 15 settings too
+    assert 13 <= first <= 16 and frames[first:] == [with_sum(want + b"\0")] * (len(frames) - first) and frames[first:]
 
 
 def test_steering(ready):
