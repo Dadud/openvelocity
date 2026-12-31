@@ -13,6 +13,7 @@ from __future__ import annotations
 from collections.abc import Callable
 import random
 
+from .blocks import translate
 from .core import FLASH_SIZE, FLASH_START, PENDSV, RAM_START, TICK, Core
 from .world import MS, US, World
 
@@ -239,9 +240,17 @@ class Chip:
         self.limit = limit
         cpu, epoch = self.cpu, self.epoch
         step = cpu.step
+        quick = cpu.quick and "step" not in cpu.__dict__  # a watched processor goes step by step
         while self.t < self.limit and self.epoch == epoch:
             if self.t >= self.due:
                 self.plan()
+            if quick and cpu.next is None and not cpu._it and not cpu.asleep:
+                pc, blocks = cpu.r[15], cpu.blocks
+                if pc not in blocks:
+                    blocks[pc] = translate(cpu, pc)
+                if (block := blocks[pc]) and self.t + block[1] * self.cost < min(self.limit, self.due):
+                    block[0](cpu, self, cpu.r, self.cost, *cpu.views)
+                    continue
             if cpu.next is not None and not cpu._it:
                 cpu.interrupt()
             elif cpu.asleep:
@@ -796,3 +805,5 @@ class Chip:
         self.t += duration
         self.busy_flash = (self.t, at, size)
         self.flash[at:at + size] = result
+        if at + 0x08000000 >> 11 in self.cpu.translated:
+            self.cpu.forget()

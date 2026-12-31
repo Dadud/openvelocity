@@ -20,8 +20,8 @@ Order within a group is by how much it moves the release or teaches us.
 | B-12 | Own motor firmware, simulated only. After v1 | Runs on the plant model across its ranges; stock limits kept | |
 | B-13 | Game telemetry and dash skins in the app. After v1 | | |
 | B-14 | Compare the older official versions function by function, above all with 1.9.x. Only the motor settings, the force loop and two bugs are compared so far (EV-182, EV-186 to EV-188). Needs the private files | A table of what changed per version, and which changes can be shown by running them | Shut-offs (U-01) |
-| B-15 | Virtual dashboard: the pages our program picks, with live values, from recorded or made-up telemetry | A drive can be replayed and looked at without a wheel | Own dashboards (B-13) |
-| B-16 | Driving scenarios with measurements and graphs: every effect type, road, kerbs, crashes, long load, game crash, encoder faults | One command writes a report that compares two firmware builds | Judging any force change |
+| B-15 | Virtual dashboard, the rest: `vwheel/drives.py` replays our pages with live pedals and shift dot. Still to do: speed, gear and other game telemetry, and stock's own pages | A drive with telemetry can be replayed and looked at without a wheel | Own dashboards (B-13) |
+| B-16 | Decide what our main program does when the game freezes under load, or the position freezes or jumps (EV-218). First look at what stock does, after B-01 | Decision written, and the three drives show it | Safety of our force code |
 | B-17 | Close what `tools/mutate.py` and `--coverage` show: planted bugs nobody notices, and parts of our programs no scenario reaches | Each survivor in force, recovery, settings, loader and physics is caught or explained | Trust in a PASS |
 | B-18 | Let a recorded trace stand in for a chip, and swap stock, open, model and trace per chip. After B-01 | The five combinations in the owner's brief run from one command | Finding which part causes a difference |
 | B-19 | Maps still missing: start-up and switch-off order, interrupts per stock program, everything kept in flash. Partly needs the private files | On the chip pages, with evidence | |
@@ -38,8 +38,8 @@ Order within a group is by how much it moves the release or teaches us.
 | 4 Messages | USB, panel, motor and display links documented | B-08, O-05 |
 | 5 Virtual wheel | Runs our programs. Stock not tried | B-01, B-04, B-18 |
 | 6 Motor and physics | Model with ranges. Cogging, encoder and phase currents left out | O-02, O-06, B-12 |
-| 7 Force scenarios | Constant force, end stop, wall hit | B-16 |
-| 8 Dashboard | Resources, pages and addresses documented; still pictures only | B-15 |
+| 7 Force scenarios | 22 drives with graphs and a comparison of two builds (EV-217) | B-16, and stock for comparison (B-01) | Decide what our main program does when the game freezes under load, or the position freezes or jumps (EV-218). First look at what stock does, after B-01 | Decision written, and the three drives show it | Safety of our force code |
+| 8 Dashboard | Resources, pages and addresses documented; our own pages replayed in a drive | B-15 | Virtual dashboard, the rest: `vwheel/drives.py` replays our pages with live pedals and shift dot. Still to do: speed, gear and other game telemetry, and stock's own pages | A drive with telemetry can be replayed and looked at without a wheel | Own dashboards (B-13) |
 | 9 Install research | Done as far as files allow | O-03 |
 | 10 Updater | Install and return on a simulated wheel | B-20 |
 | 11 Failures | 16 faults for each loader guess (EV-215) | PS5 file on a PC wheel |

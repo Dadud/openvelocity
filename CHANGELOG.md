@@ -27,6 +27,9 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 - Our main program describes itself in read-only USB report `0x50` (decision 0009).
 - A virtual wheel runs our panel and main programs together, with timed serial, flash and USB, a motor and supply model, and results that say what they rest on (`python -m openvelocity.vwheel`).
+- 22 driving scenarios on the virtual wheel, with force graphs, a replaying dashboard and a comparison of two builds (`python -m openvelocity.vwheel.drives`). It can also play a BeamNG recording.
+- The virtual wheel tries 16 update failures for each guess about the loader (`python -m openvelocity.vwheel.faults`), shows which instructions ran (`--coverage`), and runs about 2.7 times faster.
+- `tools/mutate.py` plants bugs and reports which ones the tests miss.
 - The offline interpreter is checked against Unicorn and refuses instructions it used to mistake for others (decision 0008).
 - Our main program runs with the stock panel program in simulation, wired and by radio (`tests/test_wheel_together.py`). Stock shortens toggle switches in its main chip, so ours can follow their real position (EV-199).
 - A tool that installs our main program and puts stock back, on a simulated wheel only (`python -m openvelocity.installer`). It writes only the main chip, needs a checked stock copy first, and picks up an interrupted update.

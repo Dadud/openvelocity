@@ -20,6 +20,9 @@ dev = ["pytest>=7", "dncil==1.0.2", "Pillow>=10.1,<14", "unicorn==2.1.4", "capst
 [project.scripts]
 openvelocity = "openvelocity.cli:main"
 
+[tool.setuptools.package-data]
+openvelocity = ["vwheel/*.html"]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 

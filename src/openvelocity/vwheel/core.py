@@ -6,6 +6,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from ..thumb_sim import M32, SimError, ThumbSim
+from .blocks import Block
 
 if TYPE_CHECKING:
     from .f103 import Chip
@@ -20,6 +21,9 @@ class Core(ThumbSim):
         super().__init__(b"", FLASH_START)
         self.chip, self.flash, self.mem = chip, chip.flash, chip.ram
         self.unaligned = False      # our programs are built never to need it, stock's aren't
+        self.quick = True           # use `blocks`
+        whole = memoryview(self.mem)
+        self.views = whole.cast("I"), whole.cast("H"), whole, len(whole)
         self.restart()
 
     def restart(self) -> None:
@@ -34,6 +38,12 @@ class Core(ThumbSim):
         self.asleep = False
         self.taken: dict[int, int] = {}
         self._it = []
+        self.forget()
+
+    def forget(self) -> None:
+        """The program in flash changed."""
+        self.blocks: dict[int, Block | None] = {}
+        self.translated: set[int] = set()      # flash pages they came from
 
     def trace(self, edges: set[tuple[int, int]]) -> None:
         """Note every step taken, as (from, to). For `coverage`."""

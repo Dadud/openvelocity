@@ -10,7 +10,7 @@ import pytest
 
 from openvelocity.thumb_sim import SimError, asm
 from openvelocity.updater_sim import ENTER_BOOT_PACKET, MAIN, Loader, safe_plan
-from openvelocity.vwheel import coverage, f103, faults, physics, physics_runs, scenarios, verdict
+from openvelocity.vwheel import blocks, coverage, drives, f103, faults, physics, physics_runs, scenarios, verdict
 from openvelocity.vwheel.f103 import APP, SECOND, Chip
 from openvelocity.vwheel.loader import NOTE, Updater
 from openvelocity.vwheel.parts import MotorChip, Port, Screen, Wire, add_sum, join
@@ -29,6 +29,63 @@ def chip(world=None, **options) -> Chip:
     c = Chip(world or World(), "test", image, dirty=False, **options)
     c.power()
     return c
+
+
+# -- translated runs of instructions must be the plain ones, only faster ------------------------
+
+
+def test_random_instructions_do_the_same_translated():
+    """Any encoding `blocks` takes on, from random registers and flags, against one step at a time."""
+    rng, c, taken = random.Random(7), chip(), set()
+    c.cpu.unaligned = True
+    for _ in range(60_000):
+        op = rng.choice((0xF8DF, 0xF85F)) if rng.random() < 0.01 else rng.randrange(0x10000)  # words near the program
+        if op >> 11 >= 0b11101 and op >> 9 not in (0b1110101, 0b1111100) and op >> 11 != 0b11110:
+            continue
+        c.flash[0x10100:0x10110] = b"".join(v.to_bytes(2, "little") for v in (op, *(rng.randrange(0x10000) for _ in range(7))))
+        c.cpu.forget()
+        if (block := blocks.translate(c.cpu, APP + 0x100)) is None:
+            continue
+        registers = [rng.choice((0, 1, 0x7FFFFFFF, 0x80000000, 0xFFFFFFFF, rng.getrandbits(32), 0x20000000 + rng.randrange(0xFF00)))
+                     for _ in range(15)] + [APP + 0x100]
+        flags, ram, ends = [rng.random() < 0.5 for _ in range(4)], rng.randbytes(256) * 256, []
+        for quick in (True, False):
+            u = c.cpu
+            c.ram[:], u.r, (u.n, u.z, u.c, u.v) = ram, list(registers), flags
+            c.t, u.steps, u._it, error = 0, 0, [], None
+            try:
+                if quick:
+                    block[0](u, c, u.r, c.cost, *u.views)
+                    did = u.steps
+                else:
+                    while u.steps < did:
+                        u.step()
+                        c.t += c.cost
+            except (SimError, Unmodelled) as problem:
+                error, did = type(problem), u.steps
+            state = (u.steps, u.r[:15], u.n, u.z, u.c, u.v, bytes(c.ram), error)
+            ends.append(state if error else (*state, u.r[15], c.t))
+        assert ends[0] == ends[1], hex(op)
+        taken.add(op >> 8)
+    assert len(taken) > 200  # of 256 first bytes, less what is left to `core`
+
+
+def test_a_whole_wheel_runs_the_same_translated(lab):
+    def play(quick: bool) -> list:
+        w, seen = lab.wheel(), []
+        for one in (w.main, w.panel):
+            one.cpu.quick = quick
+        w.ready()
+        slot = w.start_constant(3000)
+        w.held.add("B1")
+        for _ in range(3):
+            w.run(20)
+            w.send(w.constant(slot, -2000))
+            for one in (w.main, w.panel):
+                u = one.cpu
+                seen.append((one.t, u.steps, u.r[:], u.n, u.z, u.c, u.v, bytes(one.ram), bytes(one.flash), one.longest))
+        return seen
+    assert play(True) == play(False)
 
 
 # -- the clock and the chip -------------------------------------------------------------------
@@ -614,3 +671,35 @@ def test_the_loader_stand_in_shows_damage(lab):
     assert update.result == "no answer to packet 0"
     w, _ = install(packets=[*packets[:5], bytes(packets[4][:5]) + bytes(59), *packets[5:]])
     assert any("without erasing" in what for what in w.world.misuse)
+
+
+# -- drives -------------------------------------------------------------------------------------
+
+
+def test_delay_and_limits_are_measured_right():
+    sent = [100 * math.sin(i / 7) for i in range(300)]
+    assert drives.delay(sent, [0.0] * 4 + [0.5 * v for v in sent[:-4]]) == 4
+    assert drives.delay(sent, [0.0] * 300) is None and drives.delay([0.0] * 300, sent) is None
+    rows = [(i * 0.002, 100 if i < 30 else 0, 50, 2.0, 3.0, (-1) ** (i // 10), 24.0 - (i == 5), 25 + i, 7, 0, 0, 0) for i in range(100)]
+    found = drives.measure(rows)
+    assert found["torque RMS, Nm"] == 2 and found["current RMS, A"] == 3 and found["lowest supply, V"] == 23
+    assert found["game at its limit, percent of the time"] == 30 and found["warmer by, degrees"] == 99
+
+
+def test_a_crash_and_a_frozen_game(lab):
+    crash = drives.drive(lab, drives.DRIVES["crash"])
+    assert not crash.notes and crash.measured["most asked, percent of full"] == pytest.approx(drives.STRENGTH, abs=0.5)
+    assert 2 <= crash.measured["force arrives after, ms"] <= 14 and not crash.measured["missed milliseconds"]
+    frozen = drives.drive(lab, drives.DRIVES["game-stops"])
+    assert frozen.rows[-1][2] == pytest.approx(0.6 * drives.STRENGTH, abs=0.5)  # nothing says the game is gone
+    html = drives.page([("a", lab, [crash, frozen])], 0)
+    assert "/*DATA*/" not in html and '"name":"game-stops"' in html
+
+
+def test_a_recording_becomes_a_drive(tmp_path):
+    path = tmp_path / "force.jsonl"
+    frames = ["F|1.0|10.0|1|30|0|0|0|1.000,5.0,0.1;1.010,-10.0,0.2", "F|1.1|10.0|1|30|0|0|0|1.020,30.0,0.3"]
+    path.write_text("".join(json.dumps({"t": 0, "kind": "force", "frame": f}) + "\n" for f in frames) + '{"kind": "end"}\n')
+    what = drives.recording(path)
+    assert [what.force(t, 0, 0) for t in (0, 0.005, 0.0101, 0.5)] == [0.5, 0.5, -1.0, 1.0]
+    assert what.seconds == pytest.approx(0.02) and what.aim(0) == pytest.approx(-0.1 * math.radians(450))
