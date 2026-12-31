@@ -13,7 +13,7 @@ simulation can't show. New behaviour starts as a rule here, and a bug isn't fixe
 | SAFE-3 | Never write the loader, the option bytes, or a flash page that isn't ours | `test_built_programs_do_only_what_they_may`, `test_a_page_that_is_not_ours_is_never_touched`, `test_random_use` |
 | SAFE-4 | Only registers on the list in `check.py` are written | `test_built_programs_do_only_what_they_may` |
 | SAFE-5 | The stack always fits | `test_built_programs_do_only_what_they_may`, `test_random_use` |
-| SAFE-6 | A stuck program restarts: the watchdog is fed only by a running main loop | `test_random_use`, `test_reports_every_5_ms_and_feeds_the_watchdog`. **Wheel** |
+| SAFE-6 | A stuck program restarts: the watchdog is fed only by a running main loop | `test_random_use`, `test_reports_every_5_ms_and_feeds_the_watchdog`, `test_a_hang_holds_a_force_for_under_300_ms_even_with_the_slowest_watchdog`, `test_the_fastest_watchdog_never_bites_a_healthy_program`. **Wheel** |
 | SAFE-7 | The motor chip, radio, rim and display are never flashed by our update plans | `test_our_update_never_names_the_motor_or_radio`, `test_unsafe_plans_are_refused` |
 
 ## Force

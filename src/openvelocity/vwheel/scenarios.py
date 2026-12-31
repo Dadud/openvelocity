@@ -118,10 +118,10 @@ def stuck(lab: Lab, forget_after: int | None = None) -> Result:
     w.main.hang()
     gone = w.until(lambda: abs(w.motor.request) < 0.001, 3000)
     silent = "keeps the last force" if forget_after is None else f"drops the force after {forget_after // MS} ms"
-    return judge(f"main program stuck, motor chip {silent}", "recovery", gone and before > 0.2,
+    return judge(f"main program stuck, motor chip {silent}", "recovery", gone and before > 0.2 and w.world.now - since < 300 * MS,
                  "The force ends at the latest when the watchdog restarts the main chip.", w.world, assumes=("A-36",),
                  measured={"force before": round(before, 3), "force held for ms": (w.world.now - since) // MS,
-                           "restarts": len(w.main.resets) - 1}, limits={"ms": 3000})
+                           "restarts": len(w.main.resets) - 1}, limits={"ms": 300})
 
 
 def noisy_link(lab: Lab, flip: float = 0.01) -> Result:

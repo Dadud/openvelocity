@@ -14,7 +14,6 @@ Order within a group is by how much it moves the release or teaches us.
 | B-03 | **v1** How the app recognises our firmware, and our own USB ID | Design, then simulated round trip | App settings on a real wheel (with decision 0003) |
 | B-04 | Run the stock motor program's force loop inside the virtual wheel, in place of the stand-in | Same scenarios with stock and stand-in, differences listed | A-31, A-35, A-36, A-38 |
 | B-05 | What the stock motor chip does when the main chip goes silent (A-36, EV-203) | Read from the 1.9.2 check that EV-182 found | How long force can last if our program hangs |
-| B-06 | A shorter watchdog in our firmware? Force can stay up to about 1.6 s, or 2.2 s with a slow clock, if our program hangs (EV-203) | Flash and USB timing leave room; rule in `openfw/RULES.md` | Safety on first flash |
 | B-07 | Repeat the current force now and then. Stock's force message has no check sum, so noise can leave a wrong force in place (EV-204) | Noise scenario recovers within a set time | Force reliability |
 | B-08 | Search the radio program for whatever sends the 55-byte frames (A-04), and re-read the Wi-Fi sender (U-05) | Sender found, or shown not to be there | Rim and pedals on a first flash |
 | B-09 | Limit on how fast force may turn round (EV-190, EV-205). After v1 | Shown to help over the whole range of possible supplies, with its cost in feel | Shut-offs (U-01) |

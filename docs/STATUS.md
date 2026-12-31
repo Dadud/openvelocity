@@ -20,7 +20,7 @@ so parallel branches don't edit the same lines.
 | Gate 1 | Open. Passive Tuner recording by the owner ([capture plan](protocol/capture-plan.md)) |
 | Gate 2 | Open. Settings writes wait for a recording and decision 0003 |
 | Hardware posture | Read-only. No device writes, flashing or motor tests ([safety](safety.md)) |
-| Last verified | 504 tests pass without the private archive (34 are skipped, nearly all for lack of it); evidence register up to EV-207 |
+| Last verified | 504 tests pass without the private archive (34 are skipped, nearly all for lack of it); evidence register up to EV-213 |
 | Full history | [Checkpoint index](checkpoints/README.md) |
 
 ## Open blockers

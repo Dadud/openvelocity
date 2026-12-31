@@ -36,7 +36,7 @@ current, torque at the magnets, movement. `motor_bench` stops at the second.
 | Finding | Evidence |
 |---|---|
 | Both programs start together, reach a computer and the display, and miss no millisecond, even at 2.5 clocks per instruction | EV-202 |
-| If our main program hangs under force, the force can stay until the watchdog acts: 1.6 s, about 2.2 s with a slow watchdog clock | EV-203 |
+| If our main program hangs under force, the force can stay until the watchdog acts: 0.2 s, up to 0.27 s with a slow watchdog clock (it was 1.6 s) | EV-203, EV-213 |
 | Noise can change a force unnoticed, because stock's message has no check sum | EV-204 |
 | A wall hit at full strength switches off some possible wheels and not others. Supply current and torque per amp decide | EV-205 |
 

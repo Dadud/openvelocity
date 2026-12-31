@@ -9,8 +9,8 @@ import sys
 import pytest
 
 from openvelocity.thumb_sim import SimError, asm
-from openvelocity.updater_sim import MAIN, Loader, safe_plan
-from openvelocity.vwheel import physics, physics_runs, scenarios, verdict
+from openvelocity.updater_sim import ENTER_BOOT_PACKET, MAIN, Loader, safe_plan
+from openvelocity.vwheel import f103, physics, physics_runs, scenarios, verdict
 from openvelocity.vwheel.f103 import APP, SECOND, Chip
 from openvelocity.vwheel.loader import NOTE, Updater
 from openvelocity.vwheel.parts import MotorChip, Port, Screen, Wire, add_sum, join
@@ -355,6 +355,28 @@ def test_slow_instructions_leave_room(lab):
     w = lab.wheel(cpi=2.5)
     assert w.ready() and not w.main.lost_ticks and w.main.longest < 500 * US
     assert w.lights and set(w.lights[-1][1]) == {0}
+
+
+def test_a_hang_holds_a_force_for_under_300_ms_even_with_the_slowest_watchdog(lab):
+    result = scenarios.stuck(scenarios.Lab(lab.panel, lab.main, options={"lsi": 30_000}))
+    assert result.status == verdict.PASS and result.measured["force held for ms"] > 200, result
+
+
+@pytest.mark.parametrize("crystal", [True, False])
+def test_the_fastest_watchdog_never_bites_a_healthy_program(lab, monkeypatch, crystal):
+    """Fastest watchdog clock, slowest flash and slowest instructions the data sheet and our guess allow."""
+    monkeypatch.setattr(f103, "PROGRAM", 70 * US)
+    monkeypatch.setattr(f103, "ERASE", 40 * MS)
+    w = lab.wheel(lsi=60_000, cpi=2.5, crystal=crystal)
+    w.start()
+    w.until(lambda: w.motor.aligned, 1500)
+    if crystal:
+        w.until(lambda: w.computer.ready_at is not None, 1500)
+        w.computer.outgoing.append(ENTER_BOOT_PACKET)  # rewrites a whole flash page
+        assert w.until(lambda: w.main.state == "loader", 1500)
+    else:
+        assert w.motor.aligned
+    assert "watchdog" not in [cause for chip in (w.main, w.panel) for _, cause in chip.resets]
 
 
 def test_report_says_what_it_rests_on(lab, tmp_path):
