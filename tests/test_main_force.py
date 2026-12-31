@@ -326,7 +326,7 @@ def test_order_survives_a_full_queue(rig):
         rig.run(1)
     rig.run(120)
     assert [m[:len(r)] for m, r in zip(rig.motor.applied, script)] == script
-    assert len(rig.motor.applied) == len(script)
+    assert all(m[:4] == script[-2] for m in rig.motor.applied[len(script):])  # only the last force, repeated
 
 
 def test_bad_reports_never_reach_the_motor(rig):

@@ -1,59 +1,51 @@
 # Roadmap
 
-OpenVelocity's long-term goal is an open companion app and, step by step, open firmware for
-the original PC/Xbox VelocityOne Race. That covers easy presets, better force-feedback
-tuning, custom dash skins, automatic game support, rim LED and RPM-gauge colors, clearer
-on-device settings navigation, and eventually flashing the wheel from our own app.
+## The mission
 
-**The next public release has both a companion app and custom firmware** that runs on the
-wheel. Until then there are no releases, only milestones on `main`
-([decision 0005](docs/decisions/0005-release-needs-firmware-and-app.md)). Each step that
-touches the wheel still waits for the evidence and recovery gates in the
-[detailed roadmap](docs/VelocityOne_Race_Roadmap.md#4-roadmap-with-completion-gates).
+Understand the original PC/Xbox VelocityOne Race well enough to give it open firmware and an open
+companion app, without ever risking the way back to stock.
+
+1. Understand the hardware.
+2. Understand the stock firmware.
+3. Write down its behavior and messages completely.
+4. Simulate the whole wheel faithfully, with evidence for each part.
+5. Write our own replacement firmware from scratch.
+6. Build a modern companion app that can grow.
+7. Improve features, reliability and force quality.
+8. Install safely and reversibly.
+9. Restore stock completely, where that can be shown to work.
+10. Keep it all maintainable and repeatable.
+
+Only the PC/Xbox model is a target. Our firmware works on PCs; consoles need authentication we never bypass.
+
+## The next release: v1
+
+**The next public release has both a companion app and our own firmware** ([decision 0005](docs/decisions/0005-release-needs-firmware-and-app.md)).
+What it contains is the approved [v1 target](docs/v1-target.md). Until then there are no releases.
+
+| Milestone | State |
+|---|---|
+| 1. Stock update sequence known | Done offline (EV-148, EV-149). The wheel's side is partly unknown |
+| 2. Menus and panel buttons understood | Done offline |
+| 3. Our main and panel programs | Written; run in simulation |
+| 4. Updates that go wrong, simulated | Done for each guess about the loader (EV-195, EV-198) |
+| 5. **Stock firmware runs on the virtual wheel** and matches the real one | Next. The owner's acceptance test for the simulation |
+| 6. The app recognises our firmware and changes its settings | App works on a simulated wheel; design open |
+| 7. Stock put back on spare hardware | Needs spare hardware |
+| 8. First flash of our main program, then stock again | Needs 5 to 7 and the owner's yes |
+| 9. The app installs ours and puts stock back | **Release** |
+
+## After v1
+
+A motor model good enough to judge force changes, a limit on how fast force can turn round, telemetry on a
+dash, skins and lights, the F1-style rim. Our own motor firmware stays in simulation until the hard gate in
+[safety](docs/safety.md) is met; deciding against it is a valid outcome.
 
 ## Principles
 
-- **Firmware and app together.** Work that doesn't move one of them toward the first release waits.
-- **Read before write.** No setting is written until a capture shows how the stock Tuner
-  reads and writes it, and a backup and restore has been tested.
-- **Spare hardware before the main wheel.** Nothing is flashed to the owner's main wheel as
-  a first test.
+- **Firmware and app together.** Work that moves neither waits.
+- **Read before write.** No setting is written to a real wheel until reading, backup and restore are proven.
+- **Spare hardware before the main wheel.**
+- **No higher torque limits and no disabled protections**, at any stage.
 
-## The next release
-
-| Track | Milestone | State |
-|---|---|---|
-| Companion | Read versions, health, controls, profile and setting changes; preview skins | Works on Windows (owner-tested) |
-| Firmware | 1. Work out the stock update protocol from the Tuner, offline | [Sequence known](docs/protocol/firmware-update.md); checks on the wheel unknown |
-| Firmware | 2. Find which board runs the menus and the panel buttons | Panel image found (EV-096); menu code open |
-| Firmware | 3. Simulated updater with fault tests; no device access | Open |
-| Firmware | 4. Prove recovery: stock image back onto spare hardware | Needs spare hardware |
-| Firmware | 5. First small custom change, on spare hardware, then restore stock | Needs 1 to 4 and the owner's approval |
-| Both | 6. The app installs the custom firmware and can put stock back | **Release** |
-
-Later: game telemetry on a PC dash, presets, on-wheel skins and LEDs. Motor control stays
-out until the hard safety gate and an independent review; a report recommending against it is
-a valid outcome.
-
-### Owner requests: button behavior
-
-- **Choose which buttons drive the on-screen display**, for example a latch on SELECT that
-  switches the D-pad between the wheel's screen and the game. The stock mapping has a latch
-  option but doesn't cover SELECT, BACK, the D-pad or E2 (EV-083), so on the wheel this needs
-  our own firmware. It is a target for the first custom firmware.
-- **Power button: a long press powers off, a short press can be bound in games.** A short
-  press sends nothing to the PC, holding K-Drive already turns the wheel off (EV-091), and the stock menu can't remap the button (EV-084, EV-085), so
-  this needs our own firmware. It is a target for the first custom firmware. Until then T1, the covered switch, can serve as an
-  ignition or engine-start button, because it already reaches the PC.
-
-Until motor firmware is in scope, "better force feedback" means host-side presets within
-the factory limits and game-side settings. Torque-limit overrides and protection changes
-are out of scope at every stage ([safety](docs/safety.md)).
-
-## Where we are
-
-The companion reads the wheel on Windows. Firmware work is at milestone 1. See
-[STATUS](docs/STATUS.md) for priorities.
-
-The original PC/Xbox VelocityOne Race is the only target. Xbox and PS5 compatibility is
-not promised, and console authentication is never bypassed.
+Tasks are in the [backlog](docs/backlog.md), the current state in [STATUS](docs/STATUS.md).

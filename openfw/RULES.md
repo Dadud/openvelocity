@@ -9,11 +9,11 @@ simulation can't show. New behaviour starts as a rule here, and a bug isn't fixe
 | Rule | What | Held by |
 |---|---|---|
 | SAFE-1 | The way back to the loader always works: command, buttons, failed starts | `test_ways_back_to_the_loader`, `test_update_command_restarts_into_the_loader`, `test_random_use`. **Wheel** |
-| SAFE-2 | A damaged program asks for the loader by itself | `test_a_damaged_program_asks_for_the_loader`, `test_the_self_check_comes_first` |
+| SAFE-2 | A damaged program asks for the loader by itself | `test_a_damaged_program_asks_for_the_loader`, `test_a_damaged_program_asks_for_the_loader_with_the_loaders_tick_still_on`, `test_the_self_check_comes_first` |
 | SAFE-3 | Never write the loader, the option bytes, or a flash page that isn't ours | `test_built_programs_do_only_what_they_may`, `test_a_page_that_is_not_ours_is_never_touched`, `test_random_use` |
 | SAFE-4 | Only registers on the list in `check.py` are written | `test_built_programs_do_only_what_they_may` |
 | SAFE-5 | The stack always fits | `test_built_programs_do_only_what_they_may`, `test_random_use` |
-| SAFE-6 | A stuck program restarts: the watchdog is fed only by a running main loop | `test_random_use`, `test_reports_every_5_ms_and_feeds_the_watchdog`. **Wheel** |
+| SAFE-6 | A stuck program restarts: the watchdog is fed only by a running main loop | `test_random_use`, `test_reports_every_5_ms_and_feeds_the_watchdog`, `test_a_hang_holds_a_force_for_under_300_ms_even_with_the_slowest_watchdog`, `test_the_fastest_watchdog_never_bites_a_healthy_program`. **Wheel** |
 | SAFE-7 | The motor chip, radio, rim and display are never flashed by our update plans | `test_our_update_never_names_the_motor_or_radio`, `test_unsafe_plans_are_refused` |
 
 ## Force
@@ -23,6 +23,7 @@ simulation can't show. New behaviour starts as a rule here, and a bug isn't fixe
 | FORCE-1 | No computer, no force: effects end and strengths go to 0. Only the end stops stay | `test_force_ends_with_the_computer`, `test_random_use`. **Wheel** |
 | FORCE-2 | Strengths rise 1% at a time, drop at once, and never pass the player's setting | `test_force_comes_back_gradually`, `test_settings_over_usb`, `test_random_use` |
 | FORCE-3 | Nothing malformed from a game reaches the motor chip | `test_bad_reports_never_reach_the_motor`, `test_random_reports_are_always_safe`, `test_random_use` |
+| FORCE-5 | A constant force that arrived damaged is put right within 100 ms, also when the game stays quiet | `test_a_force_damaged_on_the_way_does_not_stay` |
 | FORCE-4 | The same effects and end stops as stock | `test_stock_motor_ends_up_with_the_same_effects`, `test_same_end_stop_as_stock`. **Wheel** |
 
 ## Controls

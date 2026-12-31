@@ -83,3 +83,5 @@ without editing the same lines.
 - [2026-12-31: firmware, methods taken from Ferrite](2026-12-31-firmware-ferrite-methods.md)
 - [2026-12-31: firmware, install and return tool](2026-12-31-firmware-install-tool.md)
 - [2026-12-31: firmware, our main program with the stock panel](2026-12-31-firmware-stock-panel.md)
+- [2026-12-31: firmware, virtual wheel and project clean-up](2026-12-31-firmware-virtual-wheel.md)
+- [2026-12-31: firmware, updates on the virtual wheel](2026-12-31-firmware-virtual-updates.md)

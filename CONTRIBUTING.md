@@ -5,7 +5,7 @@ covers setup, how to pick up work without overlapping someone else, and how to l
 Agents should also read [AGENTS.md](AGENTS.md), which holds the hard rules.
 
 Before anything else, read [STATUS](docs/STATUS.md) (where the project stands), the
-[roadmap](ROADMAP.md), the [safety boundaries](docs/safety.md) and the
+[roadmap](ROADMAP.md), [which document holds what](docs/README.md), the [safety boundaries](docs/safety.md) and the
 [code map](docs/code-map.md) (where each area lives).
 
 ## Setup
@@ -26,7 +26,7 @@ Install `'.[dotnet]'` for `netmeta`. Commands that read the private archive need
 
 ## Picking up work
 
-1. **Find something.** Open GitHub issues, or the P1 list in [STATUS](docs/STATUS.md).
+1. **Find something.** Open GitHub issues, or the [backlog](docs/backlog.md), the only task list.
    If what you want to do has no issue yet, open one with the **Work item** template.
 2. **Claim it.** Assign yourself or comment on the issue before you start, with the
    branch name you'll use. Agents working for the owner do this too. One owner per
@@ -38,9 +38,8 @@ Install `'.[dotnet]'` for `netmeta`. Commands that read the private archive need
 4. **Branch from the latest `main`:** `git switch -c <area>/<short-topic> origin/main`,
    for example `protocol/usbpcap-converter` or `display/page-cli`.
 
-Work that needs the physical wheel or the private archive is **owner-run only**. Agents
-and outside contributors prepare tools and synthetic tests for it; the owner runs it and
-records the result.
+Work that needs the physical wheel or the private archive is **run by the owner**. Prepare the exact command and a
+synthetic test, note it in the backlog, and go on with something else. It never blocks offline work.
 
 ## Making the change
 
@@ -50,7 +49,17 @@ records the result.
   extra and record why in `docs/decisions/`.
 - Add a synthetic regression fixture where practical. Tests must never need vendor files
   or hardware.
-- Run `python -m pytest` before every push.
+- Run `python -m pytest` before every push. Tests of our firmware need `arm-none-eabi-gcc` (Ubuntu: `gcc-arm-none-eabi`)
+  and are skipped without it, so say in the PR whether they ran.
+- A new test must be able to fail. Compare with stock, a formula or an independent tool, and plant a bug to see it caught.
+- Simulation results follow the [fidelity page](docs/simulation/fidelity.md): name what was not modelled, and don't turn
+  an unknown into a pass.
+
+### Correcting something we had wrong
+
+1. Fix it where it lives ([list](docs/README.md)). Evidence rows are never edited; add one that corrects the old one.
+2. Look it up in [assumptions](docs/assumptions.md) and correct the docs, code and tests that rest on it.
+3. Add a row to [superseded](docs/superseded.md): what we said, what holds now, why.
 
 ### Evidence IDs
 
@@ -72,7 +81,7 @@ with artifact hash, offset or frame, command and confidence (`verified`, `observ
 - Add a checkpoint file under [`docs/checkpoints/`](docs/checkpoints/README.md) in the
   same branch: one file per checkpoint, never appended to someone else's.
 - Update [`docs/STATUS.md`](docs/STATUS.md) only if the current state changed (a gate, a
-  blocker, the P1 list or the "Last verified" counts).
+  blocker, the priorities or the "Last verified" counts).
 - Add one line to `CHANGELOG.md` under **Unreleased**, in your area's section.
 
 ## Landing it

@@ -20,7 +20,7 @@ the link. The chip is the same family as the [panel's](part3-panel.md): STM32F10
 | PB14 | High during start-up, then low. Likely radio reset (inferred) |
 | PB1 | Something plugged in (stock waits 2.5 s) |
 | PB6, PB7 | USART1 to the motor chip, 4,000,000 baud |
-| PB10, PB11 | USART3 to the radio, 921,600 baud |
+| PB10, PB11 | USART3, 921,600 baud, receives the 55-byte frames. Sender likely the radio (inferred, A-04) |
 | PB8, PB9 | I2C to the headphone audio chip and the console authentication chip. We leave both alone |
 | PA11, PA12 | USB |
 
@@ -88,7 +88,10 @@ Linux's `hid-pidff` and from Wine's driver, which was written by testing Windows
 - The state report (playing, paused, enabled) can be declared and never sent. Stock does that, and
   so do we. Windows then keeps track of what is playing by itself.
 
-## Messages: radio
+## Messages: the 55-byte frame
+
+Who sends it is not proven. The radio is the likely one, although the only messages found in its program are 64 bytes
+long (EV-141, EV-142). The layout is read from this chip's side.
 
 One 55-byte frame, each part with its own check:
 
@@ -99,7 +102,7 @@ One 55-byte frame, each part with its own check:
 | 33–42 | Panel, `80 36`, as in [part 3](part3-panel.md) |
 | 45–54 | Two accessories of 4 bytes, then their types. Type 2 is a shifter or handbrake |
 
-We haven't seen stock ask the radio for this, so it probably arrives on its own (inferred).
+We haven't seen stock ask for this, so it probably arrives on its own (inferred).
 
 ## Getting back to the loader
 

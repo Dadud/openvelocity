@@ -16,18 +16,20 @@ enum { START = 1, SOLO, STOP };
 #define MOST_AT_ONCE 6u    /* messages one request can add */
 #define RETRY_MS 10u
 #define GIVE_UP 20u        /* tries */
+#define REPEAT_MS 50u
 #define LEVEL_MAX 10000u
 #define NO_END 0x7FFFu     /* a duration that never runs out */
 
 static u8 queue[QUEUE][BODY];
 static u8 first, waiting;          /* the oldest message, and how many there are */
-static u8 counter, tries, linked;
+static u8 counter, tries, linked, turn;
 static u32 sent_at;
 
 static struct {
     u8 used, stretched;            /* stretched: the motor chip changed its stored duration */
     u8 written;                    /* bit n: report n has put values in this slot */
     u8 settings[14];               /* the last "set effect" report */
+    u8 level[2];                   /* the last constant force */
 } slots[EFFECTS + 1u];
 static u8 loaded[5] = {6, 0, 2, 0, 0};
 
@@ -207,6 +209,10 @@ void force_report(const u8 *report, u32 length)
             put(body, length);
         return;
     }
+    if (body[0] == CONSTANT) {
+        slots[slot].level[0] = body[2];
+        slots[slot].level[1] = body[3];
+    }
     slots[slot].written |= (u8)(1u << body[0]);
     put(body, length);
 }
@@ -253,11 +259,32 @@ const u8 *force_loaded(void) { return loaded; }
 
 /* ---- to the motor chip --------------------------------------------------------------- */
 
+/*
+ * Nothing in a force message tells the motor chip that it arrived damaged. So while the game is
+ * quiet, send its constant forces again, one at a time: a wrong one can't stay.
+ */
+static void repeat(void)
+{
+    u32 i;
+
+    for (i = 0; i < EFFECTS; i++) {
+        turn = (u8)(turn % EFFECTS + 1u);
+        if (slots[turn].used && slots[turn].settings[2] == 1u && slots[turn].written & 1u << CONSTANT) {
+            u8 body[4] = {CONSTANT, turn, slots[turn].level[0], slots[turn].level[1]};
+
+            put(body, sizeof body);
+            return;
+        }
+    }
+}
+
 /* The motor chip handles one frame at a time, so each waits for the last one's answer. */
 int force_frame(u8 *out, u32 now)
 {
     u32 i;
 
+    if (!waiting && linked && now - sent_at >= REPEAT_MS)
+        repeat();
     if (!waiting || (tries && now - sent_at < RETRY_MS))
         return 0;
     if (tries >= GIVE_UP)

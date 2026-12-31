@@ -86,6 +86,19 @@ is whether it lasts.
 - **Never send "finish" after a missing reply.** Without it the wheel stays in update mode.
 - A half-written panel can be sent again, because the main program still runs.
 
+**The same on the whole virtual wheel** (`python -m openvelocity.vwheel generated/openfw update update-cut`,
+EV-207). There the packets cross the simulated USB cable, a stand-in loader (`vwheel/loader.py`) writes
+flash at the chip's speed, and our real compiled program decides what happens after the cut:
+
+| Guess about the missing code | Why it is possible | Four power cuts while installing ours |
+|---|---|---|
+| Note kept until "finish" | the pedals loader does it (EV-152). Most likely | update mode every time |
+| Note used up at the first start | nothing in the known part rules it out | update mode, except for a cut just after the first block: that needs Menu + View |
+| Menu + View do nothing | the known part never reads the two pins (EV-200) | as above, but that one cut needs an opened wheel |
+| Blocks by number, or by order | the Tuner sends both in step, so stock works either way | no difference here |
+
+All of these are guesses, built from behavior. None is the real loader.
+
 **What to check on a spare wheel first,** before any program of ours: once in update mode, cut the power
 and see whether it comes back in update mode; then try Menu + View at power-on. Be ready to reinstall
 stock with the Tuner, because the wheel may stay in update mode until then.

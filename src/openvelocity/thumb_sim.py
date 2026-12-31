@@ -172,10 +172,13 @@ class ThumbSim:
             raise SimError(f"jump to a non-Thumb address {addr:#x}")
         self.r[15] = addr & ~1
 
+    def fetch(self, pc: int) -> int:
+        return self.read(pc, 2)
+
     def step(self) -> None:
         self.steps += 1
         pc = self.r[15]
-        op = self.read(pc, 2)
+        op = self.fetch(pc)
         wide = op >> 11 in (0b11101, 0b11110, 0b11111)
         self._next = pc + (4 if wide else 2)
         inside_it = bool(self._it)
@@ -185,11 +188,12 @@ class ThumbSim:
         before = pc
         self._branched = False
         if wide:
-            self._wide(op, self.read(pc + 2, 2), pc)
+            self._wide(op, self.fetch(pc + 2), pc)
         else:
             self._narrow(op, pc, not inside_it)
         if not self._branched:
-            assert self.r[15] == before
+            if self.r[15] != before:
+                raise Unsupported(f"{op:#06x} at {pc:#x} uses the program counter as a result")
             self.r[15] = self._next
 
     def _go(self, addr: int, exchange: bool = False) -> None:
@@ -279,6 +283,8 @@ class ThumbSim:
             self._push([i for i in range(8) if op >> i & 1] + ([14] if op >> 8 & 1 else []))
         elif op & 0xFE00 == 0xBC00:
             self._pop([i for i in range(8) if op >> i & 1] + ([15] if op >> 8 & 1 else []))
+        elif op in (0xB662, 0xB672):
+            pass  # cpsie i, cpsid i: nothing interrupts a program here. `vwheel.core` does it for real
         elif op & 0xFF00 == 0xBF00:
             mask, first = op & 15, op >> 4 & 15
             if mask:
@@ -359,13 +365,13 @@ class ThumbSim:
                 r[rd] = imm16
             elif kind == 12:
                 r[rd] = r[rd] & 0xFFFF | imm16 << 16
-            elif kind == 22:
+            elif kind == 22 and low >= lsb:
                 mask = ((1 << (low - lsb + 1)) - 1) << lsb
                 r[rd] = r[rd] & ~mask & M32 | ((r[rn] << lsb) & mask if rn != 15 else 0)
             elif kind in (20, 28):
                 val = r[rn] >> lsb & ((1 << (low + 1)) - 1)
                 r[rd] = _sx(val, low + 1) & M32 if kind == 20 else val
-            elif kind in (16, 18, 24, 26):  # SSAT, USAT
+            elif kind in (16, 18, 24, 26) and (lsb or not kind & 2):  # SSAT, USAT; not SSAT16, USAT16
                 val = _sx(self._shift(r[rn], kind & 2, lsb)[0], 32)
                 least, most = (0, (1 << low) - 1) if kind & 8 else (-1 << low, (1 << low) - 1)
                 r[rd] = min(max(val, least), most) & M32
@@ -378,6 +384,8 @@ class ThumbSim:
             size = 2 if h2 >> 4 & 1 else 1
             self._go(pc + 4 + 2 * self.read(self._get(rn) + r[rm] * size, size))
         elif h1 & 0xFE40 == 0xE840:  # LDRD, STRD
+            if not h1 & 0x0120:  # the exclusive-access instructions share this space
+                raise Unsupported(f"{h1:#06x} {h2:#06x} at {pc:#x}")
             offset = (h2 & 0xFF) * 4 * (1 if h1 >> 7 & 1 else -1)
             src = (pc + 4) & ~3 if rn == 15 else r[rn]
             addr = src + offset if h1 >> 8 & 1 else src
@@ -400,6 +408,8 @@ class ThumbSim:
         elif h1 >> 7 == 0b111110100 and h2 >> 12 == 15 and h2 >> 7 & 1 and rn == 15:
             val = _ror(r[rm], (h2 >> 4 & 3) * 8)
             kind = h1 >> 4 & 7
+            if kind not in (0, 1, 4, 5):
+                raise Unsupported(f"{h1:#06x} {h2:#06x} at {pc:#x}")
             r[rd] = {0: _sx(val & 0xFFFF, 16) & M32, 1: val & 0xFFFF,
                      4: _sx(val & 0xFF, 8) & M32, 5: val & 0xFF}[kind]
         elif h1 & 0xFFF0 == 0xFAB0 and h2 & 0xF0F0 == 0xF080:  # CLZ
@@ -526,6 +536,8 @@ class ThumbSim:
             raise Unsupported(f"{h1:#06x} {h2:#06x} at {pc:#x}")
 
     def _data(self, kind: int, rn: int, rd: int, b: int, carry: bool | None, s: bool) -> None:
+        if (rn == 15 and kind not in (2, 3)) or (rd == 15 and not (s and kind in (0, 4, 8, 13))):
+            raise Unsupported(f"data-processing op {kind} on the program counter at {self.r[15]:#x}")
         a = 0 if rn == 15 else self.r[rn]
         if kind in (0, 1, 2, 3, 4):
             if kind in (2, 3) and rn == 15:
@@ -566,8 +578,10 @@ class ThumbSim:
     def _single(self, h1: int, h2: int, pc: int) -> None:
         r, rn, rt = self.r, h1 & 15, h2 >> 12
         size, load, signed = 1 << (h1 >> 5 & 3), h1 >> 4 & 1, h1 >> 8 & 1
-        if size == 8:
+        if size == 8 or signed and not load:
             raise Unsupported(f"{h1:#06x} {h2:#06x} at {pc:#x}")
+        if load and rt == 15 and size < 4:  # PLD, PLI: hints that touch nothing
+            return
         src, write_back = r[rn], None
         if rn == 15:
             addr = ((pc + 4) & ~3) + (h2 & 0xFFF) * (1 if h1 >> 7 & 1 else -1)

@@ -1,5 +1,8 @@
 # Research completion plan — autonomous scope
 
+> **Closed, kept as history.** Open items moved to the [backlog](backlog.md). Later evidence settled some rows below: 0x125 on USART1
+> is the motor chip (EV-161), USART2 is the display (EV-170), and the Wi-Fi port is unknown again (U-05).
+
 **Plan status (2026-12-30): W1–W7 executed and closed. See the closure table
 for verified / open / needs-owner per question. Open items are real open
 questions, not assumed answers.**

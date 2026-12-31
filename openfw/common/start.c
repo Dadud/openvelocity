@@ -6,9 +6,11 @@
 
 void watchdog_init(void)
 {
-    IWDG_KR = 0x5555u; /* 1.6 s */
+    /* 200 ms. Its clock may be off by half: 133 ms at the fastest, and rewriting a flash page can take
+     * 112. 267 ms at the slowest, the longest a hang can hold a force. */
+    IWDG_KR = 0x5555u;
     IWDG_PR = 3u;
-    IWDG_RLR = 0x7FFu;
+    IWDG_RLR = 249u;
     WATCHDOG_KICK();
     IWDG_KR = 0xCCCCu;
 }
@@ -56,7 +58,8 @@ int clock_init(void)
     FLASH_ACR = 0x12u; /* prefetch, 2 wait states */
 
     RCC_CR |= 1u << 16; /* 8 MHz crystal */
-    for (wait = 0; wait < 100000u && !(RCC_CR & (1u << 17)); wait++)
+    /* Up to about 50 ms, well inside the watchdog. A good crystal needs a few. */
+    for (wait = 0; wait < 40000u && !(RCC_CR & (1u << 17)); wait++)
         ;
     crystal = (RCC_CR >> 17) & 1u;
     if (crystal) {
@@ -102,6 +105,9 @@ EARLY void reset_handler(void)
 {
     u32 *from = &_data_load, *to;
 
+    /* The loader's millisecond tick may still be on. Without this, it would restart us in the middle
+     * of asking for the loader, over and over. */
+    __asm volatile("cpsid i");
     SCB_VTOR = 0x08010000u;
     check_program();
     for (to = &_data_start; to < &_data_end;)
