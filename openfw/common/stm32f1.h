@@ -7,6 +7,7 @@ typedef unsigned short u16;
 typedef unsigned int u32;
 typedef signed char s8;
 typedef short s16;
+typedef int s32;
 
 #define REG32(a) (*(volatile u32 *)(a))
 
@@ -64,5 +65,36 @@ typedef short s16;
 #define NVIC_ICPR(n) REG32(0xE000E280u + 4u * (n))
 #define SCB_VTOR REG32(0xE000ED08u)
 #define SCB_AIRCR REG32(0xE000ED0Cu)
+
+/* Main chip only */
+#define RCC_CSR REG32(0x40021024u)
+#define FLASH_KEYR REG32(0x40022004u)
+#define FLASH_SR REG32(0x4002200Cu)
+#define FLASH_CR REG32(0x40022010u)
+#define FLASH_AR REG32(0x40022014u)
+#define GPIOC 0x40011000u
+#define GPIO_BSRR(p) REG32((p) + 0x10u)
+#define GPIO_BRR(p) REG32((p) + 0x14u)
+#define USART1 0x40013800u
+#define USART3 0x40004800u
+#define USART_SR(u) REG32((u) + 0x00u)
+#define USART_DR(u) REG32((u) + 0x04u)
+#define USART_BRR(u) REG32((u) + 0x08u)
+#define USART_CR1(u) REG32((u) + 0x0Cu)
+#define USART_CR3(u) REG32((u) + 0x14u)
+#define ADC1_CR2 REG32(0x40012408u)
+#define ADC1_SMPR2 REG32(0x40012410u)
+#define ADC1_SQR3 REG32(0x40012434u)
+#define ADC1_DR REG32(0x4001244Cu)
+#define ADC1_SR REG32(0x40012400u)
+#define PWR_CR REG32(0x40007000u)
+#define BKP_DR1 REG32(0x40006C04u)
+#define USB_EP(n) REG32(0x40005C00u + 4u * (n))
+#define USB_CNTR REG32(0x40005C40u)
+#define USB_ISTR REG32(0x40005C44u)
+#define USB_DADDR REG32(0x40005C4Cu)
+#define USB_BTABLE REG32(0x40005C50u)
+/* USB packet memory: 16-bit cells, one every four bytes */
+#define USB_PMA(offset) REG32(0x40006000u + 2u * (offset))
 
 #endif

@@ -1,0 +1,708 @@
+/*
+ * OpenVelocity main-chip firmware. Written from scratch; contains no vendor code.
+ *
+ * Collects the controls from the motor chip, the radio and the base's own buttons, and
+ * presents them to a computer as a USB game controller. Computers only: a console needs
+ * the vendor's authentication, which this firmware leaves alone.
+ * Hardware facts come from docs/firmware/part4-main.md.
+ *
+ * Rules this program must keep:
+ *  1. There is always a way back into the loader: the 67 64 command, View and Menu held at
+ *     power-on, or three starts in a row that each last under ten seconds.
+ *  2. It never asks for force. The end-stop torque and every force setting it sends are 0.
+ *  3. No interrupts, and nothing in the main loop waits. A hang trips the watchdog.
+ *  4. Only documented STM32F103 features at 72 MHz.
+ */
+#include "start.h"
+#include "usb.h"
+
+#define SAVED_PAGE 0x08039000u     /* first byte tells the loader what to do */
+#define PAGE_SIZE 0x800u
+#define STAY_IN_LOADER 1u
+#define ROTATION 900u              /* degrees from lock to lock */
+#define COUNTS_PER_DEGREE_X2 91    /* 45.5 position counts per degree */
+
+/* ---- time --------------------------------------------------------------------------- */
+
+static u32 now_ms;
+static int crystal; /* 0: running at 64 MHz on the internal clock, which can't do USB */
+
+static u16 now_us(void) { return (u16)TIM_CNT(TIM2); }
+
+void wait_ms(u32 ms)
+{
+    while (ms--) {
+        u16 start = now_us();
+
+        WATCHDOG_KICK();
+        while ((u16)(now_us() - start) < 1000u)
+            ;
+    }
+}
+
+/* ---- pins --------------------------------------------------------------------------- */
+
+#define POWER_LED (1u << 10)       /* port A, through its pull resistor */
+#define MOTOR_POWER (1u << 8)      /* port A */
+#define PA4_RAIL (1u << 4)         /* port A, on whenever the wheel is */
+#define RADIO_RESET (1u << 14)     /* port B, high while starting */
+
+static void pins_init(void)
+{
+    RCC_AHBENR |= 1u;
+    RCC_APB2ENR = (1u << 14) | (1u << 9) | (1u << 4) | (1u << 3) | (1u << 2) | 1u;
+    RCC_APB1ENR = (1u << 28) | (1u << 27) | (1u << 18) | 1u; /* power, backup, USART3, TIM2 */
+
+    TIM_PSC(TIM2) = crystal ? 71u : 63u; /* one count per microsecond */
+    TIM_ARR(TIM2) = 0xFFFFu;
+    TIM_EGR(TIM2) = 1u;
+    TIM_CR1(TIM2) = 1u;
+
+    AFIO_MAPR = 1u << 2; /* USART1 on PB6 and PB7 */
+    /* Everything off, pull-ups on the buttons, pull-down on the power light. */
+    GPIO_ODR(GPIOA) = 0x0083u;
+    GPIO_ODR(GPIOB) = 0x4883u;
+    GPIO_ODR(GPIOC) = 0x0030u;
+    GPIO_CRL(GPIOA) = 0x80034488u; /* PA0, PA1, PA7 buttons, PA4 rail, PA5 analog */
+    GPIO_CRH(GPIOA) = 0x44444833u; /* PA8 motor, PA9 low as in stock, PA10 power light, PA11/12 USB */
+    GPIO_CRL(GPIOB) = 0x8B444488u; /* PB0 Menu, PB6/7 motor link */
+    GPIO_CRH(GPIOB) = 0x43448B44u; /* PB10/11 radio link, PB14 radio reset */
+    GPIO_CRL(GPIOC) = 0x44884444u; /* PC4 View, PC5 Share */
+}
+
+static void adc_init(void)
+{
+    RCC_CFGR |= 2u << 14; /* 12 MHz */
+    ADC1_CR2 = 1u;
+    wait_ms(1);
+    ADC1_CR2 |= 1u << 3;
+    while (ADC1_CR2 & (1u << 3))
+        ;
+    ADC1_CR2 |= 1u << 2;
+    while (ADC1_CR2 & (1u << 2))
+        ;
+    ADC1_SMPR2 = 7u << 15;
+    ADC1_SQR3 = 5u; /* PA5, near 0 while the power button is held */
+    ADC1_CR2 = (7u << 17) | (1u << 20) | 1u;
+}
+
+static u32 power_button_level(void)
+{
+    ADC1_CR2 |= 1u << 22;
+    while (!(ADC1_SR & 2u))
+        ;
+    return ADC1_DR & 0xFFFu;
+}
+
+/* ---- back to the loader ------------------------------------------------------------- */
+
+static void flash_wait(void)
+{
+    while (FLASH_SR & 1u)
+        ;
+}
+
+/* Tell the loader to stay, by changing one byte of the saved settings and nothing else. */
+static void save_loader_request(void)
+{
+    static u16 page[PAGE_SIZE / 2u];
+    const volatile u16 *saved = (const volatile u16 *)SAVED_PAGE;
+    u32 i, attempt;
+
+    for (i = 0; i < PAGE_SIZE / 2u; i++)
+        page[i] = saved[i];
+    page[0] = (u16)((page[0] & 0xFF00u) | STAY_IN_LOADER);
+    for (attempt = 0; attempt < 3u; attempt++) {
+        for (i = 0; i < PAGE_SIZE / 2u && saved[i] == page[i]; i++)
+            ;
+        if (i == PAGE_SIZE / 2u)
+            return;
+        WATCHDOG_KICK();
+        FLASH_KEYR = 0x45670123u;
+        FLASH_KEYR = 0xCDEF89ABu;
+        flash_wait();
+        FLASH_CR = 2u; /* erase one page */
+        FLASH_AR = SAVED_PAGE;
+        FLASH_CR = 0x42u;
+        flash_wait();
+        FLASH_CR = 1u; /* program */
+        for (i = 0; i < PAGE_SIZE / 2u; i++) {
+            *(volatile u16 *)(SAVED_PAGE + 2u * i) = page[i];
+            flash_wait();
+        }
+        FLASH_CR = 0x80u; /* lock */
+    }
+}
+
+static void enter_loader(void)
+{
+    static const u8 message[3] = {0x36, 0x02, 0x03};
+    u32 i;
+
+    usb_stop();
+    /* The motor chip and panel follow us into their own loaders, as with stock. */
+    DMA_CCR(4) = 0;
+    USART_CR3(USART1) = 0;
+    wait_ms(3);
+    for (i = 0; i < sizeof message; i++) {
+        u16 start = now_us();
+
+        while (!(USART_SR(USART1) & 0x80u) && (u16)(now_us() - start) < 1000u)
+            ;
+        USART_DR(USART1) = message[i];
+    }
+    wait_ms(90);
+    save_loader_request();
+    BKP_DR1 = 0;
+    restart();
+}
+
+/* ---- serial links ------------------------------------------------------------------- */
+
+static u8 motor_rx[256], radio_rx[256], motor_tx[20];
+static u8 motor_start, radio_start;
+static u8 status[30], status_ok;   /* last good frame from the motor chip */
+static u8 rim[21], pedals[12], panel[10], accessories[10];
+static u32 status_time, rim_time, pedals_time, panel_time, accessories_time;
+
+static u32 sum16(const u8 *bytes, u32 length)
+{
+    u32 sum = 0;
+
+    while (length--)
+        sum += *bytes++;
+    return sum & 0xFFFFu;
+}
+
+static u32 get16(const u8 *bytes) { return bytes[0] | (u32)bytes[1] << 8; }
+
+static void copy(u8 *to, const u8 *from, u32 length)
+{
+    while (length--)
+        *to++ = *from++;
+}
+
+static void clear(u8 *to, u32 length)
+{
+    while (length--)
+        *to++ = 0;
+}
+
+static void receive_ring(u32 channel, u32 usart, u8 *ring)
+{
+    DMA_CCR(channel) = 0;
+    DMA_CPAR(channel) = usart + 4u;
+    DMA_CMAR(channel) = (u32)ring;
+    DMA_CNDTR(channel) = 256u;
+    DMA_CCR(channel) = 0xA1u;
+}
+
+static void motor_link_init(void)
+{
+    USART_CR1(USART1) = 0;
+    (void)USART_SR(USART1); /* clears an overrun */
+    (void)USART_DR(USART1);
+    USART_BRR(USART1) = crystal ? 18u : 16u; /* 4 Mbaud */
+    USART_CR3(USART1) = 0xC0u;
+    receive_ring(5, USART1, motor_rx);
+    motor_start = 0;
+    DMA_CCR(4) = 0;
+    DMA_CPAR(4) = USART1 + 4u;
+    DMA_CMAR(4) = (u32)motor_tx;
+    DMA_CNDTR(4) = 0;
+    USART_CR1(USART1) = 0x200Cu;
+}
+
+static void radio_link_init(void)
+{
+    USART_CR1(USART3) = 0;
+    USART_BRR(USART3) = crystal ? 39u : 35u; /* 921600 baud from half the clock */
+    USART_CR3(USART3) = 0x40u;
+    receive_ring(3, USART3, radio_rx);
+    radio_start = 0;
+    USART_CR1(USART3) = 0x200Cu;
+}
+
+static void motor_send(u32 length)
+{
+    DMA_CCR(4) = 0;
+    DMA_CNDTR(4) = length;
+    DMA_CCR(4) = 0x91u;
+}
+
+/* The motor chip's frames follow each other closely, so find them by header and checksum. */
+static void motor_receive(void)
+{
+    u8 head = (u8)(256u - DMA_CNDTR(5)), frame[30], i;
+
+    while ((u8)(head - motor_start) >= sizeof frame) {
+        if (motor_rx[motor_start] == 0x25 && motor_rx[(u8)(motor_start + 1u)] == 0x01) {
+            for (i = 0; i < sizeof frame; i++)
+                frame[i] = motor_rx[(u8)(motor_start + i)];
+            if (sum16(frame, 28) == get16(frame + 28)) {
+                copy(status, frame, sizeof frame);
+                status_ok = 1;
+                status_time = now_ms;
+                motor_start = (u8)(motor_start + sizeof frame);
+                continue;
+            }
+        }
+        motor_start++;
+    }
+}
+
+static void radio_frame(const u8 *f)
+{
+    if (f[0] == 0x24 && f[1] == 0x01 && (sum16(f, 14) & 0xFFu) == f[14]) {
+        copy(rim, f, sizeof rim);
+        rim_time = now_ms;
+    }
+    if (f[21] == 0x23 && (f[22] == 0x01 || f[22] == 0x11) && sum16(f + 21, 10) == get16(f + 31)) {
+        copy(pedals, f + 21, sizeof pedals);
+        pedals_time = now_ms;
+    }
+    if (f[33] == 0x80 && f[34] == 0x36 && sum16(f + 33, 8) == get16(f + 41)) {
+        copy(panel, f + 33, sizeof panel);
+        panel_time = now_ms;
+    }
+    if (f[53] == 2 || f[54] == 2) {
+        copy(accessories, f + 45, sizeof accessories);
+        accessories_time = now_ms;
+    }
+}
+
+/* The radio's blocks carry no overall header: a pause of 100 us ends each 55-byte frame. */
+static void radio_receive(void)
+{
+    static u8 seen;
+    static u16 since;
+    u8 head = (u8)(256u - DMA_CNDTR(3)), frame[55], i;
+
+    if (head != seen) {
+        seen = head;
+        since = now_us();
+        return;
+    }
+    if (head == radio_start || (u16)(now_us() - since) < 100u)
+        return;
+    if ((u8)(head - radio_start) >= sizeof frame) {
+        for (i = 0; i < sizeof frame; i++)
+            frame[i] = radio_rx[(u8)(head - sizeof frame + i)];
+        radio_frame(frame);
+    }
+    radio_start = head;
+}
+
+/* A device that goes quiet must not leave a pedal or a button stuck. */
+#define QUIET_MS 500u
+
+static void drop_stale(void)
+{
+    if (status_ok && now_ms - status_time > 100u) {
+        status_ok = 0;
+        clear(status, sizeof status);
+        motor_link_init();
+        status_time = now_ms;
+    }
+    if (now_ms - rim_time > QUIET_MS)
+        clear(rim, sizeof rim);
+    if (now_ms - pedals_time > QUIET_MS)
+        clear(pedals, sizeof pedals);
+    if (now_ms - panel_time > QUIET_MS)
+        clear(panel, sizeof panel);
+    if (now_ms - accessories_time > QUIET_MS)
+        clear(accessories, sizeof accessories);
+}
+
+#define ALIGNED 0x20u
+#define ALIGNING 0x04u
+
+/* Called every 10 ms. */
+static void motor_talk(void)
+{
+    u32 sum;
+
+    if (DMA_CNDTR(4))
+        return;
+    clear(motor_tx, sizeof motor_tx);
+    motor_tx[0] = 0x45;
+    if (!(status[2] & ALIGNED)) {
+        if (status[2] & ALIGNING)
+            return;
+        motor_tx[1] = 0x0F; /* find the wheel's position */
+        motor_send(4);
+        return;
+    }
+    motor_tx[1] = 0x01; /* settings: no end-stop torque, no force */
+    motor_tx[4] = (u8)ROTATION;
+    motor_tx[5] = (u8)(ROTATION >> 8);
+    sum = sum16(motor_tx, 16);
+    motor_tx[16] = (u8)sum;
+    motor_tx[17] = (u8)(sum >> 8);
+    motor_send(18);
+}
+
+/* ---- the base's own buttons --------------------------------------------------------- */
+
+enum { VIEW, MENU, SHARE, GUIDE, POWER, SPARE, OWN_BUTTONS };
+static const struct { u32 port; u8 pin; } own_pins[OWN_BUTTONS] = {
+    {GPIOC, 4}, {GPIOB, 0}, {GPIOC, 5}, {GPIOA, 7}, {GPIOA, 0}, {GPIOA, 1},
+};
+#define HOLD_MS 15u            /* after a change, ignore contact bounce for this long */
+#define POWER_OFF_MS 2000u     /* hold the power button this long to switch off */
+#define POWER_TAP_MS 60u       /* how long a game sees a short press */
+
+static u8 own[OWN_BUTTONS];
+static u32 power_tap, power_held;
+
+static u32 pressed_now(u32 i) { return !(GPIO_IDR(own_pins[i].port) >> own_pins[i].pin & 1u); }
+
+/* Called every millisecond. Returns 1 when the wheel should switch off. */
+static int own_buttons_poll(void)
+{
+    static u8 hold[OWN_BUTTONS];
+    u32 i;
+
+    if (power_tap)
+        power_tap--;
+    for (i = 0; i < OWN_BUTTONS; i++) {
+        if (hold[i])
+            hold[i]--;
+        else if (pressed_now(i) != own[i]) {
+            own[i] ^= 1u;
+            hold[i] = HOLD_MS;
+            /* A short press of the power button belongs to the game, on release. */
+            if (i == POWER && !own[i])
+                power_tap = POWER_TAP_MS;
+        }
+    }
+    power_held = own[POWER] ? power_held + 1u : 0;
+    return power_held >= POWER_OFF_MS;
+}
+
+/* ---- control report ----------------------------------------------------------------- */
+
+static u8 report[CONTROL_SIZE], sent[CONTROL_SIZE];
+
+const u8 *usb_current(void) { return report; }
+
+static void set_bit(u32 byte, u32 bit, u32 on)
+{
+    if (on)
+        report[byte] |= (u8)(1u << bit);
+}
+
+static void put16(u32 at, u32 value)
+{
+    report[at] = (u8)value;
+    report[at + 1] = (u8)(value >> 8);
+}
+
+static void raise16(u32 at, u32 value)
+{
+    if (value > get16(report + at))
+        put16(at, value);
+}
+
+/* Left is positive in the motor chip's count and negative in the report. */
+static u32 steering(void)
+{
+    s32 half = (s32)(ROTATION * COUNTS_PER_DEGREE_X2 / 4u);
+    s32 position = (s32)(get16(status + 4) | get16(status + 6) << 16);
+
+    if (!(status[2] & ALIGNED) || position == 0)
+        return 0;
+    if (position > half)
+        return 0x8000u;
+    if (position < -half)
+        return 0x7FFFu;
+    if (position > 0)
+        return (u32)(-(position * 32767 / half) - 1);
+    return (u32)(-position * 32767 / half);
+}
+
+/* A paddle's resting value is learned from four steady readings, its far end from use. */
+struct paddle { u16 low, high, last; u8 steady; };
+static struct paddle paddles[2];
+
+static u32 paddle_value(struct paddle *p, u32 raw)
+{
+    s32 span, moved;
+
+    if (!raw)
+        return 0;
+    if (p->steady < 4u) {
+        s32 change = (s32)raw - p->last;
+
+        p->steady = change < 15 && change > -15 ? (u8)(p->steady + 1u) : 0;
+        p->last = (u16)raw;
+        p->low = p->high = (u16)raw;
+        return 0;
+    }
+    if (raw < p->low)
+        p->low = (u16)raw;
+    if (raw > p->high && raw < 0xF00u)
+        p->high = (u16)raw;
+    span = p->high - p->low;
+    moved = (s32)raw - p->low - 40;
+    if (span < 150 || moved < 0)
+        return 0;
+    if (moved >= span - 60)
+        return 0xFFFFu;
+    return (u32)moved * 0xFFFFu / (u32)(span - 60);
+}
+
+/* A dial click is short. Keep it pressed long enough for any game to notice. */
+#define CLICK_MS 40u
+#define TOGGLE_MS 50u
+
+static u32 stretch(u32 i, u32 on)
+{
+    static u8 left[4];
+
+    if (on)
+        left[i] = CLICK_MS;
+    else if (left[i])
+        left[i]--;
+    return left[i];
+}
+
+/* T1 to T5 are toggle switches: switching one on is a short press. */
+static u32 toggles(u32 levels)
+{
+    static u8 left[5], was;
+    u32 i, out = levels & ~0x1Fu;
+
+    for (i = 0; i < 5; i++) {
+        if (levels >> i & ~((u32)was >> i) & 1u)
+            left[i] = TOGGLE_MS;
+        if (left[i]) {
+            left[i]--;
+            out |= 1u << i;
+        }
+    }
+    was = (u8)levels;
+    return out;
+}
+
+static void accessory(const u8 *a, u32 type)
+{
+    if (type != 2u) /* a shifter or handbrake */
+        return;
+    if (a[1] & 4u) { /* H pattern: one bit per gear */
+        report[38] |= (u8)(a[0] << 1);
+        report[39] |= a[0] >> 7;
+    } else if (a[1] & 8u) { /* handbrake */
+        raise16(5, (u32)a[2] << 8 | a[3]);
+    } else { /* forward and back */
+        report[39] |= (u8)((a[1] >> 3) & 6u);
+    }
+    report[39] |= (u8)((a[1] & 1u) << 3);
+}
+
+static void hat(u32 pad)
+{
+    /* up, right, down, left are bits 0 to 3 */
+    static const u8 position[16] = {0, 1, 3, 2, 5, 0, 4, 0, 7, 8, 0, 0, 6, 0, 0, 0};
+
+    report[15] = position[pad];
+}
+
+/* Called every millisecond: the click lengths above count calls. */
+static void report_build(void)
+{
+    u32 r4 = rim[4], r5 = rim[5], panel_bits, i, left, right;
+    s8 e1 = (s8)rim[12], e2 = (s8)rim[13];
+
+    clear(report, sizeof report);
+    report[0] = CONTROL_REPORT;
+    put16(1, steering());
+    put16(7, get16(pedals + 4) | get16(status + 14));
+    put16(9, get16(pedals + 6) | get16(status + 16));
+    put16(11, get16(pedals + 8) | get16(status + 18));
+
+    /* rim */
+    e1 = stretch(0, e1 > 0) ? 1 : stretch(1, e1 < 0) ? -1 : 0;
+    e2 = stretch(2, e2 > 0) ? 1 : stretch(3, e2 < 0) ? -1 : 0;
+    report[16] = (u8)((r4 & 0x0Fu) | (r5 & 3u) << 4 | (r5 & 0xC0u));
+    report[17] = (u8)((r4 >> 4 & 3u) | (r5 >> 3 & 1u) << 2 | (r5 >> 2 & 1u) << 3 |
+                      (r5 >> 5 & 1u) << 4 | (r5 >> 4 & 1u) << 5);
+    set_bit(17, 6, e1 < 0);
+    set_bit(17, 7, e1 > 0);
+    report[49] = (u8)((r5 >> 3 & 1u) | (r5 >> 2 & 1u) << 1 | (r5 >> 5 & 1u) << 2 |
+                      (r5 >> 4 & 1u) << 3 | (r5 & 0xC0u));
+    set_bit(49, 4, e1 < 0);
+    set_bit(49, 5, e1 > 0);
+    report[50] = (u8)((r4 >> 4 & 3u) | (r4 & 0x0Fu) << 2);
+    report[52] = (u8)((rim[6] >> 4 & 1u) | (rim[6] >> 6 & 1u) << 1 | (rim[6] >> 7) << 2 |
+                      (rim[6] >> 5 & 1u) << 3);
+    report[53] = (u8)((r4 >> 6 & 1u) << 5 | (r4 >> 7) << 6);
+    hat(rim[6] >> 4);
+
+    /* the base's own buttons */
+    set_bit(18, 0, own[GUIDE]);
+    set_bit(18, 1, own[VIEW]);
+    set_bit(18, 2, own[SHARE]);
+    set_bit(18, 3, own[MENU]);
+    set_bit(20, 3, power_tap);
+
+    /* control panel, wired or by radio */
+    panel_bits = toggles(status[8] | panel[2]) | (u32)((status[9] | panel[3]) & 1u) << 8;
+    report[18] |= (u8)(panel_bits << 4);
+    report[19] = (u8)(panel_bits >> 4 & 0x1Fu);
+    for (i = 0; i < 3; i++) {
+        s8 turn = (s8)(status[10 + i] | panel[4 + i]);
+
+        /* bits 5, 6, then 8, 7, then 9, 10 counted from byte 19: stock's order */
+        static const u8 up[3] = {5, 8, 9}, down[3] = {6, 7, 10};
+
+        if (turn >= 2)
+            set_bit(19u + up[i] / 8u, up[i] % 8u, 1);
+        else if (turn < -1)
+            set_bit(19u + down[i] / 8u, down[i] % 8u, 1);
+    }
+
+    /* analog paddles: raw positions, and shared with the clutch and Z axes */
+    left = paddle_value(&paddles[0], get16(rim + 8));
+    right = paddle_value(&paddles[1], get16(rim + 10));
+    put16(21, left);
+    put16(23, right);
+    raise16(11, left);
+    raise16(5, right);
+
+    accessory(accessories, accessories[8]);
+    accessory(accessories + 4, accessories[9]);
+    accessory(status + 20, status[13] >> 4);
+    accessory(status + 24, status[13] & 0x0Fu);
+
+    /* Ours: buttons the stock program never reports. */
+    set_bit(37, 0, own[SPARE]);
+    set_bit(37, 1, e2 < 0);
+    set_bit(37, 2, e2 > 0);
+}
+
+static void report_poll(void)
+{
+    static int was_ready;
+    u32 i;
+
+    if (!was_ready)
+        sent[0] = 0; /* a computer that just connected gets the current state */
+    was_ready = usb_ready();
+    if (!rim[0])
+        clear((u8 *)paddles, sizeof paddles);
+    report_build();
+    for (i = 0; i < CONTROL_SIZE && report[i] == sent[i]; i++)
+        ;
+    if (i < CONTROL_SIZE && usb_send(report))
+        copy(sent, report, CONTROL_SIZE);
+}
+
+/* ---- commands from the computer ----------------------------------------------------- */
+
+static u8 loader_wanted;
+
+void usb_received(const u8 *data, u32 length)
+{
+    if (length >= 2u && data[0] == COMMAND_REPORT && data[1] == 0x64)
+        loader_wanted = 1;
+}
+
+/* ---- power -------------------------------------------------------------------------- */
+
+/* Wait for the power button, with the light blinking once every 2.4 seconds. */
+static void wait_for_power(void)
+{
+    u32 low = 0, ms = 0;
+
+    while (low < 30u) {
+        wait_ms(1);
+        if (++ms == 10000u)
+            BKP_DR1 = 0; /* this start went well */
+        low = power_button_level() < 30u ? low + 1u : 0;
+        if (ms % 2400u < 5u)
+            GPIO_BSRR(GPIOA) = POWER_LED;
+        else
+            GPIO_BRR(GPIOA) = POWER_LED;
+    }
+}
+
+static void switch_on(void)
+{
+    GPIO_BSRR(GPIOA) = POWER_LED;
+    motor_link_init();
+    radio_link_init();
+    wait_ms(5);
+    GPIO_BSRR(GPIOA) = MOTOR_POWER;
+    GPIO_BRR(GPIOB) = RADIO_RESET;
+    GPIO_BSRR(GPIOA) = PA4_RAIL;
+}
+
+static void switch_off(void)
+{
+    usb_stop();
+    GPIO_BRR(GPIOA) = MOTOR_POWER;
+    wait_ms(5);
+    GPIO_BRR(GPIOA) = PA4_RAIL | POWER_LED;
+    /* Wait for the button to be let go, or we would switch straight back on. */
+    while (power_button_level() < 50u || pressed_now(POWER) || pressed_now(GUIDE))
+        wait_ms(5);
+    wait_ms(200);
+    BKP_DR1 = 0;
+    restart();
+}
+
+int main(void)
+{
+    u32 crashed, started = 0;
+
+    watchdog_init();
+    crashed = RCC_CSR >> 29 & 1u; /* the watchdog restarted us */
+    RCC_CSR |= 1u << 24;          /* forget the reason */
+    quiet();
+    crystal = clock_init();
+    pins_init();
+    adc_init();
+    PWR_CR |= 1u << 8; /* allow writing the backup register */
+
+    if ((BKP_DR1 & 0xFFFFu) >= 3u || (pressed_now(VIEW) && pressed_now(MENU))) {
+        switch_on(); /* the other chips must be awake to follow us into the loader */
+        wait_ms(300);
+        enter_loader();
+    }
+    BKP_DR1 = (BKP_DR1 & 0xFFFFu) + 1u;
+
+    if (!crashed)
+        wait_for_power();
+    switch_on();
+    if (crystal)
+        usb_start();
+
+    SYST_RVR = (crystal ? 72000u : 64000u) - 1u;
+    SYST_CVR = 0;
+    SYST_CSR = 5u;
+
+    for (;;) {
+        if (crystal)
+            usb_poll();
+        motor_receive();
+        radio_receive();
+        if (!(SYST_CSR & (1u << 16)))
+            continue;
+        /* once a millisecond */
+        now_ms++;
+        WATCHDOG_KICK();
+        if (loader_wanted)
+            enter_loader();
+        if (own_buttons_poll())
+            switch_off();
+        drop_stale();
+        if (now_ms % 10u == 0)
+            motor_talk();
+        report_poll();
+        if (!started && now_ms >= 10000u) {
+            started = 1;
+            BKP_DR1 = 0;
+        }
+    }
+}

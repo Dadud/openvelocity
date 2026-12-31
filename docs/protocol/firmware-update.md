@@ -7,8 +7,8 @@ related image instead of reading it in the base's own code.
 ## The sequence
 
 1. Download the shifter and base images, and send the shifter image.
-2. Send `67 64`. The main program accepts it only when its mode byte is 1 (EV-109), then
-   **erases the end of itself** and restarts into the loader (EV-150).
+2. Send `67 64`. The main program leaves a note for the loader and restarts. In PC mode it
+   erases nothing; in console mode it first **erases the end of itself** (EV-164, corrects EV-150).
 3. Wait up to a minute for USB product 7078 (7093 on PS5).
 4. For each part, in the order radio, motor, panel, main:
    - erase: `01 <tag+1> 00`, then wait 3.5 seconds;
@@ -33,8 +33,9 @@ The rim, pedals and display have their own update paths.
 
 - **Parts are erased and written separately.** An update that never names the motor
   controller looks possible (inferred). Our update model refuses its tags in two places.
-- **The main program must be rewritten every time**, even for a panel-only change, because
-  step 2 damages it. There is no harmless trip into update mode.
+- **Plan to rewrite the main program every time**, even for a panel-only change. Console mode
+  damages it in step 2. PC mode doesn't, but nobody has seen what the loader does next, so
+  don't count on a harmless trip into update mode.
 - **The loader probably checks nothing.** The complete loader in the pedals image has no
   checksum or signature, and starts any program whose first word isn't blank (EV-152). The
   base loader is the same family, but the part of it that decides is missing from our files.

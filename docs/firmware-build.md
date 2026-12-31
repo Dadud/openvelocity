@@ -39,8 +39,8 @@ Notes:
   0x08015d94) have useful blank regions for patch space; part 4 and the
   shifter do not (part 4's 644 B is marginal). Part 4 also carries about 23 KB of
   unused loader copy after its own code ends at 0x080303f4 (EV-151), which a larger
-  patch could replace. Everything from 0x08030000 up to 0x08037000 is erased on
-  the way into update mode and rewritten by the update (EV-150).
+  patch could replace. 0x08030000 up to 0x08037000 is erased on
+  the way into update mode from console mode only (EV-164), and rewritten by the update.
 - The standalone pedals/shifter/rim images are separate USB devices (PIDs in
   EV-119's Tuner scan) — their update path is via the Tuner's per-device
   managers, not the base's four-tag session.

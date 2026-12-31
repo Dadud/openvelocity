@@ -34,8 +34,9 @@ blocked / next task.
 - **Device-side authentication and image checks are unknown** (EV-104 supersedes EV-100:
   no standard hash constants in any shipped image, but non-standard checks remain
   possible). The pedals loader checks nothing, and the base loader is the same family, but
-  the part that decides is missing from our files (EV-151, EV-152). Entering update mode
-  erases part of the main program (EV-150), so it can't be tried harmlessly.
+  the part that decides is missing from our files (EV-151, EV-152). Entering update
+  mode erases part of the main program in console mode but not in PC mode (EV-164). What
+  the loader does next is unknown, so it still can't be called harmless.
 - **Owner-run only:** spare hardware for recovery tests; the passive Tuner capture.
 - **Unknown:** bootloader entry at power-on, the installed rim version, panel kernel
   (factory DWIN kernel — no panel executable ships in the distribution).
@@ -55,7 +56,8 @@ blocked / next task.
 | T7 | Autonomous research completion (W1-W7) + live Tuner walk | hermes | `docs/research-plan.md` closure rows; Tuner live walk done (EV-135 to EV-137) | Open rows listed per closure row | live capture optional |
 | T8 | SELECT latch patch | claude | `tools/firmware-patch/`, `fwpatch`, `thumb_sim` | DONE in simulation against the real stock code (EV-155); never run on hardware | T5 for any flash |
 | T9 | Open panel firmware | claude | `openfw/panel` | DONE in simulation, reports match stock (EV-157); never run on hardware | T5 for any flash |
-| T10 | Open main-chip firmware | unassigned | `openfw/main`, PC only | Boots and reports controls in simulation | full message list |
+| T10 | Open main-chip firmware, controls | claude | `openfw/main`, PC only | DONE in simulation, controls match stock (EV-165); no force feedback; never run on hardware | T5 for any flash |
+| T12 | Force feedback in the open main firmware | claude | `openfw/main`: USB force reports, end stops, relay to the motor chip | Same messages to the motor chip as stock for the same game input, in simulation | T10 |
 | T11 | Motor model and effect comparison | unassigned | simulated motor, effects compared with stock | Simulation only; safety gate before hardware | EV-158/159 |
 
 In order:

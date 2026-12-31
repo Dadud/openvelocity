@@ -248,6 +248,10 @@ class ThumbSim:
         elif op >> 8 == 0xB2:
             val = r[rn]
             r[rd] = (_sx(val & 0xFFFF, 16) & M32, _sx(val & 0xFF, 8) & M32, val & 0xFFFF, val & 0xFF)[op >> 6 & 3]
+        elif op >> 8 == 0xBA and op >> 6 & 3 != 2:  # rev, rev16, revsh
+            b = r[rn].to_bytes(4, "little")
+            r[rd] = (int.from_bytes(b, "big"), int.from_bytes(bytes((b[1], b[0], b[3], b[2])), "little"), 0,
+                     _sx(b[0] << 8 | b[1], 16) & M32)[op >> 6 & 3]
         elif op & 0xFE00 == 0xB400:
             self._push([i for i in range(8) if op >> i & 1] + ([14] if op >> 8 & 1 else []))
         elif op & 0xFE00 == 0xBC00:
@@ -369,6 +373,8 @@ class ThumbSim:
             kind = h1 >> 4 & 7
             r[rd] = {0: _sx(val & 0xFFFF, 16) & M32, 1: val & 0xFFFF,
                      4: _sx(val & 0xFF, 8) & M32, 5: val & 0xFF}[kind]
+        elif h1 & 0xFFF0 == 0xFAB0 and h2 & 0xF0F0 == 0xF080:  # CLZ
+            r[rd] = 32 - r[rm].bit_length()
         elif h1 & 0xFFF0 == 0xFB00 and h2 >> 4 & 15 in (0, 1):
             acc = 0 if rt == 15 else r[rt]
             prod = r[rn] * r[rm]

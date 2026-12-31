@@ -10,66 +10,11 @@
  *  3. Only documented STM32F103 features at 72 MHz. The stock program overclocks the chip
  *     with undocumented registers; this one leaves them alone.
  */
-#include "stm32f1.h"
-
-#define WATCHDOG_KICK() (IWDG_KR = 0xAAAAu)
+#include "start.h"
 
 /* ---- clock and peripherals ---------------------------------------------------------- */
 
 static u32 brr; /* USART2 divider for 921600 baud at the clock we got */
-
-/* Switch off whatever the loader left running, so no stray interrupt can reach us. */
-static void quiet(void)
-{
-    u32 i;
-
-    SYST_CSR = 0;
-    for (i = 1; i <= 7; i++)
-        DMA_CCR(i) = 0;
-    /* every documented peripheral except the backup and power blocks */
-    RCC_APB2RSTR = 0x7E7Du;
-    RCC_APB1RSTR = 0x02FEC83Fu;
-    RCC_APB2RSTR = 0;
-    RCC_APB1RSTR = 0;
-    for (i = 0; i < 2; i++) {
-        NVIC_ICER(i) = 0xFFFFFFFFu;
-        NVIC_ICPR(i) = 0xFFFFFFFFu;
-    }
-}
-
-static void clock_init(void)
-{
-    u32 wait;
-
-    /* The loader leaves its own clock setup behind: go back to the internal 8 MHz first. */
-    RCC_CR |= 1u;
-    while (!(RCC_CR & 2u))
-        ;
-    RCC_CFGR = 0;
-    while (RCC_CFGR & 0xCu)
-        ;
-    RCC_CR = (RCC_CR & 0xF8u) | 1u;
-    RCC_CIR = 0;
-    FLASH_ACR = 0x12u; /* prefetch, 2 wait states */
-
-    RCC_CR |= 1u << 16; /* 8 MHz crystal */
-    for (wait = 0; wait < 100000u && !(RCC_CR & (1u << 17)); wait++)
-        ;
-    if (RCC_CR & (1u << 17)) {
-        RCC_CFGR = (7u << 18) | (1u << 16) | (4u << 8); /* crystal x 9 = 72 MHz, APB1 / 2 */
-        brr = 39;                                       /* 36 MHz / 921600 */
-    } else {
-        /* Dead crystal: internal clock at 64 MHz, close enough to keep talking. */
-        RCC_CFGR = (14u << 18) | (4u << 8);
-        brr = 35;
-    }
-    RCC_CR |= 1u << 24;
-    while (!(RCC_CR & (1u << 25)))
-        ;
-    RCC_CFGR |= 2u;
-    while ((RCC_CFGR & 0xCu) != 8u)
-        ;
-}
 
 /* Lights: 18 WS2812 on PB1 (TIM3 channel 4), then 300 us low so they show the data. */
 #define LIGHTS 18u
@@ -159,13 +104,6 @@ static void lights_poll(void)
 }
 
 /* ---- messages from the wheel base --------------------------------------------------- */
-
-static void restart(void)
-{
-    SCB_AIRCR = 0x05FA0004u;
-    for (;;)
-        ;
-}
 
 static void handle_message(const u8 *m, u32 length)
 {
@@ -294,14 +232,9 @@ int main(void)
 {
     u32 ms = 0, refresh = 0;
 
-    IWDG_KR = 0x5555u; /* watchdog: 1.6 s */
-    IWDG_PR = 3u;
-    IWDG_RLR = 0x7FFu;
-    WATCHDOG_KICK();
-    IWDG_KR = 0xCCCCu;
-
+    watchdog_init();
     quiet();
-    clock_init();
+    brr = clock_init() ? 39u : 35u; /* 36 or 32 MHz / 921600 */
     pins_init();
     dial_timer_init(TIM1);
     dial_timer_init(TIM2);
@@ -332,26 +265,3 @@ int main(void)
         }
     }
 }
-
-/* ---- start-up ----------------------------------------------------------------------- */
-
-extern u32 _data_load, _data_start, _data_end, _bss_start, _bss_end, _stack_top;
-
-void reset_handler(void)
-{
-    u32 *from = &_data_load, *to;
-
-    SCB_VTOR = 0x08010000u;
-    for (to = &_data_start; to < &_data_end;)
-        *to++ = *from++;
-    for (to = &_bss_start; to < &_bss_end;)
-        *to++ = 0;
-    main();
-}
-
-/* Nothing should ever interrupt us. If something does, start again. */
-void fault_handler(void) { restart(); }
-
-__attribute__((section(".vectors"), used)) static const void *const vectors[84] = {
-    &_stack_top, (void *)reset_handler, [2 ... 83] = (void *)fault_handler,
-};

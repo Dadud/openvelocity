@@ -30,7 +30,8 @@ def build(target: str, out: Path) -> Path:
     source, elf, image = HERE / target, out / f"{target}.elf", out / f"{target}.bin"
     out.mkdir(parents=True, exist_ok=True)
     subprocess.run([gcc, *FLAGS, "-T", str(source / f"{target}.ld"),
-                    *map(str, sorted(source.glob("*.c"))), "-o", str(elf)], check=True, env=env)
+                    "-I", str(HERE / "common"),
+                    *map(str, sorted([*source.glob("*.c"), *(HERE / "common").glob("*.c")])), "-o", str(elf)], check=True, env=env)
     subprocess.run([objcopy, "-O", "binary", str(elf), str(image)], check=True, env=env)
     return image
 
@@ -38,5 +39,6 @@ def build(target: str, out: Path) -> Path:
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         raise SystemExit(__doc__)
-    made = build("panel", Path(sys.argv[1]))
-    print(f"{made}: {made.stat().st_size} bytes")
+    for name in ("panel", "main"):
+        made = build(name, Path(sys.argv[1]))
+        print(f"{made}: {made.stat().st_size} bytes")

@@ -28,6 +28,17 @@ def test_sign_extension(value, expected):
     assert run(asm(0xB240, 0x4770), value) == expected  # sxtb r0, r0
 
 
+def test_byte_swaps():
+    assert run(asm(0xBA00, 0x4770), 0x11223344) == 0x44332211  # rev
+    assert run(asm(0xBA40, 0x4770), 0x11223344) == 0x22114433  # rev16
+    assert run(asm(0xBAC0, 0x4770), 0x112233F4) == 0xFFFFF433  # revsh
+
+
+@pytest.mark.parametrize("value,zeros", [(0, 32), (1, 31), (0x80000000, 0)])
+def test_count_leading_zeros(value, zeros):
+    assert run(asm(0xFAB0, 0xF080, 0x4770), value) == zeros  # clz r0, r0
+
+
 def test_bitfields_and_divide():
     assert run(asm(0xF3C0, 0x1080, 0x4770), 0b1010000) == 0b101 & 1  # ubfx r0, r0, #6, #1
     assert run(asm(0xF361, 0x00C7, 0x4770), 0xFF, 0) == 0b111  # bfi r0, r1, #3, #5
