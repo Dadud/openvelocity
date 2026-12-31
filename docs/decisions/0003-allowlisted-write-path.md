@@ -1,7 +1,7 @@
 # Decision 0003 — One allowlisted write path, designed before any write exists
 
-Date: 2026-12-30 · Status: **proposed** (needs owner acceptance; nothing here permits a
-write today)
+Date: 2026-12-30 · Status: **accepted by the owner** on 2026-12-31, with the
+addition on our own firmware in point 2. It permits no write by itself: Gate 2 and point 7 still apply
 
 ## Context
 
@@ -17,12 +17,15 @@ checks.
 1. **One module writes, nothing else can.** All host-to-device traffic goes through a
    single future module (working name `openvelocity.writer`). Every other module stays
    read-only. `tests/test_no_write_paths.py` fails if any other file names a device write
-   API; the writer's path is added to its allowlist only in the PR that accepts this
-   record.
+   API; the writer's path is added to its allowlist only in the PR that brings the first
+   approved entry.
 2. **Allowlist, not blocklist.** A write is possible only if it matches a typed entry:
    report type and ID, exact length, every field with its allowed range, and the evidence
    IDs showing the stock Tuner sends exactly this in a normal settings flow. Anything
-   that doesn't match is refused before it reaches the transport.
+   that doesn't match is refused before it reaches the transport. **For a wheel that runs our
+   own firmware**, whose messages the Tuner never sends, the proof is our source and tests that run
+   the compiled firmware on the simulated wheel, and the wheel must first pass
+   [decision 0009](0009-recognising-our-firmware.md)'s check.
 3. **Never on the list,** whatever the evidence: motor, torque, current or protection
    settings; calibration; update or bootloader entry; flash erase or write; anything that
    touches console authentication. The updater (v0.5) gets its own review and its own
@@ -47,3 +50,10 @@ checks.
   arrives, without any device access.
 - Contributors can't add a write by accident; CI stops it.
 - Adding a setting is slower than calling `hid_write`, on purpose.
+
+## Open question
+
+Point 3 rules out force settings. Our settings report carries the player's strengths for force, spring and damping
+(0 to 100%, as in stock's own menu) in the same message as everything else. So **it can't be an entry as it stands.**
+Either those strengths stay on the wheel's own screen and the app can't change them, or the owner allows them
+explicitly. To be asked with the first entry for our firmware.

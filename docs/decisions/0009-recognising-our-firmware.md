@@ -33,7 +33,7 @@ experiments.
 The firmware's side is `openfw/main/identity.h`, the app's is `openvelocity.identity`.
 
 For a real wheel the app does step 1 only. It can then name our firmware and show live controls. Steps 2 to 4 have no
-connection to a real wheel; adding one needs decision 0003 and its safety review.
+connection to a real wheel; adding one needs an approved entry under decision 0003 and its safety review.
 
 **Not solved:** in update mode the wheel runs Turtle Beach's loader and shows its number (`10F5:7078`), so nobody can tell from
 USB which program is installed. The installer's note covers that.

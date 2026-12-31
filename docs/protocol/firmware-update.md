@@ -132,4 +132,4 @@ What has to be known before it may meet a real wheel (EV-198):
    the stock Tuner has to put stock back.
 2. Does the loader stay in update mode after a power cut, and does Menu + View open it?
 3. How a wheel tells us it runs our program. The simulated wheel simply knows.
-4. Decision 0003 accepted, and the owner's yes for each flash.
+4. The owner's yes for each flash. Decision 0003 is accepted but leaves flashing to a review of its own.
