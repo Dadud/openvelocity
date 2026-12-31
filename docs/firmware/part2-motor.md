@@ -27,6 +27,11 @@ Design facts only. **Nothing for this chip may run on hardware** until the gate 
 - **Saved data.** Sensor alignment at `0x0804f000`, center position at `0x0804e000`. A replacement
   must keep both.
 
+- **Supply voltage.** The chip watches it: above about 24 V it seems to burn off power the motor
+  pushes back, and it flags faults above 45 V and below 12 V (EV-181). We found nothing that eases
+  force when the voltage sags. The owner reports shut-offs under strong force on 1.9.x (EV-180);
+  the cause is unknown, so a replacement must limit force before the supply gives up.
+
 ## Still open
 
 Current-sensor scaling, motor constants, fault inputs, temperature and over-current limits,
