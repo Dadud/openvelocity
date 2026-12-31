@@ -168,11 +168,13 @@ def test_container_rejects_bad_usb_fields():
 
 def test_truncated_files_fail_cleanly():
     blob = pcapng(windows_session())
+    whole, _ = uc.convert(uc.events_from_file(blob))
     for cut in range(0, len(blob), 7):
         try:
-            uc.convert(uc.events_from_file(blob[:cut]))
+            frames, _ = uc.convert(uc.events_from_file(blob[:cut]))
         except (uc.CaptureFormatError, struct.error):
-            pass
+            continue
+        assert frames == whole[:len(frames)]  # never something the file doesn't say
 
 
 def test_capture_convert_command(tmp_path, capsys):

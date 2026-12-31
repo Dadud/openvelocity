@@ -1,6 +1,7 @@
 """Race input report decoding, on frames built here from the documented layout."""
 
 import os
+import re
 import struct
 from pathlib import Path
 
@@ -119,3 +120,22 @@ def test_local_idle_capture():
     assert len(states) == 1
     state = states.pop()
     assert (state.base_version, state.display_version, state.pedals_version) == ("1.92", "1.20", "1.04")
+
+
+def test_settings_are_read_from_the_documented_places():
+    """The table in docs/protocol/tuner-report-layouts.md, from the stock Tuner's code (EV-078)."""
+    text = (Path(__file__).parents[1] / "docs/protocol/tuner-report-layouts.md").read_text(encoding="utf-8")
+    documented = {}
+    for row in text.split("**Page 1.**")[1].split("**Page 3.**")[0].splitlines():
+        cells = [c.strip() for c in row.split("|")[1:-1]]
+        for places, words in zip(cells[::2], cells[1::2]):
+            if re.fullmatch(r"\d+(, \d+)*", places):
+                numbers, names = [int(n) for n in places.split(", ")], words.lower().split(", ")
+                last = names[-1].split()[-1]  # "Clutch, brake, throttle deadzone"
+                for number, name in zip(numbers, names + [""] * len(numbers)):
+                    documented[number] = name if last in name or len(numbers) < 3 else f"{name} {last}"
+    word = {"strength": "strength", "damping": "dampening", "tuning_custom": "custom tuning", "strength_custom": "custom strength",
+            "spring_custom": "custom spring", "damping_custom": "custom dampening", "output_style": "telemetry output style",
+            "rpm_indicator": "telemetry rpm indicator", "screen_timeout": "dimming timeout"}
+    for name, place in rr.SETTINGS.items():
+        assert documented[place] == word.get(name, name.replace("_", " ")), (name, place)

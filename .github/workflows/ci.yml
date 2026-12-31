@@ -9,15 +9,15 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  test:
+  # What people run: the app, on Windows, with the oldest Python we promise and the newest.
+  # There is no compiler here, so the firmware tests are skipped and this takes a minute.
+  app:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
-        # 3.10 is the declared minimum (pyproject requires-python); 3.14 the newest.
-        python: ['3.10', '3.12', '3.14']
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+        python: ['3.10', '3.14']
+    runs-on: windows-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -26,44 +26,66 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -m pip install -e '.[dev]'
-      - if: runner.os == 'Linux'
-        run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends gcc-arm-none-eabi
-      - if: runner.os == 'Windows'
-        run: python -m pytest
-      # The simulated wheel needs the compiler, so these are slow here only. Together the
-      # seven parts and the job below are the whole suite.
-      - if: runner.os == 'Linux'
-        run: |
-          menu=tests/test_main_menu.py
-          monkey=tests/test_main_monkey.py
-          half="changing or display or brightness or saved or usb"
-          python -m pytest --ignore=$menu --ignore=tests/test_main_force.py --ignore=tests/test_controls.py --ignore=$monkey --ignore=tests/test_vwheel.py & parts="$!"
-          python -m pytest tests/test_controls.py & parts="$parts $!"
-          python -m pytest tests/test_main_force.py & parts="$parts $!"
-          python -m pytest $menu -k "$half" & parts="$parts $!"
-          python -m pytest $menu -k "not ($half)" & parts="$parts $!"
-          python -m pytest $monkey -k "random_use and (0 or 1 or 2 or 3)" & parts="$parts $!"
-          python -m pytest $monkey -k "not (random_use and (0 or 1 or 2 or 3))" & parts="$parts $!"
-          failed=0
-          for part in $parts; do wait "$part" || failed=1; done
-          exit $failed
+      - run: python -m pytest
       - run: python -m openvelocity capture replay fixtures/synthetic-race-input.jsonl
-  virtual-wheel:
+  # Our compiled firmware on simulated chips. Slow, and Python's version makes no difference to it,
+  # so it runs once. The three parts together are the whole suite.
+  firmware:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [controls and force, menus and random use, virtual wheel]
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+          fetch-depth: 2
+      # A pull request that only changes documents can't break the firmware. The app job checks
+      # the documents. On main everything always runs.
+      - id: changed
+        run: |
+          needed=yes
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+            if ! grep -qvE '^docs/|\.md$' <<< "$files"; then needed=no; fi
+          fi
+          echo "Firmware tests needed: $needed"
+          echo "needed=$needed" >> "$GITHUB_OUTPUT"
+      - if: steps.changed.outputs.needed == 'yes'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-      - run: python -m pip install -e '.[dev]'
-      - run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends gcc-arm-none-eabi
-      - run: |
-          python -m pytest tests/test_vwheel.py -k "test_scenario and (start or controls or delay or unplug)" & parts="$!"
-          python -m pytest tests/test_vwheel.py -k "test_scenario and not (start or controls or delay or unplug)" & parts="$parts $!"
-          python -m pytest tests/test_vwheel.py -k "not test_scenario" & parts="$parts $!"
+      - if: steps.changed.outputs.needed == 'yes'
+        run: |
+          python -m pip install -e '.[dev]'
+          sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends gcc-arm-none-eabi
+      - if: steps.changed.outputs.needed == 'yes'
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          menu=tests/test_main_menu.py monkey=tests/test_main_monkey.py wheel=tests/test_vwheel.py
+          half="changing or display or brightness or saved or usb"
+          early="start or controls or delay or unplug"
+          parts=""
+          run() { python -m pytest "$@" & parts="$parts $!"; }
+          case "$PART" in
+            controls*)
+              run --ignore=$menu --ignore=tests/test_main_force.py --ignore=tests/test_controls.py --ignore=$monkey --ignore=$wheel
+              run tests/test_controls.py
+              run tests/test_main_force.py ;;
+            menus*)
+              run $menu -k "$half"
+              run $menu -k "not ($half)"
+              run $monkey -k "random_use and (0 or 1 or 2 or 3)"
+              run $monkey -k "not (random_use and (0 or 1 or 2 or 3))" ;;
+            virtual*)
+              run $wheel -k "test_scenario and ($early)"
+              run $wheel -k "test_scenario and not ($early)"
+              run $wheel -k "not test_scenario" ;;
+          esac
+          test -n "$parts"
           failed=0
           for part in $parts; do wait "$part" || failed=1; done
           exit $failed

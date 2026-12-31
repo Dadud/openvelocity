@@ -86,3 +86,4 @@ without editing the same lines.
 - [2026-12-31: firmware, virtual wheel and project clean-up](2026-12-31-firmware-virtual-wheel.md)
 - [2026-12-31: firmware, updates on the virtual wheel](2026-12-31-firmware-virtual-updates.md)
 - [2026-12-31: firmware, the app recognises our firmware](2026-12-31-firmware-recognition.md)
+- [2026-12-31: ci, audit of our tests](2026-12-31-ci-test-audit.md)

@@ -90,7 +90,9 @@ with artifact hash, offset or frame, command and confidence (`verified`, `observ
    the tests. Resolve conflicts in shared files by keeping both sides; see the rules in
    [the code map](docs/code-map.md#shared-files-that-many-changes-touch).
 2. Open a pull request and fill in the template, linking the issue (`Closes #N`).
-3. CI ("Offline checks") must pass on Ubuntu and Windows, Python 3.10 to 3.14.
+3. CI ("Offline checks") must pass: the app on Windows with the oldest and newest Python we support, and the firmware on
+   simulated chips once, on Ubuntu. A pull request that only changes documents skips the firmware part.
+   Tests that compare with stock need the private archive, so CI skips them: the owner runs those.
 4. The owner reviews and merges. Don't merge your own PR or push to `main` directly. (Until
    the first release, the owner and agents they direct commit to `main`; see [AGENTS](AGENTS.md).)
 
