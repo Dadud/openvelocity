@@ -10,7 +10,7 @@ import pytest
 
 from openvelocity.thumb_sim import SimError, asm
 from openvelocity.updater_sim import ENTER_BOOT_PACKET, MAIN, Loader, safe_plan
-from openvelocity.vwheel import f103, physics, physics_runs, scenarios, verdict
+from openvelocity.vwheel import coverage, f103, faults, physics, physics_runs, scenarios, verdict
 from openvelocity.vwheel.f103 import APP, SECOND, Chip
 from openvelocity.vwheel.loader import NOTE, Updater
 from openvelocity.vwheel.parts import MotorChip, Port, Screen, Wire, add_sum, join
@@ -294,6 +294,68 @@ def test_smaller_steps_do_not_change_a_hard_hit(monkeypatch):
     assert coarse.fastest == pytest.approx(fastest, rel=0.03) and coarse.lowest == pytest.approx(plant.lowest, rel=0.03)
 
 
+def test_total_inertia_and_the_drivers_push():
+    n = physics.typical()
+    assert physics.Plant(n).inertia == n["wheel_inertia"] + n["rotor_inertia"] > n["wheel_inertia"]
+    hands = physics.Hands(stiffness=10.0, damping=2.0, aim=0.5, strongest=4.0)
+    assert hands.torque(0.3, 0.25) == pytest.approx(10 * 0.2 - 2 * 0.25)
+    assert hands.torque(-5, 0) == 4.0 and hands.torque(5, 0) == -4.0
+
+
+def test_a_push_reaches_the_speed_where_damping_and_friction_balance_it():
+    n = {**physics.typical(), "damping": 0.5, "friction": 0.2}
+    plant = physics.Plant(n)
+    for _ in range(20_000):
+        plant.step(1e-4, 5.0, 1.0, enabled=False)
+    assert plant.current == 0 and plant.speed == pytest.approx((1.0 - 0.2) / 0.5, rel=0.01)
+
+
+def test_a_step_is_90_percent_there_after_10_ms():
+    """What the stock program asked for when it was run (EV-186)."""
+    plant = physics.Plant(quiet())
+    for i in range(100):
+        plant.speed = 0.0
+        plant.step(1e-4, 3.0)
+        assert 0 < plant.target * plant.numbers["torque_per_amp"] < 3.0 and (i < 5 or plant.target > before), i
+        before = plant.target
+    assert plant.target * plant.numbers["torque_per_amp"] == pytest.approx(2.7, abs=0.03)
+
+
+def test_the_motor_heats_up_to_where_losses_balance():
+    n = {**quiet(), "heat_capacity": 0.5, "heat_resistance": 1.0}
+    plant, amps = physics.Plant(n), 2.0 / n["torque_per_amp"]
+    for _ in range(60_000):
+        plant.speed = 0.0
+        plant.step(1e-4, 2.0)
+    cold = n["resistance"] * amps ** 2
+    assert 0.0039 * cold < 0.9  # or it would run away
+    assert plant.temperature - 25 == pytest.approx(cold / (1 - 0.0039 * cold), rel=0.02)
+
+
+@pytest.mark.parametrize("volts, fault", [(11.5, "supply too low"), (46.0, "supply too high"), (13.0, None), (44.0, None)])
+def test_a_bad_supply_counts_only_after_101_readings(volts, fault):
+    plant = physics.Plant({**quiet(), "supply_volts": volts, "brake_resistance": 1e9, "other_load": 0.0})
+    plant.step(1e-5, 0.0)
+    for _ in range(round(100 / 18_000 * 1e5) - 1):
+        plant.step(1e-5, 0.0)
+    assert plant.fault is None
+    for _ in range(8):
+        plant.step(1e-5, 1.0)
+    assert plant.fault == fault
+    plant.step(1e-5, 1.0)
+    assert (plant.current == 0) == bool(fault)
+
+
+def test_the_brake_burns_what_a_pushed_motor_feeds_back():
+    n = {**quiet(), "supply_volts": 24.0, "brake_resistance": 4.0}
+    plant = physics.Plant(n)
+    plant.volts = 40.0  # as if just fed back
+    for _ in range(1000):
+        plant.step(1e-5, 0.0)
+    assert plant.volts == pytest.approx(physics.BRAKE_ABOVE + 1.5, abs=0.2)
+    assert plant.brake_joules == pytest.approx(0.5 * n["capacitance"] * (40.0 ** 2 - 25.5 ** 2), rel=0.03)
+
+
 def test_every_number_has_a_range_and_a_source():
     for name, r in physics.RANGES.items():
         assert r.low < r.likely < r.high and r.basis, name
@@ -490,6 +552,44 @@ def test_a_damaged_program_asks_for_the_loader_with_the_loaders_tick_still_on(la
     w.power().run(200)
     assert w.main.state == "loader" and w.main.flash[NOTE] == 1
     assert [cause for _, cause in w.main.resets] == ["power", "software"]
+    assert not w.world.misuse
+
+
+def test_asking_for_the_loader_survives_a_failed_flash_write(lab, monkeypatch):
+    w = lab.wheel()
+    w.main.flash[0x12000] ^= 1
+    write, tries = w.main.program, []
+
+    def unreliable(addr, size, value):
+        tries.append(addr)
+        if len(tries) > 1:
+            write(addr, size, value)
+    monkeypatch.setattr(w.main, "program", unreliable)
+    w.power().run(400)
+    assert w.main.state == "loader" and w.main.flash[NOTE] == 1 and tries.count(0x08039000) == 2
+
+
+def test_each_way_an_update_can_go_wrong_has_the_rescue_the_docs_name(lab):
+    """A few rows of the table in docs/protocol/firmware-update.md. The whole of it takes minutes: run `vwheel.faults`."""
+    known = {f.name: f for f in faults.faults(lab.panel)}
+    page = (Path(__file__).parents[1] / "docs" / "protocol" / "firmware-update.md").read_text(encoding="utf-8")
+    assert all(f"| {name} |" in page for name in known)
+    for name in ("power cut after the first block", "one of the first blocks lost, nobody notices", "one bit wrong in the file"):
+        row = next(line for line in page.splitlines() if line.startswith(f"| {name} |")).split(" | ")
+        kept, used = (faults.try_out(lab, known[name], Loader(keeps_note=k)) for k in (True, False))
+        assert (kept, used) == ((row[1], True), (row[3], True)), name
+
+
+def test_a_program_that_hangs_shows_no_way_back_without_buttons(lab):
+    hangs = next(f for f in faults.faults(lab.panel) if "hangs" in f.name)
+    assert faults.try_out(lab, hangs, Loader(buttons=False)) == (faults.OPEN, None)
+
+
+def test_coverage_counts_what_ran(tmp_path):
+    f = coverage.Function("f", {2, 4, 6}, {4})
+    assert coverage.summary(coverage.measure([f], {(2, 4), (4, 6)})) == {
+        "instructions percent": 66.7, "branches both ways percent": 0.0, "functions": 1, "never ran": []}
+    assert coverage.summary(coverage.measure([f], {(2, 4), (4, 6), (4, 2), (6, 2)}))["branches both ways percent"] == 100.0
 
 
 def test_the_loader_stand_in_shows_damage(lab):

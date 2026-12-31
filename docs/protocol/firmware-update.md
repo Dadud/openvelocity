@@ -99,6 +99,36 @@ flash at the chip's speed, and our real compiled program decides what happens af
 
 All of these are guesses, built from behavior. None is the real loader.
 
+### Every way it can go wrong
+
+From `python -m openvelocity.vwheel.faults generated/openfw` (EV-215), about a minute and a half. A cell says what saves the
+wheel. After each rescue, sending a good program was tried too, and worked.
+
+| What goes wrong | Note kept, by number | Note kept, by order | Note used up, by number | Note used up, by order |
+|---|---|---|---|---|
+| no fault | works | works | works | works |
+| computer or its app stops halfway, or the cable comes out | update mode | update mode | update mode | update mode |
+| power cut during the erase | update mode | update mode | update mode | update mode |
+| power cut in the first page's erase | update mode | update mode | Menu and View | Menu and View |
+| power cut after the first block | update mode | update mode | Menu and View | Menu and View |
+| power cut halfway | update mode | update mode | update mode | update mode |
+| power cut before the last block | update mode | update mode | update mode | update mode |
+| power cut while finishing | works | works | works | works |
+| power cut halfway, and again during the repair | update mode | update mode | update mode | update mode |
+| one of the first blocks lost, nobody notices | Menu and View | Menu and View | Menu and View | Menu and View |
+| a later block lost, nobody notices | update mode | update mode | update mode | update mode |
+| one block sent twice | works | Menu and View | works | Menu and View |
+| one bit wrong in the file | update mode | update mode | update mode | update mode |
+| only half a file | update mode | update mode | update mode | update mode |
+| the panel's program sent to the main chip | Menu and View | Menu and View | Menu and View | Menu and View |
+| a whole program that hangs at once | Menu and View | Menu and View | Menu and View | Menu and View |
+
+- **"Menu and View" is itself a guess** (A-23). If the buttons do nothing, read it as "open the wheel".
+- Four rows end there, or can, although nobody cut the power and whatever the loader does with its note. So the sender must check
+  the file first, never send a block twice or skip one, and never send "finish" after a missing reply.
+- Not covered: a program made for other hardware (PS5), faults in the motor chip or radio, and what a damaged program
+  might do to the rest of the chip before it is stopped.
+
 **What to check on a spare wheel first,** before any program of ours: once in update mode, cut the power
 and see whether it comes back in update mode; then try Menu + View at power-on. Be ready to reinstall
 stock with the Tuner, because the wheel may stay in update mode until then.

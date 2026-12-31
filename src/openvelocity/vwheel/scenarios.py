@@ -24,12 +24,17 @@ class Lab:
     seed: int = 0
     quantum: int = 20 * US
     options: dict = field(default_factory=dict)
+    ran: dict[str, set] | None = None   # collects the steps of both programs, for `coverage`
     stock: bytes | None = None      # the owner's private stock base file
 
     def wheel(self, **more) -> Wheel:
         given = {"aligns_in": 100 * MS, "hands": Hands(40.0, 1.0), "seed": self.seed, "quantum": self.quantum,
                  **self.options, **more}
-        return Wheel(self.panel, self.main, **given)
+        w = Wheel(self.panel, self.main, **given)
+        if self.ran is not None:
+            for chip in (w.panel, w.main):
+                chip.cpu.trace(self.ran.setdefault(chip.name, set()))
+        return w
 
 
 def set_strength(w: Wheel, percent: int) -> None:

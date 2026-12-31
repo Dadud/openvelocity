@@ -35,6 +35,16 @@ class Core(ThumbSim):
         self.taken: dict[int, int] = {}
         self._it = []
 
+    def trace(self, edges: set[tuple[int, int]]) -> None:
+        """Note every step taken, as (from, to). For `coverage`."""
+        step, r = self.step, self
+
+        def noted() -> None:
+            before = r.r[15]
+            step()
+            edges.add((before, r.r[15]))
+        self.step = noted  # type: ignore[method-assign]
+
     # -- memory -------------------------------------------------------------------------
     def fetch(self, pc: int) -> int:
         at = pc - FLASH_START
