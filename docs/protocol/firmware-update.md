@@ -163,7 +163,9 @@ python -m openvelocity.installer generated/openfw/main.bin --fault cut
 - `report` writes a file for whoever helps, without serial numbers or folder names.
 
 `python -m openvelocity.vwheel.install generated/openfw --cut` plays the same against the virtual wheel, where the
-tool has to find everything out over USB (EV-220). Without `--stock FILE`, our own program behind stock's USB number plays stock.
+tool has to find everything out over USB (EV-220). `--faults` tries power cuts, a crashed app, and lost or damaged
+messages, and then does only what the tool says. That was enough every time, except when a power cut hits the first
+page and the loader neither keeps its note nor listens to Menu and View (EV-221). Without `--stock FILE`, our own program behind stock's USB number plays stock.
 
 What has to be known before it may meet a real wheel (EV-198):
 

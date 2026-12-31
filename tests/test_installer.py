@@ -263,7 +263,8 @@ def test_another_build_than_the_one_sent_is_noticed(tmp_path):
     assert not wheel.note.exists()
 
 
-def test_inspect_and_report_change_nothing_and_name_no_folder(wheel, tmp_path):
+def test_inspect_and_report_change_nothing_and_name_no_folder(wheel, tmp_path, monkeypatch):
+    monkeypatch.setattr(Path, "home", lambda: tmp_path.parent)  # as on Windows, where both are the user's
     tool = wheel.tool()
     assert tool.inspect()["wheel"]["program"] == STOCK and not list(tmp_path.iterdir())
     tool.say(f"problem with {tmp_path / 'x'!s} and {str(tmp_path / 'y')!r}")

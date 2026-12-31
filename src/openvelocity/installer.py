@@ -347,7 +347,8 @@ class Installer:
 
 def _masked(text: str, note: Path) -> str:
     """Folder names often hold a person's name."""
-    for folder in {str(note.parent), str(note.parent.resolve()), str(Path.home())}:
+    # longest first, or a folder inside the home folder would lose only its beginning
+    for folder in sorted({str(note.parent), str(note.parent.resolve()), str(Path.home())}, key=len, reverse=True):
         for shape in (folder, folder.replace("\\", "\\\\")):  # error texts double the backslashes
             text = text.replace(shape, "(folder)") if len(folder) > 3 else text
     return text

@@ -713,3 +713,12 @@ def test_install_and_return_over_usb_with_a_power_cut(lab, tmp_path):
     assert link.look().program == "stock" and not tool.path.exists()
     assert w.main.flash[0x10000:].startswith(tool.stock.part(MAIN)) and tool.backup.exists()
     assert not w.loader.refused and not w.world.misuse
+
+
+@pytest.mark.parametrize("fault, share, guess, end", [
+    ("power cut", 0.0, Loader(keeps_note=False), "works, after: off and on, Menu and View, off and on"),
+    ("app stops", 0.5, Loader(), "works, after: run again, off and on"),
+    ("message damaged", 0.5, Loader(), "works, after: off and on, off and on"),
+])
+def test_the_tool_s_advice_is_enough_after_a_fault(lab, fault, share, guess, end):
+    assert install.rescue(lab, guess, fault, share) == end
