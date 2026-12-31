@@ -25,7 +25,7 @@ Order within a group is by how much it moves the release or teaches us.
 | B-17 | Close what `tools/mutate.py` and `--coverage` show: planted bugs nobody notices, and parts of our programs no scenario reaches | Each survivor in force, recovery, settings, loader and physics is caught or explained | Trust in a PASS |
 | B-18 | Let a recorded trace stand in for a chip, and swap stock, open, model and trace per chip. After B-01 | The five combinations in the owner's brief run from one command | Finding which part causes a difference |
 | B-19 | Maps still missing: start-up and switch-off order, interrupts per stock program, everything kept in flash. Partly needs the private files | On the chip pages, with evidence | |
-| B-20 | The rest of the updater: inspect, back up settings, verify after installing, export a diagnostic report | Works on the virtual wheel, through every row of the [fault table](protocol/firmware-update.md#every-way-it-can-go-wrong) | v1 |
+| B-20 | The rest of the updater: every row of the [fault table](protocol/firmware-update.md#every-way-it-can-go-wrong) through the install tool itself, and with the real stock file. Only a power cut halfway is played so far (EV-220) | Each fault ends in a picked-up update or clear advice | v1 |
 
 ## The owner's brief, phase by phase
 
@@ -41,7 +41,7 @@ Order within a group is by how much it moves the release or teaches us.
 | 7 Force scenarios | 22 drives with graphs and a comparison of two builds (EV-217) | B-16, and stock for comparison (B-01) | Decide what our main program does when the game freezes under load, or the position freezes or jumps (EV-218). First look at what stock does, after B-01 | Decision written, and the three drives show it | Safety of our force code |
 | 8 Dashboard | Resources, pages and addresses documented; our own pages replayed in a drive | B-15 | Virtual dashboard, the rest: `vwheel/drives.py` replays our pages with live pedals and shift dot. Still to do: speed, gear and other game telemetry, and stock's own pages | A drive with telemetry can be replayed and looked at without a wheel | Own dashboards (B-13) |
 | 9 Install research | Done as far as files allow | O-03 |
-| 10 Updater | Install and return on a simulated wheel | B-20 |
+| 10 Updater | Install, return, inspect, settings backup, check and report on the virtual wheel (EV-220) | B-20 | The rest of the updater: every row of the [fault table](protocol/firmware-update.md#every-way-it-can-go-wrong) through the install tool itself, and with the real stock file. Only a power cut halfway is played so far (EV-220) | Each fault ends in a picked-up update or clear advice | v1 |
 | 11 Failures | 16 faults for each loader guess (EV-215) | PS5 file on a PC wheel |
 | 12 Back to stock | [Levels](recovery.md#how-far-restored-goes) defined, level 1 and 2 simulated | O-03 |
 | 13 Test validation | Verdicts, seeds, reports, planted bugs, coverage | B-17 |

@@ -155,11 +155,20 @@ python -m openvelocity.installer generated/openfw/main.bin --fault cut
 - It writes the main chip and nothing else.
 - Before touching the wheel it leaves a note on disk. After a power cut, running it again carries on.
 - When a reply is missing it starts over from the erase, three times at most, and never sends "finish".
+- `inspect` says what is on the wheel and what would be sent, and changes nothing.
+- Before our program is replaced, its settings are saved next to the note. They go back when it returns. Stock's own
+  settings are not saved: we don't know how to read them.
+- Afterwards it checks that the wheel names the build that was sent. Nothing can read the wheel's memory back,
+  but our program checks its own sum at every start.
+- `report` writes a file for whoever helps, without serial numbers or folder names.
+
+`python -m openvelocity.vwheel.install generated/openfw --cut` plays the same against the virtual wheel, where the
+tool has to find everything out over USB (EV-220). Without `--stock FILE`, our own program behind stock's USB number plays stock.
 
 What has to be known before it may meet a real wheel (EV-198):
 
 1. Does the base loader answer every packet? If it doesn't, the tool stops right after the erase, and
    the stock Tuner has to put stock back.
 2. Does the loader stay in update mode after a power cut, and does Menu + View open it?
-3. How a wheel tells us it runs our program. The simulated wheel simply knows.
+3. Which stock version a wheel runs. Ours names itself ([decision 0009](../decisions/0009-recognising-our-firmware.md)); the virtual wheel assumes 1.92 for stock.
 4. The owner's yes for each flash. Decision 0003 is accepted but leaves flashing to a review of its own.

@@ -11,6 +11,7 @@ How it stays safe:
 - Nothing starts without a checked copy of the wheel's own stock version, the way back.
 - Only the main chip is written. The motor, radio and panel packets are refused twice.
 - A note on disk says what was going on, so a power cut or a computer crash can be picked up.
+- Settings are saved on this computer before our firmware is replaced, and put back when it returns.
 - When a reply is missing it never sends "finish". It starts over from the erase, because a block
   can't be sent twice.
 """
@@ -26,7 +27,7 @@ import sys
 import tempfile
 from typing import Callable, Protocol
 
-from . import config, inventory
+from . import config, identity, inventory, settings
 from .updater_sim import (ENTER_BOOT_PACKET, FINISH_PACKET, MAIN, SLOTS, BootDevice, Loader, PackageError,
                           SimulationError, StockPackage, check_packets, safe_plan, with_main)
 
@@ -50,7 +51,8 @@ class Seen:
 
     state: str
     program: str = UNKNOWN
-    version: str = ""
+    version: str = ""       # the stock version, for ours the one it was made to go with
+    build: str = ""         # what our program calls itself
 
 
 class Link(Protocol):
@@ -65,6 +67,12 @@ class Link(Protocol):
     def send(self, packet: bytes) -> bool:
         """True if the wheel answered. Raises ConnectionError when it is gone."""
         ...
+
+    def settings(self) -> bytes | None:
+        """Our program's 112 bytes. Only asked of a wheel that runs it. None if it doesn't say."""
+        ...
+
+    def set_settings(self, data: bytes) -> bool: ...
 
 
 # -- the two programs -----------------------------------------------------------------------
@@ -101,11 +109,30 @@ def check_program(program: bytes) -> bytes:
     return program
 
 
+def build_name(program: bytes) -> str:
+    """What this program will call itself over USB, or "" if it holds no such text."""
+    at = program.find(bytes([identity.REPORT_ID]) + identity.NAME.encode())
+    try:
+        return str(identity.decode(program[at:at + identity.SIZE])) if at >= 0 else ""
+    except identity.NotOurs:
+        return ""
+
+
 def fingerprint(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
 # -- the note on disk -----------------------------------------------------------------------
+
+
+def _keep(path: Path, data: object) -> None:
+    """Write a file so that a crash leaves the old one or the new one, never half of one."""
+    fresh = path.with_name(path.name + ".new")
+    with open(fresh, "w", encoding="utf-8") as fh:
+        json.dump(data, fh, indent=1)
+        fh.flush()
+        os.fsync(fh.fileno())
+    os.replace(fresh, path)
 
 
 @dataclass(frozen=True)
@@ -115,14 +142,10 @@ class Note:
     goal: str
     stock: str    # fingerprints
     program: str
+    complete: bool = False   # everything was sent and answered, only the restart was left
 
     def write(self, path: Path) -> None:
-        fresh = path.with_name(path.name + ".new")
-        with open(fresh, "w", encoding="utf-8") as fh:
-            json.dump(asdict(self), fh)
-            fh.flush()
-            os.fsync(fh.fileno())
-        os.replace(fresh, path)
+        _keep(path, asdict(self))
 
     @staticmethod
     def read(path: Path) -> "Note | None":
@@ -134,7 +157,8 @@ class Note:
         except (OSError, ValueError, TypeError) as exc:
             raise InstallError("The note about the last update can't be read. "
                                "If the wheel is in update mode, put stock back with the stock Tuner.") from exc
-        if note.goal not in (STOCK, OURS) or not all(isinstance(v, str) for v in asdict(note).values()):
+        if (note.goal not in (STOCK, OURS) or not isinstance(note.stock, str) or not isinstance(note.program, str)
+                or not isinstance(note.complete, bool)):
             raise InstallError("The note about the last update makes no sense. "
                                "If the wheel is in update mode, put stock back with the stock Tuner.")
         return note
@@ -152,10 +176,40 @@ class Installer:
                  say: Callable[[str], None] = lambda text: None):
         if not link.simulated:
             raise InstallError("Real wheels aren't supported yet.")  # see the top of this file
-        self.link, self.stock, self.program, self.path, self.say = link, stock, check_program(program), note, say
+        self.link, self.stock, self.program, self.path = link, stock, check_program(program), note
+        self.backup = note.with_name("settings.json")
+        self.said: list[str] = []
+        self._tell = say
         self.packages = {STOCK: stock, OURS: with_main(stock, program)}
         # Both directions are planned, and so checked, before either may start.
         self.plans = {goal: safe_plan(package, stock, (MAIN,)) for goal, package in self.packages.items()}
+
+    def say(self, text: str) -> None:
+        self.said.append(text)
+        self._tell(text)
+
+    def inspect(self) -> dict:
+        """What is known, and what an install would do. Changes nothing."""
+        seen = self.link.look()
+        try:
+            note = Note.read(self.path)
+            unfinished = asdict(note) if note else None
+        except InstallError as exc:
+            unfinished = {"problem": str(exc)}
+        return {
+            "wheel": asdict(seen),
+            "stock copy": {"version": STOCK_VERSION, "sha256": fingerprint(self.stock.data)},
+            "our program": {"build": build_name(self.program) or "doesn't say", "bytes": len(self.program),
+                            "sha256": fingerprint(self.program)},
+            "would send": {goal: {"messages": len(plan), "chips": ["main"]} for goal, plan in self.plans.items()},
+            "unfinished update": unfinished,
+            "settings saved here": self.backup.exists(),
+        }
+
+    def report(self, path: Path) -> None:
+        """Everything someone else needs to help. No serial numbers, and no folder names."""
+        _keep(path, {"kind": "OpenVelocity installer report", "simulated": self.link.simulated,
+                     **self.inspect(), "what happened": [_masked(text, self.path) for text in self.said]})
 
     def install(self) -> None:
         self._change(OURS)
@@ -168,14 +222,41 @@ class Installer:
         note = Note.read(self.path)
         return note.goal if note and self.link.look().state != RUNNING else None
 
-    def _note(self, goal: str) -> Note:
-        return Note(goal, fingerprint(self.stock.data), fingerprint(self.program))
+    def _note(self, goal: str, complete: bool = False) -> Note:
+        return Note(goal, fingerprint(self.stock.data), fingerprint(self.program), complete)
+
+    def _save_settings(self) -> None:
+        data = self.link.settings()
+        try:
+            if data is None:
+                raise settings.SettingsError("the wheel doesn't give them")
+            _keep(self.backup, settings.to_dict(settings.decode(data)))
+            self.say("Saved the wheel's settings on this computer.")
+        except (settings.SettingsError, OSError) as exc:  # must not stand in the way of going back to stock
+            self.say(f"The wheel's settings could not be saved: {exc}")
+
+    def _return_settings(self) -> None:
+        """The wheel keeps its settings outside the program, so usually there is nothing to do."""
+        try:
+            wanted = settings.from_dict(json.loads(self.backup.read_text(encoding="utf-8"))).encode()
+        except FileNotFoundError:
+            return
+        except (OSError, ValueError) as exc:  # SettingsError is a ValueError
+            self.say(f"The saved settings can't be used, so the wheel keeps its own: {exc}")
+            return
+        if self.link.settings() == wanted:
+            self.say("The wheel kept its settings.")
+        elif self.link.set_settings(wanted) and self.link.settings() == wanted:
+            self.say("Put the saved settings back.")
+        else:
+            self.say(f"The wheel didn't take the saved settings. They are still in {self.backup.name}.")
 
     def _ready(self, goal: str) -> bool:
         """Check that this wheel may be changed. False if there is nothing to do."""
         seen = self.link.look()
         if seen.state == GONE:
-            raise InstallError("No wheel found. Connect it and switch it on.")
+            raise InstallError("No wheel found. Connect it and switch it on."
+                               + (f" If it is on: {STUCK}" if self.path.exists() else ""))
         if seen.state == SILENT:
             raise InstallError(STUCK)
         if seen.state == UPDATING:
@@ -197,12 +278,18 @@ class Installer:
             self.say("The wheel already runs stock.")
             self.path.unlink(missing_ok=True)
             return
+        seen = self.link.look()
+        if seen.state == RUNNING and seen.program == goal and Note.read(self.path) == self._note(goal, True):
+            self._check(goal, seen)  # last time only the restart was missing
+            return
         try:
             self._note(goal).write(self.path)
         except OSError as exc:
             raise InstallError(f"Can't keep notes on this computer, so nothing was started: {exc}") from exc
         try:
-            if self.link.look().state != UPDATING:
+            if seen.state != UPDATING:
+                if seen.program == OURS:
+                    self._save_settings()
                 self.say("Entering update mode.")
                 self.link.enter()
                 if self.link.look().state != UPDATING:
@@ -227,19 +314,43 @@ class Installer:
 
     def _finish(self, goal: str) -> None:
         try:
+            self._note(goal, True).write(self.path)
+        except OSError as exc:
+            raise InstallError(f"Can't keep notes on this computer. The wheel is still in update mode and safe: {exc}") from exc
+        try:
             self.link.send(FINISH_PACKET)  # the wheel restarts, so no answer means nothing here
         except ConnectionError:
             pass
         seen = self.link.look()
         if seen.state == RUNNING and seen.program == goal:
-            self.path.unlink(missing_ok=True)
-            self.say(f"Done. The wheel runs {goal}.")
+            self._check(goal, seen)
         elif seen.state == SILENT:
             raise InstallError(STUCK)
         elif seen.state == RUNNING:
             raise InstallError(f"The wheel started, but runs {seen.program}. Run this again.")
         else:
             raise InstallError("The wheel hasn't come back yet. Switch it off and on, then run this again.")
+
+
+    def _check(self, goal: str, seen: Seen) -> None:
+        """Is it the program that was sent? Nothing can read the wheel's memory back, but ours checks its own
+        sum at every start (openfw/main/recovery.c), so running at all means it is whole."""
+        wanted = build_name(self.program) if goal == OURS else ""
+        if wanted and seen.build != wanted:
+            self.path.unlink(missing_ok=True)  # or the next run would believe the note again
+            raise InstallError(f"The wheel runs {seen.build or 'another build'} instead of {wanted}. Run this again.")
+        if goal == OURS:
+            self._return_settings()
+        self.path.unlink(missing_ok=True)
+        self.say(f"Done. The wheel runs {seen.build or goal}.")
+
+
+def _masked(text: str, note: Path) -> str:
+    """Folder names often hold a person's name."""
+    for folder in {str(note.parent), str(note.parent.resolve()), str(Path.home())}:
+        for shape in (folder, folder.replace("\\", "\\\\")):  # error texts double the backslashes
+            text = text.replace(shape, "(folder)") if len(folder) > 3 else text
+    return text
 
 
 # -- the simulated wheel ----------------------------------------------------------------------
@@ -255,6 +366,7 @@ class SimulatedLink:
         self.programs = {name: data.ljust(SLOTS[MAIN], b"\xff") for name, data in programs.items()}
         self.sent: list[bytes] = []
         self.cut_at: int | None = None     # the power goes while this packet is handled
+        self.kept = settings.Settings().encode()
         self.lose: set[int] = set()        # these never arrive
         self.lose_reply: set[int] = set()  # these arrive, but the answer doesn't
 
@@ -264,7 +376,8 @@ class SimulatedLink:
         if self.device.state != "normal":
             return Seen(UPDATING if self.device.state == "boot" else SILENT)
         now = self.device.flash[MAIN]
-        return Seen(RUNNING, next((n for n, data in self.programs.items() if data == now), UNKNOWN), self.version)
+        name = next((n for n, data in self.programs.items() if data == now), UNKNOWN)
+        return Seen(RUNNING, name, self.version, build_name(bytes(now)) if name == OURS else "")
 
     def enter(self) -> None:
         self.device.unlock_armed = True
@@ -280,6 +393,13 @@ class SimulatedLink:
         if number in self.lose:
             return False
         return self.device.feed(packet) is not None and number not in self.lose_reply
+
+    def settings(self) -> bytes | None:
+        return self.kept
+
+    def set_settings(self, data: bytes) -> bool:
+        self.kept = data
+        return True
 
     def power_on(self, buttons: bool = False) -> None:
         """Switch the wheel back on, after a cut or by hand."""

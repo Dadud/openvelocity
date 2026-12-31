@@ -10,7 +10,7 @@ import pytest
 
 from openvelocity.thumb_sim import SimError, asm
 from openvelocity.updater_sim import ENTER_BOOT_PACKET, MAIN, Loader, safe_plan
-from openvelocity.vwheel import blocks, coverage, drives, f103, faults, physics, physics_runs, scenarios, verdict
+from openvelocity.vwheel import blocks, coverage, drives, f103, install, faults, physics, physics_runs, scenarios, verdict
 from openvelocity.vwheel.f103 import APP, SECOND, Chip
 from openvelocity.vwheel.loader import NOTE, Updater
 from openvelocity.vwheel.parts import MotorChip, Port, Screen, Wire, add_sum, join
@@ -703,3 +703,13 @@ def test_a_recording_becomes_a_drive(tmp_path):
     what = drives.recording(path)
     assert [what.force(t, 0, 0) for t in (0, 0.005, 0.0101, 0.5)] == [0.5, 0.5, -1.0, 1.0]
     assert what.seconds == pytest.approx(0.02) and what.aim(0) == pytest.approx(-0.1 * math.radians(450))
+
+
+# -- the install tool, finding everything out over USB -------------------------------------------
+
+
+def test_install_and_return_over_usb_with_a_power_cut(lab, tmp_path):
+    w, link, tool = install.play(lab, tmp_path, cut=True, say=lambda text: None)
+    assert link.look().program == "stock" and not tool.path.exists()
+    assert w.main.flash[0x10000:].startswith(tool.stock.part(MAIN)) and tool.backup.exists()
+    assert not w.loader.refused and not w.world.misuse
