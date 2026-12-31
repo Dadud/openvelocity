@@ -23,7 +23,7 @@ archive was not available, so nothing here re-reads stock code. Where that is ne
 ### C-03 The interpreter both sides run on had never been checked
 - **Previous assumption:** same result on both sides means same behavior.
 - **Evidence:** stock and our code ran on the same hand-written interpreter, tested with hand-assembled cases by its author. An error in it could cancel out.
-- **Corrected:** compared with Unicorn (QEMU's CPU code). Every distinct instruction in both our programs gives the same registers, flags, floats and memory. Exclusive loads and stores, some vector stores, SSAT16 and preload hints were silently run as something else; they are now refused or, for hints, ignored.
+- **Corrected:** compared with Unicorn (QEMU's CPU code). Over 99% of the distinct instructions in both our programs could be compared, and all gave the same registers, flags, floats and memory. Exclusive loads and stores, some vector stores, SSAT16 and preload hints were silently run as something else; they are now refused or, for hints, ignored.
 - **Code:** `thumb_sim`. **Tests:** `test_thumb_sim_oracle.py`, which also shows it notices a planted fault.
 - **Follow-up:** owner reruns the 19 private tests. **Still uncertain:** none for our firmware's instructions; stock images contain others we could not list here.
 

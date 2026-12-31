@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "openfw"))
 from build import build, find_tool  # noqa: E402
 
-CODE, DATA, SIZE = 0x08010000, 0x20004000, 0x400
+CODE, DATA, SIZE = 0x08010000, 0x20004000, 0x2000
 CORE = [arm.UC_ARM_REG_R0 + i for i in range(13)] + [arm.UC_ARM_REG_SP, arm.UC_ARM_REG_LR]
 FLOATS = [arm.UC_ARM_REG_S0 + i for i in range(32)]
 NOP = 0xBF00
@@ -36,18 +36,20 @@ def is_nan(bits):
 def compare(rng, *words):
     """Run one instruction, or an IT block, on both. Returns what differs, or None if refused."""
     size = 2 * len(words)
-    code = struct.pack(f"<{len(words)}H", *words) + struct.pack("<H", NOP) * 8
-    regs = [rng.choice((rng.getrandbits(32), rng.choice(EDGES), DATA + 4 * rng.randrange(64), rng.randrange(40)))
+    code = struct.pack(f"<{len(words)}H", *words) + struct.pack("<H", NOP) * 2048
+    regs = [rng.choice((rng.getrandbits(32), rng.choice(EDGES), DATA + SIZE // 2 + 4 * rng.randrange(64), rng.randrange(40)))
             for _ in range(13)] + [DATA + SIZE // 2, 0x08010101]
     floats = [rng.choice((struct.unpack("<I", struct.pack("<f", rng.uniform(-1e4, 1e4)))[0], rng.getrandbits(32),
                           0, 0x3F800000)) for _ in range(32)]
-    flags, memory = rng.randrange(16), rng.randbytes(SIZE)
+    flags, memory = rng.randrange(16), bytearray(rng.randbytes(SIZE))
+    for at in range(SIZE // 2, SIZE // 2 + 64, 4):  # what a return may find on the stack
+        memory[at:at + 4] = struct.pack("<I", CODE + 0x101)
 
     ours = ThumbSim(code, CODE)
     ours.r = regs + [CODE]
     ours.s = list(floats)
     ours.n, ours.z, ours.c, ours.v = (bool(flags >> i & 1) for i in (3, 2, 1, 0))
-    ours.ram.update((DATA + i, b) for i, b in enumerate(memory))
+    ours.ram.update(zip(range(DATA, DATA + SIZE), memory))
     try:
         ours.step()
         while ours._it:
@@ -57,11 +59,11 @@ def compare(rng, *words):
 
     other = uc.Uc(uc.UC_ARCH_ARM, uc.UC_MODE_THUMB | uc.UC_MODE_MCLASS)
     other.ctl_set_cpu_model(arm.UC_CPU_ARM_CORTEX_M4)
-    other.mem_map(CODE, 0x1000)
+    other.mem_map(0x06000000, 0x4000000)  # wide enough for every branch to land
     other.mem_map(0x20000000, 0x10000)
     other.mem_map(0xE000E000, 0x1000)
     other.mem_write(CODE, code)
-    other.mem_write(DATA, memory)
+    other.mem_write(DATA, bytes(memory))
     other.mem_write(0xE000ED88, struct.pack("<I", 0xF << 20))
     for register, value in zip(CORE + FLOATS, regs + floats):
         other.reg_write(register, value)
@@ -101,9 +103,13 @@ def check(rng, encodings, tries=1):
         if len(words) == 2 and ", pc" in found.op_str and not ("[pc" in found.op_str):
             continue
         name = f"{found.mnemonic} {found.op_str}"
-        results = [compare(rng, *words) for _ in range(tries)]
-        wrong += [f"{name} {[hex(w) for w in words]}: {r}" for r in results if r]
-        checked += any(r is not None for r in results)
+        for _ in range(tries):
+            result = compare(rng, *words)
+            if result:
+                wrong.append(f"{name} {[hex(w) for w in words]}: {result}")
+            if result is not None:
+                checked += 1
+                break
     assert not wrong, f"{len(wrong)} differ:\n" + "\n".join(wrong[:10])
     return checked
 
@@ -167,7 +173,7 @@ def test_every_instruction_in_our_firmware(target, tmp_path):
         if i.size in (2, 4) and i.mnemonic != ".byte" and i.id:
             seen.add(struct.unpack(f"<{i.size // 2}H", i.bytes))
     seen = sorted(w for w in seen if w[0] >> 8 != 0xBF)
-    assert check(random.Random(4), seen, tries=2) > 0.6 * len(seen)
+    assert check(random.Random(4), seen, tries=40) > 0.99 * len(seen)
 
 
 def test_the_comparison_notices_a_wrong_interpreter(monkeypatch):

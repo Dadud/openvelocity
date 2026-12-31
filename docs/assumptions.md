@@ -39,7 +39,7 @@ Only *observed* says anything about the real wheel.
 
 | ID | We assume | Basis | What would settle it | Rests on it: docs | Rests on it: code and tests |
 |---|---|---|---|---|---|
-| A-30 | `thumb_sim` executes instructions correctly | **checked** against an independent emulator on 2026-12-31, for every instruction in our firmware | stays checked by `test_thumb_sim_oracle.py` | every "matches stock" claim | every firmware test |
+| A-30 | `thumb_sim` executes instructions correctly | **checked** against an independent emulator on 2026-12-31, for over 99% of the distinct instructions in our firmware | stays checked by `test_thumb_sim_oracle.py` | every "matches stock" claim | every firmware test |
 | A-31 | Stock routines called on their own act as they do inside the running program | none: other tasks, interrupts and start-up state are left out | Running the whole stock image | EV-155, EV-157, EV-165, EV-168, EV-186 to EV-190 | the 19 tests that need the private files |
 | A-32 | A register nobody modelled can read as 0 | none; convenient and unsafe | strict mode | none | `thumb_sim` and the older board models |
 | A-33 | Serial data and DMA are instantaneous | wrong on purpose | modelled in the virtual wheel | none | the older board models |
