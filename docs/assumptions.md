@@ -44,6 +44,10 @@ Only *observed* says anything about the real wheel.
 | A-32 | A register nobody modelled can read as 0 | none; convenient and unsafe | strict mode | none | `thumb_sim` and the older board models |
 | A-33 | Serial data and DMA are instantaneous | wrong on purpose | modelled in the virtual wheel | none | the older board models |
 | A-34 | The motor force loop runs every 2 ms, the current loop 18,000 times a second | first read, second inferred from settings | Timer set-up in the motor image | part2-motor | `motor_bench` |
+| A-35 | The motor chip sends its status every 2 ms | none | Timer and send code in the motor image | none | `vwheel` motor stand-in; the firmware only needs one within 100 ms |
+| A-36 | What the motor chip does when the main chip goes silent | EV-182 found a check on the main chip's messages in 1.9.2, not what it does | Reading that check in the motor image | none | `vwheel` runs both cases: force kept, force dropped |
+| A-37 | An instruction takes 1.6 clock cycles on average | guess; tests also use 2.5 | Timing on a chip | none | `vwheel` timing results |
+| A-38 | The stand-in's force effects follow stock's | formulas from the public HID standard; position and speed scales guessed | Comparing with `motor_bench` in the archive | none | `vwheel` force results |
 
 ## Behavior nobody can explain yet
 

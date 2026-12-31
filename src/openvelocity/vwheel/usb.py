@@ -29,7 +29,7 @@ class Block:
 
     @property
     def awake(self) -> bool:
-        return self.chip.running and self.chip.clocked(USB) and not self.cntr & 3
+        return self.chip.alive and self.chip.clocked(USB) and not self.cntr & 3
 
     def load(self, addr: int) -> int:
         if addr >= PMA:
@@ -121,7 +121,7 @@ class Computer:
 
     # -- the cable ----------------------------------------------------------------------
     def _attached(self) -> bool:
-        held_low = self.chip.pin_mode("A", 12) & 3 and self.chip.output("A", 12) == 0 if self.chip.running else True
+        held_low = self.chip.pin_mode("A", 12) & 3 and self.chip.output("A", 12) == 0 if self.chip.alive else True
         return self.plugged and self.awake and self.block.awake and not held_low
 
     def _frame(self) -> None:
@@ -218,7 +218,9 @@ class Computer:
             yield from self._until(lambda: self.block.give(0, b"", 1), name)
         else:
             if data:
-                yield from self._until(lambda: self.block.give(0, data, 1), name)
+                for at in range(0, len(data), 64):
+                    piece, mark = data[at:at + 64], 1 - at // 64 % 2
+                    yield from self._until(lambda: self.block.give(0, piece, mark), name)
             part, seen = yield from self._until(lambda: self.block.take(0), name)
             if part or seen != 1:
                 raise Refused(f"{name}: bad ending")

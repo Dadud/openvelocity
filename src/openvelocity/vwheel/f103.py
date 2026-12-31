@@ -54,6 +54,12 @@ class Cpu(ThumbSim):
         super().__init__(b"", FLASH_START)
         self.chip, self.flash, self.mem = chip, chip.flash, chip.ram
 
+    def fetch(self, pc: int) -> int:
+        at = pc - FLASH_START
+        if not 0x10000 <= at < FLASH_SIZE:
+            raise SimError(f"{self.chip.name}: runs code outside its program, at {pc:#x}")
+        return self.flash[at] | self.flash[at + 1] << 8
+
     def read(self, addr: int, size: int) -> int:
         addr &= 0xFFFFFFFF
         if addr % size:
@@ -122,7 +128,7 @@ class Usart:
     def receive(self, byte: int, baud: int, _when: int = 0) -> None:
         """A byte has arrived. A speed more than 3% off reads as rubbish."""
         chip = self.chip
-        if not chip.running or not self.on(2):
+        if not chip.alive or not self.on(2):
             return
         if abs(baud / self.baud - 1) > 0.03:
             chip.world.misuse[f"{chip.name}: {self.name} hears {baud} baud at {self.baud}"] += 1
@@ -174,6 +180,7 @@ class Chip:
             self.running, self.state, self.epoch = False, "off", self.epoch + 1
             self.backup = 0
             self.ram[:] = self.world.rng.randbytes(len(self.ram))
+            self.pin_changed()
         else:
             self.reset("power", 1 << 27 | 1 << 26)
 
@@ -203,6 +210,7 @@ class Chip:
         self.t = max(self.t, self.world.time)
         self.limit = self.t
         self.start()
+        self.pin_changed()
 
     def start(self) -> None:
         """What the loader would do. We only know the pedals chip's loader (A-20)."""
@@ -223,6 +231,15 @@ class Chip:
         cpu = self.cpu
         cpu.r = [self.world.rng.getrandbits(32) for _ in range(13)] + [cpu.read(APP, 4), 0xFFFFFFFF, cpu.read(APP + 4, 4) & ~1]
         cpu._it = []
+
+    @property
+    def alive(self) -> bool:
+        """Our program is loaded and its peripherals work, even if the program itself is stuck."""
+        return self.state == "app"
+
+    def hang(self) -> None:
+        """The program stops where it is. Pins, DMA, USB and the watchdog go on."""
+        self.running = False
 
     # -- running ------------------------------------------------------------------------
     def run(self, limit: int) -> None:
@@ -459,7 +476,8 @@ class Chip:
             self.longest = max(self.longest, self.t - self.work_from)
             self.worked += self.t - self.work_from
             self.work_from = None
-        self.t = max(self.t, min(self.t + self.world.quantum, self.limit, self.tick_at + (passed + 1) * period))
+        # Sleeping past the next event is fine: everything that happens meanwhile is there on waking.
+        self.t = min(self.t + self.world.quantum, max(self.t, self.tick_at + (passed + 1) * period))
         return control
 
     def count(self, timer: int) -> int:
@@ -471,7 +489,7 @@ class Chip:
             value += (self.t - since) * (self.hz // (self.regs.get(timer + 0x28, 0) + 1)) // SECOND
             here = self.cpu.r[15]
             if here == self.spin[0] and self.t - self.spin[1] < US:  # a wait loop: skip ahead a little
-                self.t = max(self.t, min(self.t + self.world.quantum // 4, self.limit))
+                self.t += self.world.quantum // 4
             self.spin = here, self.t
         return value % top
 

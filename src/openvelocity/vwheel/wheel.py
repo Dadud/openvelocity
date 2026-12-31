@@ -65,7 +65,7 @@ class Wheel:
 
     def _rails(self) -> None:
         """The main chip switches the motor chip, radio and display on and off (inferred, part4-main)."""
-        on = bool(self.main.running and self.main.output("A", 8))
+        on = bool(self.main.alive and self.main.output("A", 8))
         if on != self.motor.on:
             self.world.after(0, lambda: self._switch(on))
 
@@ -77,8 +77,6 @@ class Wheel:
     def _move(self) -> None:
         if not self.powered:
             return
-        if not self.main.running and self.motor.on:
-            self._rails()
         peak = self.plant.numbers["peak_torque"]
         self.plant.step(PLANT_STEP / 1e12, self.motor.request * peak,
                         self.hands.torque(self.plant.angle, self.plant.speed), self.motor.on and not self.motor.loader)
@@ -96,10 +94,10 @@ class Wheel:
         return self
 
     def start(self) -> Wheel:
-        """Plug in, press the power button, and wait until the wheel knows its position."""
+        """Plug in, press the power button, and let go once the wheel is on."""
         self.power().run(50)
         self.held.add("POWER")
-        self.run(60)
+        self.until(lambda: self.motor.on, 1000)
         self.held.discard("POWER")
         return self
 

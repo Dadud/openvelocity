@@ -172,10 +172,13 @@ class ThumbSim:
             raise SimError(f"jump to a non-Thumb address {addr:#x}")
         self.r[15] = addr & ~1
 
+    def fetch(self, pc: int) -> int:
+        return self.read(pc, 2)
+
     def step(self) -> None:
         self.steps += 1
         pc = self.r[15]
-        op = self.read(pc, 2)
+        op = self.fetch(pc)
         wide = op >> 11 in (0b11101, 0b11110, 0b11111)
         self._next = pc + (4 if wide else 2)
         inside_it = bool(self._it)
@@ -185,7 +188,7 @@ class ThumbSim:
         before = pc
         self._branched = False
         if wide:
-            self._wide(op, self.read(pc + 2, 2), pc)
+            self._wide(op, self.fetch(pc + 2), pc)
         else:
             self._narrow(op, pc, not inside_it)
         if not self._branched:
