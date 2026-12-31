@@ -4,10 +4,13 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from ..thumb_sim import SimError
+from ..updater_sim import MAIN, MOTOR, PANEL, RADIO, StockPackage, safe_plan, stock_plan
 from ..settings import REPORT_ID, Profile, Settings
 from . import physics_runs
+from .loader import CANDIDATES, NOTE, Updater, describe
 from .physics import Hands, Plant
-from .verdict import Result, judge
+from .verdict import BLOCKED, Result, judge
 from .wheel import MS, US, Wheel
 
 FEATURE = 0x0300 | REPORT_ID
@@ -21,6 +24,7 @@ class Lab:
     seed: int = 0
     quantum: int = 20 * US
     options: dict = field(default_factory=dict)
+    stock: bytes | None = None      # the owner's private stock base file
 
     def wheel(self, **more) -> Wheel:
         given = {"aligns_in": 100 * MS, "hands": Hands(40.0, 1.0), "seed": self.seed, "quantum": self.quantum,
@@ -204,10 +208,98 @@ def quantum(lab: Lab) -> Result:
     return judge("a finer clock gives the same answer", "timing", held, "Results don't come from how the simulation takes turns.")
 
 
+def package(panel: bytes, main: bytes) -> StockPackage:
+    """A base file with our programs. The motor and radio parts are filler that nothing runs."""
+    filler = bytes((i * 13 + 5) % 255 for i in range(0x48000))
+    return StockPackage(filler[:0x39000] + panel.ljust(0x9000, b"\xff") + filler[0x42000:] + main)
+
+
+def starts(w: Wheel, limit_ms: int = 1500) -> str:
+    """Press the power button and see: "runs", "update mode" or "dead".
+
+    A damaged program often spins. A good start takes under 2 million instructions, so 6 million
+    without a result counts as dead: a watchdog restart would find the same damage.
+    """
+    first = w.main.cpu.steps
+    done = lambda: w.main.state == "loader" or w.computer.ready_at is not None or w.main.cpu.steps - first > 6_000_000
+    try:
+        w.power().run(50)
+        w.held.add("POWER")
+        w.until(lambda: w.motor.on or done(), 1000)
+        w.held.discard("POWER")
+        w.until(done, limit_ms)
+    except SimError:  # the program ran into something that isn't a program
+        return "dead"
+    return "update mode" if w.main.state == "loader" else "runs" if w.computer.ready_at is not None else "dead"
+
+
+def full_update(lab: Lab) -> Result:
+    """All four chips, with the stock Tuner's packets and waits, from a running wheel to a running wheel."""
+    w = lab.wheel()
+    w.ready()
+    new = package(lab.panel, lab.main)
+    for tag in (RADIO, MOTOR):
+        w.loader.good[tag].add(new.part(tag))
+    update = Updater(w, stock_plan(new))
+    w.until(lambda: update.result, 60_000)
+    since = w.world.now
+    w.run(200)
+    held = (update.result == "finished" and starts(w) == "runs" and w.until(lambda: w.motor.aligned, 1000)
+            and not w.loader.refused
+            and all(chip.flash[0x10000:0x10000 + len(new.part(tag))] == new.part(tag)
+                    for chip, tag in ((w.panel, PANEL), (w.main, MAIN))))
+    return judge("the whole wheel updated over USB", "recovery", held,
+                 "Every byte arrives and the wheel works afterwards. The loader is a stand-in.", w.world,
+                 measured={"packets": update.sent, "seconds": round(since / 1e12, 1)})
+
+
+def interrupted(lab: Lab, back_to_stock: bool = False, cuts: int = 4) -> Result:
+    """The power goes at some moment of an update, for everything the loader may do."""
+    name = "power cut while " + ("putting stock back" if back_to_stock else "installing our program")
+    if back_to_stock and lab.stock is None:
+        result = judge(name, "recovery", None, "Needs the owner's stock base file.")
+        result.status = BLOCKED
+        return result
+    new = StockPackage(lab.stock) if lab.stock and back_to_stock else package(lab.panel, lab.main)
+    packets = safe_plan(new, new, (MAIN,))
+    ends: dict[str, dict[str, int]] = {}
+    world = None
+    for guess in CANDIDATES:
+        if not guess.replies:
+            continue  # makes no difference to a sender that doesn't listen
+        found = ends.setdefault(describe(guess).rsplit(",", 1)[0], {})
+        for i in range(cuts):
+            w = lab.wheel(loader=guess, seed=lab.seed + i)
+            world = w.world
+            w.main.flash[NOTE] = 1
+            w.power().run(700)
+            update = Updater(w, packets, enter=False)
+            # one cut in the erase, one early in the program, the others anywhere in it
+            packet = (0, 3)[i] if i < 2 else w.world.rng.randrange(1, len(packets) - 1)
+            w.until(lambda: update.sent > packet, 60_000)
+            w.run(w.world.rng.uniform(0, 1 if packet else 2400))
+            assert not update.result
+            w.power(False).run(50)
+            end = starts(w)
+            if end == "dead":
+                w.power(False).run(50)
+                w.held |= {"MENU", "VIEW"}
+                starts(w)
+                end = "Menu and View" if w.main.state == "loader" else "open the wheel"
+            found[end] = found.get(end, 0) + 1
+    good = {"update mode", "runs"}
+    agree = all(set(found) <= good for found in ends.values())
+    return judge(name, "recovery", True if agree else None,
+                 "Every candidate for the missing loader code leaves a wheel that can be updated again." if agree else
+                 "Depends on what the missing loader code does.", world,
+                 measured={guess: ", ".join(f"{n} {end}" for end, n in sorted(found.items())) for guess, found in ends.items()})
+
+
 SCENARIOS: dict[str, Callable[[Lab], Result]] = {
     "start": start_up, "controls": controls, "delay": force_delay, "unplug": unplugged, "stuck": stuck,
     "stuck-forgetful": lambda lab: stuck(lab, 100 * MS), "noise": noisy_link, "power-cut": power_cut,
     "no-crystal": no_crystal, "end-stop": end_stop, "clock": quantum,
+    "update": full_update, "update-cut": interrupted, "stock-back-cut": lambda lab: interrupted(lab, True),
     "wall": lambda lab: physics_runs.shut_off(lab.seed),
     "wall-half": lambda lab: physics_runs.shut_off(lab.seed, strength=0.5),
     "wall-ramp": lambda lab: physics_runs.shut_off(lab.seed, ramp=0.05),

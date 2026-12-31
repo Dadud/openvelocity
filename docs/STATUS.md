@@ -14,13 +14,13 @@ so parallel branches don't edit the same lines.
 |---|---|
 | Goal | [Mission and milestones](../ROADMAP.md); the release is the approved [v1 target](v1-target.md) |
 | Our firmware | Main and panel programs written from scratch; both run in simulation, never on a wheel |
-| Virtual wheel | Both programs run together with timed links, USB, motor and supply ([how faithful](simulation/fidelity.md)). Stock programs don't run in it yet |
+| Virtual wheel | Both programs run together with timed links, USB, motor and supply ([how faithful](simulation/fidelity.md)). Updates run in it too, with a stand-in loader. Stock programs haven't been tried yet |
 | Companion app | Reads a real wheel on Windows. Changes settings on a simulated wheel only |
-| Install and return | Simulated for each guess about the loader (EV-195, EV-198) |
+| Install and return | Simulated for each guess about the loader (EV-195, EV-198, EV-207) |
 | Gate 1 | Open. Passive Tuner recording by the owner ([capture plan](protocol/capture-plan.md)) |
 | Gate 2 | Open. Settings writes wait for a recording and decision 0003 |
 | Hardware posture | Read-only. No device writes, flashing or motor tests ([safety](safety.md)) |
-| Last verified | 496 tests pass without the private archive (34 are skipped, nearly all for lack of it); evidence register up to EV-205 |
+| Last verified | 504 tests pass without the private archive (34 are skipped, nearly all for lack of it); evidence register up to EV-207 |
 | Full history | [Checkpoint index](checkpoints/README.md) |
 
 ## Open blockers

@@ -102,6 +102,9 @@ EARLY void reset_handler(void)
 {
     u32 *from = &_data_load, *to;
 
+    /* The loader's millisecond tick may still be on. Without this, it would restart us in the middle
+     * of asking for the loader, over and over. */
+    __asm volatile("cpsid i");
     SCB_VTOR = 0x08010000u;
     check_program();
     for (to = &_data_start; to < &_data_end;)

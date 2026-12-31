@@ -32,6 +32,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("scenario", nargs="*", help=f"any of: {', '.join(SCENARIOS)}. Default: all")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--jobs", type=int, default=None)
+    parser.add_argument("--stock", type=Path, help="your own copy of the stock base file, for the runs that need it")
     parser.add_argument("--out", type=Path)
     args = parser.parse_args(argv)
     unknown = set(args.scenario) - set(SCENARIOS)
@@ -43,7 +44,7 @@ def main(argv: list[str] | None = None) -> int:
         if not path.is_file():
             parser.error(f"{path} is missing; build it with openfw/build.py")
         images[name] = path.read_bytes()
-    lab = Lab(images["panel"], images["main"], args.seed)
+    lab = Lab(images["panel"], images["main"], args.seed, stock=args.stock.read_bytes() if args.stock else None)
     results = []
     with ProcessPoolExecutor(args.jobs) as pool:
         for r in pool.map(one, [(name, lab) for name in args.scenario or SCENARIOS]):

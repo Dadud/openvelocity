@@ -151,6 +151,7 @@ class Chip:
         self.dials = {base: 0 for base in TIMERS}    # quadrature counts seen by a timer
         self.lights: Callable[[bytes, int], None] = lambda widths, period: None
         self.pin_changed: Callable[[], None] = lambda: None
+        self.loader: Callable[[], bool] | None = None   # decides at every start whether to stay in the loader
         self.usb = None
         self.backup = 0
         self.t = self.limit = 0
@@ -164,7 +165,7 @@ class Chip:
     # -- power and resets ---------------------------------------------------------------
     def power(self, on: bool = True) -> None:
         if not on:
-            if self.running and self.busy_flash and self.busy_flash[0] > self.world.now:
+            if self.state != "off" and self.busy_flash and self.busy_flash[0] > self.world.now:
                 _, at, size = self.busy_flash
                 self.flash[at:at + size] = self.world.rng.randbytes(size)  # cut halfway: could be anything
             self.running, self.state, self.epoch = False, "off", self.epoch + 1
@@ -210,9 +211,7 @@ class Chip:
     def start(self) -> None:
         """What the loader would do. We only know the pedals chip's loader (A-20)."""
         self.world.assumed.add("A-20")
-        stays = self.name == "main" and self.flash[0x39000] == 1
-        first = int.from_bytes(self.flash[0x10000:0x10004], "little")
-        if stays or first == 0xFFFFFFFF:
+        if self.loader() if self.loader else self.flash[0x10000:0x10004] == b"\xff" * 4:
             self.running, self.state = False, "loader"
             return
         self.running, self.state = True, "app"
@@ -359,8 +358,9 @@ class Chip:
                 return 0xFA050000 | cpu.group << 8
             if value >> 16 == 0x05FA:
                 cpu.group = value >> 8 & 7
-                if value & 4:
-                    self.reset("software", 1 << 28 | 1 << 26)
+                if value & 4:  # once this instruction is over
+                    epoch, self.running = self.epoch, False
+                    self.world.after(0, lambda: self.epoch == epoch and self.reset("software", 1 << 28 | 1 << 26))
                     return 0
         elif offset in (0x18, 0x1C, 0x20):
             first = offset - 0x18 + 4

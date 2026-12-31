@@ -9,6 +9,8 @@ No device access. What each run could not show is in `World.missing` and `World.
 from __future__ import annotations
 
 from .f103 import Chip
+from ..updater_sim import MOTOR, Loader
+from .loader import BaseLoader
 from .parts import MotorChip, Port, Radio, Screen, Wire, join
 from .physics import Hands, Plant
 from .usb import Computer
@@ -24,7 +26,7 @@ PANEL_BUTTONS = {"T1": ("B", 14), "T2": ("B", 4), "T3": ("B", 5), "T4": ("B", 6)
 class Wheel:
     def __init__(self, panel: bytes, main: bytes, *, seed: int = 0, quantum: int = 20 * US, strict: bool = True,
                  plant: Plant | None = None, hands: Hands | None = None, forget_after: int | None = None,
-                 link: dict | None = None, aligns_in: int = 1500 * MS, **chip):
+                 link: dict | None = None, loader: Loader = Loader(), aligns_in: int = 1500 * MS, **chip):
         self.world = w = World(seed, quantum, strict)
         self.panel, self.main = Chip(w, "panel", panel, **chip), Chip(w, "main", main, **chip)
         self.motor = MotorChip(w, forget_after=forget_after, aligns_in=aligns_in)
@@ -44,6 +46,7 @@ class Wheel:
         self.main.analog = lambda channel: 5 if "POWER" in self.held else 3000
         self.main.pin_changed = self._rails
         self.panel.lights = lambda widths, period: self.lights.append((w.time, decode_lights(widths, period)))
+        self.loader = BaseLoader(self, loader)
         self.powered = False
         w.every(PLANT_STEP, self._move)
         self._count = 0
@@ -65,7 +68,7 @@ class Wheel:
 
     def _rails(self) -> None:
         """The main chip switches the motor chip, radio and display on and off (inferred, part4-main)."""
-        on = bool(self.main.alive and self.main.output("A", 8))
+        on = bool(self.main.alive and self.main.output("A", 8) and self.loader.whole(MOTOR))
         if on != self.motor.on:
             self.world.after(0, lambda: self._switch(on))
 

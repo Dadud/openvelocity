@@ -9,8 +9,8 @@ Order within a group is by how much it moves the release or teaches us.
 
 | # | Item | Done when | Unlocks |
 |---|---|---|---|
-| B-01 | **Flash the stock firmware onto the virtual wheel and run it** (owner's acceptance test). Needs interrupts and more of the chip in `vwheel`, and the owner's private files | Stock main and panel programs start from their images, talk to each other, and give the reports recorded on the real wheel. What can't be run is listed | Trust in every other simulated result |
-| B-02 | Work out what the missing 5.6 KB of the base loader may do, from what the stock programs and the known part expect of it | Each behavior that fits the evidence is a separate candidate, and update and recovery runs use all of them | v1 questions 1, 3, 4 |
+| B-01 | **Flash the stock firmware onto the virtual wheel and run it** (owner's acceptance test). Interrupts and the simulated update are there (`vwheel/core.py`, `vwheel/loader.py`). Waits for the owner's private files | Stock main and panel programs start from their images, talk to each other, and give the reports recorded on the real wheel. What can't be run is listed | Trust in every other simulated result |
+| B-02 | In progress: eight combinations of guesses run (EV-207). Still open: rule some out with the stock programs, such as who clears the note. Work out what the missing 5.6 KB of the base loader may do, from what the stock programs and the known part expect of it | Each behavior that fits the evidence is a separate candidate, and update and recovery runs use all of them | v1 questions 1, 3, 4 |
 | B-03 | **v1** How the app recognises our firmware, and our own USB ID | Design, then simulated round trip | App settings on a real wheel (with decision 0003) |
 | B-04 | Run the stock motor program's force loop inside the virtual wheel, in place of the stand-in | Same scenarios with stock and stand-in, differences listed | A-31, A-35, A-36, A-38 |
 | B-05 | What the stock motor chip does when the main chip goes silent (A-36, EV-203) | Read from the 1.9.2 check that EV-182 found | How long force can last if our program hangs |

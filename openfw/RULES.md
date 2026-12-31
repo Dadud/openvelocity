@@ -9,7 +9,7 @@ simulation can't show. New behaviour starts as a rule here, and a bug isn't fixe
 | Rule | What | Held by |
 |---|---|---|
 | SAFE-1 | The way back to the loader always works: command, buttons, failed starts | `test_ways_back_to_the_loader`, `test_update_command_restarts_into_the_loader`, `test_random_use`. **Wheel** |
-| SAFE-2 | A damaged program asks for the loader by itself | `test_a_damaged_program_asks_for_the_loader`, `test_the_self_check_comes_first` |
+| SAFE-2 | A damaged program asks for the loader by itself | `test_a_damaged_program_asks_for_the_loader`, `test_a_damaged_program_asks_for_the_loader_with_the_loaders_tick_still_on`, `test_the_self_check_comes_first` |
 | SAFE-3 | Never write the loader, the option bytes, or a flash page that isn't ours | `test_built_programs_do_only_what_they_may`, `test_a_page_that_is_not_ours_is_never_touched`, `test_random_use` |
 | SAFE-4 | Only registers on the list in `check.py` are written | `test_built_programs_do_only_what_they_may` |
 | SAFE-5 | The stack always fits | `test_built_programs_do_only_what_they_may`, `test_random_use` |

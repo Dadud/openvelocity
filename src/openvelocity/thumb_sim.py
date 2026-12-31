@@ -283,6 +283,8 @@ class ThumbSim:
             self._push([i for i in range(8) if op >> i & 1] + ([14] if op >> 8 & 1 else []))
         elif op & 0xFE00 == 0xBC00:
             self._pop([i for i in range(8) if op >> i & 1] + ([15] if op >> 8 & 1 else []))
+        elif op in (0xB662, 0xB672):
+            pass  # cpsie i, cpsid i: nothing interrupts a program here. `vwheel.core` does it for real
         elif op & 0xFF00 == 0xBF00:
             mask, first = op & 15, op >> 4 & 15
             if mask:

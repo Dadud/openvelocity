@@ -66,8 +66,10 @@ class World:
                 chip = min(behind, key=lambda c: c.t)
                 others = min((c.t for c in self.chips if c.running and c is not chip), default=horizon)
                 self.active = chip
-                chip.run(min(horizon, max(others, chip.t) + self.quantum))
-                self.active = None
+                try:
+                    chip.run(min(horizon, max(others, chip.t) + self.quantum))
+                finally:
+                    self.active = None
                 continue
             self.now = max(self.now, horizon)
             if not self._queue or self._queue[0][0] > end:

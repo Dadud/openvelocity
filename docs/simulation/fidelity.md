@@ -17,7 +17,7 @@ are A-01 to A-38 in [assumptions](../assumptions.md).
 | Radio and rim | **A stand-in** that sends the 55-byte frame | Everything else; sender, rate and spacing are guesses (A-04 to A-06) | Low |
 | Display | **A stand-in** for the commands we use | Drawing, touch, timing | Medium for commands |
 | Motor, supply, heat | Textbook equations over ranges | Real numbers. Almost all are guesses (A-10) | **None for a verdict**: results are never better than INCONCLUSIVE |
-| Loader | Not run. `updater_sim` tries each guess | The deciding 5.6 KB | Per guess |
+| Loader | A stand-in that takes the Tuner's packets over the simulated USB cable and writes flash at the chip's speed, with a switch for each guess (`vwheel/loader.py`, EV-207) | The deciding 5.6 KB, the links that carry blocks to the other chips, how long it takes to appear | Low: per guess |
 | Stock main and panel programs | Not in the virtual wheel yet. Single routines run in older tests | Whole images: B-01 in the [backlog](../backlog.md) | |
 
 **Force has separate levels**, kept apart in the plant: what the game sends, torque asked for, current target,

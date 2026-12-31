@@ -9,8 +9,10 @@ import sys
 import pytest
 
 from openvelocity.thumb_sim import SimError, asm
+from openvelocity.updater_sim import MAIN, Loader, safe_plan
 from openvelocity.vwheel import physics, physics_runs, scenarios, verdict
 from openvelocity.vwheel.f103 import APP, SECOND, Chip
+from openvelocity.vwheel.loader import NOTE, Updater
 from openvelocity.vwheel.parts import MotorChip, Port, Screen, Wire, add_sum, join
 from openvelocity.vwheel.world import MS, US, Unmodelled, World
 from openvelocity.vwheel.wheel import decode_lights
@@ -422,3 +424,57 @@ def test_serial_interrupts_send_receive_and_notice_silence(interrupts):
     assert bytes(got) == b"abcde"
     assert seen["idle"] == 2 and (seen["half"], seen["whole"]) == (1, 1)
     assert seen["left"] == 8 - (9 - 8)        # nine bytes into eight places
+
+
+# -- update mode. The loader is a stand-in, so these hold for each guess about it or say which ---------
+
+
+def test_a_full_update_over_usb_ends_in_a_working_wheel(lab):
+    result = scenarios.full_update(lab)
+    assert result.status == verdict.PASS, result.problems
+    assert {"A-20", "A-22", "A-24"} <= set(result.assumes)
+
+
+def test_a_power_cut_during_an_update_depends_on_the_missing_loader_code(lab):
+    result = scenarios.interrupted(lab)
+    assert result.status == verdict.INCONCLUSIVE
+    for guess, ends in result.measured.items():
+        if "note kept" in guess:
+            assert ends == "4 update mode"
+        else:  # only the cut before our self-check has arrived is left to the buttons
+            assert ends.startswith("1 Menu and View" if "View work" in guess else "1 open the wheel")
+    assert scenarios.interrupted(lab, back_to_stock=True).status == verdict.BLOCKED
+
+
+def test_a_damaged_program_asks_for_the_loader_with_the_loaders_tick_still_on(lab):
+    """The tick used to restart the program in the middle of asking, for ever (EV-206)."""
+    w = lab.wheel()
+    assert w.main.dirty
+    w.main.flash[0x12000] ^= 1
+    w.power().run(200)
+    assert w.main.state == "loader" and w.main.flash[NOTE] == 1
+    assert [cause for _, cause in w.main.resets] == ["power", "software"]
+
+
+def test_the_loader_stand_in_shows_damage(lab):
+    """A lost or doubled block must not look like a good update."""
+    new = scenarios.package(lab.panel, lab.main)
+    packets = safe_plan(new, new, (MAIN,))
+    size = len(lab.main)
+
+    def install(guess=Loader(), **how):
+        w = lab.wheel(loader=guess)
+        w.main.flash[NOTE] = 1
+        w.power().run(700)
+        update = Updater(w, how.pop("packets", packets), enter=False, **how)
+        w.until(lambda: update.result, 20_000)
+        return w, update
+
+    w, update = install(lose=9)
+    assert update.result == "finished" and w.main.flash[0x10000:0x10000 + size] != lab.main
+    w, update = install(lose=9, wait_for_answers=True)
+    assert update.result == "no answer to packet 9" and w.main.state == "loader"
+    w, update = install(Loader(replies=False), wait_for_answers=True)
+    assert update.result == "no answer to packet 0"
+    w, _ = install(packets=[*packets[:5], bytes(packets[4][:5]) + bytes(59), *packets[5:]])
+    assert any("without erasing" in what for what in w.world.misuse)
