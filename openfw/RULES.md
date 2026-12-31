@@ -35,6 +35,7 @@ simulation can't show. New behaviour starts as a rule here, and a bug isn't fixe
 | KEYS-4 | A bind without a long press acts at once and lasts until release | `test_push_to_talk_acts_at_once_and_until_release` |
 | KEYS-5 | While the wheel's screen has a control, the game doesn't | `test_the_game_sees_nothing_while_the_menu_is_open`, `test_binds_pause_while_the_screen_has_their_control` |
 | KEYS-6 | A display that is missing or silent takes no control away from the game | `test_without_a_display_every_control_is_the_games` |
+| KEYS-7 | Works with the stock control panel, wired or by radio. A switch is a tap for the game, and a bind follows its position | `test_every_button_of_the_stock_panel_reaches_the_game`, `test_a_flipped_switch_taps_once`, `test_a_bind_follows_the_stock_panels_switch`, `test_dials_of_the_stock_panel_read_as_in_stock`. **Wheel** |
 
 ## Settings
 

@@ -23,7 +23,7 @@ blocked / next task.
 | Gate 1 | Open. Owner-run passive Tuner trace ([capture runbook](protocol/capture-plan.md)) |
 | Gate 2 | Open. Settings writes blocked until a live capture confirms transaction semantics |
 | Hardware posture | Read-only. No device writes, flashing or motor tests ([safety](safety.md)) |
-| Last verified | 468 tests pass; 37/37 archive entries match; evidence register up to EV-198 |
+| Last verified | 483 tests pass; 37/37 archive entries match; evidence register up to EV-199 |
 | Full history | [Checkpoint index](checkpoints/README.md) |
 
 ## Open blockers
@@ -67,15 +67,13 @@ blocked / next task.
 
 In order (goal: one release with both the open firmware and the companion app):
 
-1. **P0** — run our main program against the stock panel program in simulation. The install and
-   return tool is done for the simulated wheel (EV-198).
-2. **P1** — let the companion recognise our firmware, and our own USB ID, before any link to a
+1. **P0** — let the companion recognise our firmware, and our own USB ID, before any link to a
    real wheel. Settings writes need the owner to accept decision 0003.
-3. **After v1** — T11: motor model and a limit on how fast force can turn round (EV-190, EV-191);
+2. **After v1** — T11: motor model and a limit on how fast force can turn round (EV-190, EV-191);
    F1-style rim, headphone jack, the rest of the panel lights.
-5. **Owner only** — a read-only backup of the chips or a spare wheel (T5), then a decision on
+3. **Owner only** — a read-only backup of the chips or a spare wheel (T5), then a decision on
    each first flash.
-6. Parked: finding the cause of the shut-offs under strong force. Resume with
+4. Parked: finding the cause of the shut-offs under strong force. Resume with
    `python tools/beamng/record.py --steps 100` when the owner wants to.
 7. Deferred: Linux ecosystem surveys, telemetry integrations, cosmetic repository work,
    release preparation, unrelated device support, research without an engineering

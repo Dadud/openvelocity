@@ -55,7 +55,7 @@ On the screen, a change works at once. A keeps it; B undoes it, or leaves when t
 | 7 | How does the app recognise our firmware safely? | Design it, then the owner accepts decision 0003 (settings writes) | Claude, then owner | App settings |
 | 8 | Which USB ID do we ship with? | Apply for an open-source ID | Owner approves | Public release |
 | 9 | Do media keys and extra buttons work without upsetting games? | Add them to the simulated wheel, then check on Windows with a spare wheel | Claude, then owner | Button binds |
-| 10 | Can our program see where a toggle switch sits? In stock, flicking T1 sent the PC only a 20 ms pulse (EV-087) | Check what the panel sends the main chip in stock's code; confirm by flicking each switch | Claude, then owner | Screen mode on a toggle |
+| 10 | Can our program see where a toggle switch sits? | **Yes, from the stock code (EV-199).** The panel reports the position all the time; stock's main program shortens it to a 22 ms tap. Still to do: flick each switch on a wheel that runs ours | Owner | Nothing until then |
 | 11 | Why does the wheel shut off? | Record at normal force with `tools/beamng/record.py`; note whether the power button brings it back | Owner | Nothing in v1 |
 
 ## Order of work

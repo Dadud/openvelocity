@@ -38,7 +38,7 @@ Received, ending with a short silence on the line:
 
 | Bytes | Effect |
 |---|---|
-| `36 02 03` | Restart after 2 ms. Stock saves no flag first, so the panel's loader must listen for an update after any restart (inferred). If so, a broken panel program is recoverable. |
+| `36 02 03` | Restart after 2 ms. Our main program sends these bytes, and stock's panel obeys them (EV-199). Stock saves no flag first, so the panel's loader must listen for an update after any restart (inferred). If so, a broken panel program is recoverable. |
 | `45 a0 nn` | Lights off for 0, yellow (200, 200, 0) otherwise |
 | `03 21 r g b` + 16-bit sum | All lights to one color |
 
