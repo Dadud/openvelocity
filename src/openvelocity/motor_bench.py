@@ -2,9 +2,9 @@
 
     python -m openvelocity.motor_bench BASE_FILE [BASE_FILE ...]
 
-Each file is a stock base update file from your private archive. The test is a quiet
-straight followed by a hard kerb: how far the requested motor force jumps, and what a
-ramp on the game's side changes. Only the stock program runs here. There is no model of
+Each file is a stock base update file from your private archive. The tests are a quiet
+straight followed by a hard kerb, and a heavy load followed by a wall: how far the
+requested motor force jumps, and what a ramp on the game's side changes. Only the stock program runs here. There is no model of
 the motor, the power supply or their limits, so a result says what the program asks for,
 not what the wheel does.
 """
@@ -155,9 +155,9 @@ class Hit:
 
     @property
     def rise_ms(self) -> float:
-        """Time until the current target first passes 90% of its peak."""
-        peak = max(self.target)
-        return next(i for i, v in enumerate(self.target) if v >= 0.9 * peak) / CURRENT_RATE * 1000
+        """Time until the current target has made 90% of its change."""
+        start, change = self.target[0], self.target[-1] - self.target[0]
+        return next(i for i, v in enumerate(self.target) if (v - start) / change >= 0.9) / CURRENT_RATE * 1000
 
 
 def kerb_hit(program: bytes, *, straight: int = 0, kerb: int = 10_000, ramp_ms: int = 0,
@@ -168,6 +168,8 @@ def kerb_hit(program: bytes, *, straight: int = 0, kerb: int = 10_000, ramp_ms: 
         bench.tick()
     before, relaxed = bench.get(0x14E), bench.relaxed
     asked: list[int] = []
+    for _ in range(10):  # settle on the force before the hit
+        bench.current_step()
     target = [bench.current_step()]
     for i in range(hit_ms // PASS_MS):
         part = min(1.0, (i + 1) * PASS_MS / ramp_ms) if ramp_ms else 1.0
@@ -180,13 +182,13 @@ def kerb_hit(program: bytes, *, straight: int = 0, kerb: int = 10_000, ramp_ms: 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("files", nargs="+", type=Path)
-    print("build      straight  ramp  relaxed  force before  largest jump  90% after")
+    print("build         from     to  ramp  relaxed  force before  largest jump  90% after")
     for path in parser.parse_args().files:
         program = path.read_bytes()[PART]
-        for straight in (0, 100):
+        for start, end in ((0, 10_000), (100, 10_000), (6000, 10_000), (6000, -10_000)):
             for ramp in (0, 10, 20, 50):
-                hit = kerb_hit(program, straight=straight, ramp_ms=ramp)
-                print(f"{identify(program).name:<10} {straight:>7}  {ramp:>3}ms  {'yes' if hit.relaxed else 'no':>7}"
+                hit = kerb_hit(program, straight=start, kerb=end, ramp_ms=ramp)
+                print(f"{identify(program).name:<10} {start:>7} {end:>6}  {ramp:>2}ms  {'yes' if hit.relaxed else 'no':>7}"
                       f"  {hit.before / FULL:>11.1%}  {hit.jump / FULL:>11.1%}  {hit.rise_ms:>6.1f} ms")
     return 0
 

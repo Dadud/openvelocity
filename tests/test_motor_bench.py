@@ -52,3 +52,9 @@ def test_half_force_is_not_lost(program):
     for level in (4999, 5000, 5001, -5000):
         bench.level(level)
         assert abs(bench.effect_sum()) > 0.4
+
+
+def test_a_wall_that_turns_the_force_round_is_the_hardest_hit(program):
+    more, back = (kerb_hit(program, straight=6000, kerb=k, idle_ms=100, hit_ms=30) for k in (10_000, -10_000))
+    assert more.jump < 0.25 * FULL and back.jump > 1.4 * FULL
+    assert min(back.target) >= -FULL

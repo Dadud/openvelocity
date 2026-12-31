@@ -38,7 +38,8 @@ Design facts only. **Nothing for this chip may run on hardware** until the gate 
   the stock program. Both 1.9.2 and the older unlabeled build ask for 84% of full force in one
   step, so the relax-when-still feature in 1.9.2 does not explain the shut-offs (EV-186). Force is
   refreshed every 10 ms; a ramp needs tens of milliseconds to help and leaves the peak alone
-  (EV-187).
+  (EV-187). A wall hit that turns the force round asks for a change of about 150% of full force
+  in one step (EV-190).
 
 ## Still open
 
