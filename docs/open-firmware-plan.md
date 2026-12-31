@@ -1,0 +1,47 @@
+# Plan: open firmware for the whole wheel
+
+What replacing each stock program would take, in the order we'd do it ([decision 0006](decisions/0006-open-firmware-from-scratch.md)).
+Source lives in [`openfw/`](../openfw/README.md).
+
+| Order | Chip | What it does | What our own version would bring | State |
+|---|---|---|---|---|
+| 1 | Control panel | Buttons, dials, lights | Clean button presses, lights we control, proof that the whole route works | **Written; passes against stock in simulation** |
+| 2 | Main | USB, menus, profiles, link to everything else | SELECT latch, bindable controls, open settings | Facts partly known |
+| 3 | Motor controller | Turns the motor **and computes every force effect** | Finer position, smoother damping, tunable filters | Facts partly known |
+| 4 | Radio and rim | Wireless link to the rim | Little, so far | Keep stock |
+
+## What stands in the way
+
+- **Main chip and Xbox.** Consoles only accept devices that pass Microsoft's authentication. We
+  won't bypass that, so an open main program should be expected to work on PC only. Going back
+  to stock restores Xbox. This is the biggest trade-off of a fully open wheel.
+- **Radio and rim.** The Bluetooth stack for these chips comes from the chip maker as a closed
+  library, so a fully open version needs another stack. Stock can stay: our main program only
+  has to speak its messages.
+- **The display** runs its maker's own system. We can author its pages, not replace its kernel.
+- **Recovery.** The loaders are never replaced. Each program of ours must keep the command that
+  returns to them, and that has to be proven on a spare wheel.
+
+## Motor controller
+
+The stock program runs effects such as constant force, ramps, periodic waves, spring, damper
+and friction, up to 14 at once, then filters the sum and drives the motor (EV-158, EV-159).
+Improvements worth designing for:
+
+1. **Finer wheel position.** Stock keeps 14 bits per turn (0.022 degrees). The sensor's read
+   command matches a 21-bit part, so stock may be discarding detail (inferred, EV-159).
+2. **Better speed estimate.** Stock takes one speed value per 15 position readings and smooths it.
+   Damping and friction depend on speed, so a better estimate should feel smoother.
+3. **Filters you can tune**, with the stock behavior as the default.
+
+What it needs before any code runs on a motor: current-sensor scaling, motor constants, the
+meaning of the fault inputs, and the safety gate: independent power cutoff, emergency stop,
+watchdog, sensor-fault handling and temperature limits, checked by someone qualified. Until
+then it runs against a simulated motor only.
+
+## Next steps
+
+1. Main chip: list every message it exchanges with the other chips, then a first PC-only
+   program with USB controls and the panel, in simulation.
+2. Motor: a simulated motor, and the effect calculations compared with stock on the same inputs.
+3. On a spare wheel: prove recovery, then try the panel program first.

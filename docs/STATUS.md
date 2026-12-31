@@ -9,7 +9,8 @@ history of each piece of work goes in its own file under [`docs/checkpoints/`](c
 so parallel branches don't edit the same lines.
 
 **Course correction 2026-12-30:** the primary objective is custom firmware plus a
-companion app (decision 0005). The authoritative task queue is the table below — one
+companion app (decision 0005), and that firmware is our own, written from scratch
+(decision 0006, [plan](open-firmware-plan.md)). The authoritative task queue is the table below — one
 agent per task, do not duplicate. Checkpoints report: implemented / verified / unknown /
 blocked / next task.
 
@@ -22,7 +23,7 @@ blocked / next task.
 | Gate 1 | Open. Owner-run passive Tuner trace ([capture runbook](protocol/capture-plan.md)) |
 | Gate 2 | Open. Settings writes blocked until a live capture confirms transaction semantics |
 | Hardware posture | Read-only. No device writes, flashing or motor tests ([safety](safety.md)) |
-| Last verified | 258 tests pass; 37/37 archive entries match; evidence register up to EV-155 |
+| Last verified | 276 tests pass; 37/37 archive entries match; evidence register up to EV-159 |
 | Full history | [Checkpoint index](checkpoints/README.md) |
 
 ## Open blockers
@@ -53,6 +54,9 @@ blocked / next task.
 | T6 | Settings-write allowlist entry (profile name) | hermes | `writer.py` + simulator tests (draft landed, e86dca1) | Simulator round trip green; hardware transport deferred to Gate-2 PR | Gate 2 for hardware use |
 | T7 | Autonomous research completion (W1-W7) + live Tuner walk | hermes | `docs/research-plan.md` closure rows; Tuner live walk done (EV-135 to EV-137) | Open rows listed per closure row | live capture optional |
 | T8 | SELECT latch patch | claude | `tools/firmware-patch/`, `fwpatch`, `thumb_sim` | DONE in simulation against the real stock code (EV-155); never run on hardware | T5 for any flash |
+| T9 | Open panel firmware | claude | `openfw/panel` | DONE in simulation, reports match stock (EV-157); never run on hardware | T5 for any flash |
+| T10 | Open main-chip firmware | unassigned | `openfw/main`, PC only | Boots and reports controls in simulation | full message list |
+| T11 | Motor model and effect comparison | unassigned | simulated motor, effects compared with stock | Simulation only; safety gate before hardware | EV-158/159 |
 
 In order:
 

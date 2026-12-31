@@ -25,6 +25,8 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 ### firmware
 
+- Open control-panel firmware written from scratch (`openfw/panel`). In simulation its reports match stock.
+- Plan for open firmware on every chip, motor controller included, with the safety rules unchanged (decision 0006).
 - First custom patch, the SELECT latch: SELECT on the main dash hands the D-pad to the wheel's screen. Tested in simulation only (`tools/firmware-patch`).
 - Patch tool that only accepts the exact stock file, never touches the motor controller or radio, and proves nothing else changed (`fwpatch`).
 - Offline Thumb interpreter for testing patches against real firmware code (`thumb_sim`).

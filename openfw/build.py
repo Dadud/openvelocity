@@ -1,0 +1,42 @@
+"""Build our firmware. Needs arm-none-eabi-gcc (Ubuntu: gcc-arm-none-eabi; Windows: MSYS2 UCRT64).
+
+    python openfw/build.py OUTPUT_DIR
+"""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+HERE = Path(__file__).resolve().parent
+FLAGS = ["-mcpu=cortex-m3", "-mthumb", "-mno-unaligned-access", "-Os", "-std=gnu11", "-ffreestanding", "-nostdlib",
+         "-fno-tree-loop-distribute-patterns", "-ffunction-sections", "-Wl,--gc-sections",
+         "-Wl,--build-id=none", "-Wall", "-Wextra", "-Werror"]
+
+
+def find_tool(name: str) -> str | None:
+    return shutil.which(name) or shutil.which(name, path="C:/msys64/ucrt64/bin")
+
+
+def build(target: str, out: Path) -> Path:
+    """Compile one chip's program and return the path of its raw image."""
+    gcc, objcopy = find_tool("arm-none-eabi-gcc"), find_tool("arm-none-eabi-objcopy")
+    if not gcc or not objcopy:
+        raise FileNotFoundError("arm-none-eabi-gcc not found")
+    # The MSYS2 build finds its libraries through PATH.
+    env = {**os.environ, "PATH": str(Path(gcc).parent) + os.pathsep + os.environ.get("PATH", "")}
+    source, elf, image = HERE / target, out / f"{target}.elf", out / f"{target}.bin"
+    out.mkdir(parents=True, exist_ok=True)
+    subprocess.run([gcc, *FLAGS, "-T", str(source / f"{target}.ld"),
+                    *map(str, sorted(source.glob("*.c"))), "-o", str(elf)], check=True, env=env)
+    subprocess.run([objcopy, "-O", "binary", str(elf), str(image)], check=True, env=env)
+    return image
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        raise SystemExit(__doc__)
+    made = build("panel", Path(sys.argv[1]))
+    print(f"{made}: {made.stat().st_size} bytes")

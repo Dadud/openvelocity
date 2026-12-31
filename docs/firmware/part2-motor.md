@@ -1,17 +1,33 @@
-# Base part 2 — motor MCU (W4)
+# Base part 2: motor controller
 
-- Linked base 0x08006000 (vector table reset 0x080061b1, SP 0x200057b8),
-  53,248 bytes, effectively no free flash (EV-121/122).
-- Peripherals referenced by pool words + owner functions: RCC 40 refs, FLASH 21,
-  AFIO 16, TIM4 11, TIM1 11, GPIOC 7, TIM8 7, GPIOD 5, TIM3 5, GPIOA/B 3,
-  TIM5..7 2-3. (Counts are reference counts, not call counts.)
-- Timer cluster owners: TIM1 — FUN_0800b478, FUN_0800c2fc, FUN_0800c738,
-  FUN_0800c458; TIM8 — FUN_0800c738, FUN_0800c458, FUN_0800c568, FUN_0800c5c8;
-  TIM4 — FUN_0800c2fc, FUN_0800c738, FUN_08011368; RCC init cluster
-  FUN_0800b704, FUN_0800b668, FUN_0800b680, FUN_0800b698.
-- Reading: the two advanced timers (TIM1/TIM8) plus the TIM3/4/5 group and
-  AFIO/GPIO pins " TIM8/TIM1 = 3-phase PWM pair or complementary PWM channels "
-  is consistent with a motor driver stage; verification of the pin/channel
-  mapping and of the ADC/current sensing path is still open.
-- Open: FFB command → motor translation, current/limit protection logic, link
-  to part 4 (bus not matched yet).
+Design facts only. **Nothing for this chip may run on hardware** until the gate in
+[safety](../safety.md) is met.
+
+## Chip
+
+- Program at `0x08006000`, 53,248 bytes, effectively no free flash (EV-121, EV-122).
+- **Not an STM32F1** (EV-158, corrects EV-095 and later notes). It uses a floating-point unit,
+  four ADCs at `0x40020800`, `0x40020c00`, `0x40021800` and `0x40021c00`, and a DMA channel an
+  STM32F1 lacks. Best match: Nations N32G455 (Cortex-M4F, four ADCs, 144 MHz). Inferred; the
+  register addresses still need checking against its manual, and the chip marking is unread.
+
+## What it does
+
+- **Force effects.** Fourteen slots, 60 bytes each. Types 1 to 7 are constant force, ramp and
+  periodic waves; 8 to 11 depend on wheel position or speed (spring, damper, inertia, friction;
+  names inferred). Results are summed, scaled and passed through up to three filter stages.
+- **Motor control.** The current-sensor interrupt reads two currents, turns them into the
+  motor's rotating frame and sets three PWM outputs on TIM8.
+- **Position.** An SPI2 magnetic sensor, selected by PC10, read with `a0 03`. That matches the
+  MagnTek MT6835's read command from memory; its datasheet still needs checking. Stock keeps
+  14 bits and works out speed once per 15 readings.
+- **Links.** `0x40015000` (likely UART6) to the main chip: messages `45 01` / `45 11` with
+  settings, and the game's force-feedback reports passed through (`1b`, `1d`, `1e`). UART4 and
+  UART5 lead to accessories; the update command `36 02 03` is passed on to them too.
+- **Saved data.** Sensor alignment at `0x0804f000`, center position at `0x0804e000`. A replacement
+  must keep both.
+
+## Still open
+
+Current-sensor scaling, motor constants, fault inputs, temperature and over-current limits,
+and where the loader below `0x08006000` decides to start the program.

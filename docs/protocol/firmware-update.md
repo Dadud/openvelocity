@@ -21,7 +21,7 @@ erase and finish, and a wrapped byte offset in place of the block number.)
 | Part | Base file range | Tag | What it is | Basis |
 |---|---|---|---|---|
 | 1 | `0x00000`–`0x2c000` | `0xc0` | Bluetooth radio (RISC-V CH58x) | EV-008; very likely the link to the rim (EV-098) |
-| 2 | `0x2c000`–`0x39000` | `0xa0` | **Motor controller. Off limits.** | Inferred (EV-095) |
+| 2 | `0x2c000`–`0x39000` | `0xa0` | **Motor controller. Never flashed; design only** | Inferred (EV-095, EV-158) |
 | 3 | `0x39000`–`0x42000` | `0xb0` | Control panel: buttons, toggles, dials, probably lights | Inferred (EV-096) |
 | 4 | `0x48000`–end | `0x80` | USB and main program | EV-064 |
 

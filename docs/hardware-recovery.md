@@ -32,7 +32,7 @@ resolution.
 | Update tag | Image | MCU family (inferred from peripherals/libraries) | Recovery family |
 |---|---|---|---|
 | `0xc0` | Base part 1 `[0x00000,0x2c000)` | **WCH CH58x** BLE radio (RISC-V QingKe; `CH58x_BLE_LIB_V1.80`) | WCH ISP over USB / WCH-Link |
-| `0xa0` | Base part 2 `[0x2c000,0x39000)` | STM32F1-class (TIM1/TIM8 + ADC injected) — motor controller | SWD (ST-Link/CMSIS-DAP) or USART1 bootloader |
+| `0xa0` | Base part 2 `[0x2c000,0x39000)` | Not STM32F1: Cortex-M4F with four ADCs, likely Nations N32G455 (EV-158) — motor controller | SWD (ST-Link/CMSIS-DAP) or USART1 bootloader |
 | `0xb0` | Base part 3 `[0x39000,0x42000)` | STM32F1-class (GPIOB scan, TIM2 encoder, own USB peripheral) — panel/controls | SWD or USART1 bootloader |
 | `0x80` | Base part 4 `[0x48000,end)` | STM32F1-class — main USB MCU (PID 7077 composite, updater state machine) | SWD or USART1 bootloader |
 | (skipped) | `[0x42000,0x48000)` | Pedals-family image embedded in the base file (not sent by the updater) | same as STM32F1-class |

@@ -25,5 +25,7 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -m pip install -e '.[dev]'
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends gcc-arm-none-eabi
       - run: python -m pytest
       - run: python -m openvelocity capture replay fixtures/synthetic-race-input.jsonl

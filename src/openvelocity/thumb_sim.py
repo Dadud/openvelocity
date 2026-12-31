@@ -3,7 +3,7 @@
 Pure Python, no device access. It covers the integer instructions the stock wheel code
 and our patches use, and raises `Unsupported` for anything else rather than guessing.
 Timing, interrupts and peripherals are not modelled: peripheral reads return what the
-test put there (0 by default), so a pass here says nothing about real hardware timing.
+test put there (0 by default) or what its `io` hook returns, so a pass here says nothing about real hardware timing.
 """
 from __future__ import annotations
 
@@ -31,6 +31,12 @@ def _ror(value: int, n: int) -> int:
     return ((value >> n) | (value << (32 - n))) & M32 if n else value
 
 
+def _mapped(addr: int) -> bool:
+    """RAM, peripherals, or the core's own registers."""
+    return (0x20000000 <= addr < 0x20010000 or 0x40000000 <= addr < 0x60000000
+            or 0xE000E000 <= addr < 0xE000F000)
+
+
 class ThumbSim:
     def __init__(self, flash: bytes, base: int, *, sp: int = 0x2000F700):
         self.base, self.flash = base, bytes(flash)
@@ -38,6 +44,7 @@ class ThumbSim:
         self.r = [0] * 16
         self.r[13] = sp
         self.n = self.z = self.c = self.v = False
+        self.io: Callable[[int, int], int] | None = None  # (register address, stored value)
         self.stubs: dict[int, Callable[[ThumbSim], int | None]] = {}
         self.writes: list[tuple[int, int, int]] = []  # (address, size, value)
         self.steps = 0
@@ -51,15 +58,18 @@ class ThumbSim:
         off = addr - self.base
         if 0 <= off and off + size <= len(self.flash):
             return int.from_bytes(self.flash[off:off + size], "little")
-        if not 0x20000000 <= addr < 0x20010000 and not 0x40000000 <= addr < 0x60000000:
+        if not _mapped(addr):
             raise SimError(f"read outside flash, RAM and peripherals: {addr:#x}")
+        if self.io is not None and addr >= 0x40000000:
+            word = self.io(addr & ~3, sum(self.ram.get((addr & ~3) + i, 0) << (8 * i) for i in range(4)))
+            return word >> (8 * (addr & 3)) & ((1 << (8 * size)) - 1)
         return sum(self.ram.get(addr + i, 0) << (8 * i) for i in range(size))
 
     def write(self, addr: int, size: int, value: int) -> None:
         addr &= M32
         if size > 1 and addr % size:
             raise SimError(f"unaligned {size}-byte write at {addr:#x}")
-        if not 0x20000000 <= addr < 0x20010000 and not 0x40000000 <= addr < 0x60000000:
+        if not _mapped(addr):
             raise SimError(f"write outside RAM and peripherals: {addr:#x}")
         value &= (1 << (8 * size)) - 1
         for i in range(size):
