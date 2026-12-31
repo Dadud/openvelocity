@@ -23,6 +23,14 @@ Add one line per change under **Unreleased**, in the section for your area (see
 - Two base images decompiled for the first time: the likely motor controller and the likely control panel (EV-095, EV-096). `SeedArmImage` takes any STM32 flash base and seeds the interrupt handlers.
 - QingKe Xwchc memory-operation decoder (`xwchc`) and a separate Ghidra QingKe language with headless scripts (`tools/native-analysis/`).
 
+### firmware
+
+- First custom patch, the SELECT latch: SELECT on the main dash hands the D-pad to the wheel's screen. Tested in simulation only (`tools/firmware-patch`).
+- Patch tool that only accepts the exact stock file, never touches the motor controller or radio, and proves nothing else changed (`fwpatch`).
+- Offline Thumb interpreter for testing patches against real firmware code (`thumb_sim`).
+- Updater simulator rebuilt with corrected packets; update plans refuse the motor controller and always rewrite the main chip (`updater_sim`).
+- Notes on each firmware image are now tracked (`docs/firmware`).
+
 ### protocol
 
 - Offline updater simulator (`updater_sim`): deterministic virtual wheel, strict stock package validation, tag-targeted four-part sequence and a fault matrix (interrupted, missing block, wrong variant, disconnect, verify fail).- Complete static decode of every Tuner→wheel write command (profile write, slot select, calibrations, reset, shift mode, boot mode `67 64`, shifter file blocks, erase/firmware blocks, and the report-`0x24` DGUS display bridge) (`tools/tuner-il`).

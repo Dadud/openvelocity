@@ -1,5 +1,6 @@
 # Vendor proprietary payloads — never commit
 firmware/
+!docs/firmware/
 app-binaries/
 captures/
 fixtures/private/

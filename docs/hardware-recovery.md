@@ -48,11 +48,14 @@ readable at filing resolution.
 Ranked by what the evidence supports. Everything here is **research only** —
 the project's no-write posture stays until a bench plan is agreed.
 
-1. **Stock boot mode (no tools).** The wheel stays in the update flow if the
-   early updater pages survive: `67 64` enters it (EV-109), PID 7078/7093.
-   If our app-level mistakes leave the updater intact, the stock Tuner can
-   reflash the four tags. This is the cheapest recovery and the reason the
-   simulator tests target the stock packet path.
+1. **The wheel's own loader (no tools).** The loader is separate from the main
+   program, and an update never writes it (EV-148, EV-151). It shows up as PID
+   7078/7093, and the stock Tuner can then rewrite all four chips. An update
+   that stops halfway probably leaves the wheel in the loader (inferred from
+   the pedals loader, EV-152). The gap: a program that was written completely
+   but crashes at start-up. Then only a start-up button combination would get
+   back in. The loader reads Menu and View at start-up, which suggests one
+   exists (inferred, EV-151). **Try this on a spare wheel first.**
 2. **SWD via the debug pads (STM32F1-class MCUs).** The photo-visible
    `DIO/CK` (SWDIO/SWCLK) pads prove debug pads exist on the `146666G_Y2065`
    board; the `XONE-TRSS001` main board's SWD pads were **not identified** in
@@ -99,4 +102,4 @@ the project's no-write posture stays until a bench plan is agreed.
   exhibit (Bureau Veritas Shenzhen ref 2311WDG0023-2), pages 1–10. Mirrored
   at research.ib-lenhardt.com/fcc/id/XGB-231028WH.
 - Repo evidence: EV-064/065 (ARM container), EV-095/096 (part 2/3 MCUs),
-  EV-101/110 (update commands), EV-109 (boot handler), EV-111 (gate arming).
+  EV-148/149 (update commands, replacing EV-110), EV-109 (boot handler), EV-111 (gate arming).

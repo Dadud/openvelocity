@@ -38,7 +38,7 @@ def test_checkpoint_files_follow_naming():
 
 
 # Areas from docs/code-map.md. Checkpoint files are named YYYY-MM-DD-<area>-<topic>.md.
-AREAS = {"archive", "image", "native", "tuner", "protocol", "display", "telemetry", "cli", "docs", "ci"}
+AREAS = {"archive", "image", "firmware", "native", "tuner", "protocol", "display", "telemetry", "cli", "docs", "ci"}
 # Files written before the area rule existed; don't add to this list.
 LEGACY_CHECKPOINTS = {
     "2026-12-30-phase0-to-component-peripherals.md",

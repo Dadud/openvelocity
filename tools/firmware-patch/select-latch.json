@@ -1,0 +1,20 @@
+{
+  "name": "select-latch",
+  "title": "SELECT on the main dash hands the D-pad to the wheel's screen, and back",
+  "stock_sha256": "3dc2ae502e611257203f6c13a11a6d032b9581b9df350a6875192c76d9f33d21",
+  "part": 4,
+  "edits": [
+    {
+      "at": "0x0801a17e",
+      "was": "3a024f953fb798cefcbcd0a9d85e2fb201b7a908f8737f97f7789bb31512235a",
+      "new": "1bf009ff0fe0",
+      "why": "call the new SELECT handler instead of the stock check"
+    },
+    {
+      "at": "0x08035f94",
+      "was": "blank",
+      "new": "2e4b10b5d3f8f04f2d4b220c12049a4218bf1c462b4b93f9b030002b2a4b23db002283f873202749244891f8b23024f0f00203f0f0031a43c0f8f02fd2053bd5224a92f8e820002a36d191f8b22023ea040302f00f02d80681f8b2201ad5bde810400120eff70ebe93f87320002adad1164a92f8e820002ad5d1012283f87320134bdb7d072b02d184f48074cbe7f0f76cf8c8e7590604d5bde810400120eff718bf9a0603d5bde81040f0f75eb81bb1bde81040f0f76db910bd00bf00f000200000564f00a200200007002000010020002c0020",
+      "why": "the new SELECT handler (select_latch.c)"
+    }
+  ]
+}

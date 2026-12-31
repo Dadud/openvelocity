@@ -37,7 +37,10 @@ Notes:
   (EV-109). Page size for the other images is not yet confirmed.
 - Free space: part 3 (~9 KB at 0x08016ba4) and the pedals image (~17 KB at
   0x08015d94) have useful blank regions for patch space; part 4 and the
-  shifter do not (part 4's 644 B is marginal).
+  shifter do not (part 4's 644 B is marginal). Part 4 also carries about 23 KB of
+  unused loader copy after its own code ends at 0x080303f4 (EV-151), which a larger
+  patch could replace. Everything from 0x08030000 up to 0x08037000 is erased on
+  the way into update mode and rewritten by the update (EV-150).
 - The standalone pedals/shifter/rim images are separate USB devices (PIDs in
   EV-119's Tuner scan) — their update path is via the Tuner's per-device
   managers, not the base's four-tag session.
@@ -47,6 +50,12 @@ Notes:
 - Toolchain: not installed here; the public `ch32fun` + `minichlink` (MIT) is
   the candidate build/flash path (docs/related-work.md). Assessment only in
   W2; build attempt is future work.
+
+## Patching
+
+`openvelocity.fwpatch` applies a declared patch to the exact stock file and proves nothing
+else changed. `openvelocity.thumb_sim` runs the result offline. The first patch is the
+[SELECT latch](../tools/firmware-patch/README.md).
 
 ## Next steps (W2 continuation candidates)
 

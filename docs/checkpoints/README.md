@@ -69,3 +69,4 @@ without editing the same lines.
 - [2026-12-30: protocol, CH58x radio UART protocol](2026-12-30-protocol-ch58x-uart-protocol.md)
 - [2026-12-30: protocol, 0x123 family in the pedals firmware](2026-12-30-protocol-pedals-0x123-family.md)
 - [2026-12-30: protocol, D1-D3 / POWER / K-DRIVE live session](2026-12-30-protocol-dials-power-live.md)
+- [2026-12-30: firmware, the update path re-read and the first patch](2026-12-30-firmware-update-path-and-first-patch.md)

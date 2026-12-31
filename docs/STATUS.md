@@ -22,7 +22,7 @@ blocked / next task.
 | Gate 1 | Open. Owner-run passive Tuner trace ([capture runbook](protocol/capture-plan.md)) |
 | Gate 2 | Open. Settings writes blocked until a live capture confirms transaction semantics |
 | Hardware posture | Read-only. No device writes, flashing or motor tests ([safety](safety.md)) |
-| Last verified | 215 tests pass; 37/37 archive entries match; evidence register up to EV-146 |
+| Last verified | 258 tests pass; 37/37 archive entries match; evidence register up to EV-155 |
 | Full history | [Checkpoint index](checkpoints/README.md) |
 
 ## Open blockers
@@ -32,8 +32,9 @@ blocked / next task.
   Blocks write-path acceptance (Gate 2), not simulator work.
 - **Device-side authentication and image checks are unknown** (EV-104 supersedes EV-100:
   no standard hash constants in any shipped image, but non-standard checks remain
-  possible). Boot mode entry is identified: `67 64` after an unlock, handled by
-  FUN_080212b8 (EV-109); power-on entry remains unverified.
+  possible). The pedals loader checks nothing, and the base loader is the same family, but
+  the part that decides is missing from our files (EV-151, EV-152). Entering update mode
+  erases part of the main program (EV-150), so it can't be tried harmlessly.
 - **Owner-run only:** spare hardware for recovery tests; the passive Tuner capture.
 - **Unknown:** bootloader entry at power-on, the installed rim version, panel kernel
   (factory DWIN kernel — no panel executable ships in the distribution).
@@ -44,13 +45,14 @@ blocked / next task.
 
 | # | Task | Agent | Deliverable | Acceptance | Dependencies |
 |---|---|---|---|---|---|
-| T1 | Offline updater simulator | hermes | `openvelocity.updater_sim` + fault tests | DONE (byte-exact per EV-110, packet parser + EV-109 gate, fault matrix green); owner-run bench test pending | Gate: owner hardware test |
+| T1 | Offline updater simulator | hermes | `openvelocity.updater_sim` + fault tests | DONE (rebuilt with the corrected packets of EV-148/149; refuses motor and radio tags); bench test needs a spare wheel | Gate: owner hardware test |
 | T2 | Menu and panel-button handling | hermes | Named functions + evidence rows for menu/display VP writes and panel inputs | DONE (EV-105 to EV-111, EV-116, EV-117); pin→name join recorded open | EV-095/096 |
 | T3 | Companion app interface | hermes | `openvelocity companion` — local web app on existing modules | Landed: versions, live controls, setting changes, health, dash at `/dash.png`; owner usability check pending | USBPcap capture not needed |
 | T4 | Passive Tuner capture | owner (+hermes tooling) | `captures/tuner-trace.pcapng` converted to JSONL | Handshake matches EV-076; converter runs | USBPcap reboot |
 | T5 | Owner: spare hardware for recovery | owner | Bench wheel confirmed | Recovery proof possible (roadmap milestone 4); recovery research in docs/hardware-recovery.md (EV-112/113) | none |
 | T6 | Settings-write allowlist entry (profile name) | hermes | `writer.py` + simulator tests (draft landed, e86dca1) | Simulator round trip green; hardware transport deferred to Gate-2 PR | Gate 2 for hardware use |
 | T7 | Autonomous research completion (W1-W7) + live Tuner walk | hermes | `docs/research-plan.md` closure rows; Tuner live walk done (EV-135 to EV-137) | Open rows listed per closure row | live capture optional |
+| T8 | SELECT latch patch | claude | `tools/firmware-patch/`, `fwpatch`, `thumb_sim` | DONE in simulation against the real stock code (EV-155); never run on hardware | T5 for any flash |
 
 In order:
 
