@@ -62,6 +62,30 @@ to be read from a chip.
 
 Both need a spare wheel to confirm. See [recovery](../hardware-recovery.md).
 
+## When an update goes wrong
+
+Simulated with `python -m openvelocity.updater_sim OUR_MAIN.bin` (EV-194, EV-195). Because entering update
+mode is itself a note and a restart, the loader must obey that note at least once. What we don't know
+is whether it lasts.
+
+| If the loader... | Power cut while installing ours | Power cut while putting stock back |
+|---|---|---|
+| keeps the note until the update finishes (as the pedals loader does) | Always back in update mode | Always back in update mode |
+| forgets it, but Menu + View works | 5% of moments need the buttons, the rest recover alone | Nearly always needs the buttons |
+| forgets it, and Menu + View does nothing | **5% need the wheel opened** | **Nearly always needs the wheel opened** |
+
+- **Our program checks itself** at every start and asks for the loader if a block is missing. Stock doesn't,
+  which is why putting stock back is the riskier direction.
+- **Blocks go in the stock Tuner's order.** Sending the first block last would close almost the whole
+  gap, but ruins every update if the loader ignores block numbers. `first_block_last` stays off until
+  a spare wheel shows that numbers count.
+- **Never send "finish" after a missing reply.** Without it the wheel stays in update mode.
+- A half-written panel can be sent again, because the main program still runs.
+
+**What to check on a spare wheel first,** before any program of ours: once in update mode, cut the power
+and see whether it comes back in update mode; then try Menu + View at power-on. Be ready to reinstall
+stock with the Tuner, because the wheel may stay in update mode until then.
+
 ## Which part to change first
 
 The main program (part 4). It gets rewritten in any update, and the SELECT latch lives there.

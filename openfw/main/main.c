@@ -8,7 +8,8 @@
  *
  * Rules this program must keep:
  *  1. There is always a way back into the loader: the 67 64 command, View and Menu held at
- *     power-on, or three starts in a row that each last under ten seconds.
+ *     power-on, three starts in a row that each last under ten seconds, or a damaged program
+ *     (recovery.c).
  *  2. Force needs a live computer: with USB gone or asleep, every effect is dropped and every
  *     strength sent is 0. Only the end stops remain, limited as in stock. Force comes back
  *     gradually.
@@ -18,13 +19,11 @@
 #include "controls.h"
 #include "display.h"
 #include "force.h"
+#include "recovery.h"
 #include "settings.h"
 #include "start.h"
 #include "usb.h"
 
-#define SAVED_PAGE 0x08039000u     /* first byte tells the loader what to do */
-#define PAGE_SIZE 0x800u
-#define STAY_IN_LOADER 1u
 #define COUNTS_PER_DEGREE_X2 91    /* 45.5 position counts per degree */
 
 /* ---- time --------------------------------------------------------------------------- */
@@ -100,44 +99,6 @@ static u32 power_button_level(void)
 }
 
 /* ---- back to the loader ------------------------------------------------------------- */
-
-static void flash_wait(void)
-{
-    while (FLASH_SR & 1u)
-        ;
-}
-
-/* Tell the loader to stay, by changing one byte of the saved settings and nothing else. */
-static void save_loader_request(void)
-{
-    static u16 page[PAGE_SIZE / 2u];
-    const volatile u16 *saved = (const volatile u16 *)SAVED_PAGE;
-    u32 i, attempt;
-
-    for (i = 0; i < PAGE_SIZE / 2u; i++)
-        page[i] = saved[i];
-    page[0] = (u16)((page[0] & 0xFF00u) | STAY_IN_LOADER);
-    for (attempt = 0; attempt < 3u; attempt++) {
-        for (i = 0; i < PAGE_SIZE / 2u && saved[i] == page[i]; i++)
-            ;
-        if (i == PAGE_SIZE / 2u)
-            return;
-        WATCHDOG_KICK();
-        FLASH_KEYR = 0x45670123u;
-        FLASH_KEYR = 0xCDEF89ABu;
-        flash_wait();
-        FLASH_CR = 2u; /* erase one page */
-        FLASH_AR = SAVED_PAGE;
-        FLASH_CR = 0x42u;
-        flash_wait();
-        FLASH_CR = 1u; /* program */
-        for (i = 0; i < PAGE_SIZE / 2u; i++) {
-            *(volatile u16 *)(SAVED_PAGE + 2u * i) = page[i];
-            flash_wait();
-        }
-        FLASH_CR = 0x80u; /* lock */
-    }
-}
 
 static void enter_loader(void)
 {

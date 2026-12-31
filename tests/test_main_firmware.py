@@ -417,6 +417,31 @@ def test_ways_back_to_the_loader(image, way):
     assert b.page == b"\x01" + saved[1:] and len(b.erased) == 1 and not b.unlock and b.starts == 0
 
 
+def without_block(image, number):
+    return image[:56 * number] + b"\xff" * 56 + image[56 * number + 56:]
+
+
+@pytest.mark.parametrize("block", [1, 3, 13, 100, 200, -1])
+def test_a_damaged_program_asks_for_the_loader(image, block):
+    block %= (len(image) + 55) // 56
+    saved = random.Random(2).randbytes(0x800)
+    b = Board(without_block(image, block)[:len(image)], saved=saved)
+    with pytest.raises(Restarted):
+        b.until(lambda: False)
+    assert b.page == b"\x01" + saved[1:] and b.erased == [SAVED] and not b.unlock
+    again = Board(without_block(image, block)[:len(image)], saved=bytes(b.page))
+    with pytest.raises(Restarted):
+        again.until(lambda: False)
+    assert not again.erased  # a loader that ignored the note must not wear out the flash
+
+
+def test_the_self_check_comes_first(image):
+    """The update model counts on this many bytes and no more."""
+    from openvelocity.updater_sim import SELF_CHECK_BYTES
+    first = min(at for at in Board.symbols.values() if at > Board.symbols["check_program"])
+    assert first - BASE <= SELF_CHECK_BYTES < first - BASE + 56
+
+
 def test_other_commands_do_not_reach_the_loader(ready):
     for data in (b"\x67", b"\x67\x65", b"\x66\x64", b"\x01\x64", bytes(64), b"\x24\x64"):
         ready.offer(1, data)

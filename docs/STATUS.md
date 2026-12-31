@@ -23,7 +23,7 @@ blocked / next task.
 | Gate 1 | Open. Owner-run passive Tuner trace ([capture runbook](protocol/capture-plan.md)) |
 | Gate 2 | Open. Settings writes blocked until a live capture confirms transaction semantics |
 | Hardware posture | Read-only. No device writes, flashing or motor tests ([safety](safety.md)) |
-| Last verified | 401 tests pass; 37/37 archive entries match; evidence register up to EV-193 |
+| Last verified | 417 tests pass; 37/37 archive entries match; evidence register up to EV-195 |
 | Full history | [Checkpoint index](checkpoints/README.md) |
 
 ## Open blockers
@@ -67,8 +67,8 @@ blocked / next task.
 
 In order (goal: one release with both the open firmware and the companion app):
 
-1. **P0** — simulate interrupted and damaged updates in full, with the missing loader part
-   marked as a guess, then the install and return tool, simulated.
+1. **P0** — the install and return tool, simulated. Interrupted and damaged updates are simulated
+   (EV-194, EV-195).
 2. **P0** — run our main program against the stock panel program in simulation.
 3. **P1** — let the companion recognise our firmware, and our own USB ID, before any link to a
    real wheel. Settings writes need the owner to accept decision 0003.

@@ -20,6 +20,15 @@ def find_tool(name: str) -> str | None:
     return shutil.which(name) or shutil.which(name, path="C:/msys64/ucrt64/bin")
 
 
+def with_check(program: bytes) -> bytes:
+    """Add the number main/recovery.c compares the program with."""
+    assert len(program) % 4 == 0
+    total = 0x811C9DC5
+    for i in range(0, len(program), 4):
+        total = (total ^ int.from_bytes(program[i:i + 4], "little")) * 0x01000193 & 0xFFFFFFFF
+    return program + total.to_bytes(4, "little")
+
+
 def build(target: str, out: Path) -> Path:
     """Compile one chip's program and return the path of its raw image."""
     gcc, objcopy = find_tool("arm-none-eabi-gcc"), find_tool("arm-none-eabi-objcopy")
@@ -33,6 +42,8 @@ def build(target: str, out: Path) -> Path:
                     "-I", str(HERE / "common"),
                     *map(str, sorted([*source.glob("*.c"), *(HERE / "common").glob("*.c")])), "-o", str(elf)], check=True, env=env)
     subprocess.run([objcopy, "-O", "binary", str(elf), str(image)], check=True, env=env)
+    if target == "main":
+        image.write_bytes(with_check(image.read_bytes()))
     return image
 
 

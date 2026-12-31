@@ -48,8 +48,8 @@ the same inputs and compare the results. The simulation doesn't cover electrical
 - **The power button works like stock**: button 36 after 2.5 seconds, off after 30. A tap can be given a job.
 - The second rim dial, which stock keeps for its menus, is buttons 38 and 39 while the menu is closed.
 - Controls let go half a second after a device goes quiet. Stock waits five seconds.
-- Three ways back to the loader: the update command, View and Menu held at power-on, or three
-  starts in a row that each last under ten seconds.
+- Four ways back to the loader: the update command, View and Menu held at power-on, three
+  starts in a row that each last under ten seconds, or a damaged program. It checks itself at every start.
 - Its USB number, `1209:0001`, is reserved for private testing. **It must not be released with it.**
 
 Rule for every program here: the way back to the loader always works.

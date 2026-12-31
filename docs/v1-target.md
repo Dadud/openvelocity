@@ -46,7 +46,7 @@ On the screen, a change works at once. A keeps it; B undoes it, or leaves when t
 
 | # | Question | How it gets answered | Who | Blocks |
 |---|---|---|---|---|
-| 1 | Can stock be put back after a failed flash? | Simulate cut-off and damaged updates; then test on a spare wheel | Claude, then owner | First flash |
+| 1 | Can stock be put back after a failed flash? | Simulated: yes, if the loader stays in update mode after a power cut or question 3 is a yes ([results](protocol/firmware-update.md#when-an-update-goes-wrong)). Test both on a spare wheel | Owner | First flash |
 | 2 | Can the chips be read out, or are they locked? | Open a base, find the debug pads, connect read-only. **Never unlock a locked chip:** that erases it, and part of its loader is in none of our files | Owner | A full backup |
 | 3 | Is there a way into update mode when the main program won't start? | Try Menu + View at power-on, on a spare wheel first | Owner | First flash |
 | 4 | Does the wheel accept a program that isn't Turtle Beach's? | No check found so far, but the deciding part is missing from our files. Only a spare wheel or a full chip read settles it | Owner | First flash |
@@ -60,7 +60,7 @@ On the screen, a change works at once. A keeps it; B undoes it, or leaves when t
 
 ## Order of work
 
-1. Questions 1, 6 and 7 on paper and in simulation, then the install and return tool, simulated.
+1. Questions 6 and 7 on paper and in simulation (question 1 is done), then the install and return tool, simulated.
    The power button, screen mode, button binds and their settings page are done in simulation.
 2. The two-minute power button check.
 3. The owner decides between a spare wheel (recommended) and opening the current one.
