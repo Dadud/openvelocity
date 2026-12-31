@@ -161,3 +161,8 @@ licence, but copying any of its code does — so the rules are:
 | lennox-13/USB-Mass-Storage-UDISK-fw-for-CH32V203 | not resolvable via API (404 on 2026-12-30) | reference only until checked |
 | MisterK-QwQ/FreeRtos-Ch32v203 | not resolvable via API (404 on 2026-12-30) | reference only until checked |
 | mtorromeo/hid-tbvoms | not resolvable via API (404 on 2026-12-30) | reference only until checked |
+
+## Ferrite: firmware from scratch for another closed device
+
+- [Ferrite](https://github.com/FerriteFW/ferrite) (PolyForm Noncommercial) replaces the firmware of a two-way radio.
+  Nothing in it is about wheels. We took its methods, not its code: [how we work](methods.md).

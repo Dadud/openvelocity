@@ -13,7 +13,7 @@ See [the plan](../docs/open-firmware-plan.md).
 Build it with `python openfw/build.py generated/openfw`. It needs `arm-none-eabi-gcc`.
 
 `tests/test_panel_firmware.py`, `test_main_firmware.py`, `test_main_force.py`,
-`test_main_menu.py` and `test_controls.py` run the compiled programs on simulated boards. With a private copy of the stock firmware they also run the stock routines on
+`test_main_menu.py`, `test_controls.py` and `test_main_monkey.py` run the compiled programs on simulated boards. With a private copy of the stock firmware they also run the stock routines on
 the same inputs and compare the results. The simulation doesn't cover electrical timing, the real clock, or the serial line itself.
 
 ## Differences from the stock panel program
@@ -52,4 +52,6 @@ the same inputs and compare the results. The simulation doesn't cover electrical
   starts in a row that each last under ten seconds, or a damaged program. It checks itself at every start.
 - Its USB number, `1209:0001`, is reserved for private testing. **It must not be released with it.**
 
-Rule for every program here: the way back to the loader always works.
+[What every program here must always do](RULES.md), rule by rule, with the tests that hold each one. `check.py` reads
+the compiled programs and fails if one could write the loader, the option bytes or an unlisted register, or run out of
+stack. `tests/monkey.py` uses the simulated wheel at random ([how we work](../docs/methods.md)).
