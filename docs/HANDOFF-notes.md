@@ -25,5 +25,4 @@ OpenVelocity verified, what moved, and what remains open when using that handoff
 - HID transaction protocol, report IDs, component routing, flash-mode entry.
 - Installed firmware versions on the physical wheel (displayable in Tuner; not queried by us).
 - Device-side authentication/rollback checks.
-- Bootloader regions: likely absent from CDN images (Cortex-M app bases 0x08010000/
-  0x08014000 imply resident bootloaders we do not possess).
+- Bootloader regions: likely absent from CDN images (Cortex-M app bases 0x08010000 imply resident bootloaders we do not possess).

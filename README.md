@@ -1,6 +1,8 @@
 # OpenVelocity
 
-Independent, read-only research tools for the original Turtle Beach VelocityOne Race (PC/Xbox model). Not affiliated with Turtle Beach. This is work in progress, **not** a replacement tuner, firmware installer, or recovery utility.
+Independent open firmware and a companion app for the original Turtle Beach VelocityOne Race (PC/Xbox model). Not affiliated with Turtle Beach.
+
+**Nothing here can change your wheel yet.** With a real wheel the tools only listen. Our own firmware for the main and panel chips runs in simulation and has never run on a wheel, and there is no installer for real hardware.
 
 ## Get started
 
@@ -27,6 +29,17 @@ On Linux, reading the wheel needs permission for its `hidraw` device. Create `/e
 ```
 KERNEL=="hidraw*", ATTRS{idVendor}=="10f5", ATTRS{idProduct}=="7077", TAG+="uaccess"
 ```
+
+## Run our firmware on a virtual wheel
+
+Needs `arm-none-eabi-gcc` (Ubuntu: `gcc-arm-none-eabi`).
+
+```sh
+python openfw/build.py generated/openfw
+python -m openvelocity.vwheel generated/openfw --out generated/vwheel.json
+```
+
+Both programs run together with simulated serial lines, flash, USB, motor and power supply. [What it can and can't tell](docs/simulation/fidelity.md).
 
 ## Preview a dash skin
 
@@ -70,7 +83,7 @@ Several people and agents can work on OpenVelocity at once. [CONTRIBUTING](CONTR
 
 ## Project documentation
 
-- [Roadmap](ROADMAP.md) and [detailed milestone gates](docs/VelocityOne_Race_Roadmap.md)
+- [Which document holds what](docs/README.md), [roadmap](ROADMAP.md), [backlog](docs/backlog.md), and [the wheel's chips and links](docs/architecture.md)
 - [Project status](docs/STATUS.md), [checkpoint history](docs/checkpoints/README.md), [code map](docs/code-map.md), [hardware matrix](docs/hardware-matrix.md), and [evidence register](docs/evidence.tsv)
 - [Firmware archive map](docs/firmware-map.md), [native wheel and RMD analysis](docs/wheel-ui-analysis.md), and [capture plan](docs/protocol/capture-plan.md)
 - [Safety](docs/safety.md), [security and safety reports](SECURITY.md), [recovery boundaries](docs/recovery.md), and [contributing](CONTRIBUTING.md)

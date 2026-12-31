@@ -20,7 +20,7 @@ board legends are transcribed.
 | 7 | Narrow board | one black IC-like package (unreadable), crystal-like can, two USB-C-shaped receptacles |
 | 8 | **Main PCB `XONE-TRSS001-Main-AY-4`** (`A4 2023-10-10`) | Motor terminations `红/蓝/黑/黄` = `U/V/W/G`; headers `J20/LCD`, `XONE Button`, `L_Center`, `R_Center`, `GND/+5V`; inductor `101`. Reverse side: two large QFP/QFN packages (main + secondary controller), four–five DPAK power FETs, two `330` inductors, shunt `R010`, two big electrolytics, a printed/depopulated antenna pattern, three USB-C receptacles, DC barrel jack |
 | 9 | Display module | ~5.5" class TFT-LCD, orange FPC with one large driver/controller IC (marking unreadable), `RoHS` + `DISPLAY…` silkscreen |
-| 10 | **Controller board `146666G_Y2065`** | QFN-56-class `U2` with 12 MHz crystal `Y2`; **test pads `BOOT`, `DIO`, `CK`, `RX`, `TX`**; unpopulated 4-hole header `3.3V / D+ / D− / GND`; USB-C receptacle. Layout is strongly **RP2040-class** (BOOT strap + SWD `DIO/CK` + 12 MHz + USB) — the chip's laser marking itself is not legible at the filing's 991×743 photo resolution, so the part is **inferred, not read**. |
+| 10 | **Controller board `146666G_Y2065`** | QFN-56-class `U2` with 12 MHz crystal `Y2`; **test pads `BOOT`, `DIO`, `CK`, `RX`, `TX`**; unpopulated 4-hole header `3.3V / D+ / D− / GND`; USB-C receptacle. The chip is **unknown**: its marking is not legible, and pad names, a 12 MHz crystal and the package fit many chips (U-06) |
 
 Board attribution of page 10 is not labelled in the photos; it is a secondary
 controller board (its MCU is not one of the four ROM images in the update
@@ -54,10 +54,10 @@ the project's no-write posture stays until a bench plan is agreed.
    that stops halfway probably leaves the wheel in the loader (inferred from
    the pedals loader, EV-152). The gap: a program that was written completely
    but crashes at start-up. Then only a start-up button combination would get
-   back in. The loader reads Menu and View at start-up, which suggests one
-   exists (inferred, EV-151). **Try this on a spare wheel first.**
+   back in. The loader sets Menu and View up as inputs, which suggests one
+   exists (inferred, EV-200). **Try this on a spare wheel first.**
 2. **SWD via the debug pads (STM32F1-class MCUs).** The photo-visible
-   `DIO/CK` (SWDIO/SWCLK) pads prove debug pads exist on the `146666G_Y2065`
+   `DIO/CK` (SWDIO/SWCLK) pads suggest a debug port on the `146666G_Y2065`
    board; the `XONE-TRSS001` main board's SWD pads were **not identified** in
    the photos (may be absent or hidden under parts). If exposed:
    - ST-Link V2 clone / ST-Link V3 / CMSIS-DAP + OpenOCD or
@@ -77,10 +77,8 @@ the project's no-write posture stays until a bench plan is agreed.
    - CH32V20x: WCH-LinkE/WCH-Link, or USART1 ISP with BOOT0.
    - "Drag" flashing: WCHISP flashes a file dropped into its window; the
      CH58x/CH32V boot ROM enumerates as a USB device in ISP mode.
-5. **RP2040-class board (if confirmed).** Hold `BOOT` (or short the BOOT pad)
-   while plugging USB → RPI-RP2 mass-storage device → drag a `.uf2`. Also
-   SWD via `DIO/CK` with a picoprobe/Debug Probe. This is the literal
-   drag-and-drop path if the chip is an RP2040.
+5. ~~Drag and drop onto an RP2040 board.~~ Withdrawn: the chip on the `146666G_Y2065` board is unknown (U-06). Pads
+   named BOOT, DIO and CK are common to many chips.
 6. **SPI/eMMC readers** (CH341A etc.) are fallbacks only if the chips are
    socketed/accessible; not a plan for soldered QFN/QFP parts.
 
@@ -90,9 +88,8 @@ the project's no-write posture stays until a bench plan is agreed.
   without risking the daily driver, because no debug pads were found on the
   main board photos and none of the recovery routes are verified on real
   Race hardware yet.
-- Recovery routes materially improve the odds: the controller board exposes
-  BOOT/SWD pads and the archive's chip families all have standard
-  vendor-tool paths. Before any custom-flash attempt, the conservative order
+- Recovery routes materially improve the odds: one board shows
+  BOOT and debug pads, but not which chip they belong to. Before any custom-flash attempt, the conservative order
   is: confirm the main board's debug points with an open unit, take a full
   flash backup via SWD (or via the stock updater if it dumps), then test.
 

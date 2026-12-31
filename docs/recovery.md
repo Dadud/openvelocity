@@ -1,33 +1,31 @@
-# Recovery boundaries and open questions
+# Getting back to stock
 
-Purpose: know, before any write experiment, how a half-flashed component gets back to
-stock. Nothing below has been tested on hardware; every claim is labeled.
+**Nothing here has been tried on a wheel.** Until a route is shown to work on spare hardware, no
+program of ours may be installed on that kind of hardware.
 
-## Vendor-documented stock recovery (untested by us)
+| Route | Rests on | Where |
+|---|---|---|
+| Reinstall with the stock Tuner while the wheel is in update mode | The vendor offers a reinstall. The wheel must still reach update mode | [Update sequence](protocol/firmware-update.md) |
+| Our own install and return tool | Works on a simulated wheel only | [Same page](protocol/firmware-update.md#our-install-and-return-tool) |
+| Menu and View at power-on | A guess about the missing loader part (EV-200) | [Same page](protocol/firmware-update.md#when-an-update-goes-wrong) |
+| Programming a chip through its pads | Pads on the main board not found yet; the chips may be locked | [Hardware recovery](hardware-recovery.md) |
 
-- The VelocityOne Tuner app supports **re-installing firmware** (app ≥ 1.1.13 era notes).
-  This implies the device remains enumerable in a flash-accepting state after a failed or
-  interrupted update. **Confidence: vendor claim only — not verified by us.**
-- Consequence: a bricked-but-enumerating component is plausibly recoverable with stock
-  images (archived + MD5-verified) through the vendor app. Plausible ≠ demonstrated.
+## How far "restored" goes
 
-## Unknowns that block real recovery engineering
+| Level | Means | State |
+|---|---|---|
+| 1. Starts | The stock programs run again | Simulated, if the loader keeps its note or a button combination works |
+| 2. Same programs | Every program is byte for byte stock | Simulated for the main chip, the only one our tool writes |
+| 3. Same data | Calibration, center, profiles, identity and console pairing are as before | **Unknown.** These aren't in update files. Our tool writes only the main program's slot; the loader note in the settings page changes |
+| 4. Same as factory | A full read-out of every chip matches one taken before | **Not possible today.** No read-out exists |
 
-1. Flash-mode entry: host command over HID vs. dedicated bootloader interface — unknown.
-2. Bootloader identity and location: Cortex-M boards show app images based at 0x08010000 /
-   0x08014000, implying a resident bootloader in the first sectors — but its code is NOT
-   in the CDN images (unknown, EV-pending). WCH CH58x/CH32V20x ship factory ISP bootloaders
-   in ROM; entry pins/sequences unverified for these boards.
-3. Device-side image authentication (if any): unknown. Host-side MD5 is not evidence.
-4. Board-level debug access (SWD pads, ISP UART pins): requires owner hardware inspection
-   (non-powered). Not performed yet.
+Say which level you mean. Only a test on a wheel makes a level more than simulated.
 
-## Rules until then
+## What stands in the way
 
-- Prefer vendor recovery paths for any real test; do not claim recovery because a
-  reinstall button exists.
-- Any real update experiment happens on separate bench hardware with owner approval —
-  never the production wheel (roadmap Gates 4/5).
-- Before replacing any component image, determine what state exists on the device but not
-  in vendor images (calibration, identity, licensing) and whether a replacement can
-  preserve it.
+1. The part of the base loader that decides what starts is in none of our files (A-20, EV-176).
+2. We don't know whether the wheel checks what it is sent (A-22).
+3. We don't know whether the chips can be read out. **Never unlock a locked chip:** it erases it.
+4. An MD5 file next to a download shows the download is whole, not that the wheel would accept it.
+
+The checks for a spare wheel are listed in the [v1 target](v1-target.md#open-questions).

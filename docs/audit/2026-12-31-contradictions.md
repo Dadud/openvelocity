@@ -4,6 +4,9 @@ Method: read every document, evidence row, test and simulator; compare them with
 with the code; run the suite; check the interpreter against an independent one. The private
 archive was not available, so nothing here re-reads stock code. Where that is needed, the row says so.
 
+The audit started from commit `9394aec`. Six commits that were still on the owner's PC arrived during it and had already
+fixed the code side of C-01 and C-02 (`eb198ef`).
+
 ## Corrections
 
 ### C-01 The update simulator modelled a fact that had been withdrawn
@@ -11,14 +14,14 @@ archive was not available, so nothing here re-reads stock code. Where that is ne
 - **Evidence:** EV-164: that is the console path. In PC mode nothing is erased.
 - **Corrected:** the mode decides. PC mode must be the default case.
 - **Docs:** firmware-update was right already. **Code:** `updater_sim`. **Tests:** `test_entering_update_mode_damages_the_main_program` passed because it repeated the old belief.
-- **Follow-up:** model both modes. **Still uncertain:** what the loader does with either saved flag (A-20).
+- **Fixed in** `eb198ef`: PC mode erases nothing on entry. **Still uncertain:** what the loader does with either saved flag (A-20).
 
 ### C-02 Simulated recovery always succeeded because it was written that way
 - **Previous assumption:** after any disconnect the wheel stays in the loader.
 - **Evidence:** `BootDevice.power_cycle` did nothing except reconnect. The test then "proved" recovery. The only basis is the pedals loader (EV-152); the base loader's decision is missing (EV-176).
 - **Corrected:** the outcome depends on an unknown rule, so results must be given for each candidate rule, and count as recovered only if every candidate allows it.
 - **Docs:** hardware-recovery (labelled inferred, correctly). **Code:** `updater_sim`. **Tests:** `test_disconnect_anywhere_can_be_resumed_and_reverted`.
-- **Follow-up:** recovery matrix. **Still uncertain:** A-20 to A-23.
+- **Fixed in** `eb198ef`: a power cut and a lost packet at every step, for each guess about the loader (EV-195). **Still uncertain:** A-20 to A-23.
 
 ### C-03 The interpreter both sides run on had never been checked
 - **Previous assumption:** same result on both sides means same behavior.
@@ -66,7 +69,7 @@ archive was not available, so nothing here re-reads stock code. Where that is ne
 - Kept without change: no writes to a wheel, no motor activation, no flashing, no bypassing of authentication, nothing proprietary in git.
 
 ### C-11 Three task lists
-- STATUS, ROADMAP and section 7 of the research roadmap each ranked work, and disagreed. ROADMAP still called the update simulator open. The research plan was closed but read as current.
+- **Before:** STATUS, ROADMAP and section 7 of the research roadmap each ranked work, and disagreed. ROADMAP still called the update simulator open. The research plan was closed but read as current.
 - **Corrected:** [backlog.md](../backlog.md) is the only task list.
 
 ### C-12 Links listed as unknown after they had been found
@@ -79,7 +82,7 @@ archive was not available, so nothing here re-reads stock code. Where that is ne
 
 - Steering, pedal, paddle and button positions: owner tests (EV-079 to EV-092, EV-138). These, versions and the profile slot are the only behavior confirmed on a wheel.
 - The motor bench's wording: it says "requested force" everywhere and models no motor.
-- The board models found real faults: earlier checkpoints list bugs planted by hand. That was never repeatable, so a scripted version is on the backlog.
+- The board models found real faults: earlier checkpoints list bugs planted by hand. `tests/monkey.py` now makes such runs repeatable.
 
 ## Circular tests
 

@@ -157,6 +157,11 @@ def _overwrites(code: list[Function]) -> dict[int, frozenset[str]]:
     return {start: frozenset(names) for start, names in own.items()}
 
 
+def _returns(what: str, rest: str) -> bool:
+    """Takes the program counter off the stack. GCC 13 writes `ldr pc, [sp], #4` for a lone one."""
+    return what == "pop" and "pc" in rest or what == "ldr" and re.fullmatch(r"pc, \[sp\], #4", rest.strip()) is not None
+
+
 def _names(text: str) -> set[str]:
     """Every register in the text, with ranges such as r4-r7 filled in."""
     found = set(re.findall(rf"\b{REGISTER}\b", text))
@@ -230,7 +235,7 @@ def _stores(f: Function, overwrites: dict[int, frozenset[str]]):
         follow = []
         if JUMP.match(what) and (to := position.get(_target(rest))) is not None:
             follow.append(to)
-        if i + 1 < len(order) and not (what in ("b", "bx") and not skip[i] or what == "pop" and "pc" in rest and not skip[i]):
+        if i + 1 < len(order) and not (what in ("b", "bx") and not skip[i] or _returns(what, rest) and not skip[i]):
             follow.append(i + 1)
         for n in follow:
             old = before[n]
@@ -307,7 +312,7 @@ def check(elf: Path, target: str) -> Result:
     for f in code:
         inside = range(f.start, (f.code[-1][0] if f.code else f.start) + 1)
         for at, what, rest in f.code:
-            if what == "blx" or what == "bx" and rest != "lr" or what in ("mov", "ldr") and rest.startswith("pc"):
+            if what == "blx" or what == "bx" and rest != "lr" or what in ("mov", "ldr") and rest.startswith("pc") and not _returns(what, rest):
                 problems.append(f"{f.name} {at:#x}: jumps through a pointer")
             if (what == "bl" or JUMP.match(what)) and (to := _target(rest)) is not None and (what == "bl" or to not in inside):
                 if to not in by_start:

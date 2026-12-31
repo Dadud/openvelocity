@@ -1,4 +1,7 @@
 # OpenVelocity — VelocityOne Race firmware overhaul
+
+> **History, except the gates in section 4, which still apply.** Our own firmware is a main goal, not a stretch one (decisions 0005 and
+> 0006), and section 7 is replaced by the [backlog](backlog.md).
 **Development roadmap • 2026-12-29 • Working project name**
 
 > This is the research roadmap: its phases and gates decide what is **safe** to do. What ships

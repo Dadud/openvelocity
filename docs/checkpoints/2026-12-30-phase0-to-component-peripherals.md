@@ -136,7 +136,7 @@ handle right-aligned size fields — it would have failed against the real archi
 
 ## Native firmware checkpoint — wheelbase, rim, and RMD
 
-- [Wheel/UI analysis](wheel-ui-analysis.md): Ghidra produced pseudocode for 952/956
+- [Wheel/UI analysis](../wheel-ui-analysis.md): Ghidra produced pseudocode for 952/956
   discovered base functions and 129/129 discovered rim functions after following the
   startup handoffs. Native coverage and semantics remain incomplete.
 - The base image contains a 1,475-byte HID descriptor corroborated by the live Windows

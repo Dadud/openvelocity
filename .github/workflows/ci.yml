@@ -17,7 +17,7 @@ jobs:
         # 3.10 is the declared minimum (pyproject requires-python); 3.14 the newest.
         python: ['3.10', '3.12', '3.14']
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -31,13 +31,13 @@ jobs:
       - if: runner.os == 'Windows'
         run: python -m pytest
       # The simulated wheel needs the compiler, so these are slow here only. Together the
-      # seven parts are the whole suite.
+      # seven parts and the job below are the whole suite.
       - if: runner.os == 'Linux'
         run: |
           menu=tests/test_main_menu.py
           monkey=tests/test_main_monkey.py
           half="changing or display or brightness or saved or usb"
-          python -m pytest --ignore=$menu --ignore=tests/test_main_force.py --ignore=tests/test_controls.py --ignore=$monkey & parts="$!"
+          python -m pytest --ignore=$menu --ignore=tests/test_main_force.py --ignore=tests/test_controls.py --ignore=$monkey --ignore=tests/test_vwheel.py & parts="$!"
           python -m pytest tests/test_controls.py & parts="$parts $!"
           python -m pytest tests/test_main_force.py & parts="$parts $!"
           python -m pytest $menu -k "$half" & parts="$parts $!"
@@ -48,3 +48,22 @@ jobs:
           for part in $parts; do wait "$part" || failed=1; done
           exit $failed
       - run: python -m openvelocity capture replay fixtures/synthetic-race-input.jsonl
+  virtual-wheel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e '.[dev]'
+      - run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends gcc-arm-none-eabi
+      - run: |
+          python -m pytest tests/test_vwheel.py -k "test_scenario and (start or controls or delay or unplug)" & parts="$!"
+          python -m pytest tests/test_vwheel.py -k "test_scenario and not (start or controls or delay or unplug)" & parts="$parts $!"
+          python -m pytest tests/test_vwheel.py -k "not test_scenario" & parts="$parts $!"
+          failed=0
+          for part in $parts; do wait "$part" || failed=1; done
+          exit $failed

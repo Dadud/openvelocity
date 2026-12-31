@@ -103,7 +103,7 @@ def test_flash_needs_unlocking_erasing_and_time():
 
 @pytest.mark.parametrize("lsi", [30_000, 40_000, 60_000])
 def test_watchdog_restarts_a_silent_program(lsi):
-    c = chip(lsi=lsi)
+    c = chip(lsi=lsi, cpi=50)  # nothing to run, so slow is fine
     for at, value in ((0, 0x5555), (4, 3), (8, 0x7FF), (0, 0xAAAA), (0, 0xCCCC)):
         c.store(0x40003000 + at, 4, value)
     c.world.run(1200 * MS)

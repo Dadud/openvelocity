@@ -27,10 +27,10 @@ Only *observed* says anything about the real wheel.
 
 | ID | We assume | Basis | What would settle it | Rests on it: docs | Rests on it: code and tests |
 |---|---|---|---|---|---|
-| A-20 | The base loader behaves like the pedals loader | inferred (EV-152). The deciding 5.6 KB is missing (EV-176) | A chip read-back, or an older update file | firmware-update, hardware-recovery | Every outcome in `updater_sim` |
+| A-20 | The base loader behaves like the pedals loader | inferred (EV-152). The deciding 5.6 KB is missing (EV-176) | A chip read-back, or an older update file | firmware-update, hardware-recovery | `updater_sim` and `installer` run each guess (EV-195, EV-198); `vwheel` starts chips the pedals way |
 | A-21 | A power cut during an update leaves the wheel in the loader | inferred from A-20 | Supervised test on spare hardware | hardware-recovery | `updater_sim` |
 | A-22 | The loader accepts an unsigned image | inferred from A-20; no known hash constants found (EV-104) | As A-20 | firmware-update | The whole custom-firmware route |
-| A-23 | View and Menu held at power-on reach the loader | inferred: the loader reads both pins (EV-151) | Supervised test on spare hardware | hardware-recovery | nothing |
+| A-23 | View and Menu held at power-on reach the loader | inferred: the loader sets both pins up as inputs (EV-200, corrects EV-151) | Supervised test on spare hardware | firmware-update, hardware-recovery | the `buttons` guess in `updater_sim`, `installer` |
 | A-24 | The panel loader listens after any restart | inferred (EV-156) | As A-23 | part3-panel | `openfw/panel` recovery |
 | A-25 | The two flash pages we use are free | read in the main program and most of the loader (EV-173, EV-177) | The missing loader part | decision 0007 | `openfw/main/settings.c` |
 | A-26 | Rewriting stock brings back the factory state | none. Calibration, identity and console pairing are not in the update files | Read-back before and after on spare hardware | recovery | nothing may claim it |

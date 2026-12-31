@@ -102,3 +102,20 @@ def test_new_evidence_rows_are_complete():
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", cols[8].strip()):
             bad.append(f"{cols[0]}: date should be YYYY-MM-DD")
     assert not bad, "evidence rows (see the column header in docs/evidence.tsv): " + "; ".join(bad)
+
+
+def test_links_between_documents_work():
+    """Only that the file exists. Private or generated files are never linked."""
+    broken = []
+    for page in [*ROOT.glob("*.md"), *(ROOT / "docs").rglob("*.md"), *(ROOT / "openfw").glob("*.md")]:
+        for link in re.findall(r"\]\(([^)\s]+)\)", page.read_text(encoding="utf-8")):
+            target = link.partition("#")[0]
+            if target and not re.match(r"\w+:", target) and not (page.parent / target).exists():
+                broken.append(f"{page.relative_to(ROOT).as_posix()}: {link}")
+    assert not broken, broken
+
+
+def test_assumptions_used_in_code_are_listed():
+    listed = set(re.findall(r"^\| ([AU]-\d+) \|", (ROOT / "docs" / "assumptions.md").read_text(encoding="utf-8"), re.M))
+    used = {name for path in (ROOT / "src").rglob("*.py") for name in re.findall(r"\bA-\d\d\b", path.read_text(encoding="utf-8"))}
+    assert used and used <= listed, used - listed
