@@ -50,9 +50,10 @@ files: `0x080015f8`–`0x08009f44` in the PS5 file, a shorter piece in the PC fi
 The first 5.6 KB is missing. It holds the packet handler and the decision to stay in the
 loader or start the program (EV-176).
 
-**Where to look for the rest:** the main program is laid over this copy. A base file whose main
-program is about 6 KB smaller than the PS5 one would show the whole loader, so an older release
-is the best lead. Otherwise it has to be read from a chip.
+**Where to look for the rest:** the main program is laid over this copy, so older files can show
+more. We checked seven, back to 1.4.6 and PS5 0.11 (EV-178). The best adds 64 bytes, the end of the
+loader's start-up routine (EV-179). A file older than 1.4.6 might show more; otherwise the rest has
+to be read from a chip.
 
 - The pedals loader stays put until an update finishes, so an interrupted update can be
   repeated. The base loader probably does the same (inferred).
