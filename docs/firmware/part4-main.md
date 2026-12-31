@@ -122,6 +122,7 @@ length, `82` write or `83` read, address, data, high bytes first. Stock's comman
 
 Pages and variables are in the [VP map](../display/vp-map.md). Saved data lives at `0x08039000` and
 `0x0803C000`. We found no use of `0x0803E000` to `0x0803EFFF`; our settings go there (EV-173).
+The part of the base loader we have doesn't use them either (EV-177).
 
 ## Still open
 

@@ -48,7 +48,11 @@ The rim, pedals and display have their own update paths.
 An old copy of most of the base loader sits unused after the main program in the shipped
 files: `0x080015f8`–`0x08009f44` in the PS5 file, a shorter piece in the PC file (EV-151).
 The first 5.6 KB is missing. It holds the packet handler and the decision to stay in the
-loader or start the program.
+loader or start the program (EV-176).
+
+**Where to look for the rest:** the main program is laid over this copy. A base file whose main
+program is about 6 KB smaller than the PS5 one would show the whole loader, so an older release
+is the best lead. Otherwise it has to be read from a chip.
 
 - The pedals loader stays put until an update finishes, so an interrupted update can be
   repeated. The base loader probably does the same (inferred).
