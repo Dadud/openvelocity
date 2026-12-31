@@ -145,7 +145,7 @@ def test_descriptor_matches_what_the_motor_chip_reads(ready):  # noqa: F811
     want = {1: 17, 2: 9, 3: 14, 4: 9, 5: 3, 6: 5, 10: 3, 11: 1, 12: 1, 13: 1}
     assert {n: bits for (kind, n), bits in sizes.items() if kind == "out" and n != 0x67} == \
         {n: 8 * size for n, size in want.items()}
-    assert {n: bits for (kind, n), bits in sizes.items() if kind == "feature"} == {5: 24, 6: 32, 7: 32, 0x4F: 44 * 8}
+    assert {n: bits for (kind, n), bits in sizes.items() if kind == "feature"} == {5: 24, 6: 32, 7: 32, 0x4F: 112 * 8}
     assert sizes["in", 2] == 16
     assert ready.request(0xA1, 1, 0x0307, 0, 5) == b"\x07" + u16(13 * 60) + b"\x0d\x03"
     assert ready.request(0xA1, 1, 0x0102, 0, 3) == b"\x02\x1e\0"
@@ -385,18 +385,16 @@ def test_force_comes_back_gradually(rig):
     assert max(b - a for a, b in zip(strengths(rig)[1:], strengths(rig)[2:])) == 1
 
 
-def test_holding_power_takes_all_force_away(rig):
+def test_holding_power_leaves_the_force_alone(rig):
+    """As in stock. Only switching off ends it."""
     rig.position = 99_999  # against the end stop
     rig.run(560)
-    assert torque(rig.settings[-1]) == -3166 and rig.settings[-1][7:11] == bytes([25, 100, 25, 25])
+    before = rig.settings[-1]
+    assert torque(before) == -3166 and before[7:11] == bytes([25, 100, 25, 25])
     rig.b.held.add("POWER")
-    rig.run(340)
-    assert torque(rig.settings[-1]) == 0 and rig.settings[-1][7:11] == b"\0\x64\0\0"
-    rig.b.poke(rig.b.symbols["aligned_ms"], 60_000)
-    rig.b.held.clear()
     rig.settings.clear()
-    rig.run(200)
-    assert torque(rig.settings[-1]) == -3166 and 5 < strengths(rig)[-1] < 12  # gentle at first
+    rig.run(400)
+    assert set(rig.settings) == {before}
 
 
 def test_lost_link_starts_over(rig):

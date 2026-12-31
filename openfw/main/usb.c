@@ -110,6 +110,11 @@ static const u8 report_descriptor[] = {
     0x09, 0x83, 0x26, 0xFF, 0, PHYSICAL(0, 255), 0x75, 8, 0xB1, 0x02,
     0x09, 0xA9, 0x09, 0xAA, 0x25, 1, PHYSICAL(0, 1), 0x75, 1, 0x95, 2, 0xB1, 0x02, 0x75, 6, 0x95, 1, 0xB1, 0x03, END,
     0xC0,
+
+    /* Media keys. Computers treat this part as a separate device, so games don't see it. */
+    0x05, 0x0C, 0x09, 0x01, 0xA1, 0x01, 0x85, MEDIA_REPORT, 0x15, 0, 0x25, 1, PHYSICAL(0, 1), 0x75, 1, 0x95, 6,
+    0x09, 0xE9, 0x09, 0xEA, 0x09, 0xE2, 0x09, 0xCD, 0x09, 0xB5, 0x09, 0xB6, 0x81, 0x02, /* controls.h order */
+    0x95, 2, 0x81, 0x03, 0xC0,
 };
 #define REPORT_LENGTH (sizeof report_descriptor)
 
@@ -145,7 +150,8 @@ static u32 reply_left;
 static u8 reply_short;          /* finish with an empty packet */
 static u8 text[72];             /* a string descriptor or other small answer */
 static u8 packet[64];
-static u8 incoming;             /* bytes still expected in a "set report" request */
+static u8 whole[128];           /* a "set report" request, which may take several packets */
+static u8 incoming, arrived;    /* its length, and how much of it is here */
 static u8 incoming_feature;     /* that request is about a feature, not a plain report */
 
 /* Endpoint registers mix plain, toggle-on-1 and clear-on-0 bits. Change only the states. */
@@ -360,6 +366,8 @@ static void ep0_setup(void)
     case 0xA101: /* HID get report */
         if (value == (0x0100u | CONTROL_REPORT))
             ep0_answer(usb_current(), CONTROL_SIZE, asked);
+        else if (value == (0x0100u | MEDIA_REPORT))
+            ep0_answer(usb_media(), 2, asked);
         else if (value == 0x0102u)
             ep0_answer(force_state, sizeof force_state, asked);
         else if (value == 0x0306u)
@@ -372,9 +380,10 @@ static void ep0_setup(void)
             break;
         return;
     case 0x2109: /* HID set report: same as a report on endpoint 1 */
-        if (!asked || asked > sizeof packet)
+        if (!asked || asked > (value >> 8 == 3u ? sizeof whole : sizeof packet))
             break;
         incoming = (u8)asked;
+        arrived = 0;
         incoming_feature = value >> 8 == 3u;
         return;
     case 0x210A: /* HID set idle, in steps of 4 ms */
@@ -416,20 +425,28 @@ static void ep0_event(void)
             else
                 ep0_refuse();
         } else if (incoming) {
-            u32 complete = length == incoming;
+            u32 i, complete;
 
+            for (i = 0; i < length && arrived < incoming; i++)
+                whole[arrived++] = packet[i];
+            complete = arrived == incoming && i == length;
+            if (length == sizeof packet && arrived < incoming) {
+                ep_rx(0, VALID);
+                return; /* more to come */
+            }
             incoming = 0;
-            if (complete && incoming_feature && packet[0] == SETTINGS_REPORT) {
-                if (length >= SETTINGS_LENGTH && usb_new_settings(packet))
+            length = arrived;
+            if (complete && incoming_feature && whole[0] == SETTINGS_REPORT) {
+                if (length >= SETTINGS_LENGTH && usb_new_settings(whole))
                     ep0_answer(text, 0, 0);
                 else
                     ep0_refuse(); /* tells the program on the computer that nothing changed */
             } else if (complete) {
                 ep0_answer(text, 0, 0);
                 if (!incoming_feature)
-                    usb_received(packet, length);
-                else if (packet[0] == 5 && length > 1)
-                    usb_create_effect(packet[1]);
+                    usb_received(whole, length);
+                else if (whole[0] == 5 && length > 1)
+                    usb_create_effect(whole[1]);
             } else
                 ep0_refuse();
         }
@@ -482,12 +499,12 @@ void usb_stop(void)
 int usb_ready(void) { return configured && !suspended; }
 u32 usb_idle(void) { return 4u * idle_rate; }
 
-int usb_send(const u8 *report)
+int usb_send(const u8 *report, u32 length)
 {
     if (!usb_ready() || sending)
         return 0;
-    copy_out(EP1_TX, report, CONTROL_SIZE);
-    USB_PMA(10) = CONTROL_SIZE;
+    copy_out(EP1_TX, report, length);
+    USB_PMA(10) = length;
     sending = 1;
     ep_tx(1, VALID);
     return 1;

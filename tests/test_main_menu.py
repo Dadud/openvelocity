@@ -6,13 +6,13 @@ import zlib
 import pytest
 
 from openvelocity import settings as fmt
-from openvelocity.settings import MenuControls, Settings
+from openvelocity.settings import Bind, ScreenJobs, Settings, Way, Ways
 from openvelocity.thumb_sim import ThumbSim
 from test_main_firmware import (BASE, DISPLAY_RX, LOG, SAVED, Board, PowerCut, bits, board, image,  # noqa: F401
                                 motor_status, radio_frame, ready, rim_block, stock_main)
 
 UP, RIGHT, DOWN, LEFT = (bytes([0, 0, 0x10 << i]) for i in range(4))
-SELECT, BACK, NONE = b"\x80\0\0", b"\x40\0\0", bytes(3)
+SELECT, A, B, NONE = b"\x80\0\0", b"\x01\0\0", b"\x02\0\0", bytes(3)
 DASH, FORCE, SPRING, DAMPER, SMOOTHING, ROTATION, PROFILE, BRIGHTNESS = 7, 50, 51, 53, 49, 16, 10, 26
 MENU = [FORCE, SPRING, DAMPER, SMOOTHING, ROTATION, PROFILE, BRIGHTNESS]
 VALUE = {FORCE: 0x1468, SPRING: 0x1469, DAMPER: 0x146A, SMOOTHING: 0x1467, ROTATION: 0x1355, BRIGHTNESS: 0x1386}
@@ -56,8 +56,8 @@ class Wheel:
         self.settings, self.times = [], []
         self.position = 0
 
-    def run(self, ms=30, buttons=NONE, dials=(0, 0)):
-        """Hold these buttons. Dial clicks come once."""
+    def run(self, ms=30, buttons=NONE, dials=(0, 0), each=lambda i: None):
+        """Hold these buttons. Dial clicks come once. `each` is called every millisecond."""
         for i in range(ms):
             if i % 5 == 0:
                 self.b.serial(5, motor_status(self.position))
@@ -71,12 +71,22 @@ class Wheel:
             self.b.written.clear()
             self.settings += [f for _, f in self.b.sent if f[:2] == b"\x45\x01"]
             self.b.sent.clear()
+            each(i)
         return self
 
     def press(self, *presses):
         for buttons in presses:
             self.run(10, buttons).run(10)
         return self.run(20)
+
+    def screen(self, by=SELECT):
+        """Long press: open the wheel's screen, or leave it."""
+        at = self.b.symbols["openers"]
+        self.run(20, by)
+        now = self.b.word(at)
+        assert now >> 16 & 255 == 1 and 5 <= now & 0xFFFF <= 25  # waiting to see how long it gets
+        self.b.poke(at, now & ~0xFFFF | 495)
+        return self.run(15, by).run(30)
 
     def turn(self, clicks):
         return self.run(30, dials=(0, clicks))
@@ -89,8 +99,8 @@ class Wheel:
         raise AssertionError(page)
 
     def read(self):
-        answer = self.b.request(0xA1, 1, 0x034F, 0, 45)
-        assert len(answer) == 45 and answer[0] == fmt.REPORT_ID
+        answer = self.b.request(0xA1, 1, 0x034F, 0, 113)
+        assert len(answer) == 113 and answer[0] == fmt.REPORT_ID
         return fmt.decode(answer[1:])
 
     def write(self, data):
@@ -115,7 +125,7 @@ class Wheel:
         return self.run(40)
 
     def save(self):
-        self.skip("wait", (1, 2000), 1).b.run(45)
+        self.skip("wait", (1, 2000), 1).b.run(80)
 
     def game(self):
         report = self.b.report()
@@ -128,7 +138,7 @@ def wheel(ready):  # noqa: F811
 
 
 def record(number, settings, spoil=False):
-    body = b"OV\0\0" + number.to_bytes(4, "little") + settings.encode() + bytes(8)
+    body = b"OV\0\0" + number.to_bytes(4, "little") + settings.encode() + bytes(4)
     return body + (zlib.crc32(body) ^ spoil).to_bytes(4, "little")
 
 
@@ -198,7 +208,7 @@ def test_without_a_display_every_control_is_the_games(ready):  # noqa: F811
 
 
 def test_a_display_that_restarts_gets_everything_again(wheel):
-    wheel.press(SELECT)
+    wheel.screen()
     assert wheel.panel.page == FORCE
     wheel.panel.answers = False
     wheel.run(600).run(20, DOWN)
@@ -219,7 +229,7 @@ def test_noise_from_the_display_is_harmless(wheel):
         wheel.b.serial(DISPLAY_RX, b"\x5a\xa5\x08\x83\x00\x80"[:rng.randrange(7)])
         wheel.run(5)
     wheel.panel.setups = 0
-    wheel.skip("ask_in", (1, 500), 1).run(40).press(SELECT)
+    wheel.skip("ask_in", (1, 500), 1).run(40).screen()
     assert wheel.panel.page == FORCE and wheel.read() == Settings()
     wheel.panel.answers = False
     wheel.run(60).skip("silent", (50, 1200), 700)
@@ -230,23 +240,45 @@ def test_noise_from_the_display_is_harmless(wheel):
 # -- menus ----------------------------------------------------------------------------------
 
 
-def test_select_opens_and_closes_and_the_menu_goes_round(wheel):
+def test_a_long_press_opens_and_closes_and_the_menu_goes_round(wheel):
     seen = []
-    wheel.press(SELECT)
+    wheel.screen()
     for _ in range(len(MENU) + 1):
         seen.append(wheel.panel.page)
         wheel.press(DOWN)
     assert seen == MENU + [FORCE]
     wheel.press(UP, UP)
     assert wheel.panel.page == BRIGHTNESS
-    wheel.press(SELECT)
+    wheel.screen()
     assert wheel.panel.page == DASH
-    wheel.press(SELECT)  # comes back to where it was
+    wheel.screen()  # comes back to where it was
     assert wheel.panel.page == BRIGHTNESS
-    wheel.press(BACK)
+    wheel.press(B)
     assert wheel.panel.page == DASH
-    wheel.press(BACK)
+    wheel.press(B)
     assert wheel.panel.page == DASH and wheel.read() == Settings()
+
+
+def test_accept_keeps_a_change_and_back_undoes_it(wheel):
+    def force():
+        return wheel.panel.page, wheel.read().profiles[0].force
+
+    wheel.screen().press(RIGHT, RIGHT)
+    assert force() == (FORCE, 27)
+    wheel.press(B)
+    assert force() == (FORCE, 25)  # undone, and still there
+    wheel.press(RIGHT, A, RIGHT, B)
+    assert force() == (FORCE, 26)  # back to what was accepted
+    wheel.press(RIGHT, DOWN, UP, B)
+    assert force() == (DASH, 27)  # moving on keeps a change too, so there was nothing to undo
+    wheel.screen().goto(PROFILE).turn(2)
+    assert wheel.read().active == 2
+    wheel.press(B)
+    assert wheel.read().active == 0 and wheel.panel.page == PROFILE
+    wheel.turn(1)
+    assert wheel.write(replace(Settings(), active=3))  # the computer has the last word
+    wheel.press(B)
+    assert wheel.read().active == 3 and wheel.panel.page == DASH
 
 
 def test_the_game_sees_nothing_while_the_menu_is_open(wheel):
@@ -258,25 +290,29 @@ def test_the_game_sees_nothing_while_the_menu_is_open(wheel):
         return found
 
     quiet = set(), bytes(5)
-    assert seen(DOWN)[0] == {"hat"} and seen(BACK) != quiet and seen(NONE, (0, 1)) != quiet
-    assert seen(SELECT) == quiet and wheel.panel.page == FORCE
-    assert [seen(b) for b in (UP, RIGHT, DOWN, LEFT)] == [quiet] * 4
+    assert seen(DOWN)[0] == {"hat"} and seen(B) != quiet and seen(NONE, (0, 1)) != quiet
+    wheel.screen()
+    assert wheel.panel.page == FORCE
+    assert [seen(b) for b in (UP, RIGHT, DOWN, LEFT, A)] == [quiet] * 5
     assert seen(NONE, (0, 1)) == seen(NONE, (0, -1)) == quiet
-    for i in range(14):  # everything else still works, SELECT and BACK apart
-        if i not in (6, 7):
+    for i in range(2, 16):  # everything else still works; SELECT counts when it is let go
+        if i != 7:
             assert seen((1 << i).to_bytes(3, "little")) != quiet, i
     assert seen(NONE, (1, 0)) != quiet
-    assert seen(BACK) == quiet and wheel.panel.page == DASH
-    assert seen(BACK) != quiet and seen(LEFT)[0] == {"hat"}
+    assert seen(A) == seen(B) == quiet and wheel.panel.page == DASH
+    assert seen(B) != quiet and seen(LEFT)[0] == {"hat"}
 
 
 def test_a_held_button_never_becomes_half_a_press(wheel):
     both = bytes([0x80, 0, 0x40])
     wheel.run(20, DOWN)
     assert "hat" in wheel.game()
-    wheel.run(20, both)
+    wheel.screen(both)
     assert "hat" not in wheel.game() and wheel.panel.page == FORCE  # and it didn't move the menu
-    wheel.run(20, DOWN).run(20, both).run(40, DOWN)
+    wheel.run(20, both)
+    at = wheel.b.symbols["openers"]
+    wheel.b.poke(at, wheel.b.word(at) & ~0xFFFF | 495)
+    wheel.run(40, both).run(40, DOWN)
     assert wheel.panel.page == DASH and "hat" not in wheel.game()
     wheel.run(20)
     wheel.run(20, DOWN)
@@ -287,7 +323,7 @@ def test_a_held_button_never_becomes_half_a_press(wheel):
     (FORCE, "force", 0, 100, 1, 7), (SPRING, "spring", 0, 100, 1, 10), (DAMPER, "damper", 0, 100, 1, 9),
     (SMOOTHING, "smoothing", 0, 100, 1, 8), (ROTATION, "rotation", 90, 2600, 10, 4)])
 def test_changing_a_setting_reaches_the_motor_chip(wheel, page, field, low, high, step, at):
-    wheel.press(SELECT).goto(page)
+    wheel.screen().goto(page)
     now = getattr(wheel.read().profiles[0], field)
     for turn, want in ((-3, now - 3 * step), (2, now - step), (-128, None), (-128, None), (-128, low), (1, low + step),
                        (127, None), (127, None), (127, high), (-1, high - step)):
@@ -303,7 +339,7 @@ def test_changing_a_setting_reaches_the_motor_chip(wheel, page, field, low, high
 
 
 def test_brightness_and_profiles(wheel):
-    wheel.press(SELECT).goto(BRIGHTNESS).turn(-2)
+    wheel.screen().goto(BRIGHTNESS).turn(-2)
     assert (wheel.panel.light, wheel.panel.vp[0x1386], wheel.read().brightness) == (80, 8, 80)
     wheel.turn(-50)
     assert wheel.panel.light == 10  # never black
@@ -320,7 +356,7 @@ def test_brightness_and_profiles(wheel):
 
 
 def test_left_and_right_repeat_when_held(wheel):
-    wheel.press(SELECT, RIGHT, RIGHT, LEFT)
+    wheel.screen().press(RIGHT, RIGHT, LEFT)
     assert wheel.read().profiles[0].force == 26
     wheel.run(390, RIGHT)
     assert wheel.read().profiles[0].force == 27
@@ -345,19 +381,20 @@ def test_a_smaller_rotation_pushes_back_gently(wheel):
 
 
 def test_other_controls_can_run_the_menu(wheel):
-    mine = MenuControls(open="rim_3", previous="e1_left", next="e1_right", less="none", more="none", back="none")
-    assert wheel.write(replace(Settings(), controls=mine))
+    jobs = ScreenJobs(previous="e1_left", next="e1_right", less="none", more="none", accept="view", back="none")
+    assert wheel.write(replace(Settings(), ways=Ways(Way("x", jobs))))
     wheel.run(20, SELECT)
     assert wheel.b.report()[53] & 0x40 and wheel.panel.page == DASH
-    wheel.run(20).press(b"\x04\0\0")
+    wheel.run(20).screen(b"\x04\0\0")
     assert wheel.panel.page == FORCE
     wheel.run(30, dials=(1, 0)).run(30)
     assert wheel.panel.page == SPRING
     wheel.run(30, dials=(-2, 0)).run(30)
     assert wheel.panel.page == BRIGHTNESS
+    wheel.b.held.add("VIEW")
     wheel.run(20, RIGHT)
-    assert "hat" in wheel.game()
-    assert wheel.write(replace(Settings(), controls=replace(mine, open="none")))
+    assert wheel.game() == {"hat"}
+    assert wheel.write(replace(Settings(), ways=Ways(Way("none", jobs))))
     wheel.run(30)
     assert wheel.panel.page == DASH  # no way to close it, so it closes
 
@@ -378,8 +415,9 @@ def test_settings_over_usb(wheel):
     assert wheel.settings[-1][4:11] == bytes([540 & 255, 540 >> 8, 0, 60, 80, 5, 10])
     assert wheel.panel.light == 40 and wheel.panel.vp[0x130B] == 540
     good = new.encode()
-    for at, value in ((0, 2), (0, 0), (1, 4), (2, 9), (2, 101), (3, 1), (4, 25), (5, 8), (14, 101), (15, 101), (16, 101),
-                      (17, 101), (18, 1), (19, 1), (13, 11), (21, 11), (42, 1)):
+    for at, value in ((0, 1), (0, 0), (1, 4), (2, 9), (2, 101), (3, 125), (3, 255), (4, 21), (4, 25), (5, 8), (5, 25), (5, 38),
+                      (13, 8), (22, 8), (22, 30), (31, 1), (34, 101), (35, 101), (36, 101), (37, 101), (38, 1), (39, 1),
+                      (33, 11), (41, 11), (62, 1), (64, 38), (65, 5), (66, 5)):
         bad = bytearray(good)
         bad[at] = value
         assert not wheel.write(bytes(bad)) and wheel.read() == new, (at, value)
@@ -390,11 +428,14 @@ def test_settings_over_usb(wheel):
 
 def test_wheel_and_package_agree_on_what_is_allowed(wheel):
     rng = random.Random(9)
+    base = replace(Settings(), ways=Ways(double=Way("x"), toggle=Way("t2")),
+                   binds=(Bind("y", "usual", "mute"), Bind("e1_left", "volume_down"), Bind("t1", "button_101")))
     accepted = 0
-    for _ in range(150):
-        data = bytearray(Settings().encode())
+    for _ in range(250):
+        data = bytearray(base.encode())
         for _ in range(rng.choice((1, 1, 2))):
-            data[rng.randrange(44)] = rng.choice((0, 1, 5, 17, 30, 90, 100, 255, rng.randrange(256)))
+            at = rng.choice((rng.randrange(112), rng.randrange(32), rng.randrange(64, 76)))
+            data[at] = rng.choice((0, 1, 3, 4, 8, 17, 21, 25, 26, 30, 37, 38, 100, 124, 125, 129, 134, 135, 255, rng.randrange(256)))
         try:
             want = fmt.decode(bytes(data))
         except fmt.SettingsError:
@@ -403,8 +444,8 @@ def test_wheel_and_package_agree_on_what_is_allowed(wheel):
         accepted += want is not None
         if want:
             assert wheel.read() == want
-    assert 20 < accepted < 130
-    for at, size, low, high in ((2, 1, 10, 100), (12, 2, 90, 2600), (14, 1, 0, 100), (36, 2, 90, 2600)):
+    assert 40 < accepted < 210
+    for at, size, low, high in ((2, 1, 10, 100), (32, 2, 90, 2600), (34, 1, 0, 100), (56, 2, 90, 2600)):
         for value, fine in ((low - 1, False), (low, True), (high, True), (high + 1, False)):
             data = bytearray(Settings().encode())
             data[at:at + size] = (value % 256 ** size).to_bytes(size, "little")
@@ -420,26 +461,26 @@ def restart(b, image, **options):  # noqa: F811
 
 def test_a_change_is_saved_after_a_pause(wheel, image):  # noqa: F811
     stock_page = bytes(wheel.b.page)
-    wheel.press(SELECT).turn(5)
+    wheel.screen().turn(5)
     wheel.run(100)
     assert wheel.b.log == flash()
-    wheel.skip("wait", (1800, 1900), 50).run(120)
+    wheel.skip("wait", (1750, 1950), 50).run(150)
     want = Settings().with_profile(0, force=30)
     assert wheel.b.log == flash(record(0, want))
     assert restart(wheel.b, image).read() == want
-    wheel.press(SELECT).turn(3)  # the menu is closed
-    wheel.skip("wait", (0, 0), 0).run(60)
+    wheel.screen().turn(3)  # the menu is closed
+    wheel.skip("wait", (0, 0), 0).run(80)
     assert wheel.b.log == flash(record(0, want))  # nothing changed, nothing written
     assert wheel.b.erased == [] and bytes(wheel.b.page) == stock_page
 
 
 def test_switching_off_saves_first(wheel):
-    from test_main_firmware import Restarted
+    from test_main_firmware import Restarted, skip_checks
     b = wheel.b
+    wheel.screen().turn(5)
     b.held.add("POWER")
-    wheel.run(20)
-    b.poke(b.symbols["power_held"], 1900)
-    wheel.press(SELECT).turn(5)  # 110 ms: not enough for the usual pause
+    wheel.run(30)
+    skip_checks(b, "power_low", 2998)
     b.until(lambda: not b.level(0x40010800, 8))
     b.held.clear()
     with pytest.raises(Restarted):
@@ -449,18 +490,18 @@ def test_switching_off_saves_first(wheel):
 
 def test_a_power_cut_loses_one_save_at_most(ready, image):  # noqa: F811
     old, new = Settings().with_profile(0, force=40), Settings().with_profile(0, force=60)
-    for writes in (0, 1, 2, 3, 9, 20, 30, 31, 32):
+    for writes in (0, 1, 2, 3, 9, 20, 36, 62, 63, 64):
         b = board(image, log=flash(record(7, old))).connect()
         w = Wheel(b)
         assert w.read() == old and w.write(new)
         b.power_cut = writes
-        if writes < 32:
+        if writes < 64:
             with pytest.raises(PowerCut):
                 w.save()
         else:
             w.save()
         again = restart(b, image)
-        assert again.read() == (new if writes == 32 else old), writes
+        assert again.read() == (new if writes == 64 else old), writes
         # and the next save works
         assert again.write(replace(new, brightness=50))
         again.save()
@@ -468,18 +509,18 @@ def test_a_power_cut_loses_one_save_at_most(ready, image):  # noqa: F811
 
 
 def test_the_log_goes_round_and_erases_only_its_own_pages(image):  # noqa: F811
-    full = [record(n, Settings(brightness=10 + n)) for n in range(32)]
+    full = [record(n, Settings(brightness=10 + n)) for n in range(16)]
     for page in (0, 1):
         log = flash(*full, page=page)
-        log[1 - page][:] = flash(*(record(n - 32, Settings()) if n >= 32 else record(0, Settings()) for n in range(3)))[0]
+        log[1 - page][:] = flash(*(record(0, Settings()) for n in range(3)))[0]
         w = Wheel(board(image, log=log).connect())
-        assert w.read().brightness == 41
+        assert w.read().brightness == 25
         assert w.b.erased == [LOG[1 - page]]  # at power-on, before the motor has power
         for n in range(3):
             assert w.write(Settings(brightness=60 + n))
             w.save()
-        assert len(w.b.erased) == 1 and w.b.log[1 - page][:192] == b"".join(
-            record(32 + n, Settings(brightness=60 + n)) for n in range(3))
+        assert len(w.b.erased) == 1 and w.b.log[1 - page][:384] == b"".join(
+            record(16 + n, Settings(brightness=60 + n)) for n in range(3))
         assert restart(w.b, image).read().brightness == 62
 
 
@@ -503,12 +544,12 @@ def test_damaged_and_impossible_records_are_skipped(image):  # noqa: F811
     impossible = bytearray(record(10, Settings())[:-4])
     impossible[8 + 2] = 200
     impossible += zlib.crc32(impossible).to_bytes(4, "little")
-    log = flash(record(3, Settings(brightness=30)), bad[:40] + b"\xff" * 24, record(9, Settings(), spoil=True), impossible)
+    log = flash(record(3, Settings(brightness=30)), bad[:40] + b"\xff" * 88, record(9, Settings(), spoil=True), impossible)
     w = Wheel(board(image, log=log).connect())
     assert w.read().brightness == 30
     assert w.write(Settings(brightness=70))
     w.save()
-    assert w.b.log[0][256:320] == record(4, Settings(brightness=70))
+    assert w.b.log[0][512:640] == record(4, Settings(brightness=70))
 
 
 # -- against stock --------------------------------------------------------------------------
@@ -534,7 +575,7 @@ def test_same_display_messages_as_stock(ready, stock_main):  # noqa: F811
     w = Wheel(ready, Panel(turned=0))
     take = w.panel.take
     w.panel.take = lambda f: (log.append(f), take(f))[1]
-    w.run(40).skip("ask_in", (400, 500), 1).run(220).press(SELECT)
+    w.run(40).skip("ask_in", (400, 500), 1).run(220).screen()
     assert w.panel.page == FORCE
     assert stock_message(stock_main, 0x080254B6)[0] in log          # picture direction
     assert stock_message(stock_main, 0x08025614, FORCE)[0] in log   # change of page

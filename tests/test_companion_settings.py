@@ -9,12 +9,13 @@ import pytest
 from openvelocity import cli, companion, wheel as wheels
 from openvelocity import settings as fmt
 from openvelocity.open_wheel import SettingsStore, SimulatedWheel
-from openvelocity.settings import MenuControls, Settings
+from openvelocity.settings import Bind, ScreenJobs, Settings, Way, Ways
 from test_companion import controls_report
 from test_main_firmware import image, ready  # noqa: F401
-from test_main_menu import SELECT, wheel  # noqa: F401
+from test_main_menu import wheel  # noqa: F401
 
-NEW = replace(Settings(), active=2, brightness=50, controls=MenuControls(open="rim_1", back="none")).with_profile(2, force=40)
+NEW = replace(Settings(), active=2, brightness=50, power_tap="button_102", ways=Ways(Way("x", ScreenJobs(back="none"))),
+              binds=(Bind("y", "usual", "mute"), Bind("lsb", "button_101"))).with_profile(2, force=40)
 
 
 def app_for(link):
@@ -35,17 +36,28 @@ def post(app, new, expected=None, path="/api/settings"):
 def test_settings_as_plain_values():
     assert fmt.from_dict(json.loads(json.dumps(fmt.to_dict(NEW)))) == NEW
     good = fmt.to_dict(NEW)
-    bad = [None, [], {}, {**good, "extra": 1}, {**good, "version": 2}, {**good, "version": True}, {**good, "active": 4},
+    way = good["ways"]["long"]
+    bad = [None, [], {}, {**good, "extra": 1}, {**good, "version": 1}, {**good, "version": True}, {**good, "active": 4},
            {**good, "active": "1"}, {**good, "brightness": 50.0}, {**good, "profiles": good["profiles"][:3]},
-           {**good, "profiles": 4}, {**good, "profiles": [1] * 4}, {**good, "controls": {}},
-           {**good, "controls": {**good["controls"], "next": "select", "previous": "select"}},
-           {**good, "controls": {**good["controls"], "next": "rim_17"}},
-           {**good, "controls": {**good["controls"], "next": 3}},
-           {**good, "profiles": [{**good["profiles"][0], "force": 101}] + good["profiles"][1:]}]
+           {**good, "profiles": 4}, {**good, "profiles": [1] * 4}, {**good, "power_tap": "usual"}, {**good, "power_tap": 3},
+           {**good, "profiles": [{**good["profiles"][0], "force": 101}] + good["profiles"][1:]},
+           {**good, "ways": {}}, {**good, "ways": {**good["ways"], "double": way}},
+           *({**good, "ways": {**good["ways"], "long": {**way, "opener": o}}} for o in ("t1", "e1_left", "up", "nope", 3, None)),
+           *({**good, "ways": {**good["ways"], "long": {**way, "jobs": {**way["jobs"], "next": n}}}}
+             for n in ("up", "x", "t1", "nope", 3, [])),
+           *({**good, "binds": b} for b in (
+               4, [1], [{"control": "y"}], [good["binds"][0]] * 2, [good["binds"][0]] * 17,
+               *([{"control": c, "press": p, "long_press": h}] for c, p, h in (
+                   ("none", "mute", "none"), ("y", "usual", "none"), ("y", "mute", "usual"), ("y", "button_125", "none"),
+                   ("e1_left", "mute", "mute"), ("t1", "mute", "mute"), ("x", "mute", "mute"), ("nope", "mute", "none"),
+                   ("y", 5, "none"), ("y", [], "none")))))]
     for data in bad:
         with pytest.raises(fmt.SettingsError):
             fmt.from_dict(data)
-    assert len(fmt.control_choices()) == 25 == len(set(map(fmt.control_number, fmt.control_choices())))
+    toggled = replace(NEW, ways=replace(NEW.ways, toggle=Way("t1")), binds=(Bind("t1", "mute"),))
+    with pytest.raises(fmt.SettingsError):
+        toggled.check()
+    assert len(fmt.CONTROLS) == 38 and fmt.CONTROLS["guide"] == 37 and len(fmt.JOBS) == 1 + 124 + 6
 
 
 def test_save_and_read_back():
@@ -94,12 +106,12 @@ def test_the_real_firmware_behind_the_app(wheel):  # noqa: F811
     assert post(app, fmt.to_dict(NEW), start)[0] == 200 and wheel.read() == NEW
     wheel.settle()
     assert wheel.settings[-1][7] == 40
-    wheel.press(b"\1\0\0")  # the new button opens the menu
+    wheel.screen(b"\4\0\0")  # the new button opens the menu
     assert wheel.panel.page == 50
     wheel.turn(1)  # changed on the wheel: the app sees it, and won't overwrite it unasked
     assert get(app)["profiles"][2]["force"] == 41 and post(app, start, fmt.to_dict(NEW))[0] == 409
-    wheel.press(SELECT)
-    assert wheel.panel.page == 50
+    wheel.run(20, b"\x80\0\0")
+    assert wheel.b.report()[53] & 0x40 and wheel.panel.page == 50  # SELECT is an ordinary button now
 
 
 @pytest.fixture

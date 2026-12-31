@@ -8,7 +8,7 @@ _stack_top = ORIGIN(RAM) + LENGTH(RAM);
 ENTRY(reset_handler)
 SECTIONS
 {
-  .text : { KEEP(*(.vectors)) *(.text*) *(.rodata*) . = ALIGN(4); } > FLASH
+  .text : { KEEP(*(.vectors)) *(.early) *(.text*) *(.rodata*) . = ALIGN(4); } > FLASH
   _data_load = LOADADDR(.data);
   .data : { . = ALIGN(4); _data_start = .; *(.data*) . = ALIGN(4); _data_end = .; } > RAM AT > FLASH
   .bss (NOLOAD) : { . = ALIGN(4); _bss_start = .; *(.bss*) *(COMMON) . = ALIGN(4); _bss_end = .; } > RAM

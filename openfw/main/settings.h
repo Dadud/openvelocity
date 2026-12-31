@@ -8,8 +8,9 @@
  * settings.py. docs/decisions/0007-one-settings-format.md describes it.
  */
 #define SETTINGS_REPORT 0x4Fu
-#define SETTINGS_VERSION 1u
+#define SETTINGS_VERSION 2u
 #define PROFILES 4u
+#define BINDS 16u
 
 struct profile {
     u16 rotation;      /* degrees from lock to lock, 90 to 2600 */
@@ -17,15 +18,30 @@ struct profile {
     u8 zero[2];
 };
 
-/* What a control does for the wheel's screen. Each entry is a control number from menu.h. */
-enum { OPEN, PREVIOUS, NEXT, LESS, MORE, DIAL_LESS, DIAL_MORE, BACK, ROLES };
+/* The ways to open the wheel's screen, and what a control does there. */
+enum { BY_LONG, BY_DOUBLE, BY_TOGGLE, WAYS };
+enum { PREVIOUS, NEXT, LESS, MORE, DIAL_LESS, DIAL_MORE, ACCEPT, BACK, ROLES };
+
+/* Controls are numbers from controls.h. */
+struct way {
+    u8 opener;         /* 0: this way isn't used */
+    u8 jobs[ROLES];
+};
+
+/* One control's own jobs: button numbers, media keys or USUAL_JOB from controls.h. */
+struct bind {
+    u8 control, quick, slow; /* slow 0: quick acts at once and lasts until release */
+};
 
 struct settings {
-    u8 version, active, brightness, zero; /* brightness 10 to 100 */
-    u8 controls[ROLES];
+    u8 version, active, brightness; /* brightness 10 to 100 */
+    u8 power_tap;      /* what a tap on the power button does; 0, as in stock, is nothing */
+    struct way ways[WAYS];
+    u8 zero;
     struct profile profiles[PROFILES];
+    struct bind binds[BINDS];
 };
-_Static_assert(sizeof(struct settings) == 44, "the layout is shared with the computer");
+_Static_assert(sizeof(struct settings) == 112, "the layout is shared with the computer");
 
 extern struct settings settings;
 

@@ -3,6 +3,9 @@
 
 #include "stm32f1.h"
 
+/* Placed right behind the vectors, so it still works when later blocks are damaged. */
+#define EARLY __attribute__((section(".early"), noinline))
+
 #define WATCHDOG_KICK() (IWDG_KR = 0xAAAAu)
 
 void watchdog_init(void);
@@ -13,5 +16,7 @@ int clock_init(void);
 /* Restart into the loader, which starts the installed program again. */
 void restart(void) __attribute__((noreturn));
 int main(void);
+/* A program may supply this. It runs first, before any variable has its value. */
+void check_program(void);
 
 #endif

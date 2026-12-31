@@ -1,0 +1,71 @@
+# v1 target
+
+Status: **approved by the owner** (2026-12-31). That covers building and simulating. Every flash still
+needs its own yes.
+
+**v1 in one sentence:** on a PC, the wheel runs our own open main program, set up from our
+companion app, and anyone can put stock back.
+
+## In v1
+
+| Part | What v1 must do | Today |
+|---|---|---|
+| Main program | Steering, pedals, buttons and game force work like stock | Matches stock in simulation |
+| Screen controls | By default, a long press on SELECT latches screen mode; let go, then D-pad to move, A to accept, B to go back. Every control can be changed | Works in simulation: long press, double press or a toggle, each with its own controls |
+| Power button | **Exactly like stock by default.** Any extra use is something the player turns on, and holding it always switches off | Stock's timing, read from its code, works in simulation. Not yet compared with the wheel |
+| Button binds | Short press and long press can do different things. A bind can be a game button, a spare button (for push-to-talk) or a PC media key (volume, mute) | Works in simulation: 16 binds |
+| Companion app | Shows live controls; changes our firmware's settings | Live controls work. Every setting above can be changed, on a simulated wheel only |
+| Install and return | One clear way to install ours and to put stock back | Built, for a simulated wheel only. [What it still needs](protocol/firmware-update.md#our-install-and-return-tool) |
+
+The motor, radio, rim and display keep their stock programs. So does the panel, unless ours turns
+out to be needed.
+
+Screen mode: while it is on, its controls go to the wheel's screen and not to the game. A button
+still held when it ends reaches the game only after it is released and pressed again. It stays on
+after SELECT is released. The same press again, or B on the first page, turns it off. The player
+picks what turns it on: long press (default), double press, or a toggle switch. Each way can use
+its own set of buttons. A short press on SELECT keeps its normal job. The screen shows when the
+mode is on.
+
+Bind rules: a push-to-talk bind acts the moment it is pressed and lasts until release, so that
+button can't also have a long press. A button with both waits briefly to tell them apart. Binds are
+stored on the wheel and work without the app running.
+
+On the screen, a change works at once. A keeps it; B undoes it, or leaves when there is nothing to undo.
+
+## Not in v1
+
+- Our own motor firmware. It stays in simulation (the safety gate is unchanged).
+- Xbox and PS5. Going back to stock brings Xbox back.
+- F1-style rim, headphone jack, remaining panel lights, screen skins.
+- Full macros: several steps, delays or repeats from one press. The bind format leaves room for them.
+- A promised fix for the shut-offs. A force limit joins v1 only if a cause is found that the main
+  program can address.
+
+## Open questions
+
+| # | Question | How it gets answered | Who | Blocks |
+|---|---|---|---|---|
+| 1 | Can stock be put back after a failed flash? | Simulated: yes, if the loader stays in update mode after a power cut or question 3 is a yes ([results](protocol/firmware-update.md#when-an-update-goes-wrong)). Test both on a spare wheel | Owner | First flash |
+| 2 | Can the chips be read out, or are they locked? | Open a base, find the debug pads, connect read-only. **Never unlock a locked chip:** that erases it, and part of its loader is in none of our files | Owner | A full backup |
+| 3 | Is there a way into update mode when the main program won't start? | Try Menu + View at power-on, on a spare wheel first | Owner | First flash |
+| 4 | Does the wheel accept a program that isn't Turtle Beach's? | No check found so far, but the deciding part is missing from our files. Only a spare wheel or a full chip read settles it | Owner | First flash |
+| 5 | What does the stock power button do, exactly? | With the companion open: a tap, a 3 s hold and a longer hold, noting what shows up and when it switches off | Owner, 2 minutes | Power button |
+| 6 | Does our main program work with the stock panel, radio and rim? | Run it against the stock panel program in simulation; radio and rim need a wheel | Claude, then owner | First flash |
+| 7 | How does the app recognise our firmware safely? | Design it, then the owner accepts decision 0003 (settings writes) | Claude, then owner | App settings |
+| 8 | Which USB ID do we ship with? | Apply for an open-source ID | Owner approves | Public release |
+| 9 | Do media keys and extra buttons work without upsetting games? | Add them to the simulated wheel, then check on Windows with a spare wheel | Claude, then owner | Button binds |
+| 10 | Can our program see where a toggle switch sits? | **Yes, from the stock code (EV-199).** The panel reports the position all the time; stock's main program shortens it to a 22 ms tap. Still to do: flick each switch on a wheel that runs ours | Owner | Nothing until then |
+| 11 | Why does the wheel shut off? | Record at normal force with `tools/beamng/record.py`; note whether the power button brings it back | Owner | Nothing in v1 |
+
+## Order of work
+
+1. Questions 6 and 7 on paper and in simulation. Question 1 and the install and return tool, simulated, are done.
+   The power button, screen mode, button binds and their settings page are done in simulation.
+2. The two-minute power button check.
+3. The owner decides between a spare wheel (recommended) and opening the current one.
+4. First flash: our main program, once the questions that block it are answered, with the owner's
+   yes for that step.
+5. Release when every "In v1" row works on a real wheel and stock has been put back at least once.
+
+Anything not on this page waits for a later release.

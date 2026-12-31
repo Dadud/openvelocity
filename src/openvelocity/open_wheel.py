@@ -12,7 +12,7 @@ from .settings import Settings, SettingsError, decode
 
 
 class SettingsLink(Protocol):
-    """The two things the app needs: read the 44 bytes, and offer new ones."""
+    """The two things the app needs: read the 112 bytes, and offer new ones."""
 
     simulated: bool
 

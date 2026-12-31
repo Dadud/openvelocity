@@ -11,7 +11,7 @@ the link. The chip is the same family as the [panel's](part3-panel.md): STM32F10
 |---|---|
 | PC4, PB0, PC5 | View, Menu, Share. Low when pressed |
 | PA7 | Reported as GUIDE. Low when pressed |
-| PA0 | Reported as ENGINE (HID button 36) after 2.5 s. Low for 30 s switches off. **Likely the power button** (inferred) |
+| PA0 | Reported as ENGINE (HID button 36) after 2.5 s, until 0.5 s after release. Low for 30 s switches off (EV-192). **Likely the power button** (inferred) |
 | PA1 | A button stock reads but we haven't matched to a control |
 | PA5 | Analog. Reads near 0 while the power button is held; this starts the wheel |
 | PA8 | High while the wheel is on, raised once the motor link is ready. Likely motor and radio power (inferred) |
@@ -123,6 +123,20 @@ length, `82` write or `83` read, address, data, high bytes first. Stock's comman
 Pages and variables are in the [VP map](../display/vp-map.md). Saved data lives at `0x08039000` and
 `0x0803C000`. We found no use of `0x0803E000` to `0x0803EFFF`; our settings go there (EV-173).
 The part of the base loader we have doesn't use them either (EV-177).
+
+## Toggle switches
+
+The panel reports where T1 to T5 sit in every message, and the motor chip or the radio passes that on
+unchanged. The main program then changes it, by one setting per switch in each profile (EV-199):
+
+| Setting | What the computer sees |
+|---|---|
+| 0 | The switch's position |
+| 1 | On at one flick, off at the next |
+| 2 | A tap of 22 messages, about 22 ms |
+
+The owner's wheel behaves like setting 2. Ours gives the game a 50 ms tap and keeps the position for
+binds and the screen.
 
 ## Still open
 

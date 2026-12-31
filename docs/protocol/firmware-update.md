@@ -57,10 +57,38 @@ to be read from a chip.
 
 - The pedals loader stays put until an update finishes, so an interrupted update can be
   repeated. The base loader probably does the same (inferred).
-- The base loader reads the Menu and View buttons at start-up, which suggests a
-  hold-to-recover combination (inferred, never tried).
+- **Likely button combination: hold Menu and View while switching on** (inferred, never tried). The
+  loader makes just these two buttons ready, in the same routine that loads the "stay in update mode"
+  note (EV-200). The code that looks at them is in the missing part, so whether it wants both, either
+  one or for how long is unknown.
+- We found no combination in stock's running main program. The only way in that we found is the USB command.
+- **Not update mode:** holding SELECT on one settings screen erases the saved profiles and restarts.
 
 Both need a spare wheel to confirm. See [recovery](../hardware-recovery.md).
+
+## When an update goes wrong
+
+Simulated with `python -m openvelocity.updater_sim OUR_MAIN.bin` (EV-194, EV-195). Because entering update
+mode is itself a note and a restart, the loader must obey that note at least once. What we don't know
+is whether it lasts.
+
+| If the loader... | Power cut while installing ours | Power cut while putting stock back |
+|---|---|---|
+| keeps the note until the update finishes (as the pedals loader does) | Always back in update mode | Always back in update mode |
+| forgets it, but Menu + View works | 5% of moments need the buttons, the rest recover alone | Nearly always needs the buttons |
+| forgets it, and Menu + View does nothing | **5% need the wheel opened** | **Nearly always needs the wheel opened** |
+
+- **Our program checks itself** at every start and asks for the loader if a block is missing. Stock doesn't,
+  which is why putting stock back is the riskier direction.
+- **Blocks go in the stock Tuner's order.** Sending the first block last would close almost the whole
+  gap, but ruins every update if the loader ignores block numbers. `first_block_last` stays off until
+  a spare wheel shows that numbers count.
+- **Never send "finish" after a missing reply.** Without it the wheel stays in update mode.
+- A half-written panel can be sent again, because the main program still runs.
+
+**What to check on a spare wheel first,** before any program of ours: once in update mode, cut the power
+and see whether it comes back in update mode; then try Menu + View at power-on. Be ready to reinstall
+stock with the Tuner, because the wheel may stay in update mode until then.
 
 ## Which part to change first
 
@@ -68,3 +96,27 @@ The main program (part 4). It gets rewritten in any update, and the SELECT latch
 A first patch is built and tested in simulation: [firmware patches](../../tools/firmware-patch/README.md).
 We have not found the power button in the main or panel program (EV-154), so changing what it does
 needs more work.
+
+## Our install and return tool
+
+`src/openvelocity/installer.py` installs our main program and puts stock back, **on a simulated wheel
+only**. It refuses a real one. To watch it work, with the power cut halfway:
+
+```powershell
+python openfw/build.py generated/openfw
+python -m openvelocity.installer generated/openfw/main.bin --fault cut
+```
+
+- It starts only with a stock 1.92 copy that matches the archive's record, and only on a wheel that runs
+  stock 1.92 or our program.
+- It writes the main chip and nothing else.
+- Before touching the wheel it leaves a note on disk. After a power cut, running it again carries on.
+- When a reply is missing it starts over from the erase, three times at most, and never sends "finish".
+
+What has to be known before it may meet a real wheel (EV-198):
+
+1. Does the base loader answer every packet? If it doesn't, the tool stops right after the erase, and
+   the stock Tuner has to put stock back.
+2. Does the loader stay in update mode after a power cut, and does Menu + View open it?
+3. How a wheel tells us it runs our program. The simulated wheel simply knows.
+4. Decision 0003 accepted, and the owner's yes for each flash.

@@ -31,15 +31,19 @@ jobs:
       - if: runner.os == 'Windows'
         run: python -m pytest
       # The simulated wheel needs the compiler, so these are slow here only. Together the
-      # four parts are the whole suite.
+      # seven parts are the whole suite.
       - if: runner.os == 'Linux'
         run: |
           menu=tests/test_main_menu.py
+          monkey=tests/test_main_monkey.py
           half="changing or display or brightness or saved or usb"
-          python -m pytest --ignore=$menu --ignore=tests/test_main_force.py & parts="$!"
+          python -m pytest --ignore=$menu --ignore=tests/test_main_force.py --ignore=tests/test_controls.py --ignore=$monkey & parts="$!"
+          python -m pytest tests/test_controls.py & parts="$parts $!"
           python -m pytest tests/test_main_force.py & parts="$parts $!"
           python -m pytest $menu -k "$half" & parts="$parts $!"
           python -m pytest $menu -k "not ($half)" & parts="$parts $!"
+          python -m pytest $monkey -k "random_use and (0 or 1 or 2 or 3)" & parts="$parts $!"
+          python -m pytest $monkey -k "not (random_use and (0 or 1 or 2 or 3))" & parts="$parts $!"
           failed=0
           for part in $parts; do wait "$part" || failed=1; done
           exit $failed

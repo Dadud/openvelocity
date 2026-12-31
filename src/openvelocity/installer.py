@@ -1,0 +1,334 @@
+"""Put our main program on a wheel, and put stock back. Works on a simulated wheel only.
+
+There is no connection to a real wheel here, and none may be added before the owner accepts
+decision 0003 and the open questions in docs/v1-target.md are answered on a spare wheel.
+
+    python -m openvelocity.installer OUR_MAIN.bin [--archive DIR] [--fault cut|lost] [--forgets]
+
+plays an install and a return to stock, with a fault in the middle of each if asked.
+
+How it stays safe:
+- Nothing starts without a checked copy of the wheel's own stock version, the way back.
+- Only the main chip is written. The motor, radio and panel packets are refused twice.
+- A note on disk says what was going on, so a power cut or a computer crash can be picked up.
+- When a reply is missing it never sends "finish". It starts over from the erase, because a block
+  can't be sent twice.
+"""
+from __future__ import annotations
+
+import argparse
+from dataclasses import asdict, dataclass
+import hashlib
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+from typing import Callable, Protocol
+
+from . import config, inventory
+from .updater_sim import (ENTER_BOOT_PACKET, FINISH_PACKET, MAIN, SLOTS, BootDevice, Loader, PackageError,
+                          SimulationError, StockPackage, check_packets, safe_plan, with_main)
+
+STOCK_FILE = "VelocityOneTuner_Firmware.bin"
+STOCK_VERSION = "1.92"
+"""The only stock version our program was compared with. The other chips keep it, so it has to match."""
+START, OUR_END = 0x08010000, 0x20000
+TRIES = 3
+
+STOCK, OURS, UNKNOWN = "stock", "OpenVelocity", "something unknown"
+RUNNING, UPDATING, SILENT, GONE = "running", "update mode", "not answering", "not connected"
+
+
+class InstallError(RuntimeError):
+    """Nothing more was done. The message says what to do next and is safe to show."""
+
+
+@dataclass(frozen=True)
+class Seen:
+    """What the wheel says about itself. In update mode it can't say what it is."""
+
+    state: str
+    program: str = UNKNOWN
+    version: str = ""
+
+
+class Link(Protocol):
+    """All the installer needs from a wheel."""
+
+    simulated: bool
+
+    def look(self) -> Seen: ...
+
+    def enter(self) -> None: ...
+
+    def send(self, packet: bytes) -> bool:
+        """True if the wheel answered. Raises ConnectionError when it is gone."""
+        ...
+
+
+# -- the two programs -----------------------------------------------------------------------
+
+
+def load_stock(archive: str | Path) -> StockPackage:
+    """The stock package from the private archive, if it is exactly the file it should be."""
+    path = Path(archive) / inventory.FIRMWARE_DIRNAME / STOCK_FILE
+    try:
+        wanted = inventory.load_manifest(archive)[0].get(STOCK_FILE)
+        data = path.read_bytes()
+        version = (path.parent / "VelocityOneTuner_Firmware_Version.bin").read_text(encoding="ascii").strip()
+    except (OSError, UnicodeDecodeError) as exc:
+        raise InstallError(f"No usable copy of the stock firmware, so there would be no way back: {exc}") from exc
+    if not wanted or hashlib.sha256(data).hexdigest() != wanted["sha256"]:
+        raise InstallError("The copy of the stock firmware is damaged or isn't the one on record. Nothing was started.")
+    if version not in (STOCK_VERSION, STOCK_VERSION.replace(".", "")):
+        raise InstallError(f"The stock copy is version {version}, but only {STOCK_VERSION} is supported.")
+    return StockPackage(data)
+
+
+def check_program(program: bytes) -> bytes:
+    """Our main program, if it is whole. The same sum openfw/main/recovery.c works out at every start."""
+    if len(program) % 4 or not 0x400 <= len(program) <= OUR_END:
+        raise InstallError("This isn't an OpenVelocity main program: the size is wrong.")
+    words = [int.from_bytes(program[i:i + 4], "little") for i in range(0, len(program), 4)]
+    total = 0x811C9DC5
+    for word in words[:-1]:
+        total = (total ^ word) * 0x01000193 & 0xFFFFFFFF
+    if total != words[-1]:
+        raise InstallError("This OpenVelocity program is damaged, or isn't one. Build or download it again.")
+    if not 0x20000000 < words[0] <= 0x20010000 or not words[1] & 1 or not START < words[1] < START + len(program):
+        raise InstallError("This program wasn't made for the wheel's main chip.")
+    return program
+
+
+def fingerprint(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+# -- the note on disk -----------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Note:
+    """What was going on. Written before the wheel is touched, removed when all is well."""
+
+    goal: str
+    stock: str    # fingerprints
+    program: str
+
+    def write(self, path: Path) -> None:
+        fresh = path.with_name(path.name + ".new")
+        with open(fresh, "w", encoding="utf-8") as fh:
+            json.dump(asdict(self), fh)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(fresh, path)
+
+    @staticmethod
+    def read(path: Path) -> "Note | None":
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            note = Note(**data)
+        except FileNotFoundError:
+            return None
+        except (OSError, ValueError, TypeError) as exc:
+            raise InstallError("The note about the last update can't be read. "
+                               "If the wheel is in update mode, put stock back with the stock Tuner.") from exc
+        if note.goal not in (STOCK, OURS) or not all(isinstance(v, str) for v in asdict(note).values()):
+            raise InstallError("The note about the last update makes no sense. "
+                               "If the wheel is in update mode, put stock back with the stock Tuner.")
+        return note
+
+
+# -- the work ---------------------------------------------------------------------------------
+
+
+STUCK = ("The wheel doesn't start. Switch it off, hold Menu and View, and switch it on (nobody has tried this yet). "
+         "If update mode comes up, run this again. If not, the wheel has to be opened.")
+
+
+class Installer:
+    def __init__(self, link: Link, stock: StockPackage, program: bytes, note: Path,
+                 say: Callable[[str], None] = lambda text: None):
+        if not link.simulated:
+            raise InstallError("Real wheels aren't supported yet.")  # see the top of this file
+        self.link, self.stock, self.program, self.path, self.say = link, stock, check_program(program), note, say
+        self.packages = {STOCK: stock, OURS: with_main(stock, program)}
+        # Both directions are planned, and so checked, before either may start.
+        self.plans = {goal: safe_plan(package, stock, (MAIN,)) for goal, package in self.packages.items()}
+
+    def install(self) -> None:
+        self._change(OURS)
+
+    def restore(self) -> None:
+        self._change(STOCK)
+
+    def unfinished(self) -> str | None:
+        """What an earlier run was doing, if the wheel is still in the middle of it."""
+        note = Note.read(self.path)
+        return note.goal if note and self.link.look().state != RUNNING else None
+
+    def _note(self, goal: str) -> Note:
+        return Note(goal, fingerprint(self.stock.data), fingerprint(self.program))
+
+    def _ready(self, goal: str) -> bool:
+        """Check that this wheel may be changed. False if there is nothing to do."""
+        seen = self.link.look()
+        if seen.state == GONE:
+            raise InstallError("No wheel found. Connect it and switch it on.")
+        if seen.state == SILENT:
+            raise InstallError(STUCK)
+        if seen.state == UPDATING:
+            note = Note.read(self.path)
+            if note is None:
+                raise InstallError("The wheel is in update mode, but not because of this program, so its version "
+                                   "is unknown. Put stock back with the stock Tuner first.")
+            if note.stock != fingerprint(self.stock.data):
+                raise InstallError("The last update used another stock version. Use that one again.")
+            self.say("Picking up an unfinished update.")
+            return True
+        if seen.program == UNKNOWN or seen.version != STOCK_VERSION:
+            raise InstallError(f"This wheel runs {seen.program} {seen.version}".rstrip()
+                               + f". Only stock {STOCK_VERSION} and OpenVelocity are supported.")
+        return not (seen.program == goal == STOCK)
+
+    def _change(self, goal: str) -> None:
+        if not self._ready(goal):
+            self.say("The wheel already runs stock.")
+            self.path.unlink(missing_ok=True)
+            return
+        try:
+            self._note(goal).write(self.path)
+        except OSError as exc:
+            raise InstallError(f"Can't keep notes on this computer, so nothing was started: {exc}") from exc
+        try:
+            if self.link.look().state != UPDATING:
+                self.say("Entering update mode.")
+                self.link.enter()
+                if self.link.look().state != UPDATING:
+                    raise InstallError("The wheel didn't enter update mode. Nothing was changed.")
+            for attempt in range(1, TRIES + 1):
+                self.say(f"Writing {goal}, try {attempt}. Leave the wheel on.")
+                if self._write(self.plans[goal]):
+                    break
+                self.say("The wheel missed a message. Starting the write over.")
+            else:
+                raise InstallError("The wheel keeps missing messages. It is still in update mode and safe. "
+                                   "Try another cable or USB port, then run this again.")
+        except ConnectionError as exc:
+            raise InstallError("The wheel went away in the middle of the update. Switch it on and run this again.") from exc
+        self._finish(goal)
+
+    def _write(self, packets: list[bytes]) -> bool:
+        """Everything but the finish. False if a reply was missing."""
+        check_packets(packets)
+        assert packets[-1] == FINISH_PACKET and FINISH_PACKET not in packets[:-1]
+        return all(self.link.send(packet) for packet in packets[:-1])
+
+    def _finish(self, goal: str) -> None:
+        try:
+            self.link.send(FINISH_PACKET)  # the wheel restarts, so no answer means nothing here
+        except ConnectionError:
+            pass
+        seen = self.link.look()
+        if seen.state == RUNNING and seen.program == goal:
+            self.path.unlink(missing_ok=True)
+            self.say(f"Done. The wheel runs {goal}.")
+        elif seen.state == SILENT:
+            raise InstallError(STUCK)
+        elif seen.state == RUNNING:
+            raise InstallError(f"The wheel started, but runs {seen.program}. Run this again.")
+        else:
+            raise InstallError("The wheel hasn't come back yet. Switch it off and on, then run this again.")
+
+
+# -- the simulated wheel ----------------------------------------------------------------------
+
+
+class SimulatedLink:
+    """The update model behind the installer's link, with faults on request."""
+
+    simulated = True
+
+    def __init__(self, device: BootDevice, programs: dict[str, bytes], version: str = STOCK_VERSION):
+        self.device, self.version = device, version
+        self.programs = {name: data.ljust(SLOTS[MAIN], b"\xff") for name, data in programs.items()}
+        self.sent: list[bytes] = []
+        self.cut_at: int | None = None     # the power goes while this packet is handled
+        self.lose: set[int] = set()        # these never arrive
+        self.lose_reply: set[int] = set()  # these arrive, but the answer doesn't
+
+    def look(self) -> Seen:
+        if not self.device.connected:
+            return Seen(GONE)
+        if self.device.state != "normal":
+            return Seen(UPDATING if self.device.state == "boot" else SILENT)
+        now = self.device.flash[MAIN]
+        return Seen(RUNNING, next((n for n, data in self.programs.items() if data == now), UNKNOWN), self.version)
+
+    def enter(self) -> None:
+        self.device.unlock_armed = True
+        self.device.feed(ENTER_BOOT_PACKET)
+
+    def send(self, packet: bytes) -> bool:
+        number = len(self.sent)
+        self.sent.append(packet)
+        if number == self.cut_at:
+            self.device.cut_during(packet)
+            self.device.connected = False
+            raise ConnectionError("simulated power cut")
+        if number in self.lose:
+            return False
+        return self.device.feed(packet) is not None and number not in self.lose_reply
+
+    def power_on(self, buttons: bool = False) -> None:
+        """Switch the wheel back on, after a cut or by hand."""
+        self.device.power_cycle(buttons)
+
+
+def rehearse(stock: StockPackage, program: bytes, note: Path, *, fault: str | None = None,
+             loader: Loader = Loader(), say: Callable[[str], None] = print) -> bool:
+    """Install and go back, with a fault halfway through each if asked. True if stock is back."""
+    device = BootDevice(stock, loader, (program,))
+    link = SimulatedLink(device, {STOCK: stock.part(MAIN), OURS: program})
+    for goal in (OURS, STOCK):
+        say(f"\n{'Install OpenVelocity' if goal == OURS else 'Put stock back'}")
+        installer = Installer(link, stock, program, note, lambda text: say(f"  {text}"))
+        halfway = len(link.sent) + len(installer.plans[goal]) // 2
+        link.cut_at = halfway if fault == "cut" else None
+        link.lose = {halfway} if fault == "lost" else set()
+        for _ in range(3):
+            try:
+                installer._change(goal)
+                break
+            except InstallError as exc:
+                say(f"  STOPPED: {exc}")
+                buttons = link.look().state == SILENT
+                say("  (switching the wheel on" + (" with Menu and View held)" if buttons else ")"))
+                link.power_on(buttons)
+    return device.runs(stock) and not note.exists()
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="python -m openvelocity.installer",
+                                     description="Play an install and a return to stock on a simulated wheel.")
+    parser.add_argument("program", type=Path, help="our main program, from openfw/build.py")
+    parser.add_argument("--archive", help="the private firmware archive")
+    parser.add_argument("--fault", choices=("cut", "lost"), help="cut the power, or lose a message, halfway")
+    parser.add_argument("--forgets", action="store_true", help="a loader that forgets it was updating after a power cut")
+    args = parser.parse_args(argv)
+    print("SIMULATION. No real wheel is involved.")
+    try:
+        stock, program = load_stock(config.resolve_archive(args.archive)), check_program(args.program.read_bytes())
+        with tempfile.TemporaryDirectory() as folder:
+            fine = rehearse(stock, program, Path(folder) / "update.json", fault=args.fault,
+                            loader=Loader(keeps_note=not args.forgets))
+    except (InstallError, PackageError, SimulationError, OSError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    print("\nStock is back, byte for byte." if fine else "\nSTOCK IS NOT BACK.")
+    return 0 if fine else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

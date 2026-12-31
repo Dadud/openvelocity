@@ -13,7 +13,7 @@ void watchdog_init(void)
     IWDG_KR = 0xCCCCu;
 }
 
-void restart(void)
+EARLY void restart(void)
 {
     SCB_AIRCR = 0x05FA0004u;
     for (;;)
@@ -96,11 +96,14 @@ void *memset(void *to, int value, u32 length)
 
 extern u32 _data_load, _data_start, _data_end, _bss_start, _bss_end, _stack_top;
 
-void reset_handler(void)
+__attribute__((weak, section(".early"))) void check_program(void) {}
+
+EARLY void reset_handler(void)
 {
     u32 *from = &_data_load, *to;
 
     SCB_VTOR = 0x08010000u;
+    check_program();
     for (to = &_data_start; to < &_data_end;)
         *to++ = *from++;
     for (to = &_bss_start; to < &_bss_end;)
@@ -109,7 +112,7 @@ void reset_handler(void)
 }
 
 /* Nothing should ever interrupt us. If something does, start again. */
-void fault_handler(void) { restart(); }
+EARLY void fault_handler(void) { restart(); }
 
 __attribute__((section(".vectors"), used)) static const void *const vectors[84] = {
     &_stack_top, (void *)reset_handler, [2 ... 83] = (void *)fault_handler,

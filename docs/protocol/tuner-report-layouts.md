@@ -72,7 +72,7 @@ listening only (EV-079 to EV-082). Base 1.92, display 1.20.
   panel) and SHARE each registered alone when
   pressed in turn. The owner accepted these names as a set;
   they were not matched to printed labels one by one. On the control panel, T is toggle, D is
-  dial and B is button, per the owner. T1–T5 last about 20 ms.
+  dial and B is button, per the owner. T1–T5 last about 20 ms, because stock's main program shortens them (EV-199).
 - **Direction pairs:** RS1, RS2 and E1, both directions. The owner checked the names overall,
   not each direction in writing.
 - **Reported twice:** A, B, X, Y (128–131 and 402–405), LSB, RSB, LT, RT (134–137 and 398–401), and RS1,

@@ -5,6 +5,7 @@
 
 #define CONTROL_REPORT 1u      /* controls, to the computer */
 #define CONTROL_SIZE 57u       /* with its report number */
+#define MEDIA_REPORT 0x4Eu   /* media keys, to the computer: 1 byte */
 #define COMMAND_REPORT 0x67u   /* commands, from the computer */
 
 /* Needs the 72 MHz clock and PA11/PA12 left alone by everyone else. */
@@ -16,8 +17,8 @@ void usb_poll(void);
 int usb_ready(void);
 /* Milliseconds after which the computer wants an unchanged report again; 0 for never. */
 u32 usb_idle(void);
-/* Queue a control report. Returns 0 if the last one hasn't been collected yet. */
-int usb_send(const u8 *report);
+/* Queue a report. Returns 0 if the last one hasn't been collected yet. */
+int usb_send(const u8 *report, u32 length);
 /* Supplied by the main program. */
 void wait_ms(u32 ms);
 /* Supplied by the main program: a complete report arrived. */
@@ -34,5 +35,7 @@ const u8 *usb_settings(void);
 int usb_new_settings(const u8 *report);
 /* Supplied by the main program: the current control report, for a computer that asks. */
 const u8 *usb_current(void);
+/* Supplied by the main program: the same for the media keys. */
+const u8 *usb_media(void);
 
 #endif

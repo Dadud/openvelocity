@@ -18,6 +18,10 @@ SETTINGS_HTML = """<!doctype html>
  @media(max-width:30rem){.row{grid-template-columns:1fr auto}.row>input[type=range]{grid-column:1/-1;grid-row:2}}
  :focus-visible{outline:2px solid #9fd0a8;outline-offset:2px}
  .bar{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+ h3{font-size:.95rem;margin:1.1rem 0 .3rem}
+ .bind{display:grid;grid-template-columns:1fr 1.3fr 1.3fr auto;gap:.5rem;align-items:center;margin:.4rem 0}
+ .bind select{min-width:0;width:100%} details{margin-top:.6rem} summary{cursor:pointer}
+ @media(max-width:36rem){.bind{grid-template-columns:1fr 1fr}}
  .note{color:#aab0bd;font-size:.9rem;margin:.6rem 0 0}
  #message{min-height:1.4rem;margin:.6rem 0 0} .bad{color:#f0a0a0}
  #where{background:#4a3c14;border-radius:5px;padding:.5rem .8rem;margin-bottom:1rem}
@@ -33,8 +37,18 @@ SETTINGS_HTML = """<!doctype html>
  <p class="note">Force rises gradually after a change, and drops at once.</p>
 </section>
 <section><h2>Screen</h2><div id="screen"></div></section>
-<section><h2>Menu controls</h2><div class="two" id="controls"></div>
- <p class="note">While the menu is open, games don't see these controls. When it is closed, only the one that opens it is kept from games.</p>
+<section><h2>Screen mode</h2>
+ <p class="note">Screen mode hands a few controls to the wheel's screen, and games don't see them until you leave it. Leave it the way you opened it, or with Back when there is no change to undo.</p>
+ <div id="ways"></div>
+</section>
+<section><h2>Button binds</h2>
+ <p class="note">Without a long press, a bind acts at once and lasts until you let go, which is what push-to-talk needs. With one, a short press counts when you let go.</p>
+ <div id="binds"></div>
+ <div class="bar"><button id="add">Add a bind</button><span class="note" id="room"></span></div>
+</section>
+<section><h2>Power button</h2>
+ <div class="row"><label for="power">Tap</label><select id="power"></select></div>
+ <p class="note">Works like stock unless you give the tap a job. Holding it for 30 seconds always switches the wheel off.</p>
 </section>
 <section>
  <div class="bar"><button id="save">Save to wheel</button><button id="undo">Undo changes</button>
@@ -47,12 +61,16 @@ SETTINGS_HTML = """<!doctype html>
 const $=id=>document.getElementById(id);
 const SLIDERS=[['rotation','Rotation',90,2600,10,'°'],['force','Force',0,100,1,'%'],['spring','Center spring',0,100,1,'%'],
  ['damper','Damping',0,100,1,'%'],['smoothing','Smoothing',0,100,1,'%']];
-const JOBS=[['open','Open and close'],['back','Back'],['previous','Previous'],['next','Next'],['less','Less'],['more','More'],
- ['dial_less','Less (dial)'],['dial_more','More (dial)']];
-const NAMES={none:'Nothing',back:'BACK',select:'SELECT',up:'D-pad up',right:'D-pad right',down:'D-pad down',left:'D-pad left',
- e1_left:'E1 left',e1_right:'E1 right',e2_left:'E2 left',e2_right:'E2 right'};
+const JOBS=[['previous','Up'],['next','Down'],['less','Less'],['more','More'],['dial_less','Less (dial)'],['dial_more','More (dial)'],
+ ['accept','Accept'],['back','Back']];
+const WAYS=[['long','Long press','buttons'],['double','Double press','buttons'],['toggle','While a toggle switch is on','toggles']];
+const NAMES={none:'Nothing',gear_down:'Gear down paddle',gear_up:'Gear up paddle',rs1_left:'RS1 left',rs1_right:'RS1 right',rs2_left:'RS2 left',rs2_right:'RS2 right',
+ up:'D-pad up',right:'D-pad right',down:'D-pad down',left:'D-pad left',e1_left:'E1 left',e1_right:'E1 right',e2_left:'E2 left',e2_right:'E2 right',
+ view:'View',menu:'Menu',share:'Share',usual:'Its usual job',volume_up:'Volume up',volume_down:'Volume down',mute:'Mute',play_pause:'Play or pause',next_track:'Next track',previous_track:'Previous track'};
+const nameOf=c=>NAMES[c]||(c.startsWith('button_')?'Game button '+c.slice(7):c.toUpperCase());
 const KIND='openvelocity-settings';
-let wheel=null,draft=null,first=null,choices=[],shown=0,busy=false,connected=true;
+let wheel=null,draft=null,first=null,choices=null,shown=0,busy=false,connected=true;
+const opened=new Set();
 const copy=v=>JSON.parse(JSON.stringify(v)),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const dirty=()=>!same(wheel,draft);
 function say(text,bad){$('message').textContent=text;$('message').className=bad?'bad':''}
@@ -66,12 +84,63 @@ function slider(box,[key,label,low,high,step,unit],get,set){
  r.oninput=()=>put(+r.value);
  n.onchange=()=>put(Math.min(high,Math.max(low,Math.round(+n.value)||low)));
  end.append(n,' '+unit);row.append(l,r,end);box.append(row)}
+function pick(groups,value,label,set){ // groups: [title, choices]; a title makes a heading
+ const s=document.createElement('select');s.setAttribute('aria-label',label);
+ for(const [title,list] of groups){
+  const box=title?document.createElement('optgroup'):s;if(title){box.label=title;s.append(box)}
+  for(const c of list){const o=document.createElement('option');o.value=c;o.textContent=title==='Spare buttons'?'Spare '+(choices.spare.indexOf(c)+1)+' (button '+c.slice(7)+')':nameOf(c);box.append(o)}}
+ s.value=value;s.onchange=()=>set(s.value);return s}
+function jobs(usual){
+ const game=[];for(let i=1;i<=choices.game_buttons;i++)if(!choices.spare.includes('button_'+i))game.push('button_'+i);
+ return [['',usual?['none','usual']:['none']],['Media keys',choices.media],['Spare buttons',choices.spare],['Game buttons',game]]}
+function drawWays(){
+ $('ways').replaceChildren();
+ for(const [way,title,kind] of WAYS){
+  const w=draft.ways[way],row=(label,s)=>{const r=document.createElement('div'),l=document.createElement('label');r.className='row';l.textContent=label;l.htmlFor=s.id;r.append(l,s);return r};
+  const o=pick([['',['none',...choices[kind]]]],w.opener,title,v=>{ // its old job, if any, goes to nothing
+   for(const [j] of JOBS)if(v!=='none'&&w.jobs[j]===v)w.jobs[j]='none';
+   const other=way==='long'?'double':'long';if(way!=='toggle'&&v!=='none'&&draft.ways[other].opener===v)draft.ways[other].opener='none';
+   w.opener=v;draw();$('w-'+way).focus()});
+  o.id='w-'+way;$('ways').append(row(title,o));
+  if(w.opener==='none')continue;
+  const d=document.createElement('details'),m=document.createElement('summary'),two=document.createElement('div');
+  d.open=opened.has(way);d.ontoggle=()=>{d.open?opened.add(way):opened.delete(way)};
+  m.textContent='Controls on the screen';two.className='two';d.append(m,two);
+  for(const [job,label] of JOBS){
+   const s=pick([['',['none',...[...choices.buttons,...choices.dials].filter(c=>c!==w.opener)]]],w.jobs[job],title+': '+label,v=>{
+    const old=w.jobs[job]; // a control can only have one job: the other one takes this job's old control
+    if(v!=='none')for(const [j] of JOBS)if(j!==job&&w.jobs[j]===v)w.jobs[j]=old;
+    w.jobs[job]=v;draw();$('j-'+way+'-'+job).focus()});
+   s.id='j-'+way+'-'+job;two.append(row(label,s))}
+  $('ways').append(d)}}
+const waits=c=>draft.ways.long.opener===c||draft.ways.double.opener===c;
+const canHold=c=>choices.buttons.includes(c)&&!waits(c);
+const bindable=()=>[...choices.buttons,...choices.dials,...choices.toggles].filter(c=>c!==draft.ways.toggle.opener);
+function tidy(){ // a screen control that waits can't have a long press of its own
+ draft.binds=draft.binds.filter(b=>b.control!==draft.ways.toggle.opener);
+ for(const b of draft.binds){if(!canHold(b.control))b.long_press='none';if(b.long_press==='none'&&b.press==='usual')b.press='none'}}
+function drawBinds(){
+ $('binds').replaceChildren();
+ draft.binds.forEach((b,i)=>{
+  const row=document.createElement('div');row.className='bind';
+  const free=bindable().filter(c=>c===b.control||!draft.binds.some(x=>x.control===c));
+  const redo=(key,k)=>v=>{b[key]=v;draw();$('binds').children[i].children[k].focus()};
+  const long=pick(jobs(false),b.long_press,'Long press',v=>{if(b.long_press==='none'&&v!=='none'&&b.press==='none')b.press='usual';redo('long_press',2)(v)});
+  long.options[0].textContent='No long press';long.disabled=!canHold(b.control);
+  long.title=waits(b.control)?'This control opens the screen, so it has no long press of its own.':'';
+  const gone=document.createElement('button');gone.textContent='Remove';gone.setAttribute('aria-label','Remove the bind of '+nameOf(b.control));
+  gone.onclick=()=>{draft.binds.splice(i,1);draw();$('add').focus()};
+  row.append(pick([['',free]],b.control,'Control',redo('control',0)),pick(jobs(b.long_press!=='none'),b.press,'Press',redo('press',1)),long,gone);
+  $('binds').append(row)});
+ $('room').textContent=draft.binds.length+' of '+choices.binds+' used';
+ $('add').disabled=draft.binds.length>=choices.binds}
 function buttons(){
  const d=dirty();$('save').disabled=!d||busy||!connected;$('undo').disabled=!d||busy;$('defaults').disabled=busy;
  for(const b of $('tabs').querySelectorAll('[data-n]'))b.setAttribute('aria-pressed',+b.dataset.n===shown);
  $('using').textContent=draft.active===shown?'The wheel uses this profile.':'The wheel uses profile '+(draft.active+1)+'.';
  $('use').disabled=draft.active===shown}
 function draw(){
+ tidy();
  $('tabs').replaceChildren();
  for(let i=0;i<4;i++){const b=document.createElement('button');b.textContent='Profile '+(i+1);b.dataset.n=i;b.onclick=()=>{shown=i;draw()};$('tabs').append(b)}
  const use=document.createElement('button');use.id='use';use.textContent='Use this profile';use.onclick=()=>{draft.active=shown;buttons()};$('tabs').append(use);
@@ -79,17 +148,9 @@ function draw(){
  for(const s of SLIDERS)slider($('sliders'),s,()=>draft.profiles[shown][s[0]],v=>{draft.profiles[shown][s[0]]=v});
  $('screen').replaceChildren();
  slider($('screen'),['brightness','Brightness',10,100,10,'%'],()=>draft.brightness,v=>{draft.brightness=v});
- $('controls').replaceChildren();
- for(const [job,label] of JOBS){
-  const row=document.createElement('div');row.className='row';
-  const l=document.createElement('label'),s=document.createElement('select');l.textContent=label;l.htmlFor=s.id='c-'+job;
-  for(const c of choices){const o=document.createElement('option');o.value=c;o.textContent=NAMES[c]||'Rim button '+c.slice(4);s.append(o)}
-  s.value=draft.controls[job];
-  s.onchange=()=>{ // a control can only have one job: the other one takes this job's old control
-   const old=draft.controls[job];
-   if(s.value!=='none')for(const [j] of JOBS)if(j!==job&&draft.controls[j]===s.value)draft.controls[j]=old;
-   draft.controls[job]=s.value;draw();$('c-'+job).focus()};
-  row.append(l,s);$('controls').append(row)}
+ drawWays();drawBinds();
+ const p=pick(jobs(false),draft.power_tap,'Tap on the power button',v=>{draft.power_tap=v;buttons()});
+ p.options[0].textContent='Like stock';p.id='power';$('power').replaceWith(p);
  buttons()}
 async function ask(path,body){
  const r=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});
@@ -101,7 +162,7 @@ async function refresh(){
  connected=got.status===200;
  $('where').textContent=!connected?got.body.error:got.body.simulated?'Simulated wheel. Nothing here reaches a real one.':'Connected.';
  if(!connected){if(draft)buttons();return}
- if(!draft){wheel=got.body.settings;draft=copy(wheel);first=got.body.defaults;choices=got.body.controls;shown=wheel.active;$('all').hidden=false;draw();return}
+ if(!draft){wheel=got.body.settings;draft=copy(wheel);first=got.body.defaults;choices=got.body.choices;shown=wheel.active;$('all').hidden=false;draw();return}
  if(!same(got.body.settings,wheel)){
   if(!dirty()){wheel=got.body.settings;draft=copy(wheel);draw();say('Updated from the wheel.')}
   else say('The settings also changed on the wheel. Saving will ask which to keep.')}
@@ -117,6 +178,9 @@ async function save(){
  }catch(e){say('Not saved: the companion does not answer.',true)}
  busy=false;buttons()}
 $('save').onclick=save;
+$('add').onclick=()=>{
+ const c=bindable().find(c=>!draft.binds.some(b=>b.control===c));
+ draft.binds.push({control:c,press:choices.spare[0],long_press:'none'});draw();$('binds').lastChild.firstChild.focus()};
 $('undo').onclick=()=>{draft=copy(wheel);draw();say('')};
 $('defaults').onclick=()=>{draft=copy(first);draw();say('Defaults filled in. They count once you save.')};
 $('export').onclick=()=>{
