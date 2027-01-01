@@ -48,7 +48,7 @@ Order within a group is by how much it moves the release or teaches us.
 
 | # | Item | What to do |
 |---|---|---|
-| O-01 | **v1** What the power button does | Two minutes with the companion open: a tap, a 1 s hold, then hold until it switches off. Expected: button 36 after 0.25 s, off after 3 s (EV-226). Also: how long it has to be held to switch on (EV-232) |
+| O-01 | ~~**v1** What the power button does~~ | Done on 2027-01-01, as stock's code says (EV-329). Still open, not for v1: how long it has to be held to switch on (EV-232) |
 | O-03 | ~~Loader checks on a spare wheel~~ | Replaced by O-09: there will be no spare wheel. Seen on the owner's wheel: View held while plugging in USB opens update mode, and a full power-off leaves it (EV-324). Still unknown: what the wheel does after an update is cut off |
 | O-04 | **v1** Force strengths from the app on a real wheel | Allow them, or keep them on the wheel's own screen ([decision 0003, open question](decisions/0003-allowlisted-write-path.md#open-question)). Ask with the first entry for our firmware |
 | O-05 | Passive recording of the stock Tuner | [Capture plan](protocol/capture-plan.md); needs one restart for USBPcap |

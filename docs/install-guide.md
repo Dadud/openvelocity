@@ -16,8 +16,7 @@ by noise between the main and motor chips can change a force, because stock's me
 
 | Check | Go | No-go |
 |---|---|---|
-| Power button test on stock: a tap, a 1 s hold, then hold until it switches off | Off after about 3 s | Anything else: tell Claude first |
-| Hands off, switch the wheel on | Write down whether it turns by itself | It jerks or doesn't stop: switch it off |
+| Power button and switching on, with stock | **Done on 2027-01-01**, as expected (EV-329, EV-330) | |
 | `python -m openvelocity doctor` | Says base 1.92 | Any other version |
 | Power | Laptop on mains, or a PC during calm weather. Adapter firmly in | A loose plug, a storm |
 | Cable | The one that always worked, straight into the PC | A hub, a front port |
@@ -51,6 +50,7 @@ The vendor supports this. It shows that this wheel takes an update and comes bac
 | Result | Then |
 |---|---|
 | Wheel works as before, `same as our plan` and `main chip: every message answered as our tool expects` are true | Go to step 2 |
+| Both are true, but `answers` says 8 bytes | Tell Claude before step 2. Windows expects 9 (EV-249) and may hide shorter ones from our tool, which would then stop after the erase and leave the rest to the Tuner |
 | The wheel works, but one of the two is false | **No-go.** Our tool has to be changed first |
 | The wheel doesn't come back | [If something goes wrong](#if-something-goes-wrong) |
 
@@ -58,8 +58,27 @@ Send Claude the printed text, never the recording.
 
 ## Steps 2 to 4: our tool (GO for each)
 
-**Not possible yet.** The tool has no connection to a real wheel until [decision 0012](decisions/0012-first-install.md) is accepted. The exact
-commands come here with it.
+Only after step 1 was a go. Close the Tuner, also in the tray. In PowerShell, in the repository's folder, with our build in `generated`:
+
+```powershell
+$ours = "generated\openvelocity-main-0.1.0.bin"
+$files = "D:\Projects\velocityone-firmware"
+python -m openvelocity.real_link look $ours --archive $files
+```
+
+`look` sends nothing. It should say `"state": "running"`, `"program": "stock"` and `"version": "1.92"`, and no unfinished update.
+
+Each step is then run twice: first as written here, which only says what it would do, and then with `--write` at the end. With `--write`
+it shows a sentence, and nothing happens until it is typed.
+
+```powershell
+python -m openvelocity.real_link stock $ours --archive $files    # step 2
+python -m openvelocity.real_link ours $ours --archive $files     # step 3
+python -m openvelocity.real_link stock $ours --archive $files    # step 4
+```
+
+The wheel restarts at the end and then waits, dark, for its power button: hold it for one second when the tool says so. It says `Done` when the wheel
+is back. Send Claude `generated\install\report.json`; it holds no serial numbers or folder names.
 
 | Step | What is written | Go to the next if |
 |---|---|---|
@@ -81,6 +100,7 @@ commands come here with it.
 |---|---|
 | The wheel turns hard or doesn't stop | Pull the adapter. Don't hold the rim |
 | The tool stops and says it is still in update mode | Leave the wheel on. Run the same command again |
+| The tool says the wheel never answered, or refused | Leave the wheel on. Open the Tuner: it puts stock back |
 | Our program runs, but badly | Step 4 |
 | The wheel doesn't start after an install | Unplug the adapter **and** USB for 30 seconds. Plug the adapter in, hold **View**, plug USB in. Then open the Tuner: it puts stock back |
 | View does nothing either | Unplug both and try once more. If it stays dead, stop: what is left is opening the wheel, and nobody has done that |

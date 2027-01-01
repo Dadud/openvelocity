@@ -37,6 +37,7 @@ Evidence rows are never edited: a new row corrects the old one.
 | 2027-01-01 | The stand-in's springs worked without the sliders, and the game's overall gain counted | As stock: the sliders scale them, the gain does nothing | EV-242 |
 | 2027-01-01 | EV-253: the rim averages a paddle over 30 readings | It fills 6 of the 30 places, so a paddle arrives as a fifth of its reading | EV-244, EV-049 |
 | 2027-01-01 | Our main program adds up every dial value it gets | One movement is one click, then that dial rests for 100 ms | EV-245: the rim repeats each movement |
+| 2027-01-01 | EV-195, EV-207: the loader answers each packet with `01`, its command and `00` | `01 99 00` and five more `99`, nothing for the radio's packets (pedals loader) | EV-249 |
 
 ## Plans and decisions replaced
 

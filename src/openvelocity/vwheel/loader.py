@@ -17,7 +17,8 @@ from collections.abc import Callable, Generator, Iterable
 from itertools import product
 from typing import TYPE_CHECKING
 
-from ..updater_sim import BLOCK_DATA, ENTER_BOOT_PACKET, FINISH_PACKET, MAIN, MOTOR, PANEL, RADIO, SLOTS, Loader
+from ..updater_sim import (ANSWER, BLOCK_DATA, ENTER_BOOT_PACKET, FINISH_PACKET, MAIN, MOTOR, PANEL, RADIO, REFUSED, SLOTS,
+                           Loader, unfilled)
 from .f103 import ERASE, PAGE, PROGRAM, Chip
 from .world import MS
 
@@ -98,6 +99,7 @@ class BaseLoader:
         """The computer tries to hand over a packet. False: not now, try again."""
         if not self.visible or self.busy:
             return False
+        packet = unfilled(packet)
         tag = packet[1] if len(packet) > 2 and packet[0] == 1 else None
         if packet == FINISH_PACKET:
             self.busy = True
@@ -109,11 +111,13 @@ class BaseLoader:
             self._block(tag, packet)
         else:
             self.refused.append(packet[:3].hex())
+            if self.guess.replies:
+                self.answers.append(ANSWER[:2] + bytes([REFUSED]) + ANSWER[3:])
         return True
 
     def _answer(self, tag: int) -> None:
-        if self.guess.replies:
-            self.answers.append(bytes((1, tag, 0)))
+        if self.guess.replies and tag not in (RADIO, RADIO + 1):  # EV-249
+            self.answers.append(ANSWER)
 
     def _place(self, tag: int) -> tuple[Chip | None, bytearray, int]:
         """The chip, its memory, and where its program starts."""
@@ -213,7 +217,7 @@ class Updater:
                     return
             self.sent += 1
             yield 3500 * MS if len(packet) == 3 and packet != FINISH_PACKET else MS
-            while self.wait and len(loader.answers) == answers:
+            while self.wait and packet[1] not in (RADIO, RADIO + 1) and len(loader.answers) == answers:
                 yield MS
                 waited += 1
                 if waited > 5000:

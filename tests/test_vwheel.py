@@ -10,9 +10,10 @@ import sys
 
 import pytest
 
+from openvelocity import installer
 from openvelocity.installer import NO_ANSWERS, Installer, InstallError
 from openvelocity.thumb_sim import SimError, asm
-from openvelocity.updater_sim import ENTER_BOOT_PACKET, MAIN, Loader, safe_plan
+from openvelocity.updater_sim import ENTER_BOOT_PACKET, FINISH_PACKET, MAIN, Loader, boot_packet_erase, safe_plan, unfilled
 from openvelocity.vwheel import blocks, clone, coverage, drives, f103, install, faults, physics, physics_runs, scenarios, verdict
 from openvelocity.vwheel.f103 import APP, SECOND, Chip
 from openvelocity.vwheel.loader import NOTE, Updater
@@ -863,6 +864,19 @@ def test_install_and_return_over_usb_with_a_power_cut(lab, tmp_path):
     assert link.look().program == "stock" and not tool.path.exists()
     assert w.main.flash[0x10000:].startswith(tool.stock.part(MAIN)) and tool.backup.exists()
     assert not w.loader.refused and not w.world.misuse
+
+
+def test_the_command_for_a_real_wheel_on_the_virtual_one(lab, tmp_path, monkeypatch):
+    """The steps of the install guide, with the Windows part replaced by the simulated cable and one answer lost in each."""
+    _, stock = install.before(lab)
+    monkeypatch.setattr(installer, "APPROVED", {"stock": installer.fingerprint(stock.data), "ours": installer.fingerprint(lab.main)})
+    w, buses = install.rehearse(lab, tmp_path, "answer lost", say=lambda text: None)
+    assert install.VirtualLink(w).look().program == "stock" and not (tmp_path / "update.json").exists()
+    assert w.main.flash[0x10000:].startswith(stock.part(MAIN)) and not w.loader.refused and not w.world.misuse
+    for bus in buses:
+        sent = [unfilled(r) for r in bus.out]
+        assert sent.count(FINISH_PACKET) == 1 and sent.count(boot_packet_erase(MAIN)) == 2   # started over once
+        assert all(p[1] in (MAIN, MAIN + 1, 0x83) for p in sent[1:])
 
 
 def test_a_wheel_that_never_answers_can_still_get_stock_from_the_tuner(lab, tmp_path):

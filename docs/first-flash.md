@@ -26,16 +26,16 @@ what brings stock back. So **number 2 matters most**.
 | 6 | Does the real radio get on with our program? | Yes in simulation, with the radio's and the rim's own programs: rim and pedals arrive as they should (EV-240, EV-244). The radio maker's library and the pedals are stand-ins (A-54) | **The first flash** |
 | 7 | Does the real screen? | Commands copied from what stock sends, a stand-in answers. Its pages were drawn with our values from the owner's files (EV-247) | **The first flash** |
 | 8 | Are the two flash pages we save settings in free? | Nothing in stock's main program or most of the loader uses them (A-25) | **A probe**, or the first flash. If not free: our settings are lost, or the loader loses something of its own |
-| 9 | Does the loader answer every packet? | If not, our tool stops after the erase, and the stock Tuner has to finish the job (EV-231) | **The first flash**, or a recording of the stock Tuner reinstalling stock, which is itself a flash |
+| 9 | Does the loader answer every packet? | If not, our tool stops after the erase, and the stock Tuner has to finish the job (EV-231) | **The first flash**, or a recording of the stock Tuner reinstalling stock, which is itself a flash. A close relative of the loader answers the main chip's packets, but with a byte fewer than Windows is told to expect (EV-249) |
 
-## What a check at the wheel can settle
+## Checked at the wheel
 
-Nothing is sent to the wheel and nothing is opened.
+Done by the owner on 2027-01-01. Nothing was sent and nothing was opened.
 
-| # | Check | Why |
+| # | Check | Result |
 |---|---|---|
-| 10 | The power button: a tap, a 1 s hold, then hold until it switches off (O-01) | Our program copies times read from stock's code: 0.25 s and 3 s |
-| 11 | Hands off, switch the wheel on: does it turn by itself, one way, for a few seconds? | Stock's motor program does in simulation (EV-234). If the real one does too, the simulated motor is right about its start |
+| 10 | The power button: a tap, a 1 s hold, then hold until it switches off (O-01) | Nothing; ENGINE, which is button 36; off after 3 to 4 s. That fits the 0.25 s and 3 s our program copies (EV-329) |
+| 11 | Hands off, switch the wheel on: does it turn by itself, one way, for a few seconds? | It turned to the right, one full turn. Stock's motor program turns one way until it finds the center in simulation too (EV-330) |
 
 ## Settled at the desk for this list
 

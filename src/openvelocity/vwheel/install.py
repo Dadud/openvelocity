@@ -21,10 +21,12 @@ import tempfile
 from ..hid_linux import parse_descriptor
 from ..identity import REPORT_ID as IDENTITY, SIZE as IDENTITY_SIZE, STOCK_VENDOR, NotOurs, Usb, recognise
 from ..installer import (GONE, OURS, RUNNING, STOCK, STOCK_VERSION, UNKNOWN, UPDATING, NO_ANSWERS, Installer, InstallError, Seen)
+from ..real_link import PRESS, UPDATE_MODE_USB, RealLink, run, sentence
 from ..settings import REPORT_ID as SETTINGS, SIZE as SETTINGS_SIZE
 from ..thumb_sim import SimError
-from ..updater_sim import ENTER_BOOT_PACKET, FINISH_PACKET, MAIN, Loader, StockPackage
+from ..updater_sim import BLOCK_DATA, ENTER_BOOT_PACKET, FINISH_PACKET, MAIN, Loader, StockPackage
 from .loader import describe
+from .world import MS
 from .scenarios import Lab, package, starts
 from .stock_runs import with_stock
 from .wheel import Wheel
@@ -111,6 +113,9 @@ class VirtualLink:
             return True
         return self._until(lambda: len(loader.answers) > answers, ANSWER) and fault != "answer lost"
 
+    def arm(self, plan: list[bytes]) -> None:
+        pass
+
     def settings(self) -> bytes | None:
         data = self._ask(SETTINGS, 1 + SETTINGS_SIZE)
         return data[1:] if data and len(data) == 1 + SETTINGS_SIZE else None
@@ -118,6 +123,107 @@ class VirtualLink:
     def set_settings(self, data: bytes) -> bool:
         answer = self.wheel.computer.request(0x21, 9, 0x0300 | SETTINGS, bytes([SETTINGS]) + data)
         return self._until(lambda: answer, 2000) and answer[0] is not None
+
+
+class VirtualBus:
+    """The virtual wheel behind the connection that is made for a real one. Messages have the length Windows gives them."""
+
+    def __init__(self, wheel: Wheel):
+        self.wheel, self.link = wheel, VirtualLink(wheel)
+        self.out: list[bytes] = []          # every report that left
+        self.faults: dict[int, str] = {}    # by the number of the report
+        self.answer: bytes | None = None    # in place of the loader's own
+        self.taken = 0
+
+    def devices(self) -> list[tuple[Usb, str]]:
+        w = self.wheel
+        if w.main.state == "loader":
+            return [(UPDATE_MODE_USB, "loader")] if w.loader.visible else []
+        if not w.main.alive or w.computer.ready_at is None:
+            return []
+        device, d = w.computer.descriptors["device"], parse_descriptor(w.computer.descriptors["report"])
+        return [(Usb(*(int.from_bytes(device[at:at + 2], "little") for at in (8, 10, 12)), d["usage_page"], d["usage"],
+                     d["input_length"], d["output_length"], d["feature_length"]), "program")]
+
+    def open(self, path: str, alone: bool) -> "VirtualBus":
+        if path not in [p for _, p in self.devices()] or alone != (path == "loader"):
+            raise OSError("no such device")
+        self.taken = len(self.wheel.loader.answers)
+        return self
+
+    def write(self, report: bytes) -> None:
+        w, loader, fault = self.wheel, self.wheel.loader, self.faults.get(len(self.out))
+        self.out.append(report)
+        if w.main.state != "loader":
+            w.send(report)
+            w.run(20)
+            return
+        if len(report) != UPDATE_MODE_USB.output_length or not self.link._until(lambda: loader.visible and not loader.busy, 3000):
+            raise OSError("Windows doesn't take this")
+        if fault == "message lost":
+            return
+        loader.offer(report)
+        if fault == "answer lost":
+            self.link._until(lambda: not loader.busy, 3000)
+            self.taken = len(loader.answers)
+        if fault == "power cut":
+            w.run(0.5)
+            w.power(False).run(50)
+            raise OSError("the device is gone")
+        if fault == "app stops":
+            raise Stopped
+
+    def read(self, seconds: float) -> bytes | None:
+        answers = self.wheel.loader.answers
+        if not self.link._until(lambda: len(answers) > self.taken, round(seconds * 1000)):
+            return None
+        self.taken += 1
+        return self.answer or answers[self.taken - 1]
+
+    def close(self) -> None:
+        pass
+
+    def feature(self, path: str, report: int, length: int) -> bytes | None:
+        return self.link._ask(report, length)
+
+    def wait(self, seconds: float) -> None:
+        self.link._until(lambda: False, round(seconds * 1000))
+
+    def now(self) -> float:
+        return self.wheel.world.now / (1000 * MS)
+
+
+def rehearse(lab: Lab, folder: Path, fault: str = "", say=print, guess: Loader = Loader()) -> tuple[Wheel, list[VirtualBus]]:
+    """The steps of docs/install-guide.md with the command made for a real wheel: stock over stock, ours, stock again."""
+    start, stock = before(lab)
+    w = start.wheel(loader=guess)
+    w.ready()
+    buses = []
+
+    def told(text: str) -> None:
+        say("  " + text)
+        if PRESS in text:
+            w.held.add("POWER")
+            w.world.after(1000 * MS, lambda: w.held.discard("POWER"))
+
+    for action in ("stock", "ours", "stock"):
+        say(f"\nSTEP: {action}")
+        bus = VirtualBus(w)
+        buses.append(bus)
+        size = len(stock.part(MAIN)) if action == "stock" else len(lab.main)
+        bus.faults = {size // BLOCK_DATA // 2: fault} if fault else {}
+        for _ in range(3):
+            try:
+                end = run(RealLink(bus, True, told), action, lab.main, stock, folder / "update.json",
+                          lambda _: sentence(STOCK if action == "stock" else OURS), lambda text: say("  " + text.replace("\n", "\n  ")))
+                if end == 0:
+                    break
+            except Stopped:
+                say("  (the app stopped)")
+            except InstallError as exc:
+                say(f"  STOPPED: {exc}")
+                say(f"  (switching the wheel off and on: {switch_on(w)})")
+    return w, buses
 
 
 def with_sum(program: bytes) -> bytes:
@@ -242,6 +348,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--cut", action="store_true", help="cut the power halfway through each update")
     parser.add_argument("--silent", action="store_true", help="a loader that never answers")
     parser.add_argument("--faults", action="store_true", help="every fault at a few moments, for four guesses about the loader")
+    parser.add_argument("--real-tool", action="store_true", help="the steps of the install guide, with the command for a real wheel")
+    parser.add_argument("--fault", choices=("power cut", "app stops", "message lost", "answer lost"), default="",
+                        help="with --real-tool: what goes wrong halfway through each step")
     parser.add_argument("--report", type=Path, help="write the report someone would send when asking for help")
     args = parser.parse_args(argv)
     lab = Lab((args.folder / "panel.bin").read_bytes(), (args.folder / "main.bin").read_bytes(),
@@ -255,6 +364,12 @@ def main(argv: list[str] | None = None) -> int:
             for end, count in Counter(ends.values()).items():
                 print(f"    {end}" + ("" if count == len(ends) else ": " + "; ".join(g for g, e in ends.items() if e == end)))
         return int(any("WRONG" in end for ends in table.values() for end in ends.values()))
+    if args.real_tool:
+        with tempfile.TemporaryDirectory() as folder:
+            w, _ = rehearse(lab, Path(folder), args.fault)
+            whole = not list(Path(folder).glob("update.json")) and VirtualLink(w).look() == Seen(RUNNING, STOCK, STOCK_VERSION)
+        print("All three steps worked and stock is back." if whole else "THE STEPS DID NOT FINISH.")
+        return 0 if whole else 1
     if not args.stock:
         print("No stock file given: our own program plays the part of stock.")
     with tempfile.TemporaryDirectory() as folder:

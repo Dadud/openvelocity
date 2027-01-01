@@ -1,0 +1,269 @@
+"""The connection for a real wheel, on a made-up one. Nothing here can reach a device: the Windows part only sees a file."""
+import sys
+from dataclasses import replace
+
+import pytest
+from test_installer import PACKAGE, PROGRAM
+
+from openvelocity import installer, real_link
+from openvelocity.identity import STOCK_VENDOR, TEST_ID, Firmware, Usb
+from openvelocity.installer import OURS, STOCK, InstallError, fingerprint
+from openvelocity.real_link import UPDATE_MODE_USB, Gate, RealLink, run, sentence
+from openvelocity.updater_sim import (ANSWER, ENTER_BOOT_PACKET, FINISH_PACKET, MAIN, MOTOR, PANEL, RADIO, BootDevice,
+                                      boot_packet_block, boot_packet_erase, safe_plan, stock_plan,
+                                      unfilled, with_main)
+
+STOCK_USB = Usb(STOCK_VENDOR, 0x7077, 0x0192, 1, 4, 57, 64, 5)
+OURS_USB = Usb(*TEST_ID, 0x0010, 1, 4, 57, 64, 113)
+
+
+@pytest.fixture(autouse=True)
+def approved(monkeypatch):
+    monkeypatch.setattr(installer, "APPROVED", {"stock": fingerprint(PACKAGE.data), "ours": fingerprint(PROGRAM)})
+
+
+class FakeBus:
+    def __init__(self):
+        self.device = BootDevice(PACKAGE, self_check=(PROGRAM,))
+        self.device.unlock_armed = True
+        self.clock, self.out, self.queue, self.others = 0.0, [], [], []
+        self.lose, self.mute, self.reply = set(), set(), ANSWER
+        self.stock_usb, self.boot_usb, self.path, self.taken = STOCK_USB, UPDATE_MODE_USB, "", 0
+
+    def devices(self):
+        d = self.device
+        usb = self.boot_usb if d.state == "boot" else OURS_USB if d.flash[MAIN].startswith(PROGRAM) else self.stock_usb
+        return ([(usb, usb.product)] if d.connected else []) + self.others
+
+    def open(self, path, alone):
+        assert alone == (path == 0x7078)
+        if alone and self.taken:
+            self.taken -= 1
+            raise PermissionError(32, "another program is using the wheel")
+        self.path = path
+        return self
+
+    def write(self, report):
+        number = len(self.out)
+        self.out.append(report)
+        assert len(report) == (63 if self.path == 0x7078 else 64)
+        if self.path != 0x7078:
+            assert report == ENTER_BOOT_PACKET.ljust(64, b"\0")
+            report = ENTER_BOOT_PACKET
+            self.device.unlock_armed = True
+        if number in self.lose:
+            return
+        if self.device.feed(unfilled(report)) and number not in self.mute:
+            self.queue.append(self.reply)
+
+    def read(self, seconds):
+        if self.queue:
+            return self.queue.pop(0)
+        self.clock += seconds
+        return None
+
+    def close(self):
+        pass
+
+    def feature(self, path, report, length):
+        return Firmware((0, 1, 0), True).encode().ljust(length, b"\0")
+
+    def wait(self, seconds):
+        self.clock += seconds
+
+    def now(self):
+        return self.clock
+
+
+def go(bus, tmp_path, action, write=True, typed=None, said=None):
+    goal = STOCK if action == "stock" else OURS
+    return run(RealLink(bus, write), action, PROGRAM, PACKAGE, tmp_path / "update.json",
+               lambda _: sentence(goal) if typed is None else typed, (said if said is not None else []).append)
+
+
+def main_only(bus):
+    assert bus.device.touched <= {MAIN}
+    return [unfilled(r) for r in bus.out]
+
+
+def test_the_three_steps(tmp_path):
+    bus = FakeBus()
+    for action in ("stock", "ours", "stock"):
+        bus.out.clear()
+        assert go(bus, tmp_path, action) == 0
+        plan = safe_plan(PACKAGE if action == "stock" else with_main(PACKAGE, PROGRAM), PACKAGE, (MAIN,))
+        assert main_only(bus)[1:] == plan, "one message for update mode, then the plan"
+        assert bool(bus.device.flash[MAIN].startswith(PROGRAM)) == (action == "ours")
+    assert bus.device.runs(PACKAGE) and not (tmp_path / "update.json").exists() and (tmp_path / "report.json").exists()
+
+
+@pytest.mark.parametrize("how", [{"write": False}, {"typed": "yes"}, {"typed": ""}])
+@pytest.mark.parametrize("action", ["stock", "ours"])
+def test_nothing_leaves_without_both_write_and_the_sentence(tmp_path, action, how):
+    bus, said = FakeBus(), []
+    assert go(bus, tmp_path, action, said=said, **how) == int("typed" in how)
+    assert go(bus, tmp_path, "look") == 0
+    assert bus.out == [] and "Nothing was sent." in said[-1] and bus.device.state == "normal"
+
+
+def test_a_dry_link_sends_nothing_even_when_told_to(tmp_path):
+    bus = FakeBus()
+    link = RealLink(bus)
+    for act in (lambda: link.arm(safe_plan(PACKAGE, PACKAGE, (MAIN,))), link.enter, lambda: link.send(boot_packet_erase(MAIN))):
+        with pytest.raises(InstallError):
+            act()
+    assert bus.out == []
+
+
+PLAN = safe_plan(PACKAGE, PACKAGE, (MAIN,))
+
+
+@pytest.mark.parametrize("plan", [
+    stock_plan(PACKAGE), safe_plan(PACKAGE, PACKAGE, (PANEL, MAIN)), safe_plan(PACKAGE, PACKAGE, (MAIN,), first_block_last=True),
+    PLAN[:-1], PLAN[1:], PLAN[:5] + PLAN[6:], [*PLAN[:5], boot_packet_block(MOTOR, 4, b"x"), *PLAN[6:]], [PLAN[0], PLAN[-1]],
+    [boot_packet_erase(MOTOR), *PLAN[1:]], []])
+def test_the_gate_takes_no_other_plan(plan):
+    with pytest.raises(InstallError):
+        Gate(plan)
+
+
+@pytest.mark.parametrize("bad", [PLAN[3], PLAN[1], FINISH_PACKET, ENTER_BOOT_PACKET, boot_packet_erase(RADIO), boot_packet_erase(PANEL),
+                                 boot_packet_block(MOTOR, 1, b"x"), PLAN[2][:20] + b"\0\1" + PLAN[2][22:], b"", b"\x67\x41\xe0"])
+def test_the_gate_stops_at_anything_out_of_order_and_stays_shut(bad):
+    gate = Gate(PLAN)
+    gate.check(PLAN[0])
+    gate.check(PLAN[1])
+    for packet in (bad, PLAN[2]):
+        with pytest.raises(InstallError):
+            gate.check(packet)
+
+
+def test_after_a_gap_only_a_new_start_gets_through_and_only_three_in_all():
+    gate = Gate(PLAN)
+    for _ in range(3):
+        gate.check(PLAN[0])
+        gate.gap = True
+    with pytest.raises(InstallError):
+        gate.check(PLAN[0])
+    gate = Gate(PLAN)
+    gate.check(PLAN[0])
+    gate.gap = True
+    with pytest.raises(InstallError):
+        gate.check(PLAN[1])
+
+
+@pytest.mark.parametrize("kind", ["lose", "mute"])
+def test_a_missing_answer_starts_over(tmp_path, kind):
+    for at in (1, 2, 9, len(PLAN) - 1):
+        bus = FakeBus()
+        setattr(bus, kind, {at})
+        assert go(bus, tmp_path, "stock") == 0
+        sent = main_only(bus)
+        assert sent[at + 1] == PLAN[0] and sent.count(FINISH_PACKET) == 1 and bus.device.runs(PACKAGE)
+
+
+@pytest.mark.parametrize("reply,says", [(ANSWER[:2] + b"\xfe" + ANSWER[3:], "refused"), (b"\x01\x80\x00", "never answered"),
+                                        (None, "never answered")])
+def test_a_wheel_that_says_no_or_nothing_never_gets_finish(tmp_path, reply, says):
+    bus = FakeBus()
+    bus.reply, bus.mute = reply or ANSWER, set() if reply else set(range(99))
+    with pytest.raises(InstallError, match=says):
+        go(bus, tmp_path, "ours")
+    assert FINISH_PACKET not in main_only(bus) and len(bus.out) == (2 if says == "refused" else 4)
+
+
+def test_an_old_answer_does_not_count(tmp_path):
+    bus = FakeBus()
+    bus.queue, bus.mute = [ANSWER, ANSWER], {1}
+    assert go(bus, tmp_path, "stock") == 0
+    assert main_only(bus)[1:3] == [PLAN[0], PLAN[0]]
+
+
+def test_the_erase_gets_the_pause_the_stock_tuner_gives_it(tmp_path):
+    bus = FakeBus()
+    link = RealLink(bus, True)
+    link.arm(PLAN)
+    link.enter()
+    before = bus.clock
+    assert link.send(PLAN[0]) and bus.clock - before >= 3.5
+
+
+@pytest.mark.parametrize("change", [
+    {"others": [(STOCK_USB, 1)]}, {"others": [(UPDATE_MODE_USB, 1)]}, {"others": [(OURS_USB, 1)]},
+    {"others": [(replace(STOCK_USB, product=0x7092), 1)]}, {"stock_usb": replace(STOCK_USB, product=0x7093)},
+    {"stock_usb": replace(STOCK_USB, release=0x0178)}, {"stock_usb": replace(STOCK_USB, output_length=65)},
+    {"stock_usb": replace(OURS_USB, feature_length=5)}])
+def test_any_other_wheel_or_a_second_one_is_left_alone(tmp_path, change):
+    bus = FakeBus()
+    vars(bus).update(change)
+    with pytest.raises(InstallError):
+        go(bus, tmp_path, "stock")
+    assert bus.out == [] and not (tmp_path / "update.json").exists()
+
+
+@pytest.mark.parametrize("change", [{"release": 0x0033}, {"output_length": 64}, {"input_length": 64}])
+def test_an_update_mode_we_never_saw_gets_nothing(tmp_path, change):
+    bus = FakeBus()
+    bus.boot_usb = replace(UPDATE_MODE_USB, **change)
+    with pytest.raises(InstallError, match="isn't the one"):
+        go(bus, tmp_path, "ours")
+    assert [unfilled(r)[:2] for r in bus.out] == [ENTER_BOOT_PACKET], "only the request for update mode, nothing erased"
+
+
+def test_other_parts_of_the_same_wheel_are_not_a_second_wheel(tmp_path):
+    bus = FakeBus()
+    bus.others = [(Usb(*TEST_ID, 0x0010, 12, 1, 2, 0, 0), 8), (Usb(*TEST_ID, 0x0100, 0xFF00, 1, 64, 64, 0), 9)]
+    assert go(bus, tmp_path, "ours") == 0
+
+
+def test_another_program_using_the_wheel(tmp_path):
+    bus = FakeBus()
+    bus.taken = 3
+    assert go(bus, tmp_path, "stock") == 0
+    bus.taken = 99
+    with pytest.raises(InstallError, match="another program.*Nothing was erased"):
+        go(bus, tmp_path, "stock")
+    assert bus.out[-1][:2] == ENTER_BOOT_PACKET
+
+
+def test_only_the_approved_files(tmp_path, monkeypatch):
+    monkeypatch.setitem(installer.APPROVED, "ours", "0" * 64)
+    with pytest.raises(InstallError, match="approved"):
+        go(FakeBus(), tmp_path, "stock")
+    monkeypatch.setattr(installer, "APPROVED", {"stock": "0" * 64, "ours": fingerprint(PROGRAM)})
+    with pytest.raises(InstallError, match="approved"):
+        go(FakeBus(), tmp_path, "ours")
+
+
+def test_the_command_refuses_write_without_a_person(tmp_path, capsys):
+    assert real_link.main(["ours", str(tmp_path / "x"), "--write"]) == 1  # pytest has no keyboard
+    assert "person at the keyboard" in capsys.readouterr().err
+
+
+def test_an_open_tuner_is_noticed():
+    assert real_link.tuner_is_open('"VelocityOneTuner.exe","4242","Console","1","90,000 K"')
+    assert not real_link.tuner_is_open('"explorer.exe","1","Console","1","90,000 K"')
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows is where it works")
+def test_only_windows():
+    with pytest.raises(InstallError, match="Windows"):
+        real_link.WindowsBus()
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="needs Windows")
+def test_the_windows_part_on_an_ordinary_file(tmp_path):
+    """The same calls that reach a wheel, with a file in its place."""
+    file = tmp_path / "wheel"
+    file.write_bytes(bytes(63))
+    pipe = real_link.WindowsPipe(str(file), True)
+    with pytest.raises(PermissionError, match="another program"):
+        real_link.WindowsPipe(str(file), True)
+    pipe.write(PLAN[1][:63])
+    assert pipe.read(1) == PLAN[1][:9]
+    pipe.close()
+    assert file.read_bytes() == PLAN[1][:63]
+    with pytest.raises(OSError):
+        real_link.WindowsPipe(str(tmp_path / "gone"), True)
+    bus = real_link.WindowsBus()
+    assert all(usb.vendor != STOCK_VENDOR for usb, _ in bus.devices()) and not real_link.tuner_is_open()

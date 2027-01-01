@@ -15,8 +15,8 @@ import struct
 import sys
 
 from .capture import Frame
-from .updater_sim import (BLOCK_DATA, BLOCK_END, ENTER_BOOT_PACKET, FINISH_PACKET, MAIN, TAGS, PackageError, StockPackage,
-                          answer_verdict, boot_packet_erase, stock_plan)
+from .updater_sim import (ENTER_BOOT_PACKET, FINISH_PACKET, MAIN, PackageError, StockPackage, answer_verdict, stock_plan,
+                          unfilled)
 from .usb_capture import RACE_VID, CaptureFormatError, UsbEvent, convert, events_from_file
 
 UPDATE_PID = 0x7078
@@ -35,21 +35,10 @@ def devices(events: list[UsbEvent], pid: int) -> list[int]:
     return found
 
 
-def _message(frame: Frame) -> bytes:
-    """Windows may fill a short message up to the report's length. The filling is reported apart."""
-    for short in (FINISH_PACKET, *(boot_packet_erase(tag) for tag in TAGS)):
-        if frame.data.startswith(short) and len(set(frame.data[len(short):])) <= 1:
-            return short
-    d = frame.data  # the loader's report has room for 63 bytes, the Tuner hands over 64, and 61 of them matter (EV-249)
-    if len(d) >= BLOCK_END and d[0] == 1 and d[1] in TAGS and d[2] == BLOCK_DATA and len(set(d[BLOCK_END:])) <= 1:
-        return d[:BLOCK_END].ljust(64, b"\xff")
-    return d
-
-
 def compare(frames: list[Frame], plan: list[bytes]) -> dict:
     """`frames` are those of the wheel in update mode, in order."""
     out = [i for i, f in enumerate(frames) if f.direction == "out"]
-    sent = [_message(frames[i]) for i in out]
+    sent = [unfilled(frames[i].data) for i in out]  # the filling is reported apart
     fills = sorted({f"{len(frames[i].data)} bytes, filled with {frames[i].data[-1]:02x}"
                     for i, m in zip(out, sent) if len(m) < len(frames[i].data)})
     wrong = next((n for n, (a, b) in enumerate(zip(sent, plan)) if a != b), None)

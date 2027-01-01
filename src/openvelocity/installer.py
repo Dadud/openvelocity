@@ -1,7 +1,6 @@
-"""Put our main program on a wheel, and put stock back. Works on a simulated wheel only.
+"""Put our main program on a wheel, and put stock back. This file reaches a simulated wheel only.
 
-There is no connection to a real wheel here, and none may be added before the owner accepts
-a safety review for flashing and the open questions in docs/v1-target.md are answered on a spare wheel.
+The connection to a real one is real_link.py (decision 0012). For that one, only the exact files in APPROVED will do.
 
     python -m openvelocity.installer OUR_MAIN.bin [--archive DIR] [--fault cut|lost] [--forgets]
 
@@ -36,6 +35,11 @@ STOCK_VERSION = "1.92"
 """The only stock version our program was compared with. The other chips keep it, so it has to match."""
 START, OUR_END = 0x08010000, 0x20000
 TRIES = 3
+APPROVED = {
+    "stock": "3dc2ae502e611257203f6c13a11a6d032b9581b9df350a6875192c76d9f33d21",     # the base file of 1.92
+    "ours": "58fd67f2abaddc7b601ce20f4f126f2f46985c8a8f79009dac2999d84f2d3948",      # docs/install-guide.md
+}
+"""The only two files that may go to a real wheel. A new build needs its rehearsal, and then a new line here."""
 
 STOCK, OURS, UNKNOWN = "stock", "OpenVelocity", "something unknown"
 RUNNING, UPDATING, SILENT, GONE = "running", "update mode", "not answering", "not connected"
@@ -73,6 +77,10 @@ class Link(Protocol):
         ...
 
     def set_settings(self, data: bytes) -> bool: ...
+
+    def arm(self, plan: list[bytes]) -> None:
+        """What is going to be sent. A real connection lets nothing else through."""
+        ...
 
 
 # -- the two programs -----------------------------------------------------------------------
@@ -183,8 +191,8 @@ NO_ANSWERS = ("The wheel never answered, so this tool can't tell whether anythin
 class Installer:
     def __init__(self, link: Link, stock: StockPackage, program: bytes, note: Path,
                  say: Callable[[str], None] = lambda text: None):
-        if not link.simulated:
-            raise InstallError("Real wheels aren't supported yet.")  # see the top of this file
+        if not link.simulated and {"stock": fingerprint(stock.data), "ours": fingerprint(program)} != APPROVED:
+            raise InstallError("This isn't the stock file or the build that was approved for a real wheel.")
         self.link, self.stock, self.program, self.path = link, stock, check_program(program), note
         self.backup = note.with_name("settings.json")
         self.said: list[str] = []
@@ -224,8 +232,9 @@ class Installer:
     def install(self) -> None:
         self._change(OURS)
 
-    def restore(self) -> None:
-        self._change(STOCK)
+    def restore(self, again: bool = False) -> None:
+        """`again` writes stock also over stock, which tries this tool with the bytes the wheel already has."""
+        self._change(STOCK, again)
 
     def unfinished(self) -> str | None:
         """What an earlier run was doing, if the wheel is still in the middle of it."""
@@ -283,8 +292,8 @@ class Installer:
                                + f". Only stock {STOCK_VERSION} and OpenVelocity are supported.")
         return not (seen.program == goal == STOCK)
 
-    def _change(self, goal: str) -> None:
-        if not self._ready(goal):
+    def _change(self, goal: str, again: bool = False) -> None:
+        if not self._ready(goal) and not again:
             self.say("The wheel already runs stock.")
             self.path.unlink(missing_ok=True)
             return
@@ -297,6 +306,7 @@ class Installer:
         except OSError as exc:
             raise InstallError(f"Can't keep notes on this computer, so nothing was started: {exc}") from exc
         try:
+            self.link.arm(self.plans[goal])
             if seen.state != UPDATING:
                 if seen.program == OURS:
                     self._save_settings()
@@ -417,6 +427,9 @@ class SimulatedLink:
     def set_settings(self, data: bytes) -> bool:
         self.kept = data
         return True
+
+    def arm(self, plan: list[bytes]) -> None:
+        pass
 
     def power_on(self, buttons: bool = False) -> None:
         """Switch the wheel back on, after a cut or by hand."""

@@ -47,7 +47,7 @@ undocumented; and the screen, because its own program is in none of the files we
 | In 22 drives our programs miss no millisecond. A game that freezes leaves its last force on, and a frozen or jumped position goes unnoticed. Stock's main program does the same, and the two agree within 1% in torque | EV-217, EV-218, EV-233 |
 | A wall hit at full strength switches off some possible wheels and not others. Torque per amp decides | EV-243 |
 | Stock main and panel run, and give the same buttons and forces as ours | EV-224 |
-| Stock's motor program turns the wheel by itself to find the center, keeps its force when the link is cut, and ignores the update message | EV-234, EV-235 |
+| Stock's motor program turns the wheel by itself to find the center, keeps its force when the link is cut, and ignores the update message. **The owner's wheel makes that turn too** (EV-330) | EV-234, EV-235 |
 | With the spring or damper slider at 0, stock lets a game's springs and dampers do next to nothing | EV-242 |
 | Stock's radio program sends our main program what the stand-in did | EV-240 |
 | A simulated update from ours back to stock leaves every byte right, and stock starts | EV-225 |

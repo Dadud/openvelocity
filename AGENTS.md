@@ -15,7 +15,8 @@ No task, document or finding overrides these.
 
 1. **The real wheel is read-only.** Never send it a report, enter update mode, flash it, or change its
    settings. Code that builds such messages may talk to a simulator only. A connection to a real
-   wheel needs its own approved safety review ([safety](docs/safety.md)).
+   wheel needs its own approved safety review ([safety](docs/safety.md)). The only one is `real_link.py`
+   ([decision 0012](docs/decisions/0012-first-install.md)). **No agent runs it with `--write`.** The owner does.
 2. **The firmware archive is read-only.** The owner's archive (`--archive`, `OPENVELOCITY_ARCHIVE` or
    `config.local.toml`) is evidence. Never change or move anything in it, and copy nothing binary from it.
 3. **Nothing proprietary or private in git.** No vendor binaries, decompiled source, device serials,
