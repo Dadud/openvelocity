@@ -1,0 +1,82 @@
+# First install, step by step
+
+For the owner's wheel: VelocityOne Race for PC/Xbox, stock 1.92, Windows. **Nothing here is a go-ahead.** Every step marked **GO** needs
+the owner's yes on that day. Why this order: [decision 0012](decisions/0012-first-install.md).
+
+**It can cost the wheel.** There is no backup of any chip and no spare. What we don't know is in [first flash](first-flash.md).
+
+## Before you start
+
+| Check | Go | No-go |
+|---|---|---|
+| Power button test on stock: a tap, a 1 s hold, then hold until it switches off | Off after about 3 s | Anything else: tell Claude first |
+| Hands off, switch the wheel on | Write down whether it turns by itself | It jerks or doesn't stop: switch it off |
+| `python -m openvelocity doctor` | Says base 1.92 | Any other version |
+| Power | Laptop on mains, or a PC during calm weather. Adapter firmly in | A loose plug, a storm |
+| Cable | The one that always worked, straight into the PC | A hub, a front port |
+| PC | Sleep off, games and Steam closed | Windows wants to restart |
+| The wheel | Rim on, hands off, nothing within its reach | |
+
+Keep the stock Tuner installed. It is the vendor's way back. **Close it except where a step opens it:** in update mode it can
+start an update without a click (EV-077).
+
+## Step 1: stock over stock, with the Tuner (GO)
+
+The vendor supports this. It shows that this wheel takes an update and comes back, and the recording shows how the wheel answers.
+
+1. In PowerShell **as administrator**, in the repository's folder, run `& "C:\Program Files\USBPcap\USBPcapCMD.exe"` with no options. Note
+   the number of the hub that has the wheel, then quit.
+2. Start the recording with that number:
+
+   ```powershell
+   & "C:\Program Files\USBPcap\USBPcapCMD.exe" -d \\.\USBPcap1 -A --inject-descriptors -o captures\update-stock.pcap
+   ```
+
+3. Open the Tuner, go to **Firmware** and run **Part One** only (about 5 minutes). Skip Part Two, the screen. If the Tuner offers no update
+   because 1.92 is current, stop here and tell Claude. **Don't unplug anything until the wheel is back.**
+4. Close the Tuner. Stop the recording with Ctrl+C.
+5. Compare it. This only reads the file:
+
+   ```powershell
+   python -m openvelocity.update_recording captures\update-stock.pcap D:\Projects\velocityone-firmware\firmware\VelocityOneTuner_Firmware.bin
+   ```
+
+| Result | Then |
+|---|---|
+| Wheel works as before, `same as our plan` and `every message but the last answered` are true | Go to step 2 |
+| The wheel works, but one of the two is false | **No-go.** Our tool has to be changed first |
+| The wheel doesn't come back | [If something goes wrong](#if-something-goes-wrong) |
+
+Send Claude the printed text, never the recording.
+
+## Steps 2 to 4: our tool (GO for each)
+
+**Not possible yet.** The tool has no connection to a real wheel until [decision 0012](decisions/0012-first-install.md) is accepted. The exact
+commands come here with it.
+
+| Step | What is written | Go to the next if |
+|---|---|---|
+| 2 | Stock's main program, the same bytes as now | The wheel works as before |
+| 3 | Our main program | See the list below |
+| 4 | Stock's main program again, whenever you like | The wheel and the Tuner work as before |
+
+**After step 3, hands off first.** Game force starts at 25%. Check in this order and stop at the first surprise:
+
+1. The wheel centers itself once and then stands still. The dash shows `OPEN`, 25% and 900°.
+2. Holding the power button switches it off.
+3. In the companion: steering, pedals, paddles, every button.
+4. The menu: hold SELECT, D-pad, A, B. One dial click is one step.
+5. One game at low force. Windows sees a new joystick, so games need their controls set again.
+
+## If something goes wrong
+
+| What you see | Do |
+|---|---|
+| The wheel turns hard or doesn't stop | Pull the adapter. Don't hold the rim |
+| The tool stops and says it is still in update mode | Leave the wheel on. Run the same command again |
+| Our program runs, but badly | Step 4 |
+| The wheel doesn't start after an install | Unplug the adapter **and** USB for 30 seconds. Plug the adapter in, hold **View**, plug USB in. Then open the Tuner: it puts stock back |
+| View does nothing either | Unplug both and try once more. If it stays dead, stop: what is left is opening the wheel, and nobody has done that |
+| The power went out during an install | Plug everything in again. In update mode, run the same command. If it stays dark, the row with View |
+
+View has opened update mode on this wheel, but only while its program was fine (EV-324).

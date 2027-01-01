@@ -1,6 +1,6 @@
 """Hard hits and end stops on the motor and supply model alone, over many possible wheels.
 
-The force requests follow the stock program's measured ones (EV-186, EV-190), with no program running.
+The game's forces go through stock's measured curve and smoothing (EV-241), with no program running.
 These runs can only say "depends on ...": see docs/simulation/fidelity.md.
 """
 from __future__ import annotations
@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import random
 
+from .parts import GAME_FULL, Smoothing, eased
 from .physics import RANGES, Hands, Plant, draw
 from .verdict import Result, judge
 
@@ -25,17 +26,20 @@ class Hit:
 
 
 def hit(numbers: dict[str, float], levels: tuple[tuple[float, float], ...], *, hands: Hands | None = None,
-        ramp: float = 0.0, seconds: float = 0.6, keep: bool = False) -> Hit:
-    """Follow force levels (time, share of full) and report the worst moment. `ramp` is seconds per full change."""
+        ramp: float = 0.0, strength: float = 1.0, seconds: float = 0.6, keep: bool = False) -> Hit:
+    """Follow a game's force (time, share of full) and report the worst moment.
+
+    `ramp` is seconds per full change on the game's side, `strength` the wheel's own slider.
+    """
     plant, hands = Plant(numbers, keep=keep), hands or Hands(40.0, 1.0)
-    held = wanted = amps = fastest = 0.0
+    smoothing, level = Smoothing(), 0.0
+    held = amps = fastest = 0.0
     for i in range(int(seconds / STEP)):
         now = i * STEP
-        if i % 100 == 0:                                   # stock takes a new game force every 10 ms
-            wanted = next((level for start, level in reversed(levels) if now >= start), 0.0)
-        if i % 20 == 0:                                    # and works it out every 2 ms
-            change = wanted - held
-            held += max(-0.002 / ramp, min(0.002 / ramp, change)) if ramp else 0.84 * change
+        if i % 10 == 0:                                    # stock takes the game's force every 1 ms
+            change = next((to for start, to in reversed(levels) if now >= start), 0.0) - level
+            level += max(-0.001 / ramp, min(0.001 / ramp, change)) if ramp else change
+            held = max(-1.0, min(1.0, smoothing.step(eased(level)) * GAME_FULL * strength))
         plant.step(STEP, held * numbers["peak_torque"], hands.torque(plant.angle, plant.speed))
         amps, fastest = max(amps, plant.supply), max(fastest, abs(plant.speed))
         if keep and i % 5 == 0:
@@ -62,11 +66,10 @@ def rank(rows: list[tuple[dict[str, float], bool]]) -> list[tuple[str, float]]:
 def shut_off(seed: int = 0, wheels: int = 200, strength: float = 1.0, ramp: float = 0.0) -> Result:
     """Could a wall hit pull the supply down far enough to switch the wheel off?"""
     rng = random.Random(seed)
-    levels = tuple((t, level * strength) for t, level in WALL)
     rows, lows = [], []
     for _ in range(wheels):
         numbers = draw(rng)
-        result = hit(numbers, levels, ramp=ramp)
+        result = hit(numbers, WALL, ramp=ramp, strength=strength)
         rows.append((numbers, result.fault is not None))
         lows.append(result.lowest)
     faults = sum(fault for _, fault in rows)

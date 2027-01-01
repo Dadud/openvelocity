@@ -77,6 +77,8 @@ static void put2(u32 a, u32 b)
 
 int force_room(void) { return waiting <= QUEUE - MOST_AT_ONCE; }
 
+int force_waiting(void) { return waiting; }
+
 void force_reset(void)
 {
     u32 i;

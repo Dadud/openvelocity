@@ -108,7 +108,7 @@ def test_a_lost_finish_can_be_picked_up(wheel):
 
 def test_a_silent_wheel_is_never_told_to_finish(wheel):
     wheel.link.lose = set(range(1000))
-    with pytest.raises(InstallError, match="still in update mode"):
+    with pytest.raises(InstallError, match="never answered.*stock Tuner"):
         wheel.tool().install()
     assert FINISH_PACKET not in wheel.link.sent and len(wheel.link.sent) == installer.TRIES
     assert wheel.tool().unfinished() == OURS

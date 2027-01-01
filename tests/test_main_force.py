@@ -304,7 +304,7 @@ def test_newest_value_wins_when_a_game_is_too_fast(rig):
         rig.run(1)
     rig.run(25)
     assert rig.motor.level(a) == 199 and rig.motor.level(b) == -199 and rig.motor.slots[a][4] == 199
-    assert len(rig.motor.applied) - before < 120  # of 600
+    assert len(rig.motor.applied) - before < 230  # of 600: one a millisecond at most
     seen = [int.from_bytes(m[2:4], "little") for m in rig.motor.applied[before:] if m[:2] == bytes([5, a])]
     assert seen == sorted(seen) and len(seen) > 8
 
@@ -464,7 +464,17 @@ def test_messages_leave_the_motor_chip_time(rig):
     for level in range(60):
         rig.send(constant(slot, level)).run(2)
     gaps = [b - a for a, b in zip(rig.times, rig.times[1:])]
-    assert min(gaps) >= 4 and len(gaps) > 20
+    assert min(gaps) >= 1 and len(gaps) > 20
+
+
+def test_a_new_force_doesn_t_wait(rig):
+    """On its way within 2 ms, whatever else is being sent (EV-233)."""
+    slot = rig.create()[0]
+    for level in range(1, 40):
+        rig.motor.applied.clear()
+        rig.send(constant(slot, level)).run(3)
+        assert [m[0] for m in rig.motor.applied] == [5], level
+        rig.run(level % 7)
 
 
 def test_an_ack_inside_a_status_frame_does_not_count(rig):

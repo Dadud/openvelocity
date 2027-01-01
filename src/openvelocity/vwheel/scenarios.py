@@ -26,6 +26,7 @@ class Lab:
     options: dict = field(default_factory=dict)
     ran: dict[str, set] | None = None   # collects the steps of both programs, for `coverage`
     stock: bytes | None = None      # the owner's private stock base file
+    rim: bytes | None = None        # and rim file
 
     def wheel(self, **more) -> Wheel:
         given = {"aligns_in": 100 * MS, "hands": Hands(40.0, 1.0), "seed": self.seed, "quantum": self.quantum,
@@ -37,12 +38,14 @@ class Lab:
         return w
 
 
-def set_strength(w: Wheel, percent: int) -> None:
-    """Force at `percent`, everything that would add to it off. Waits for the wheel's gradual rise."""
-    settings = Settings().with_profile(0, force=percent, spring=0, damper=0)
+def set_strength(w: Wheel, percent: int, spring: int = 0, damper: int = 0) -> None:
+    """Force at `percent`, and everything that would add to it off unless asked. Waits until all of it is there."""
+    settings = Settings().with_profile(0, force=percent, spring=spring, damper=damper)
     answer = w.computer.request(0x21, 9, FEATURE, bytes([REPORT_ID]) + settings.encode())
     w.until(lambda: answer)
-    w.until(lambda: w.motor.settings is not None and w.motor.settings[7] == percent, 2500)
+    w.until(lambda: w.motor.settings is not None and (w.motor.settings[7], w.motor.settings[9],
+                                                         w.motor.settings[10]) == (percent, damper, spring), 2500)
+    w.full_force()
 
 
 def start_up(lab: Lab) -> Result:
@@ -219,10 +222,10 @@ def package(panel: bytes, main: bytes) -> StockPackage:
     return StockPackage(filler[:0x39000] + panel.ljust(0x9000, b"\xff") + filler[0x42000:] + main)
 
 
-def starts(w: Wheel, limit_ms: int = 1500) -> str:
+def starts(w: Wheel, limit_ms: int = 4000) -> str:
     """Press the power button and see: "runs", "update mode" or "dead".
 
-    A damaged program often spins. A good start takes under 2 million instructions (stock: 30 million),
+    A damaged program often spins. A good start takes under 2 million instructions (stock: 20 million),
     so three times that without a result counts as dead: a watchdog restart would find the same damage.
     """
     first, enough = w.main.cpu.steps, 90_000_000 if w.main.extras else 6_000_000
@@ -230,7 +233,7 @@ def starts(w: Wheel, limit_ms: int = 1500) -> str:
     try:
         w.power().run(50)
         w.held.add("POWER")
-        w.until(lambda: w.motor.on or done(), 1000)
+        w.until(lambda: w.motor.on or done(), 5000)
         w.held.discard("POWER")
         w.until(done, limit_ms)
     except SimError:  # the program ran into something that isn't a program

@@ -27,6 +27,16 @@ Evidence rows are never edited: a new row corrects the old one.
 | 2026-12-31 | EV-205: 83 of 200 possible wheels switch off in a full wall hit | 55, with the adapter's rating | EV-227 |
 | 2026-12-31 | Holding POWER cuts all force after 0.3 s | Works as in stock, no cut | Owner's choice, v1 target |
 | 2026-12-31 | Menu and View together at power-on probably open update mode | View alone, held while USB is plugged in (Menu for an Xbox, says the vendor) | EV-324, EV-325; A-23 |
+| 2026-12-31 | EV-224: stock is ready after 0.2 s, and restarts for ever without an answer from the console chip | About 4.3 s; it restarts once and waits for its button | EV-232: the chip model ended stock's waits too early |
+| 2027-01-01 | The motor chip follows the update message into its loader | It passes it on and keeps its force until its power goes | EV-235; our main program, the stand-in |
+| 2027-01-01 | The position sensor is selected by PC10 and is an MT6835 (EV-159) | PE10, and its framing fits an MT6701 | EV-238; A-07 |
+| 2027-01-01 | The stand-in motor chip gives the force stock would | Stock's own program gives up to 1.7 times as much below full. The stand-in now follows it | EV-234, EV-241; A-38 |
+| 2027-01-01 | EV-186, EV-187, EV-190: a new force every 10 ms, weak forces dropped after 1 s, ramps of 10 to 50 ms | A tenth of each time | EV-241: that clock counts 0.1 ms; `motor_bench`, part2-motor |
+| 2027-01-01 | EV-186, EV-234: the motor program asks for 6000 units at most | 7600. Shares of 6000 in EV-234 are 27% higher than shares of the limit | EV-241 |
+| 2027-01-01 | EV-227: 55 of 200 possible wheels switch off in a full wall hit | 40, with stock's own curve and timing | EV-243 |
+| 2027-01-01 | The stand-in's springs worked without the sliders, and the game's overall gain counted | As stock: the sliders scale them, the gain does nothing | EV-242 |
+| 2027-01-01 | EV-253: the rim averages a paddle over 30 readings | It fills 6 of the 30 places, so a paddle arrives as a fifth of its reading | EV-244, EV-049 |
+| 2027-01-01 | Our main program adds up every dial value it gets | One movement is one click, then that dial rests for 100 ms | EV-245: the rim repeats each movement |
 
 ## Plans and decisions replaced
 

@@ -5,8 +5,10 @@ import pytest
 from test_vwheel import chip, lab  # noqa: F401
 
 from openvelocity.config import resolve_archive
+from openvelocity.installer import Seen
 from openvelocity.thumb_sim import asm
-from openvelocity.vwheel import clone, i2c, scenarios, sound, verdict
+from openvelocity.updater_sim import MAIN
+from openvelocity.vwheel import clone, drives, i2c, install, scenarios, sound, verdict
 from openvelocity.vwheel.f103 import APP, Chip
 from openvelocity.vwheel.usb import controls
 from openvelocity.vwheel.world import MS, US, World
@@ -193,16 +195,53 @@ def test_a_computer_finds_the_controls_among_other_parts():
     assert controls(bytes([9, 2, 0, 0, 2, 1, 0, 0xA0, 50]) + sound_part + hid) == [{"number": 3, "size": 1475, "in": 2, "out": 4}]
 
 
+def owners_file() -> bytes | None:
+    try:
+        return (Path(resolve_archive()) / "firmware" / "VelocityOneTuner_Firmware.bin").read_bytes()
+    except (OSError, SystemExit, TypeError):
+        return None
+
+
+def rim_file() -> bytes | None:
+    try:
+        return next(Path(resolve_archive()).rglob("VelocityOneTuner_Wheel_Firmware.bin")).read_bytes()
+    except (OSError, SystemExit, TypeError, StopIteration):
+        return None
+
+
 @pytest.mark.parametrize("name", scenarios.stock_runs.RUNS)
 def test_stock(lab, name):  # noqa: F811
     """Slow: a few minutes each."""
-    try:
-        path = Path(resolve_archive()) / "firmware" / "VelocityOneTuner_Firmware.bin"
-        lab.stock = path.read_bytes()
-    except (OSError, SystemExit, TypeError):
-        lab.stock = None
+    lab.stock, lab.rim = owners_file(), rim_file()
     if not lab.stock:
         assert scenarios.SCENARIOS[name](lab).status == verdict.BLOCKED
         pytest.skip("no private stock firmware configured")
     result = scenarios.SCENARIOS[name](lab)
     assert result.status == verdict.PASS, result
+
+
+@pytest.mark.parametrize("cut", [False, True])
+def test_the_install_tool_on_a_wheel_that_runs_stock(lab, tmp_path, cut):  # noqa: F811
+    """Stock itself goes into update mode when asked, and comes back whole."""
+    lab.stock = owners_file()
+    if not lab.stock:
+        pytest.skip("no private stock firmware configured")
+    w, link, tool = install.play(lab, tmp_path, cut=cut, say=lambda text: None)
+    assert tool.backup.exists()                         # ours did run: its settings were saved
+    assert link.look() == Seen("running", "stock", "1.92") and not tool.path.exists()
+    assert w.main.flash[0x10000:].startswith(tool.stock.part(MAIN)) and not w.loader.refused
+    assert not w.world.misuse["main: flash write the chip would refuse"]
+
+
+@pytest.mark.parametrize("name", ["crash", "game-stops"])
+def test_ours_drives_like_stock(lab, name):  # noqa: F811
+    lab.stock = owners_file()
+    if not lab.stock:
+        pytest.skip("no private stock firmware configured")
+    what = drives.DRIVES[name]
+    stock = drives.drive(scenarios.stock_runs.with_stock(lab), what, None)
+    ours = drives.drive(scenarios.stock_runs.on_stocks_chip(lab), what, drives.STOCKS)
+    assert stock.measured["torque RMS, Nm"] > 1
+    assert ours.measured["torque RMS, Nm"] == pytest.approx(stock.measured["torque RMS, Nm"], rel=0.02)
+    for a, b in zip(stock.rows[::10], ours.rows[::10]):
+        assert a[2] == pytest.approx(b[2], abs=3) or a[1] != stock.rows[max(0, round(a[0] * 500) - 10)][1], a

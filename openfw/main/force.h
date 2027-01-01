@@ -14,6 +14,7 @@ void force_link(u32 up);
 void force_reset(void);
 /* 1 while there is room for whatever one report may need. */
 int force_room(void);
+int force_waiting(void);
 /* A report from the game, starting with its number. Anything malformed is dropped. */
 void force_report(const u8 *report, u32 length);
 /* The game wants a new effect. The answer to its next question is force_loaded(). */

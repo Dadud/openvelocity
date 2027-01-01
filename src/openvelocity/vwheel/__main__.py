@@ -35,6 +35,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--jobs", type=int, default=None)
     parser.add_argument("--stock", type=Path, help="your own copy of the stock base file, for the runs that need it")
+    parser.add_argument("--rim", type=Path, help="your own copy of the stock rim file, for stock-rim")
     parser.add_argument("--coverage", action="store_true", help="say how much of each program ran")
     parser.add_argument("--out", type=Path)
     args = parser.parse_args(argv)
@@ -48,6 +49,7 @@ def main(argv: list[str] | None = None) -> int:
             parser.error(f"{path} is missing; build it with openfw/build.py")
         images[name] = path.read_bytes()
     lab = Lab(images["panel"], images["main"], args.seed, stock=args.stock.read_bytes() if args.stock else None,
+              rim=args.rim.read_bytes() if args.rim else None,
               ran={} if args.coverage else None)
     results, ran = [], {}
     with ProcessPoolExecutor(args.jobs) as pool:

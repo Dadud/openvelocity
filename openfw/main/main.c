@@ -100,6 +100,19 @@ static u32 power_button_level(void)
 
 /* ---- back to the loader ------------------------------------------------------------- */
 
+/* The motor chip only passes the message below on and keeps its force until our restart cuts its power, so the
+ * effects go first. Without an answer we go anyway. */
+static int let_go(void)
+{
+    static u32 since;
+
+    if (!since) {
+        force_reset();
+        since = now_ms;
+    }
+    return !force_waiting() || now_ms - since >= 20u;
+}
+
 static void enter_loader(void)
 {
     static const u8 message[3] = {0x36, 0x02, 0x03};
@@ -107,7 +120,7 @@ static void enter_loader(void)
 
     usb_stop();
     settings_flush();
-    /* The motor chip and panel follow us into their own loaders, as with stock. */
+    /* The panel restarts into its loader on this, as with stock. */
     DMA_CCR(4) = 0;
     USART_CR3(USART1) = 0;
     wait_ms(3);
@@ -297,7 +310,9 @@ static void drop_stale(void)
 #define ALIGNED 0x20u
 #define ALIGNING 0x04u
 
-#define MOTOR_GAP_MS 4u        /* between messages to the motor chip. Stock leaves 0.4 ms (EV-226) */
+/* Between messages to the motor chip. Stock leaves 0.4 ms (EV-226), and the motor chip looks for one 18,000
+   times a second. A longer gap only makes the game's force late (EV-233). */
+#define MOTOR_GAP_MS 1u
 #define SETTINGS_MS 20u
 #define END_STOP_MAX 9500      /* stock's limit */
 #define GENTLE_MS 20000u       /* a third of the end-stop torque this long after aligning. Stock: 2 s */
@@ -858,7 +873,7 @@ int main(void)
         /* once a millisecond */
         now_ms++;
         WATCHDOG_KICK();
-        if (loader_wanted)
+        if (loader_wanted && let_go())
             enter_loader();
         own_buttons_poll();
         if (power_button_poll())

@@ -18,6 +18,7 @@ disagree, the one listed here wins; fix the other.
 | What is said on USB and between chips? | [protocol/](protocol/), [part 4](firmware/part4-main.md) for the main chip's links |
 | How does an update work, and what if it fails? | [Update sequence](protocol/firmware-update.md) |
 | How do we get back to stock? | [Recovery](recovery.md); tools and pads in [hardware recovery](hardware-recovery.md); reading the chips out in the [backup plan](backup-plan.md) |
+| What is unknown before the first flash? | [First flash](first-flash.md) |
 | What must our firmware always do? | [openfw/RULES](../openfw/RULES.md) |
 | How close is the simulation to the wheel? | [Fidelity](simulation/fidelity.md) |
 | Why was it done this way? | [decisions/](decisions/) |

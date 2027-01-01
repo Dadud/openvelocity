@@ -102,7 +102,7 @@ class Plant:
     def step(self, dt: float, request: float, hands: float = 0.0, enabled: bool = True) -> None:
         """Advance by dt seconds (100 us or less). `request` is torque in Nm, `hands` what the driver adds."""
         n = self.numbers
-        k, supply_r = n["torque_per_amp"], n["supply_resistance"]
+        k = n["torque_per_amp"]
         self.request = request
         limit = n["peak_torque"] / k
         wanted = max(-limit, min(limit, request / k)) if enabled and not self.fault else 0.0
@@ -119,6 +119,12 @@ class Plant:
             drive = self.current = 0.0   # switches open; what the real wheel does then is unknown
         self.torque = k * self.current
 
+        self.after(dt, drive * self.current, resistance * self.current ** 2, hands,
+                   1.0 if self.volts > BRAKE_ABOVE + 1.5 else 0.0)  # "24 plus a stored offset"; the offset is a guess
+
+    def after(self, dt: float, power: float, heat: float, hands: float, brake_share: float) -> None:
+        """What follows from the motor's torque and the electric power it took: movement, supply and heat."""
+        n = self.numbers
         # movement; friction can stop the wheel but never push it
         push = self.torque + hands - n["damping"] * self.speed
         free = self.speed + push / self.inertia * dt
@@ -127,15 +133,13 @@ class Plant:
         self.angle += self.speed * dt
 
         # supply rail; when the motor is pushed back it feeds power into the capacitors
-        power = drive * self.current + n["other_load"]
-        self.supply = max(0.0, min(n["supply_amps"], (n["supply_volts"] - self.volts) / supply_r))
-        brake = 0.0
-        if self.volts > BRAKE_ABOVE + 1.5:  # "24 plus a stored offset"; the offset is a guess
-            brake = self.volts / n["brake_resistance"]
-            self.brake_joules += self.volts * brake * dt
+        power += n["other_load"]
+        self.supply = max(0.0, min(n["supply_amps"], (n["supply_volts"] - self.volts) / n["supply_resistance"]))
+        brake = self.volts / n["brake_resistance"] * brake_share
+        self.brake_joules += self.volts * brake * dt
         flow = self.supply - brake - power / max(self.volts, 1.0)
         # implicit in the supply resistance, so small capacitors stay stable
-        stiff = 1 / supply_r if 0 < self.supply < n["supply_amps"] else 0.0
+        stiff = 1 / n["supply_resistance"] if 0 < self.supply < n["supply_amps"] else 0.0
         self.volts = max(0.0, self.volts + flow * dt / (n["capacitance"] + stiff * dt))
         self.lowest, self.highest = min(self.lowest, self.volts), max(self.highest, self.volts)
         self.low = self.low + dt if self.volts < UNDERVOLT else 0.0
@@ -145,7 +149,7 @@ class Plant:
             self.fault = ("supply too low" if self.low >= hold else "supply too high" if self.high >= hold
                           else "chips lose power" if self.volts < CHIPS_STOP else None)
 
-        self.temperature += (resistance * self.current ** 2 - (self.temperature - 25) / n["heat_resistance"]) \
+        self.temperature += (heat - (self.temperature - 25) / n["heat_resistance"]) \
             / n["heat_capacity"] * dt
         self.time += dt
 
@@ -155,6 +159,61 @@ class Plant:
         if self.keep:
             self.samples.append(sample)
         return sample
+
+
+@dataclass
+class ThreePhase(Plant):
+    """The same motor as three windings switched by a PWM stage, for a real motor program to control.
+
+    Currents and voltages are kept in the rotor's frame, scaled so that power and the numbers in `RANGES` mean the
+    same as in `Plant`: `current` is the part that makes torque, `field` the part along the magnets. Magnets of even
+    strength round the turn, equal inductance in every direction and ideal switches are assumed.
+    """
+    pairs: int = 5            # pole pairs; the program's own default
+    offset: float = 1.0       # rad, electrical: how the sensor happens to sit on the shaft
+    field: float = 0.0        # A
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        if self.numbers["torque_per_amp"] == RANGES["torque_per_amp"].likely:
+            # 7600 is the most the program asks for: 9.56 A by its own factor (A-53), 11.7 A in our scaling
+            self.numbers = {**self.numbers, "torque_per_amp": self.numbers["peak_torque"] / 11.7}
+
+    @property
+    def electrical(self) -> float:
+        return self.pairs * self.angle + self.offset
+
+    def drive(self, dt: float, duties: tuple[float, float, float] | None, hands: float, brake_share: float) -> None:
+        """Advance by one PWM round. `duties` is None while every switch is open."""
+        n, k = self.numbers, self.numbers["torque_per_amp"]
+        resistance = n["resistance"] * (1 + 0.0039 * (self.temperature - 25))
+        power = heat = 0.0
+        if duties is None:
+            self.current = self.field = 0.0      # the diodes end the current within a round or two; generating is not modelled
+        else:
+            a, b, c = (share * self.volts for share in duties)
+            alpha, beta = (2 * a - b - c) / math.sqrt(6), (b - c) / math.sqrt(2)
+            steps = 4
+            for i in range(steps):
+                angle = self.electrical + self.pairs * self.speed * dt * (i + 0.5) / steps
+                turn, slow = self.pairs * self.speed, n["inductance"] * steps / dt + resistance
+                along, across = (alpha * math.cos(angle) + beta * math.sin(angle), beta * math.cos(angle) - alpha * math.sin(angle))
+                hold = n["inductance"] * steps / dt
+                field = (hold * self.field + along + turn * n["inductance"] * self.current) / slow
+                current = (hold * self.current + across - turn * n["inductance"] * self.field - k * self.speed) / slow
+                self.field, self.current = field, current
+                power += (along * field + across * current) / steps
+                heat += resistance * (field ** 2 + current ** 2) / steps
+        self.torque = k * self.current
+        self.after(dt, power, heat, hands, brake_share)
+
+    def phases(self) -> tuple[float, float, float]:
+        """Current into each winding, A."""
+        angle = self.electrical
+        alpha = self.field * math.cos(angle) - self.current * math.sin(angle)
+        beta = self.field * math.sin(angle) + self.current * math.cos(angle)
+        a = alpha * math.sqrt(2 / 3)
+        return a, -a / 2 + beta / math.sqrt(2), -a / 2 - beta / math.sqrt(2)
 
 
 @dataclass

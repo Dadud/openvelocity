@@ -129,21 +129,22 @@ def test_every_control_can_be_bound(wheel, part):  # noqa: F811
             else:
                 assert got == {{"E2-": "#297", "E2+": "#298"}.get(label, label)}, name
             wheel.b.held = set()
-            wheel.run(75)
+            wheel.run(105)                       # longer than a dial rests
             assert wheel.game() == set(), name
 
 
 def test_each_dial_click_is_a_separate_key_press(wheel):  # noqa: F811
     bind(wheel, Bind("e1_right", "volume_up"), Bind("e1_left", "volume_down"))
-    came = packets(wheel, 200, dials=(3, 0))
-    assert [c for _, c in came] == [VOLUME_UP, 0] * 3
-    assert all(b - a >= 15 for (a, _), (b, _) in zip(came, came[1:])), came and wheel.game() == set()
+    came = packets(wheel, 200, dials=(4, 0))       # the rim says so eight times (EV-245); it is one click
+    assert [c for _, c in came] == [VOLUME_UP, 0]
+    assert came[1][0] - came[0][0] >= 15 and wheel.game() == set()
     wheel.run(10, dials=(-1, 0))
     assert media(wheel) == VOLUME_DOWN
     wheel.run(60)
     assert media(wheel) == 0
-    spin = packets(wheel, 1150, dials=(100, 0))
-    assert [c for _, c in spin] == [VOLUME_UP, 0] * 20  # it doesn't go on for ever
+    wheel.run(50)
+    spin = [c for _ in range(4) for _, c in packets(wheel, 105, dials=(100, 0))]
+    assert spin == [VOLUME_UP, 0] * 4
 
 
 def test_media_keys_get_through_while_the_wheel_moves(wheel):  # noqa: F811

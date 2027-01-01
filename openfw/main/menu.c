@@ -96,6 +96,7 @@ static void show(void)
     display_set(PROFILE_TEXT, digit << 8 | 0xFFu);
     display_set(PROFILE_NAME, digit << 8 | 0xFFu);
     display_set(PROFILE_ICON, 208u + settings.active);
+    display_set(DASH_ROTATION_HIGH, 0);  /* the dash reads both words as one number (EV-247) */
     display_set(DASH_ROTATION, p->rotation);
     display_set(ROTATION_VALUE, p->rotation);
     display_set(FORCE_VALUE, p->force);

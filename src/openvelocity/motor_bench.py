@@ -19,8 +19,9 @@ from .thumb_sim import ThumbSim, load_words, to_float
 
 BASE = 0x08006000
 PART = slice(0x2C000, 0x39000)  # the motor program inside a base file
-FULL = 6000                     # largest force the start-up code allows
-PASS_MS = 2                     # the force loop runs on every second 1 ms tick
+FULL = 7600                     # largest force the start-up code allows (EV-241)
+TICKS = 2                       # the force loop runs on every second tick of 0.1 ms (EV-241)
+PASS_MS = TICKS / 10
 CURRENT_RATE = 18_000           # current steps a second, inferred from the settings
 SCRATCH = 0x20005000
 
@@ -79,9 +80,9 @@ class MotorBench:
             store(a + i, 1, v >> 8 * i & 0xFF) for i in range(n)][0]
         for routine, source, target, size in b.copies:
             s.call(routine, source, target, size)
-        self.ms = 30_000
+        self.ticks = 30_000
         self.put(0x20000010, FULL)
-        self.put(0x20000018, self.ms)
+        self.put(0x20000018, self.ticks)
         self.put(0x200001CD, 1, 1)  # drive on
         self.put(0x20000030, 1, 1)
         self.put(b.state + 0x150, 1500, 2)  # the start-up step limit for the current target
@@ -119,8 +120,8 @@ class MotorBench:
 
     def tick(self) -> int:
         """One pass of the force loop. Returns the force it asks for."""
-        self.ms += PASS_MS
-        self.put(0x20000018, self.ms)
+        self.ticks += TICKS
+        self.put(0x20000018, self.ticks)
         self.sim.writes.clear()
         self.sim.call(self.build.loop)
         return self.get(0x14E)
@@ -145,7 +146,7 @@ class MotorBench:
 class Hit:
     before: int          # requested force on the straight
     relaxed: bool        # whether the relax feature was holding it at 0
-    asked: list[int]     # requested force after each 2 ms pass
+    asked: list[int]     # requested force after each 0.2 ms pass
     target: list[int]    # current target after each 1/18000 s step
 
     @property
@@ -160,22 +161,23 @@ class Hit:
         return next(i for i, v in enumerate(self.target) if (v - start) / change >= 0.9) / CURRENT_RATE * 1000
 
 
-def kerb_hit(program: bytes, *, straight: int = 0, kerb: int = 10_000, ramp_ms: int = 0,
-             idle_ms: int = 1500, hit_ms: int = 80) -> Hit:
+def kerb_hit(program: bytes, *, straight: int = 0, kerb: int = 10_000, ramp_ms: float = 0,
+             idle_ms: float = 150, hit_ms: float = 20) -> Hit:
     bench = MotorBench(program)
     bench.level(straight)
-    for _ in range(idle_ms // PASS_MS):
+    for _ in range(round(idle_ms / PASS_MS)):
         bench.tick()
     before, relaxed = bench.get(0x14E), bench.relaxed
     asked: list[int] = []
     for _ in range(10):  # settle on the force before the hit
         bench.current_step()
     target = [bench.current_step()]
-    for i in range(hit_ms // PASS_MS):
+    steps = CURRENT_RATE * PASS_MS / 1000
+    for i in range(round(hit_ms / PASS_MS)):
         part = min(1.0, (i + 1) * PASS_MS / ramp_ms) if ramp_ms else 1.0
         bench.level(int(straight + (kerb - straight) * part))
         asked.append(bench.tick())
-        target += [bench.current_step() for _ in range(CURRENT_RATE * PASS_MS // 1000)]
+        target += [bench.current_step() for _ in range(round((i + 1) * steps) - round(i * steps))]
     return Hit(before, relaxed, asked, target)
 
 
@@ -185,8 +187,8 @@ def main() -> int:
     print("build         from     to  ramp  relaxed  force before  largest jump  90% after")
     for path in parser.parse_args().files:
         program = path.read_bytes()[PART]
-        for start, end in ((0, 10_000), (100, 10_000), (6000, 10_000), (6000, -10_000)):
-            for ramp in (0, 10, 20, 50):
+        for start, end in ((0, 10_000), (70, 10_000), (6000, 10_000), (6000, -10_000)):
+            for ramp in (0, 2, 5, 10, 20):
                 hit = kerb_hit(program, straight=start, kerb=end, ramp_ms=ramp)
                 print(f"{identify(program).name:<10} {start:>7} {end:>6}  {ramp:>2}ms  {'yes' if hit.relaxed else 'no':>7}"
                       f"  {hit.before / FULL:>11.1%}  {hit.jump / FULL:>11.1%}  {hit.rise_ms:>6.1f} ms")

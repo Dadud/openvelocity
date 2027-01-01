@@ -1,6 +1,7 @@
 # Rim, standard and F1 style
 
-Read from the stock programs (EV-251, EV-253). Nothing here has been seen on a wheel. The functions are in
+Read from the stock programs (EV-251, EV-253). The standard rim's program also runs on a simulated chip (EV-244, `stock-rim`).
+Nothing here has been seen on a wheel. The functions are in
 [rim.tsv](functions/rim.tsv) and [rim-f1.tsv](functions/rim-f1.tsv).
 
 ## Chip
@@ -13,8 +14,10 @@ button routine.
 One task does all of this every 6 library ticks, about 3.75 ms (tick length inferred):
 
 - Buttons, straight from the pins.
-- Two paddles on converter channels 9 and 12, averaged over 30 readings.
-- Two dials, counted by timers 3 and 4 and reported every 11 rounds.
+- Two paddles on converter channels 9 and 12. The program averages 30 places but only 6 are ever filled, so it sends a fifth of the
+  reading, 0 to 819.
+- Two dials, counted by timers 3 and 4 over 11 rounds. Each movement is then repeated in 8 to 14 messages, so the base has to count it
+  once (EV-245).
 - 20 lights on PA3, only sent when something changed.
 
 ## Messages

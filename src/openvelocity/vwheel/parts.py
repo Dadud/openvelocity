@@ -97,7 +97,38 @@ def u16(data: bytes) -> int:
 
 
 COUNTS_PER_RAD = 45.5 * 180 / math.pi
-FORCE_PASS, REFRESH = 2 * MS, 10 * MS   # EV-187
+FORCE_PASS = REFRESH = MS              # stock's own program takes a new force every 1 ms (EV-241)
+
+
+# What stock's motor program makes of each force (EV-241, EV-242). Shares are of its own limit, 7600 units.
+GAME_FULL = 0.891                       # what a constant force of 10000 settles at, at strength 100
+SMOOTH_NEW = (0.93855, -1.763, 1.14042, -0.28037)   # its smoothing, a step every REFRESH; fitted to its answer to a sudden change
+SMOOTH_OLD = (1.96671, -1.3313, 0.32899)
+SOFT_START = 2000 * MS                  # a third of the force for this long after the center is found
+RELAX, WAKE = 80 / 7600, 300 / 7600     # below the first for 0.1 s, standing still: no force until above the second
+STILL = 100 / 65536 * math.tau          # how still, as an angle; the program's unit is inferred
+SLIDER_SPRING, SPRING_MOST = 0.509, 0.85          # per rad with the slider at 100, and where it stops growing
+DRAG, SLIDER_DRAG = 0.0008, 0.0156                # per rad/s: always there, and added with the damper slider at 100
+GAME_DRAG = {9: 0.0039, 11: -0.0047}              # per rad/s at 10000. Yes, stock's friction effect eases the drag
+
+
+def eased(level: float) -> float:
+    """Stock's curve for a constant force: small ones one and a half times as strong, large ones half as steep."""
+    size = abs(level)
+    return math.copysign(1.5 * size if size <= 0.5 else 0.75 + (size - 0.5) / 2, level)
+
+
+class Smoothing:
+    """Goes most of the way at once, about a tenth too far after 4 ms, and is back within 1% after 20 ms."""
+
+    def __init__(self) -> None:
+        self.new, self.old = [0.0] * 4, [0.0] * 3       # latest first
+
+    def step(self, wanted: float) -> float:
+        self.new = [wanted, *self.new[:3]]
+        now = sum(a * b for a, b in zip(SMOOTH_NEW, self.new)) + sum(a * b for a, b in zip(SMOOTH_OLD, self.old))
+        self.old = [now, *self.old[:2]]
+        return now
 
 
 class MotorChip:
@@ -120,7 +151,6 @@ class MotorChip:
         self.speed: Callable[[], float] = lambda: 0.0
         self.pedals = (0, 0, 0)
         self.log: list[tuple[int, bytes]] = []
-        self.loader = False
         self._epoch = 0
         self.every = status_every
         self.power(False)
@@ -132,11 +162,13 @@ class MotorChip:
         self.counter: int | None = None
         self.effects: dict[int, dict] = {}
         self.settings: bytes | None = None
-        self.gain, self.enabled, self.paused = 1.0, True, False
+        self.enabled, self.paused = True, False
+        self.smoothing, self.smooth = Smoothing(), 0.0
+        self.aligned_at = self.moved_at = 0
+        self.rest, self.relaxed = 0.0, False
         self.raw = self.request = self.held = 0.0   # share of full force, -1 to 1
         self.panel_bits, self.panel_time = bytes(5), 0
         self.heard_at = self.world.now
-        self.loader = False
         if on:
             epoch = self._epoch
             self._repeat(epoch, self.every, self.report)
@@ -145,7 +177,7 @@ class MotorChip:
 
     def _repeat(self, epoch: int, period: int, action: Callable[[], None]) -> None:
         def again() -> None:
-            if epoch == self._epoch and not self.loader:
+            if epoch == self._epoch:
                 action()
                 self.world.after(period, again)
         self.world.after(period, again)
@@ -167,9 +199,7 @@ class MotorChip:
         self.log.append((self.world.now, m))
         self.heard_at = self.world.now
         if m[:3] == b"\x36\x02\x03":
-            self.panel.send(m[:3])
-            self.loader = True
-            self.request = self.raw = 0.0
+            self.panel.send(m[:3])       # and nothing else: the force stays until the power goes (EV-235)
         elif m[:2] == b"\x45\x0f" and not self.aligned and not self.aligning:
             self.aligning = True
             epoch = self._epoch
@@ -186,6 +216,7 @@ class MotorChip:
 
     def _found(self) -> None:
         self.aligning, self.aligned = False, True
+        self.aligned_at = self.world.now
 
     # -- effects ------------------------------------------------------------------------
     def act(self, m: bytes) -> None:
@@ -223,15 +254,19 @@ class MotorChip:
                     self.effects.clear()
             self.enabled = {1: True, 2: False}.get(slot, self.enabled)
             self.paused = {5: True, 6: False}.get(slot, self.paused)
-        elif kind == 13:
-            self.gain = m[1] / 255
+        # 13, the game's overall gain, changes nothing in stock's motor program (EV-242)
+
+    def playing(self, e: dict) -> bool:
+        if "since" not in e or "type" not in e:
+            return False
+        ms = (self.world.now - e["since"]) / MS
+        return e["duration"] == 0x7FFF or e["repeats"] == 255 or ms < e["duration"] * max(1, e["repeats"])
 
     def play(self, e: dict) -> float:
-        if "since" not in e or "type" not in e:
+        """An effect that depends on time alone, as a share of a full constant force."""
+        if not self.playing(e):
             return 0.0
         ms = (self.world.now - e["since"]) / MS
-        if e["duration"] != 0x7FFF and e["repeats"] != 255 and ms >= e["duration"] * max(1, e["repeats"]):
-            return 0.0
         kind, level = e["type"], 0.0
         if kind == 1:
             level = e.get("constant", 0)
@@ -241,36 +276,59 @@ class MotorChip:
         elif kind <= 7:
             size, offset, phase, period = e.get("periodic", (0, 0, 0, 1))
             at = (ms / period + phase / 36000) % 1
-            level = offset + size * (1 if at < 0.5 else -1, math.sin(2 * math.pi * at), 1 - 4 * abs(at - 0.5),
-                                     2 * at - 1, 1 - 2 * at)[kind - 3]
+            # Stock doubles the offset of every wave, and the whole square wave. It plays 6 falling and 7 rising.
+            level = 2 * offset + size * (1 if at < 0.5 else -1, math.sin(2 * math.pi * at), 1 - 4 * abs(at - 0.5),
+                                         1 - 2 * at, 2 * at - 1)[kind - 3]
+            level *= 2 if kind == 3 else 1
         else:
-            offset, right, left, most_right, most_left, dead = e.get("condition", {}).get(0, (0, 0, 0, 0, 0, 0))
-            half = math.radians(u16(self.settings[4:]) / 2) if self.settings else math.radians(450)
-            # Position and speed scales aren't known: full scale is half the rotation, and 20 rad/s.
-            value = {8: self.angle() / half, 9: self.speed() / 20, 10: 0.0, 11: math.copysign(1, self.speed()) if abs(self.speed()) > 0.1 else 0}[kind]
-            value = value * 10000 - offset
-            value = 0 if abs(value) <= dead else value - math.copysign(dead, value)
-            # position grows to the left here, as in the motor chip's count
-            level = -max(-most_left, min(most_right, value * (right if value > 0 else left) / 10000))
-        if kind <= 7 and "envelope" in e:
+            return 0.0
+        if "envelope" in e:
             first, last, rise, fall = e["envelope"]
             whole = abs(level)
             if rise and ms < rise:
                 level = math.copysign(first + (whole - first) * ms / rise, level)
             elif fall and e["duration"] != 0x7FFF and ms > e["duration"] - fall:
                 level = math.copysign(whole + (last - whole) * (ms - e["duration"] + fall) / fall, level)
-        return level / 10000 * e["gain"]
+        level *= e["gain"] / 10000
+        return eased(level) if kind == 1 else level
+
+    def resist(self) -> float:
+        """Springs and drag. Each of stock's sliders works alone and also scales the game's effect of its kind."""
+        half = math.radians(u16(self.settings[4:]) / 2) if self.settings else math.radians(450)
+        damper, slider = (self.settings[9] / 100, self.settings[10] / 100) if self.settings else (0.0, 0.0)
+        angle, speed, spring, drag = self.angle(), self.speed(), None, DRAG + SLIDER_DRAG * damper
+        if self.enabled and not self.paused:
+            for e in self.effects.values():
+                if not self.playing(e) or e["type"] < 8:
+                    continue
+                offset, right, left, _, _, dead = e.get("condition", {}).get(0, (0, 0, 0, 0, 0, 0))
+                if e["type"] == 8:          # stock doesn't keep to the effect's own limits (EV-242)
+                    value = angle / half * 10000 - offset
+                    value = 0 if abs(value) <= dead else value - math.copysign(dead, value)
+                    spring = (spring or 0.0) - value / 1e4 * (right if value > 0 else left) / 1e4 * e["gain"] * GAME_FULL
+                else:                       # 10, inertia, does nothing
+                    drag += GAME_DRAG.get(e["type"], 0.0) * (right if speed > 0 else left) / 1e4 * e["gain"] * damper
+        if spring is None:                  # a game's spring takes the place of the slider's
+            spring = -max(-SPRING_MOST, min(SPRING_MOST, SLIDER_SPRING * angle))
+        return spring * slider - drag * speed
 
     def force(self) -> None:
         silent = self.forget_after is not None and self.world.now - self.heard_at > self.forget_after
         if not self.aligned or not self.settings or silent:
             self.request = self.raw = 0.0
+            self.smoothing, self.smooth = Smoothing(), 0.0
             return
-        if self.world.now % REFRESH < FORCE_PASS:
-            self.raw = sum(self.play(e) for e in self.effects.values()) if self.enabled and not self.paused else 0.0
-        wanted = max(-1.0, min(1.0, self.raw * self.gain)) * self.settings[7] / 100
-        self.held += (wanted - self.held) * 0.84          # first pass reaches 84% (EV-186)
-        self.request = max(-1.0, min(1.0, self.held + s16(self.settings[2:]) / 10000))
+        self.raw = sum(self.play(e) for e in self.effects.values()) if self.enabled and not self.paused else 0.0
+        self.smooth = self.smoothing.step(self.raw)
+        wanted = (self.smooth * GAME_FULL + self.resist()) * self.settings[7] / 100 + s16(self.settings[2:]) / 10000
+        wanted = max(-1.0, min(1.0, wanted))
+        if self.world.now - self.aligned_at < SOFT_START:
+            wanted /= 3
+        if abs(wanted) > (WAKE if self.relaxed else RELAX) or abs(self.angle() - self.rest) > STILL:
+            self.relaxed, self.moved_at, self.rest = False, self.world.now, self.angle()
+        elif self.world.now - self.moved_at >= 100 * MS:
+            self.relaxed = True
+        self.request = 0.0 if self.relaxed else wanted
 
 
 class Radio:

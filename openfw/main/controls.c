@@ -29,16 +29,29 @@ static struct press binds[BINDS], openers[2], power;
 static struct keys game;
 static u32 buttons[4], media;
 static s32 clicks[2];          /* E1, E2 */
+static u8 dial_rest[2];        /* ms in which a dial that just clicked is not heard */
 static u8 toggle_used;
 
 const struct keys *controls_game(void) { return &game; }
 const u32 *controls_buttons(void) { return buttons; }
 u32 controls_media(void) { return media; }
 
+/* The rim repeats each movement for some 40 ms, and one click can fall into two such rounds (EV-245).
+   Stock hears a dial once in 100 ms too. */
+#define DIAL_REST_MS 100u
+
 void controls_dials(s32 e1, s32 e2)
 {
-    clicks[0] += e1;
-    clicks[1] += e2;
+    s32 moved[2];
+    u32 i;
+
+    moved[0] = e1;
+    moved[1] = e2;
+    for (i = 0; i < 2u; i++)
+        if (moved[i] && !dial_rest[i]) {
+            clicks[i] += moved[i] > 0 ? 1 : -1;
+            dial_rest[i] = DIAL_REST_MS;
+        }
 }
 
 static void act(u32 job, u32 control)
@@ -221,7 +234,11 @@ void controls_poll(const struct keys *held)
     }
 
     menu_poll(held, clicks);
-    clicks[0] = clicks[1] = 0;
+    for (i = 0; i < 2u; i++) {
+        clicks[i] = 0;
+        if (dial_rest[i])
+            dial_rest[i]--;
+    }
     menu_takes(&taken); /* it may have opened just now */
     game.w[0] &= ~taken.w[0];
     game.w[1] &= ~taken.w[1];

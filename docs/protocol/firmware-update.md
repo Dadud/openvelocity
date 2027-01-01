@@ -181,12 +181,14 @@ python -m openvelocity.installer generated/openfw/main.bin --fault cut
 `python -m openvelocity.vwheel.install generated/openfw --cut` plays the same against the virtual wheel, where the
 tool has to find everything out over USB (EV-220). `--faults` tries power cuts, a crashed app, and lost or damaged
 messages, and then does only what the tool says. That was enough every time, except when a power cut hits the first
-page and the loader neither keeps its note nor listens to View (EV-221). Without `--stock FILE`, our own program behind stock's USB number plays stock.
+page and the loader neither keeps its note nor listens to View (EV-221). With `--stock FILE` the wheel starts out with the real
+stock programs, and stock goes into update mode and comes back by itself (EV-230). Without it, our own program behind stock's USB number
+plays stock. `--silent` is a loader that never answers (EV-231).
 
 What has to be known before it may meet a real wheel (EV-198):
 
 1. Does the base loader answer every packet? If it doesn't, the tool stops right after the erase, and
-   the stock Tuner has to put stock back.
+   the stock Tuner has to put stock back, and the tool says so. Simulated: that works (EV-231).
 2. Does the loader stay in update mode after a power cut, and does holding View open it when the main program is damaged?
-3. Which stock version a wheel runs. Ours names itself ([decision 0009](../decisions/0009-recognising-our-firmware.md)); the virtual wheel assumes 1.92 for stock.
+3. Which stock version a wheel runs. Ours names itself ([decision 0009](../decisions/0009-recognising-our-firmware.md)); stock's version is its USB release number (EV-073), and the tool refuses any but 1.92.
 4. The owner's yes for each flash. Decision 0003 is accepted but leaves flashing to a review of its own.

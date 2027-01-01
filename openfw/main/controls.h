@@ -41,7 +41,7 @@ static inline int is_dial(u32 n) { return n >= E2_LEFT && n <= E1_RIGHT; }
 static inline int is_toggle(u32 n) { return n >= FIRST_TOGGLE && n < FIRST_PANEL; }
 static inline int is_button(u32 n) { return n && n <= CONTROLS && !is_dial(n) && !is_toggle(n); }
 
-/* A new rim message: clicks of the two dials since the last one. */
+/* A new rim message: how the two dials moved lately. The same movement comes in several messages. */
 void controls_dials(s32 e1, s32 e2);
 /* Call every millisecond with everything that is held or switched on. */
 void controls_poll(const struct keys *held);

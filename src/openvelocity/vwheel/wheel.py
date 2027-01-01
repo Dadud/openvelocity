@@ -8,12 +8,15 @@ No device access. What each run could not show is in `World.missing` and `World.
 """
 from __future__ import annotations
 
+from .ch32 import StockRim
+from .ch58 import StockRadio
 from .f103 import Chip
 from .i2c import AUTHENTICATION, HEADPHONES, ConsoleChip, Headphones
 from ..updater_sim import MOTOR, Loader
 from .loader import BaseLoader
-from .parts import MotorChip, Port, Radio, Screen, Wire, join
-from .physics import Hands, Plant
+from .parts import SOFT_START, MotorChip, Port, Radio, Screen, Wire, join
+from .n32 import StockMotor
+from .physics import Hands, Plant, ThreePhase
 from .usb import Computer
 from .world import MS, US, World
 
@@ -27,12 +30,23 @@ PANEL_BUTTONS = {"T1": ("B", 14), "T2": ("B", 4), "T3": ("B", 5), "T4": ("B", 6)
 class Wheel:
     def __init__(self, panel: bytes, main: bytes, *, seed: int = 0, quantum: int = 20 * US, strict: bool = True,
                  plant: Plant | None = None, hands: Hands | None = None, forget_after: int | None = None,
-                 link: dict | None = None, loader: Loader = Loader(), aligns_in: int = 1500 * MS, console_chip: bool = False, **chip):
+                 link: dict | None = None, loader: Loader = Loader(), aligns_in: int = 1500 * MS, console_chip: bool = False,
+                 motor_program: bytes | None = None, calibrated: bool = True,
+                 radio_program: bytes | None = None, rim_program: bytes | None = None, **chip):
         self.world = w = World(seed, quantum, strict)
         self.panel, self.main = Chip(w, "panel", panel, **chip), Chip(w, "main", main, **chip)
-        self.motor = MotorChip(w, forget_after=forget_after, aligns_in=aligns_in)
-        self.radio, self.screen = Radio(w), Screen(w)
-        self.plant, self.hands = plant or Plant(), hands or Hands()
+        self.radio: Radio | StockRadio = StockRadio(w, radio_program) if radio_program else Radio(w)
+        self.rim = StockRim(w, rim_program, self.radio) if rim_program and isinstance(self.radio, StockRadio) else None
+        self.screen = Screen(w)
+        self.plant, self.hands = plant or (ThreePhase() if motor_program else Plant()), hands or Hands()
+        self.motor: MotorChip | StockMotor       # the stand-in, or stock's own motor program on a simulated chip
+        if motor_program:
+            self.motor = StockMotor(w, motor_program, self.plant,
+                                    lambda: self.hands.torque(self.plant.angle, self.plant.speed))
+            if calibrated:
+                self.motor.calibrate()
+        else:
+            self.motor = MotorChip(w, forget_after=forget_after, aligns_in=aligns_in)
         self.computer = Computer(self.main)
         self.headphones = self.main.i2c.parts[HEADPHONES] = Headphones()
         self.main.sound.pace = lambda: bool(self.headphones.settings.get(6, 0) & 1)   # it leads, or it waits
@@ -42,11 +56,17 @@ class Wheel:
         self.dial2 = 0
         self.lights: list[tuple[int, bytes]] = []
         usart = self.main.usarts
-        self.motor_wires = join(usart[0x40013800], self.motor.main, **(link or {}))
-        self.radio_wires = join(usart[0x40004800], self.radio.port)
+        if isinstance(self.motor, StockMotor):
+            self.motor_wires = self.motor.connect(usart[0x40013800], self.panel.usarts[0x40004400], **(link or {}))
+        else:
+            self.motor_wires = join(usart[0x40013800], self.motor.main, **(link or {}))
+            self.panel_wires = join(self.panel.usarts[0x40004400], self.motor.panel)
+            self.motor.angle, self.motor.speed = (lambda: self.plant.angle), (lambda: self.plant.speed)
+        if isinstance(self.radio, StockRadio):
+            self.radio_wires = self.radio.connect(usart[0x40004800])
+        else:
+            self.radio_wires = join(usart[0x40004800], self.radio.port)
         self.screen_wires = join(usart[0x40004400], self.screen.port)
-        self.panel_wires = join(self.panel.usarts[0x40004400], self.motor.panel)
-        self.motor.angle, self.motor.speed = (lambda: self.plant.angle), (lambda: self.plant.speed)
         self.main.pins, self.panel.pins = self._main_pin, self._panel_pin
         self.main.analog = lambda channel: 5 if "POWER" in self.held else 3000
         self.main.pin_changed = self._rails
@@ -86,8 +106,11 @@ class Wheel:
         if not self.powered:
             return
         peak = self.plant.numbers["peak_torque"]
-        self.plant.step(PLANT_STEP / 1e12, self.motor.request * peak,
-                        self.hands.torque(self.plant.angle, self.plant.speed), self.motor.on and not self.motor.loader)
+        if isinstance(self.motor, StockMotor):
+            self.motor.coast(PLANT_STEP)
+        else:
+            self.plant.step(PLANT_STEP / 1e12, self.motor.request * peak,
+                            self.hands.torque(self.plant.angle, self.plant.speed), self.motor.on)
         self._count += 1
         if self._count % 10 == 0:
             self.plant.record()
@@ -105,7 +128,7 @@ class Wheel:
         """Plug in, press the power button, and let go once the wheel is on."""
         self.power().run(50)
         self.held.add("POWER")
-        self.until(lambda: self.motor.on, 1000)
+        self.until(lambda: self.motor.on, 5000)
         self.held.discard("POWER")
         return self
 
@@ -115,6 +138,11 @@ class Wheel:
         done = self.until(lambda: self.motor.aligned and self.computer.ready_at is not None, limit_ms)
         self.run(30)
         return done
+
+    def full_force(self) -> Wheel:
+        """Wait out the first 2 s after the center is found, when the motor chip gives a third of every force."""
+        self.world.run(max(0, self.motor.aligned_at + SOFT_START + 10 * MS - self.world.now))
+        return self
 
     def run(self, ms: float) -> Wheel:
         self.world.run(round(ms * MS))

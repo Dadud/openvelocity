@@ -39,6 +39,9 @@ All four run at 921,600 baud.
 - **Missing parts:** a part that isn't refreshed for 200 messages becomes zeros, about a second or two (inferred).
 - **Something else in its place:** a phone message goes out once instead (`50` to `52`), and `82 05 77` when a rim is paired.
 
+**Run on a simulated chip** (EV-240): `python -m openvelocity.vwheel generated/openfw stock-radio --stock FILE`. Every 5 ms with a rim,
+every 6.25 ms without. The main chip's port is set to 909,090 baud, near enough to 921,600.
+
 ## Link to the rim
 
 Not Bluetooth, but the maker's own 2.4 GHz mode (EV-251). The rim sends 16 bytes every 5 ms, and the base answers with
