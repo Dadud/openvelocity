@@ -67,11 +67,10 @@ def cmd_doctor(args) -> int:
 
 
 def cmd_companion(args) -> int:
-    from . import companion, health, wheel, wheel_info
+    from . import companion, health, race_reports, wheel, wheel_info
     from pathlib import Path
 
     latest = companion.Latest()
-    reader = None
     store = None
     if args.simulate:
         from .open_wheel import SettingsStore, SimulatedWheel
@@ -81,10 +80,15 @@ def cmd_companion(args) -> int:
         found = wheel.find_wheel()
     except wheel.WheelError:
         found = None
+    readers = []
     if found is not None:
-        reader = companion.ReaderThread(
-            wheel.read_reports(found, timeout_ms=100), latest)
-        reader.start()
+        ours = found.program != "stock"
+        readers.append(companion.ReaderThread(wheel.read_reports(found, timeout_ms=100), latest, ours))
+        if path := wheel.media_path(found):
+            readers.append(companion.ReaderThread(
+                wheel.read_path(path, race_reports.MEDIA_LENGTH, timeout_ms=100), latest, ours, extra=True))
+        for reader in readers:
+            reader.start()
     else:
         latest.set_error("wheel not connected; versions and health still work")
     dash = Path(args.dash) if args.dash else None
@@ -100,7 +104,7 @@ def cmd_companion(args) -> int:
         pass
     finally:
         server.server_close()
-        if reader is not None:
+        for reader in readers:
             reader.stop()
     return 0
 
