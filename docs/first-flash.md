@@ -22,7 +22,7 @@ what brings stock back. So **number 2 matters most**.
 
 | # | Unknown | What we have | What would settle it |
 |---|---|---|---|
-| 5 | Does our program start on the real chip? | Starts in simulation from the clock the pedals loader leaves and from stock's 216 MHz, for all three chip kinds stock knows (EV-237). The real chip's marking is unread (A-01, A-02) | **Settled** on 2027-01-01: it starts (EV-347). **USB didn't**, fixed in 0.1.1 (EV-348) and not yet seen on the wheel |
+| 5 | Does our program start on the real chip? | Starts in simulation from the clock the pedals loader leaves and from stock's 216 MHz, for all three chip kinds stock knows (EV-237). The real chip's marking is unread (A-01, A-02) | **Settled** on 2027-01-01: it starts (EV-347). **USB didn't**, fixed since 0.1.1 (EV-348) and not yet seen on the wheel |
 | 6 | Does the real radio get on with our program? | Yes in simulation, with the radio's and the rim's own programs: rim and pedals arrive as they should (EV-240, EV-244). The radio maker's library and the pedals are stand-ins (A-54) | **The next flash**: without USB nobody could see what arrived (EV-347) |
 | 7 | Does the real screen? | Commands copied from what stock sends, a stand-in answers. Its pages were drawn with our values from the owner's files (EV-247) | **Settled** for the dash on 2027-01-01 (EV-347). The menu pages weren't opened |
 | 8 | Are the two flash pages we save settings in free? | Nothing in stock's main program or most of the loader uses them (A-25) | **A probe**, or the first flash. If not free: our settings are lost, or the loader loses something of its own |

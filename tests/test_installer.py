@@ -25,6 +25,15 @@ PROGRAM = made_up(1, 1200)
 PACKAGE = StockPackage(bytes(i * 31 % 251 for i in range(0x48000)) + made_up(2, 1500))
 
 
+def named(version):
+    words = made_up(1, 1200)[:-4]
+    body = words[:400] + identity.Firmware(version, True).encode() + words[400 + identity.SIZE:]
+    total = 0x811C9DC5
+    for i in range(0, len(body), 4):
+        total = (total ^ int.from_bytes(body[i:i + 4], "little")) * 0x01000193 & 0xFFFFFFFF
+    return body + total.to_bytes(4, "little")
+
+
 class Setup:
     def __init__(self, tmp_path, loader=Loader(), program=PROGRAM):
         self.note = tmp_path / "update.json"
@@ -246,13 +255,6 @@ def test_a_wheel_that_only_had_to_restart_is_not_written_again(wheel):
 
 
 def test_another_build_than_the_one_sent_is_noticed(tmp_path):
-    def named(version):
-        words = made_up(1, 1200)[:-4]
-        body = words[:400] + identity.Firmware(version, True).encode() + words[400 + identity.SIZE:]
-        total = 0x811C9DC5
-        for i in range(0, len(body), 4):
-            total = (total ^ int.from_bytes(body[i:i + 4], "little")) * 0x01000193 & 0xFFFFFFFF
-        return body + total.to_bytes(4, "little")
     wheel = Setup(tmp_path, program=named((0, 1, 0)))
     wheel.tool().install()
     assert "Done. The wheel runs OpenVelocity 0.1.0 (test build)." in wheel.said

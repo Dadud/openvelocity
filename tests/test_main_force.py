@@ -515,8 +515,10 @@ def swing(rig, degrees, ms, times):
 def test_a_swing_no_hand_makes_is_calmed(rig, degrees, ms, guarded):
     """25 percent strength and damping by default. Rough road is too narrow to count, a driver too slow."""
     rig.run(560)
-    swing(rig, degrees, ms, 8)
-    strength, damping = [f[7] for f in rig.settings], [f[9] for f in rig.settings]
+    swing(rig, degrees, ms, 5)
+    assert (min([25] + [f[7] for f in rig.settings]), max([25] + [f[9] for f in rig.settings])) == (25, 100 if guarded else 25)
+    swing(rig, degrees, ms, 5)                     # damping alone wasn't enough
+    strength, damping = [f[7] for f in rig.settings] or [25], [f[9] for f in rig.settings] or [25]
     assert (min(strength), max(damping)) == ((12, 100) if guarded else (25, 25))
     rig.run(1700)
     assert (rig.settings[-1][7], rig.settings[-1][9]) == (25, 25)

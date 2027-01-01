@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
-from openvelocity import dashboard, dgus_catalog
+from openvelocity import dashboard
 
 SIZE = (854, 480)
 LIBRARY = 48                       # stock's pages use 16 and 23 only
@@ -341,15 +341,6 @@ def design() -> tuple[dict[int, Image.Image], dict[int, list[bytes]]]:
     return pictures, pages
 
 
-def new_show(show: bytes, pages: dict[int, list[bytes]]) -> bytes:
-    """The owner's page file with these pages replaced and every other page as it was."""
-    parsed = dgus_catalog.parse_show(show)["pages"]
-    old = [[show[c["offset"]:c["offset"] + 32] for c in p["controls"]] for p in parsed]
-    if dashboard.encode_show(show, old) != show:
-        raise ValueError("this page file isn't laid out like the ones we know")
-    return dashboard.encode_show(show, [pages.get(i, records) for i, records in enumerate(old)])
-
-
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("out", type=Path)
@@ -367,10 +358,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     firmware = args.archive / "firmware"
     show, start = (firmware / "14ShowFile.bin").read_bytes(), (firmware / "22_Config.bin").read_bytes()
-    used = {c["vp"] for p in dgus_catalog.parse_show(show)["pages"] for c in p["controls"]}
-    if ALWAYS in used or any(start[2 * ALWAYS:2 * ALWAYS + 2]):
+    if dashboard.in_use(show, start, ALWAYS):
         parser.exit(1, f"variable {ALWAYS:#x} is in use in these files\n")
-    (args.out / "14ShowFile.bin").write_bytes(new_show(show, pages))
+    (args.out / "14ShowFile.bin").write_bytes(dashboard.new_show(show, pages))
     print("14ShowFile.bin: pages " + ", ".join(map(str, sorted(pages))) + " are ours. 22_Config.bin needs no change")
     return 0
 

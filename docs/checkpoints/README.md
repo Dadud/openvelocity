@@ -104,3 +104,4 @@ without editing the same lines.
 - [2027-01-01: firmware, our tool wrote to the real wheel](2027-01-01-firmware-stock-with-our-tool.md)
 - [2027-01-01: firmware, the install tool hears the wheel](2027-01-01-firmware-tool-hears-the-wheel.md)
 - [2027-01-01: firmware, USB fix, truer force and a look of our own](2027-01-01-firmware-usb-force-and-screen.md)
+- [2027-01-01: firmware, one file with everything](2027-01-01-firmware-one-file.md)

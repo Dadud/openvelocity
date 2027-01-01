@@ -8,6 +8,8 @@ established by these encoders and no device write is performed here.
 from collections.abc import Mapping
 import struct
 
+from . import dgus_catalog
+
 _SHOW_SIG = b'\x14DGUS_2\x10'
 _ICL_SIG = b'DGUS_3'
 _RECORD = 32
@@ -162,3 +164,18 @@ def encode_library(pictures: Mapping[int, tuple[bytes, int, int]]) -> bytes:
         at += len(record)
     body = struct.pack('>IBHB', at - 8, 4, last, 0) + struct.pack(f'>{last + 1}I', *table) + b''.join(records)
     return _ICL_SIG + struct.pack('<H', crc16(body)) + body
+
+
+def new_show(show: bytes, pages: dict[int, list[bytes]]) -> bytes:
+    """The owner's page file with these pages replaced and every other page as it was."""
+    parsed = dgus_catalog.parse_show(show)["pages"]
+    old = [[show[c["offset"]:c["offset"] + 32] for c in p["controls"]] for p in parsed]
+    if encode_show(show, old) != show:
+        raise ValueError("this page file isn't laid out like the ones we know")
+    return encode_show(show, [pages.get(i, records) for i, records in enumerate(old)])
+
+
+def in_use(show: bytes, start: bytes, variable: int) -> bool:
+    """Whether a page shows this variable, or the start-up file gives it a value."""
+    used = {c["vp"] for p in dgus_catalog.parse_show(show)["pages"] for c in p["controls"]}
+    return variable in used or any(start[2 * variable:2 * variable + 2])

@@ -20,21 +20,27 @@ The maker's pictures in 16 and 23 aren't touched. The Tuner sends its own screen
 
 ## Way back
 
-Part Two of the stock Tuner writes slot 14 and 22 again (EV-020). Then the stock pages show, and our pictures lie unused in 48 to 59. The screen's own
-recovery (Share, Menu and Xbox held) opens the same route when the pages are broken. **Neither has been tried on this wheel after a changed file.**
+Part Two of the stock Tuner writes all four screen files again: 14, 16, 22 and 23 (EV-356). Then the stock pages show, and our pictures lie unused in
+48 to 59. The screen's own recovery (Share, Menu and Xbox held) opens the same route when the pages are broken. **Not tried on this wheel yet.**
+Part Two and our writer both need stock's main program on the wheel, because only that passes screen files on.
 
 ## What we don't know
 
 | Question | If it goes badly | What settles it |
 |---|---|---|
-| Has the screen's memory 16 MB? | With 8 MB, slot 48 could land on slot 16, the maker's pictures, which Part Two doesn't write back | The marking on the chip can't be read without opening. The Tuner's own writes show only low slots. So ours may have to move to slots below 32, if free |
+| Has the screen's memory 16 MB? | With 8 MB our pictures land on slots 16 to 27. All of those are stock pictures or settings that Part Two writes back (EV-356) | Step 1 of the writer: our pictures alone may change nothing on the screen. If something changes, stop and run Part Two |
 | Does the screen take our files? | Blank or torn pages until Part Two | Writing them |
-| How does the wheel answer each block? | A lost block goes unnoticed | A recording of Part Two |
+| Does the real screen answer as the simulated one? | The writer stops after the first block instead of guessing | A recording of Part Two |
+
+## What is built
+
+`src/openvelocity/screen_update.py` sends what the Tuner sends, in two steps with a look at the screen in between, and asks until each block is written. It refuses
+anything but a simulated wheel. Rehearsed through stock's own main program with `python -m openvelocity.vwheel.screen_install`.
 
 ## Proposed order
 
-1. The owner runs the Tuner's **Part Two** once while USBPcap records, as in step 1 of the [install guide](../install-guide.md). It also tries the way back.
-2. Build the uploader from that recording, rehearse it on a simulated screen with cuts and lost blocks, and settle the 8 or 16 MB question.
-3. The owner accepts this decision and gives a go for the one write.
-
-Our firmware comes first: it has to be seen over USB before the screen is touched, because changing both at once would hide which one is at fault.
+1. Our main program is seen over USB on the real wheel, then stock goes back on.
+2. The owner runs the Tuner's **Part Two** once while USBPcap records, as in step 1 of the [install guide](../install-guide.md). It tries the way back before we need it,
+   and the recording shows whether the screen answers as we think.
+3. The owner accepts this decision. Only then is a connection to a real wheel built, as in [0012](0012-first-install.md).
+4. With stock on the wheel: our pictures, a look at the screen, our pages, a look again. Then our main program. Each has its own yes.

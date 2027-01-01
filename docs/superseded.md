@@ -49,4 +49,5 @@ Evidence rows are never edited: a new row corrects the old one.
 | Task lists in STATUS, ROADMAP and the research roadmap | [Backlog](backlog.md) |
 | Motor work only in a last phase | Offline analysis and simulation any time; nothing energized (unchanged) |
 | A first flash that reads the wheel's memory out | Dropped by the owner |
+| The Tuner's Part Two writes two screen files, 14 and 22 (EV-020) | It writes four: 14, 16, 22 and 23 (EV-356) |
 | A spare wheel proves recovery before the first flash | No spare wheel; a read-only backup comes first (decision 0010) |

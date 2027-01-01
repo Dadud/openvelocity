@@ -58,6 +58,8 @@ They read local, locally authorized files only. Keep their output under `generat
 which is gitignored.
 
 `tools/dashboard/build_skin.py --archive FOLDER OUT` draws our own look for the wheel's screen and packs it (EV-355). It needs Pillow and the font Inter.
+`tools/make_package.py BUILD OUT.ovfw` makes the [one file with everything](firmware-package.md), and `python -m openvelocity.package FILE` looks into it.
+`python -m openvelocity.vwheel.screen_install FILE.ovfw --archive DIR` writes the screen part on the virtual wheel, through stock's main program (EV-356).
 `tools/dashboard/build_demo.py` builds the demo dashboard. It needs Pillow
 (`python -m pip install -e '.[dashboard]'`) and finds the archive the usual way:
 `--archive`, `OPENVELOCITY_ARCHIVE` or `config.local.toml`. `--embedded` and `--out` change

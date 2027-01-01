@@ -360,15 +360,18 @@ static s32 end_stop(void)
 
 /*
  * With no hands on the wheel, a game's self-steering and its own delay can make the wheel swing from side to side, faster
- * and wider each time (EV-248). Nobody turns a wheel that far that often, so after the third such swing we take half the
- * force away and damp as much as the player could choose to. It comes back slowly once the wheel is calm.
+ * and wider each time (EV-248). Nobody turns a wheel that far that often, so after the third such swing we
+ * damp as much as the player could choose to, and after the sixth we also take half the force away. Two steps, because a hard drift
+ * can look like this too and should keep its force (EV-357). It comes back slowly once the wheel is calm.
  */
 #define SWING_TURN (4u * COUNTS_PER_DEGREE_X2 / 2u)   /* this far back counts as a change of direction */
 #define SWING_SIZE (25u * COUNTS_PER_DEGREE_X2 / 2u)  /* a swing is at least this wide */
 #define SWING_MS 300u                                 /* and takes at most this long */
 #define SWING_CALM_MS 1000u
+#define SWING_WILD 6u                                 /* swings until the force is halved too */
 
 static u32 swinging;           /* ms until the wheel counts as calm */
+static u32 wild;               /* damping alone was not enough */
 
 static void swing_poll(void)
 {
@@ -377,11 +380,11 @@ static void swing_poll(void)
     static u32 since, seen;
     s32 position = (s32)(get16(status + 4) | get16(status + 6) << 16);
 
-    if (swinging)
-        swinging--;
+    if (swinging && !--swinging)
+        wild = 0;
     if (!aligned_ms) {
         way = 0;
-        swinging = seen = 0;
+        swinging = seen = wild = 0;
         return;
     }
     since++;
@@ -399,6 +402,8 @@ static void swing_poll(void)
     seen = (furthest - last) * way >= (s32)SWING_SIZE && since <= SWING_MS ? seen + 1u : 0;
     if (seen >= 3u)
         swinging = SWING_CALM_MS;
+    if (seen >= SWING_WILD)
+        wild = 1;
     last = furthest;
     furthest = position;
     way = -way;
@@ -409,7 +414,7 @@ static void motor_settings(void)
 {
     const struct profile *p = profile();
     static u32 level[3];           /* force, damper and spring as sent */
-    const u32 chosen[3] = {swinging ? p->force / 2u : p->force, swinging ? 100u : p->damper, p->spring};
+    const u32 chosen[3] = {wild ? p->force / 2u : p->force, swinging ? 100u : p->damper, p->spring};
     u32 i;
     u32 torque = (u32)end_stop(), sum;
 

@@ -26,7 +26,7 @@ import sys
 import time
 from typing import Protocol
 
-from . import cable, config, installer
+from . import cable, config, installer, package
 from .identity import REPORT_ID, SIZE, STOCK_VENDOR, USB_IDS, NotOurs, Usb, looks_like_ours, recognise
 from .installer import (GONE, MARKED, OURS, RUNNING, STOCK, TRIES, UNKNOWN, UPDATING, Installer, InstallError, Seen)
 from .updater_sim import (BLOCK_DATA, ENTER_BOOT_PACKET, ERASED, FINISH_PACKET, MAIN, answer_verdict, boot_packet_erase)
@@ -473,7 +473,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m openvelocity.real_link", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("action", choices=("listen", "look", *GOALS))
-    parser.add_argument("program", type=Path, nargs="?", help="our main program")
+    parser.add_argument("program", type=Path, nargs="?", help="our package or main program")
     parser.add_argument("--archive", help="the private firmware archive")
     parser.add_argument("--write", action="store_true", help="really do it. Only with the owner's yes for this run")
     parser.add_argument("--notes", type=Path, default=Path("generated/install"), help="where notes and the report go")
@@ -497,8 +497,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.write:
             bus.listen(WHEELS)
         args.notes.mkdir(parents=True, exist_ok=True)
-        return run(link, args.action, args.program.read_bytes(), stock, args.notes / "update.json", input)
-    except (InstallError, OSError) as exc:
+        return run(link, args.action, package.main_program(args.program), stock, args.notes / "update.json", input)
+    except (InstallError, package.PackageError, OSError) as exc:
         print(f"STOPPED: {exc}", file=sys.stderr)
         return 1
     except KeyboardInterrupt:
