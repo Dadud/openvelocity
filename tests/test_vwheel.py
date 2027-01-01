@@ -866,7 +866,8 @@ def test_delay_and_limits_are_measured_right():
 def test_a_crash_and_a_frozen_game(lab):
     crash = drives.drive(lab, drives.DRIVES["crash"])
     assert not crash.notes and crash.measured["most asked, percent of full"] == pytest.approx(1.065 * drives.STRENGTH, abs=1)   # the smoothing goes a tenth of the change too far
-    assert 2 <= crash.measured["force arrives after, ms"] <= 14 and not crash.measured["missed milliseconds"]
+    # Most of it is there within the 2 ms between two looks (EV-353), so it can read 0.
+    assert 0 <= crash.measured["force arrives after, ms"] <= 4 and not crash.measured["missed milliseconds"]
     frozen = drives.drive(lab, drives.DRIVES["game-stops"])
     assert frozen.rows[-1][2] == pytest.approx(0.8 * 0.891 * drives.STRENGTH, abs=0.5)  # nothing says the game is gone
     html = drives.page([("a", lab, [crash, frozen])], 0)
