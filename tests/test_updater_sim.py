@@ -172,7 +172,7 @@ def test_power_cuts_when_the_loader_forgets():
     assert ours[OPEN] == 26 and ours[AGAIN] > 500  # only until our self-check has arrived
     back = explore(STOCK, OPEN_FIRMWARE, FORGETS, self_check=(OURS,))["power cut"]
     assert back[OPEN] > 5000  # stock doesn't check itself
-    assert OPEN not in ends(STOCK, OPEN_FIRMWARE, Loader(keeps_note=False))["power cut"]  # Menu and View would do
+    assert OPEN not in ends(STOCK, OPEN_FIRMWARE, Loader(keeps_note=False))["power cut"]  # holding View would do
 
 
 def test_first_block_last_only_helps_if_numbers_count():

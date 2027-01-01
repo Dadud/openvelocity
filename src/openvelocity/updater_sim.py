@@ -172,7 +172,8 @@ class Loader:
     """The note "stay in the loader" lasts until an update finishes. If not, only until the next restart.
     That the loader obeys the note at all is how stock enters update mode (EV-164)."""
     buttons: bool = True
-    """Menu and View at power-on open the loader (EV-151, never tried)."""
+    """View held while USB is plugged in opens the loader, also when the main program is damaged. Seen on the
+    wheel with a working program only (EV-324), so for a damaged one it stays a guess (A-23)."""
     by_number: bool = True
     """Blocks go where their number says, not simply one after the other."""
     replies: bool = True
@@ -307,7 +308,7 @@ class UpdateSession:
 
 # -- every fault, for every guess about the loader ------------------------------------------
 
-DONE, AGAIN, BUTTONS, OPEN = "installed", "send again", "Menu and View", "open the wheel"
+DONE, AGAIN, BUTTONS, OPEN = "installed", "send again", "hold View", "open the wheel"
 """How a try ends. "send again" means the wheel is in update mode, or runs a program that can enter it."""
 
 

@@ -138,12 +138,12 @@ def pretend_stock(lab: Lab) -> StockPackage:
 
 
 def switch_on(w: Wheel) -> str:
-    """What the owner does after a power cut: off, on, and with Menu and View held if nothing comes."""
-    for held in ((), ("MENU", "VIEW")):
+    """What the owner does after a power cut: off, on, and with View held if nothing comes."""
+    for held in ((), ("VIEW",)):
         w.power(False).run(50)
         w.held |= set(held)
         end = starts(w)
-        w.held -= {"MENU", "VIEW"}
+        w.held -= {"VIEW"}
         if end != "dead":
             break
     return end
@@ -190,11 +190,11 @@ def rescue(lab: Lab, guess: Loader, fault: str, share: float) -> str:
                 did.append("run again")
                 continue
             except InstallError as exc:
-                held = "Menu and View" if "Menu and View" in str(exc) else ""
+                held = "hold View" if "hold View" in str(exc) else ""
             w.power(False).run(50)
-            w.held |= {"MENU", "VIEW"} if held else set()
+            w.held |= {"VIEW"} if held else set()
             starts(w)
-            w.held -= {"MENU", "VIEW"}
+            w.held -= {"VIEW"}
             did.append(held or "off and on")
         else:
             return "open the wheel"

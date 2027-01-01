@@ -75,8 +75,8 @@ is whether it lasts.
 | If the loader... | Power cut while installing ours | Power cut while putting stock back |
 |---|---|---|
 | keeps the note until the update finishes (as the pedals loader does) | Always back in update mode | Always back in update mode |
-| forgets it, but Menu + View works | 5% of moments need the buttons, the rest recover alone | Nearly always needs the buttons |
-| forgets it, and Menu + View does nothing | **5% need the wheel opened** | **Nearly always needs the wheel opened** |
+| forgets it, but holding View works | 5% of moments need the buttons, the rest recover alone | Nearly always needs the buttons |
+| forgets it, and holding View does nothing | **5% need the wheel opened** | **Nearly always needs the wheel opened** |
 
 - **Our program checks itself** at every start and asks for the loader if a block is missing. Stock doesn't,
   which is why putting stock back is the riskier direction.
@@ -93,8 +93,8 @@ flash at the chip's speed, and our real compiled program decides what happens af
 | Guess about the missing code | Why it is possible | Four power cuts while installing ours |
 |---|---|---|
 | Note kept until "finish" | the pedals loader does it (EV-152). Most likely | update mode every time |
-| Note used up at the first start | nothing in the known part rules it out | update mode, except for a cut just after the first block: that needs Menu + View |
-| Menu + View do nothing | the known part never reads the two pins (EV-200) | as above, but that one cut needs an opened wheel |
+| Note used up at the first start | nothing in the known part rules it out | update mode, except for a cut just after the first block: that needs View held |
+| View does nothing on a damaged wheel | the known part never reads the two pins (EV-200) | as above, but that one cut needs an opened wheel |
 | Blocks by number, or by order | the Tuner sends both in step, so stock works either way | no difference here |
 
 All of these are guesses, built from behavior. None is the real loader.
@@ -109,19 +109,19 @@ wheel. After each rescue, sending a good program was tried too, and worked.
 | no fault | works | works | works | works |
 | computer or its app stops halfway, or the cable comes out | update mode | update mode | update mode | update mode |
 | power cut during the erase | update mode | update mode | update mode | update mode |
-| power cut in the first page's erase | update mode | update mode | Menu and View | Menu and View |
-| power cut after the first block | update mode | update mode | Menu and View | Menu and View |
+| power cut in the first page's erase | update mode | update mode | hold View | hold View |
+| power cut after the first block | update mode | update mode | hold View | hold View |
 | power cut halfway | update mode | update mode | update mode | update mode |
 | power cut before the last block | update mode | update mode | update mode | update mode |
 | power cut while finishing | works | works | works | works |
 | power cut halfway, and again during the repair | update mode | update mode | update mode | update mode |
-| one of the first blocks lost, nobody notices | Menu and View | Menu and View | Menu and View | Menu and View |
+| one of the first blocks lost, nobody notices | hold View | hold View | hold View | hold View |
 | a later block lost, nobody notices | update mode | update mode | update mode | update mode |
-| one block sent twice | works | Menu and View | works | Menu and View |
+| one block sent twice | works | hold View | works | hold View |
 | one bit wrong in the file | update mode | update mode | update mode | update mode |
 | only half a file | update mode | update mode | update mode | update mode |
-| the panel's program sent to the main chip | Menu and View | Menu and View | Menu and View | Menu and View |
-| a whole program that hangs at once | Menu and View | Menu and View | Menu and View | Menu and View |
+| the panel's program sent to the main chip | hold View | hold View | hold View | hold View |
+| a whole program that hangs at once | hold View | hold View | hold View | hold View |
 
 - **"Menu and View" is itself a guess** (A-23). If the buttons do nothing, read it as "open the wheel".
 - Four rows end there, or can, although nobody cut the power and whatever the loader does with its note. So the sender must check
@@ -165,12 +165,12 @@ python -m openvelocity.installer generated/openfw/main.bin --fault cut
 `python -m openvelocity.vwheel.install generated/openfw --cut` plays the same against the virtual wheel, where the
 tool has to find everything out over USB (EV-220). `--faults` tries power cuts, a crashed app, and lost or damaged
 messages, and then does only what the tool says. That was enough every time, except when a power cut hits the first
-page and the loader neither keeps its note nor listens to Menu and View (EV-221). Without `--stock FILE`, our own program behind stock's USB number plays stock.
+page and the loader neither keeps its note nor listens to View (EV-221). Without `--stock FILE`, our own program behind stock's USB number plays stock.
 
 What has to be known before it may meet a real wheel (EV-198):
 
 1. Does the base loader answer every packet? If it doesn't, the tool stops right after the erase, and
    the stock Tuner has to put stock back.
-2. Does the loader stay in update mode after a power cut, and does Menu + View open it?
+2. Does the loader stay in update mode after a power cut, and does holding View open it when the main program is damaged?
 3. Which stock version a wheel runs. Ours names itself ([decision 0009](../decisions/0009-recognising-our-firmware.md)); the virtual wheel assumes 1.92 for stock.
 4. The owner's yes for each flash. Decision 0003 is accepted but leaves flashing to a review of its own.

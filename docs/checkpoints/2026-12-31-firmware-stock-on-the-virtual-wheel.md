@@ -21,6 +21,8 @@ outside git.
 - `vwheel/clone.py`, `rtc.py`, `i2c.py`, `sound.py`: the parts stock needs and ours doesn't.
 - `vwheel/stock_runs.py`: five scenarios that need the private file, and say BLOCKED without it.
 - `openfw/main`: the power button now follows stock's real times, 0.25 s and 3 s.
+- The install tool's advice and the loader stand-in: **hold View while plugging in USB**, not Menu and View, as the owner's
+  wheel showed (EV-324). With a damaged main program it stays a guess (A-23).
 
 ## Verified
 

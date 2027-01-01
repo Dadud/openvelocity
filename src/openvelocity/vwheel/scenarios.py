@@ -288,9 +288,9 @@ def interrupted(lab: Lab, back_to_stock: bool = False, cuts: int = 4) -> Result:
             end = starts(w)
             if end == "dead":
                 w.power(False).run(50)
-                w.held |= {"MENU", "VIEW"}
+                w.held.add("VIEW")
                 starts(w)
-                end = "Menu and View" if w.main.state == "loader" else "open the wheel"
+                end = "hold View" if w.main.state == "loader" else "open the wheel"
             found[end] = found.get(end, 0) + 1
     good = {"update mode", "runs"}
     agree = all(set(found) <= good for found in ends.values())

@@ -80,7 +80,7 @@ def test_a_power_cut_at_any_step_can_be_picked_up(tmp_path, goal, loader):
             assert "run this again" in str(exc)
         wheel.link.power_on()
         if wheel.link.look().state == installer.SILENT:
-            with pytest.raises(InstallError, match="Menu and View"):
+            with pytest.raises(InstallError, match="hold View"):
                 wheel.tool()._change(goal)
             wheel.link.power_on(buttons=True)
         wheel.tool()._change(goal)
@@ -199,7 +199,7 @@ def test_the_rehearsal(tmp_path, capsys, extra):
     out = capsys.readouterr().out
     assert out.startswith("SIMULATION") and "Stock is back, byte for byte" in out
     assert ("went away" in out) == ("cut" in extra) and ("Starting the write over" in out) == ("lost" in extra)
-    assert ("Menu and View held" in out) == ("--forgets" in extra)
+    assert ("with View held" in out) == ("--forgets" in extra)
 
 
 def test_our_real_build_is_accepted(tmp_path):

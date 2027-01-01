@@ -621,8 +621,22 @@ def test_a_power_cut_during_an_update_depends_on_the_missing_loader_code(lab):
         if "note kept" in guess:
             assert ends == "4 update mode"
         else:  # only the cut before our self-check has arrived is left to the buttons
-            assert ends.startswith("1 Menu and View" if "View work" in guess else "1 open the wheel")
+            assert ends.startswith("1 hold View" if "View works" in guess else "1 open the wheel")
     assert scenarios.interrupted(lab, back_to_stock=True).status == verdict.BLOCKED
+
+
+@pytest.mark.parametrize("held, state", [({"VIEW"}, "loader"), ({"MENU"}, "app"), (set(), "app")])
+def test_view_opens_update_mode_and_a_full_power_off_leaves_it(lab, held, state):
+    """As on the owner's wheel, with a working main program (EV-324)."""
+    w = lab.wheel()
+    w.held |= held
+    w.power().run(1000)
+    assert w.main.state == state
+    w.held.clear()
+    w.run(1000)                     # letting go changes nothing
+    assert w.main.state == state
+    w.power(False).run(50)
+    assert scenarios.starts(w) == "runs" and not w.main.flash[0x39000] == 1
 
 
 def test_a_damaged_program_asks_for_the_loader_with_the_loaders_tick_still_on(lab):
@@ -740,7 +754,7 @@ def test_install_and_return_over_usb_with_a_power_cut(lab, tmp_path):
 
 
 @pytest.mark.parametrize("fault, share, guess, end", [
-    ("power cut", 0.0, Loader(keeps_note=False), "works, after: off and on, Menu and View, off and on"),
+    ("power cut", 0.0, Loader(keeps_note=False), "works, after: off and on, hold View, off and on"),
     ("app stops", 0.5, Loader(), "works, after: run again, off and on"),
     ("message damaged", 0.5, Loader(), "works, after: off and on, off and on"),
 ])
