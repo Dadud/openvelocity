@@ -24,6 +24,7 @@ Evidence rows are never edited: a new row corrects the old one.
 | 2026-12-31 | The image inside the base file may be a loader | An older pedals program | EV-265 |
 | 2026-12-31 | Settings format 1, 44 bytes | Format 2, 112 bytes | Decision 0007 |
 | 2026-12-31 | Holding POWER cuts all force after 0.3 s | Works as in stock, no cut | Owner's choice, v1 target |
+| 2026-12-31 | Menu and View together at power-on probably open update mode | View alone, held while USB is plugged in (Menu for an Xbox, says the vendor) | EV-324, EV-325; A-23 |
 
 ## Plans and decisions replaced
 
@@ -33,3 +34,4 @@ Evidence rows are never edited: a new row corrects the old one.
 | Task lists in STATUS, ROADMAP and the research roadmap | [Backlog](backlog.md) |
 | Motor work only in a last phase | Offline analysis and simulation any time; nothing energized (unchanged) |
 | A first flash that reads the wheel's memory out | Dropped by the owner |
+| A spare wheel proves recovery before the first flash | No spare wheel; a read-only backup comes first (decision 0010) |

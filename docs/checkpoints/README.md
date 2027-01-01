@@ -90,3 +90,5 @@ without editing the same lines.
 - [2026-12-31: ci, audit of our tests](2026-12-31-ci-test-audit.md)
 - [2026-12-31: native, every stock function listed](2026-12-31-native-stock-functions.md)
 - [2026-12-31: cli, media keys and spare buttons in the companion](2026-12-31-cli-companion-media-keys.md)
+- [2026-12-31: docs, a read-only backup instead of a spare wheel](2026-12-31-docs-read-only-backup.md)
+- [2026-12-31: protocol, update mode entered and left by hand](2026-12-31-protocol-update-mode-by-hand.md)

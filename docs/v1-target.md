@@ -46,15 +46,15 @@ On the screen, a change works at once. A keeps it; B undoes it, or leaves when t
 
 | # | Question | How it gets answered | Who | Blocks |
 |---|---|---|---|---|
-| 1 | Can stock be put back after a failed flash? | Simulated: yes, if the loader stays in update mode after a power cut or question 3 is a yes ([results](protocol/firmware-update.md#when-an-update-goes-wrong)). Test both on a spare wheel | Owner | First flash |
-| 2 | Can the chips be read out, or are they locked? | Open a base, find the debug pads, connect read-only. **Never unlock a locked chip:** that erases it, and part of its loader is in none of our files | Owner | A full backup |
-| 3 | Is there a way into update mode when the main program won't start? | Try Menu + View at power-on, on a spare wheel first | Owner | First flash |
+| 1 | Can stock be put back after a failed flash? | Simulated: yes, if the loader stays in update mode after a power cut or question 3 is a yes ([results](protocol/firmware-update.md#when-an-update-goes-wrong)). No spare wheel, so neither can be tested safely first. Reading the missing loader part from the chip would answer both ([backup plan](backup-plan.md)) | Owner, with Claude | First flash |
+| 2 | Can the chips be read out, or are they locked? | **Now part of v1.** Rim first, then the main chip, read-only ([backup plan](backup-plan.md)). **Never unlock a locked chip:** that erases it, and part of its loader is in none of our files | Owner, with Claude | First flash |
+| 3 | Is there a way into update mode when the main program won't start? | **Partly answered on the wheel (2026-12-31):** holding View while plugging in USB opens update mode, and a full power-off leaves it (EV-324). Not shown with a broken main program, which the missing loader part would settle | Owner, with Claude | First flash |
 | 4 | Does the wheel accept a program that isn't Turtle Beach's? | No check found so far, but the deciding part is missing from our files. Only a spare wheel or a full chip read settles it | Owner | First flash |
 | 5 | What does the stock power button do, exactly? | With the companion open: a tap, a 3 s hold and a longer hold, noting what shows up and when it switches off | Owner, 2 minutes | Power button |
 | 6 | Does our main program work with the stock panel, radio and rim? | Run it against the stock panel program in simulation; radio and rim need a wheel | Claude, then owner | First flash |
 | 7 | How does the app recognise our firmware safely? | **Designed and built, in simulation** ([decision 0009](decisions/0009-recognising-our-firmware.md)). Decision 0003 is accepted; its [question about force strengths](decisions/0003-allowlisted-write-path.md#open-question) is open | Owner | App settings |
 | 8 | Which USB ID do we ship with? | Put off by the owner until a release is near. Recommended: a free one from pid.codes ([options](decisions/0009-recognising-our-firmware.md#the-usb-number)) | Owner | Public release |
-| 9 | Do media keys and extra buttons work without upsetting games? | Add them to the simulated wheel, then check on Windows with a spare wheel | Claude, then owner | Button binds |
+| 9 | Do media keys and extra buttons work without upsetting games? | Add them to the simulated wheel, then check on Windows after the first flash | Claude, then owner | Button binds |
 | 10 | Can our program see where a toggle switch sits? | **Yes, from the stock code (EV-199).** The panel reports the position all the time; stock's main program shortens it to a 22 ms tap. Still to do: flick each switch on a wheel that runs ours | Owner | Nothing until then |
 | 11 | Why does the wheel shut off? | Record at normal force with `tools/beamng/record.py`; note whether the power button brings it back | Owner | Nothing in v1 |
 
@@ -63,9 +63,11 @@ On the screen, a change works at once. A keeps it; B undoes it, or leaves when t
 1. Questions 6 and 7 on paper and in simulation. Question 1 and the install and return tool, simulated, are done.
    The power button, screen mode, button binds and their settings page are done in simulation.
 2. The two-minute power button check.
-3. The owner decides between a spare wheel (recommended) and opening the current one.
-4. First flash: our main program, once the questions that block it are answered, with the owner's
-   yes for that step.
+3. Decided: no spare wheel ([decision 0010](decisions/0010-no-spare-wheel.md)). A read-only backup of the
+   current one comes first, as far as its chips allow ([backup plan](backup-plan.md)).
+4. First flash: our main program, once the questions that block it are answered or the owner accepts them as
+   open, with the owner's yes for that step. **Without a spare, a failed flash can cost the only wheel, even
+   with a full backup** ([why](recovery.md#without-a-spare-wheel)).
 5. Release when every "In v1" row works on a real wheel and stock has been put back at least once.
 
 Anything not on this page waits for a later release.

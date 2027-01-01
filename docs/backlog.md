@@ -51,11 +51,12 @@ Order within a group is by how much it moves the release or teaches us.
 |---|---|---|
 | O-01 | **v1** What the power button does | Two minutes with the companion open: a tap, a 3 s hold, a longer hold |
 | O-02 | Label on the power adapter | A photo. It narrows the biggest unknown in the shut-off model (EV-205) |
-| O-03 | **v1** Loader checks on a spare wheel: power cut in update mode, then Menu and View at power-on | See [update sequence](protocol/firmware-update.md#when-an-update-goes-wrong). Never on the main wheel first |
+| O-03 | ~~Loader checks on a spare wheel~~ | Replaced by O-09: there will be no spare wheel. Seen on the owner's wheel: View held while plugging in USB opens update mode, and a full power-off leaves it (EV-324). Still unknown: what the wheel does after an update is cut off |
 | O-04 | **v1** Force strengths from the app on a real wheel | Allow them, or keep them on the wheel's own screen ([decision 0003, open question](decisions/0003-allowlisted-write-path.md#open-question)). Ask with the first entry for our firmware |
 | O-05 | Passive recording of the stock Tuner | [Capture plan](protocol/capture-plan.md); needs one restart for USBPcap |
 | O-06 | Shut-off recording | `python tools/beamng/record.py --steps 100`, at normal force |
-| O-07 | Chip markings and debug pads | Only if a wheel gets opened anyway |
+| O-07 | Chip markings and debug pads | Part of O-09 |
+| O-09 | **v1** Read-only backup of the wheel. Replaces O-03, since there will be no spare wheel ([decision 0010](decisions/0010-no-spare-wheel.md)) | [Backup plan](backup-plan.md), one step at a time |
 | O-08 | **v1** Our USB number | The owner chose on 2026-12-31 to wait until a release is near. Ask again a couple of months before, because answers can take weeks. The [request is prepared](decisions/0009-recognising-our-firmware.md#the-usb-number) |
 
 Dropped by the owner: a first flash that reads the wheel's memory out. Parked: Linux surveys, new devices, cosmetic work.
