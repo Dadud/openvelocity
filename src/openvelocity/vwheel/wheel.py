@@ -32,7 +32,7 @@ class Wheel:
     def __init__(self, panel: bytes, main: bytes, *, seed: int = 0, quantum: int = 20 * US, strict: bool = True,
                  plant: Plant | None = None, hands: Hands | None = None, forget_after: int | None = None,
                  link: dict | None = None, loader: Loader = Loader(), aligns_in: int = 1500 * MS, console_chip: bool = False,
-                 motor_program: bytes | None = None, calibrated: bool = True,
+                 motor_program: bytes | None = None, own_motor: bool = False, calibrated: bool = True,
                  radio_program: bytes | None = None, own_radio: bool = False, rim_program: bytes | None = None, own_rim: bool = False,
                  pedals_program: bytes | None = None, **chip):
         self.world = w = World(seed, quantum, strict)
@@ -47,10 +47,10 @@ class Wheel:
             self.radio.chip.uarts[0].sinks.append(Wire(w, self.pedals.usarts[0x40013800].receive))
         self.screen = Screen(w)
         self.plant, self.hands = plant or (ThreePhase() if motor_program else Plant()), hands or Hands()
-        self.motor: MotorChip | StockMotor       # the stand-in, or stock's own motor program on a simulated chip
+        self.motor: MotorChip | StockMotor       # the stand-in, or a real motor program on a simulated chip
         if motor_program:
             self.motor = StockMotor(w, motor_program, self.plant,
-                                    lambda: self.hands.torque(self.plant.angle, self.plant.speed))
+                                    lambda: self.hands.torque(self.plant.angle, self.plant.speed), own_motor)
             if calibrated:
                 self.motor.calibrate()
         else:

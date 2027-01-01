@@ -27,7 +27,7 @@ What it contains is the approved [v1 target](docs/v1-target.md). Until then ther
 |---|---|
 | 1. Stock update sequence known | Done offline (EV-148, EV-149). The wheel's side is partly unknown |
 | 2. Menus and panel buttons understood | Done offline |
-| 3. A program of ours for [every chip](docs/every-chip.md) | Main, panel, radio, rim and pedals run in simulation. The motor is next, in simulation only |
+| 3. A program of ours for [every chip](docs/every-chip.md) | All six are written and run together in simulation. The motor's stays there until its [safety gate](docs/safety.md) is met |
 | 4. Updates that go wrong, simulated | Done for each guess about the loader (EV-195, EV-198) |
 | 5. **Stock firmware runs on the virtual wheel** | Done for all four programs in the base (EV-224, EV-225, EV-234, EV-240) and the rim's (EV-244). [Where it may differ from the real wheel](docs/simulation/fidelity.md) |
 | 6. The app recognises our firmware and changes its settings | Done on a simulated wheel (EV-208). A real one needs an approved entry under decision 0003 |

@@ -17,6 +17,7 @@ SHARED = ["-Os", "-std=gnu11", "-ffreestanding", "-nostdlib",
           "-fno-tree-loop-distribute-patterns", "-ffunction-sections", "-Wl,--gc-sections",
           "-Wl,--build-id=none", "-Wall", "-Wextra", "-Werror"]
 FLAGS = ["-mcpu=cortex-m3", "-mthumb", "-mno-unaligned-access", *SHARED]
+FLOAT_FLAGS = ["-mcpu=cortex-m4", "-mthumb", "-mfpu=fpv4-sp-d16", "-mfloat-abi=hard", "-mno-unaligned-access", "-ffp-contract=off", "-fno-jump-tables", "-Wdouble-promotion", *SHARED]
 RISCV_FLAGS = ["-march=rv32imac_zicsr", "-mabi=ilp32", "-mno-relax", *SHARED]
 RISCV = "riscv64-unknown-elf"
 
@@ -54,11 +55,12 @@ def build(target: str, out: Path) -> Path:
     env = {**os.environ, "PATH": str(Path(gcc).parent) + os.pathsep + os.environ.get("PATH", "")}
     source, elf, image = HERE / target, out / f"{target}.elf", out / f"{target}.bin"
     out.mkdir(parents=True, exist_ok=True)
-    parts = ["common", "plug"] if target == "pedals" else ["common"]
+    # The motor chip is another kind and starts in its own way; only the register names are shared.
+    parts = {"pedals": ["common", "plug"], "motor": []}.get(target, ["common"])
     if target == "pedals":
         curves(out)
-    subprocess.run([gcc, *FLAGS, "-T", str(source / f"{target}.ld"), "-I", str(source), "-I", str(out),
-                    *(f"-I{HERE / part}" for part in parts),
+    subprocess.run([gcc, *(FLOAT_FLAGS if target == "motor" else FLAGS), "-T", str(source / f"{target}.ld"), "-I", str(source), "-I", str(out),
+                    *(f"-I{HERE / part}" for part in sorted({"common", *parts})),
                     *map(str, sorted([*source.glob("*.c"), *(c for part in parts for c in (HERE / part).glob("*.c"))])), "-o", str(elf)], check=True, env=env)
     subprocess.run([objcopy, "-O", "binary", str(elf), str(image)], check=True, env=env)
     if target in ("main", "pedals"):
@@ -84,9 +86,9 @@ def build_riscv(target: str, out: Path) -> Path:
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         raise SystemExit(__doc__)
-    for name in ("panel", "main", "pedals"):
+    for name in ("panel", "main", "pedals", "motor"):
         made = build(name, Path(sys.argv[1]))
-        print(f"{made}: {made.stat().st_size} bytes" + (", simulation only" if name == "pedals" else ""))
+        print(f"{made}: {made.stat().st_size} bytes" + (", simulation only" if name in ("pedals", "motor") else ""))
     if find_tool(f"{RISCV}-gcc"):
         for name in ("radio", "rim"):
             made = build_riscv(name, Path(sys.argv[1]))

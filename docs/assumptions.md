@@ -19,7 +19,7 @@ Only *observed* says anything about the real wheel.
 | A-06 | A frame comes at once after each rim message (about every 5 ms), and every 6.25 ms without one | read for the logic, inferred for the times: they rest on the radio library's usual 625 us tick (EV-250) | As A-04 | part1-radio, part4-main | Tests feed one every 2 or 5 ms; the 100 us end-of-frame rule |
 | A-07 | The position sensor sends its 14 angle bits from the first clock, as an MT6701 does | framing read and run (EV-238); part inferred | Chip marking | part2-motor | `vwheel/n32.py` |
 | A-08 | ADC4 channel 6 on the motor chip is a temperature | inferred (EV-185) | Board tracing | part2-motor | `motor_bench` holds it at "cool" |
-| A-09 | The motor's supply is about 24 V, braked above and faulted at 45 and 12 | 24 V rated is *observed* on the label (EV-222); the thresholds are code read, units inferred (EV-181) | Multimeter on the input | part2-motor | plant model |
+| A-09 | The motor's supply is about 24 V. Extra voltage is burned off from 24 V above that, and below 12 V the motor goes off | 24 V rated is *observed* on the label (EV-222); the thresholds are code read, seen when run (EV-371), units inferred (EV-181) | Multimeter on the input | part2-motor | plant model |
 | A-10 | Motor resistance, inductance, torque constant, inertia, friction | none | See [measurements](simulation/fidelity.md#measurements-that-would-help-most) | none | plant model uses ranges, never single values |
 | A-11 | The base's image tags go to radio, motor, panel and main chips | inferred from content (EV-064, EV-095, EV-096) | Capture of a stock update; board tracing | firmware-update | `updater_sim`, `fwpatch` |
 

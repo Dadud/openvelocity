@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 import math
+import struct
 
 from ..thumb_sim import SimError
 from . import f103
@@ -216,6 +217,10 @@ class MotorProcessor(Chip):
             return
         self.flash_busy(at, 4, WORD, value.to_bytes(4, "little"))
 
+    def trip(self) -> None:
+        """The comparators cut the stage off, which nothing in our model does by itself."""
+        self.regs[TIM1 + 0x44] = self.regs.get(TIM1 + 0x44, 0) & ~0x8000
+
     # -- what the motor sees ------------------------------------------------------------------------
     def duties(self) -> tuple[float, float, float] | None:
         """Share of the time each phase is high, or None while the six switches are all off."""
@@ -267,15 +272,15 @@ class MotorProcessor(Chip):
 
 
 class StockMotor:
-    """The motor chip running stock's own program, with the stage, sensor and motor it controls.
+    """The motor chip running stock's own program or ours (`own`), with the stage, sensor and motor it controls.
 
     Takes the place of `parts.MotorChip` in the wheel. `plant` must be a `physics.ThreePhase`.
     """
     FULL_SCALE = 41.2          # A per phase at the converter's end: the program's own factor 412, read as tenths (A-53)
     SUPPLY_SCALE = 69 / 4096   # V per count, from the program's factor 69 (EV-181)
 
-    def __init__(self, world: World, program: bytes, plant: ThreePhase, hands: Callable[[], float] = lambda: 0.0, **settings):
-        self.world, self.plant, self.hands = world, plant, hands
+    def __init__(self, world: World, program: bytes, plant: ThreePhase, hands: Callable[[], float] = lambda: 0.0, own: bool = False, **settings):
+        self.world, self.plant, self.hands, self.own = world, plant, hands, own
         self.chip = chip = MotorProcessor(world, program, **settings)
         chip.sensor.angle = lambda: round(plant.angle / math.tau * 16384) & 0x3FFF
         chip.currents, chip.pwm = self._currents, self._pwm
@@ -329,7 +334,14 @@ class StockMotor:
     @property
     def request(self) -> float:
         """Share of full force the program asks its current controller for."""
-        return self.word(ASKED) / FULL if self.on and self.chip.alive else 0.0
+        if not self.on or not self.chip.alive:
+            return 0.0
+        return struct.unpack("<f", self.chip.ram[:4])[0] / FULL if self.own else self.word(ASKED) / FULL
+
+    @property
+    def faults(self) -> int:
+        """What stopped our program's motor, as bits (`enum fault` in openfw/motor/motor.h)."""
+        return self.word(RAM_START + 4, 4)
 
     def _currents(self) -> tuple[int, int, int]:
         _, b, c = self.plant.phases()
