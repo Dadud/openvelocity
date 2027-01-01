@@ -43,3 +43,30 @@ Received, ending with a short silence on the line:
 | `03 21 r g b` + 16-bit sum | All lights to one color |
 
 A watchdog restarts the chip after about 1.6 seconds without a sign of life.
+
+## USB
+
+The program holds a complete USB joystick and always starts it, but we have not seen it on a computer.
+
+**Start-up** (EV-301): it holds PA11 and PA12 (D- and D+) low for 700 ms, switches on the USB clock and
+interrupt, and ends with a write of 1 to `0x40005c54`. An STM32F103 has no such register; on a clone it may be the
+D+ pull-up (inferred). Nothing checks for a cable or for the base first.
+
+**What it would say it is** (EV-301):
+
+| Item | Value |
+|---|---|
+| VID:PID, release | `FCF5:FFFF`, 1.01 |
+| Names | "MEGAHUNTMicro", "MH32 Keybord" (their spelling) |
+| Power | 100 mA, self-powered, can wake the computer |
+| Interface | One HID, no boot protocol, one input endpoint `0x81`, 8 bytes every 32 ms |
+| Report `0x01`, input, 19 bytes after the ID | X, Y, Z, Rx, Ry, Rz and slider at 16 bits, hat at 8 bits, 32 buttons |
+| Report `0x64`, vendor | 62 bytes out, 8 bytes in |
+
+This describes a generic joystick, not this panel's 9 switches and 3 dials, so it is probably the chip maker's
+example left in place (inferred). Whether the program ever fills report `0x01` has not been checked.
+
+**On a computer** (EV-300): with the panel's plug in a PC's USB-C port by a C-to-C cable, Windows 11 showed no device,
+no failed device and nothing connected on any port. That does not show that the plug lacks USB. A USB-C port gives
+power only to a device that asks for it, so the panel may have been off. Still to do: the same cable and port with a
+known device, and the panel's plug turned over.
