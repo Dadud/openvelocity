@@ -10,7 +10,11 @@ from __future__ import annotations
 import struct
 from dataclasses import dataclass
 
+from . import settings as _settings
+
 CONTROLS_ID = 0x01
+MEDIA_ID = 0x4E         # our firmware only: media keys, in a collection of their own
+MEDIA_LENGTH = 2
 MESSAGE_ID = 0x67
 FULL_LENGTH = 57        # PC/Xbox report 0x01
 SHORT_LENGTH = 48       # PS5 variant, without the last nine bytes (EV-053)
@@ -62,6 +66,36 @@ class Controls:
 def button_name(number: int) -> str:
     """The Tuner's name, or the number for a bit it doesn't name."""
     return BUTTONS.get(number, f"#{number}")
+
+
+# Our firmware's game button n is button usage n of report 0x01 (openfw/main/usb.c): buttons 1 to 36
+# fill bits 128 to 163, buttons 37 to 124 start at bit 296. Stock gives no name to the spare buttons' bits.
+def open_button_bit(button: int) -> int:
+    """The bit of report 0x01 that holds game button `button` (1 to 124) of our firmware."""
+    if not 1 <= button <= _settings.GAME_BUTTONS:
+        raise ValueError(f"no game button {button}")
+    return 127 + button if button <= 36 else 259 + button
+
+
+_SPARE_NAMES = {open_button_bit(int(job[7:])): f"SPARE{i}" for i, job in enumerate(_settings.SPARE_BUTTONS, 1)}
+
+
+def open_button_names(controls: "Controls") -> list[str]:
+    """Like `Controls.button_names`, for a wheel running our firmware: its spare buttons get names."""
+    return list(dict.fromkeys(_SPARE_NAMES.get(n) or button_name(n) for n in controls.buttons))
+
+
+# Bit order of report 0x4E: openfw/main/controls.h, FIRST_MEDIA in bit 0.
+MEDIA_KEYS = tuple(sorted(_settings.MEDIA, key=_settings.MEDIA.__getitem__))
+
+
+def decode_media(report: bytes) -> tuple[str, ...] | None:
+    """Media keys held, from our firmware's report 0x4E, or None for anything else.
+
+    A report with its two unused bits set is not one we understand, so it is None too."""
+    if len(report) != MEDIA_LENGTH or report[0] != MEDIA_ID or report[1] >> len(MEDIA_KEYS):
+        return None
+    return tuple(name for bit, name in enumerate(MEDIA_KEYS) if report[1] >> bit & 1)
 
 
 def decode_controls(report: bytes) -> Controls | None:
