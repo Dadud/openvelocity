@@ -13,6 +13,7 @@ so parallel branches don't edit the same lines.
 | | |
 |---|---|
 | Goal | [Mission and milestones](../ROADMAP.md); the release is the approved [v1 target](v1-target.md) |
+| Stock programs | Every function [listed](firmware/functions/README.md), read in outline; the radio maker's library is not read |
 | Our firmware | Main and panel programs written from scratch; both run in simulation, never on a wheel |
 | Virtual wheel | Both programs run together with timed links, USB, motor and supply ([how faithful](simulation/fidelity.md)). Updates run in it too, with a stand-in loader. Stock's main and panel programs run on it too, also after a simulated update from ours (EV-224, EV-225) |
 | Companion app | Reads a real wheel on Windows. Recognises our firmware and changes its settings on a simulated wheel only ([decision 0009](decisions/0009-recognising-our-firmware.md)) |
@@ -20,7 +21,7 @@ so parallel branches don't edit the same lines.
 | Gate 1 | Open. Passive Tuner recording by the owner ([capture plan](protocol/capture-plan.md)) |
 | Gate 2 | Open. Decision 0003 (the rules for settings writes) is accepted. A stock wheel still waits for a recording, and every kind of write for the owner's yes |
 | Hardware posture | Read-only. No device writes, flashing or motor tests ([safety](safety.md)) |
-| Last verified | 587 tests pass without the private archive (39 are skipped, nearly all for lack of it); evidence register up to EV-229 |
+| Last verified | 602 tests pass without the private archive (34 are skipped, nearly all for lack of it); evidence register up to EV-267 |
 | Full history | [Checkpoint index](checkpoints/README.md) |
 
 ## Open blockers
@@ -28,9 +29,11 @@ so parallel branches don't edit the same lines.
 These block a first flash, not offline work.
 
 - **The part of the base loader that decides what starts is missing** from all our files (EV-176). So we don't
-  know what happens after a power cut in update mode, whether Menu and View open it, or whether it checks images.
-- **No spare wheel**, so no recovery route has been tried.
-- **No recording of the stock Tuner.** USBPcap needs one restart of the owner's PC.
+  know what happens after an update is cut off, or whether it checks images. Holding View while plugging in USB does open
+  update mode, seen on the owner's wheel with a working main program (EV-324).
+- **No spare wheel, and none is coming** ([decision 0010](decisions/0010-no-spare-wheel.md)), so no recovery route has been
+  tried. A read-only backup comes first ([plan](backup-plan.md)).
+- **No recording of the stock Tuner.** USBPcap is installed and its driver runs; the owner still has to record.
 - **Motor numbers are guesses**, and of the supply only the rating is known, so the shut-offs under strong force can't be explained yet.
 
 ## Next priorities

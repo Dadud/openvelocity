@@ -2,10 +2,13 @@
 import sys
 from types import SimpleNamespace as NS
 
+import pytest
+
 from openvelocity.netmeta import method_string_xrefs
 
 
 def test_xrefs_preserve_overloads_and_owning_types(monkeypatch):
+    pytest.importorskip('dncil')  # the CIL reader is real; only dnfile is faked
     # The ldc.i8 operand contains a fake ldstr token; only real instructions count.
     def body(index):
         code = bytes([0x21, 0x72, 4, 0, 0, 0x70, 0, 0, 0, 0x26,
@@ -37,6 +40,7 @@ def test_xrefs_preserve_overloads_and_owning_types(monkeypatch):
 
 
 def test_direct_calls_keep_offsets_and_distinguish_unresolved_tokens(monkeypatch):
+    pytest.importorskip('dncil')
     from openvelocity import netmeta
 
     # One real local call, one external call, and a token not present in metadata.

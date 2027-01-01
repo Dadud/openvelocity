@@ -1,29 +1,65 @@
-# Base part 1 — CH58x radio (W4)
+# Base part 1: radio
 
-- RISC-V (QingKe) image, 0xc000 range, WCH BLE library strings
-  (`CH58x_BLE_LIB_V1.80` class), 813 functions in the rv32 decompile.
-- Peripheral evidence is thin: with RISC-V the base addresses are built with
-  LUI/ADDI, and the decompiled text only exposes six 0x4000xxxx literals
-  (0x4000c100/c200/c300/d000, 0x40000000). Address-level mapping of the CH58x
-  peripherals was not attempted this pass.
-- Open: BLE GATT service definition, pairing, whether/how it bridges to the
-  ARM (UART? shared flash?), and whether an OTA path exists.
+Read from the stock program 1.92 (EV-250 to EV-255). Nothing here has been seen on a wheel. The functions are in
+[radio.tsv](functions/radio.tsv); addresses are the ones the program runs at (it starts at `0x1000`).
 
-## UART protocol (EV-142)
+## Chip
 
-- The radio (CH58x) has two UART data registers written by exactly two byte-loop
-  helpers: `FUN_ram_00003a3e` -> 0x40003008 and `FUN_ram_00003bdc` -> 0x40003808
-  (status regs at +3, bit 3 busy). All UART TX goes through them.
-- Every message they send is 64 bytes (0x40) and starts with 0x24 (`$`) then a
-  subtype byte. Builders and headers (u16 at buf[0], little-endian):
-  - `FUN_ram_000053d8` 0x3124 -> bytes `24 31`, byte2 = state byte, sent on
-    UART B if state(gp-0x4a3)==2, UART A if state(gp-0x4a2)==2.
-  - `FUN_ram_0000542e` 0x24 + subtype 0x00/0x01/0x03 on state changes.
-  - `FUN_ram_000054f0` 0x224 -> `24 02`, counter at +2, two 30-byte blocks.
-  - `FUN_ram_0000556c`, `FUN_ram_0000595e` 0x3024 -> `24 30`.
-- The `$`+subtype shape mirrors the ARM USART3 header family (0x124 = `24 01`,
-  0x224 = `24 02`, 0xa24 = `24 0a`), making the CH58x radio a candidate for the
-  USART3 peer. Not proven: the radio sends 64 bytes while the ARM's gate is
-  55 (0x37) for classified frames; subtypes 0x30/0x31 are not in the ARM
-  classifier; the ARM also parses the composite's 0x3680 block (VCU frame) at
-  +0x21 which the radio's 64-byte layout does not obviously place there.
+WCH CH58x (library text `CH58x_BLE_LIB_V1.8`), a RISC-V chip with Bluetooth. Fast code is copied to `0x20000000` at start.
+About 137,000 of its 167,000 bytes of code are the maker's closed radio library, which we haven't read function by function.
+
+## What it does
+
+It is the wheel's collecting point. It gathers the rim, pedals, panel and accessories and passes them to the main chip in
+one message. It also carries light colors to the rim and settings to and from the phone app.
+
+| Port | Pins | Goes to | Messages |
+|---|---|---|---|
+| UART1 (`0x40003400`) | PA9, PA8 | Main chip (its USART3) | the 55-byte message out, `24`, `23`, `03 21` and `67 41` in |
+| UART0 (`0x40003000`), UART2 (`0x40003800`) | PB7 and PB4, PB23 and PB22 | Pedals and accessories | `23 01`, `23 11`, `24 20`, `24 99`. Which socket is which is unknown |
+| UART3 (`0x40003c00`) | PB21, PB20 | Panel or a second panel plug | `80 36` |
+
+All four run at 921,600 baud.
+
+## The 55-byte message
+
+**The radio builds and sends it, without being asked** (EV-250). The task at `0x66ee` puts the message together:
+
+| Bytes | Taken from |
+|---|---|
+| 0–20 | Last message from the rim |
+| 21–32 | Last pedals message |
+| 33–42 | Last panel message |
+| 43 | `0x12`, plus bit 0 while the phone app is connected |
+| 44 | `2` |
+| 45–54 | Two accessories, 4 bytes each, then their types |
+
+- **When:** at once when a rim message arrives, and otherwise every 10 library ticks. A tick is usually 625 us, so 6.25 ms
+  (inferred). The first one goes out 8 ticks after start.
+- **Missing parts:** a part that isn't refreshed for 200 messages becomes zeros, about a second or two (inferred).
+- **Something else in its place:** a phone message goes out once instead (`50` to `52`), and `82 05 77` when a rim is paired.
+
+## Link to the rim
+
+Not Bluetooth, but the maker's own 2.4 GHz mode (EV-251). The rim sends 16 bytes every 5 ms, and the base answers with
+lights or a power-off message. Pairing uses one fixed address on 2480 MHz. After that both sides use an address made from the
+rim's chip number, and the channel is that address modulo 24. The base keeps it in the first four bytes of its data flash.
+
+## Bluetooth
+
+Only for the phone app (EV-252). The name is `VelocityOne Race`, service `FFE0`, values `FFE1`, `FFE2` and `FFE4` of 55 bytes. The
+rest (keyboard, battery, device information) is the maker's example, left in.
+
+## Updates it passes on
+
+`67 41 11`, `67 41 20` and `67 41 21` from the main chip are repeated to the accessory ports. That is how an accessory gets its
+update through the base. No path to update the radio itself was found in this program.
+
+## Start-up, interrupts, saved data
+
+- **Start:** clock, four ports, radio library, Bluetooth services, rim link, a 1 kHz timer, then the task that sends the
+  55-byte message.
+- **Interrupts** (number): timer (16), UART0 (26), UART1 (27), slow clock (28), UART2 (34), UART3 (35), and two of the radio library.
+  A program fault restarts the chip.
+- **Data flash:** the rim's address at the start; the library's Bluetooth pairing data at `0x7e00`.
+- **Off:** it saves nothing. The main chip tells it `24 01 01 01`, which it repeats to the rim.

@@ -28,6 +28,7 @@ class Latest:
     def __init__(self, change_limit: int = 20):
         self._lock = threading.Lock()
         self.controls: dict | None = None
+        self.media: list[str] = []  # media keys held, from our firmware only
         self.changes: deque[str] = deque(maxlen=change_limit)
         self.error: str | None = None
 
@@ -38,23 +39,34 @@ class Latest:
             else:
                 self.controls = rec
 
+    def record_media(self, keys: Iterable[str]) -> None:
+        with self._lock:
+            self.media = list(keys)
+
     def set_error(self, message: str) -> None:
         with self._lock:
             self.error = message
 
     def snapshot(self) -> dict:
         with self._lock:
-            return {"controls": self.controls, "changes": list(self.changes),
-                    "error": self.error}
+            return {"controls": self.controls, "media": list(self.media),
+                    "changes": list(self.changes), "error": self.error}
 
 
 class ReaderThread(threading.Thread):
-    """Feeds `latest` from a (elapsed, report) iterator. Daemon by default."""
+    """Feeds `latest` from a (elapsed, report) iterator. Daemon by default.
 
-    def __init__(self, reports: Iterable[tuple[float, bytes | None]], latest: Latest):
+    `ours` names the spare buttons of our firmware. Its media keys are shown from any reader,
+    since on Windows they come from a device path of their own. A reader of that path is
+    `extra`: if it fails, the controls go on showing and the failure is listed as a change."""
+
+    def __init__(self, reports: Iterable[tuple[float, bytes | None]], latest: Latest, ours: bool = False,
+                 extra: bool = False):
         super().__init__(daemon=True)
         self._reports = reports
         self._latest = latest
+        self._ours = ours
+        self._extra = extra
         self._stopping = False  # Thread has a _stop of its own
 
     def stop(self) -> None:
@@ -64,7 +76,11 @@ class ReaderThread(threading.Thread):
         try:
             self._read()
         except wheel.WheelError as exc:  # unplugged, for example
-            self._latest.set_error(str(exc))
+            if self._extra:
+                self._latest.record({"text": f"media keys can't be shown: {exc}"})
+                self._latest.record_media(())
+            else:
+                self._latest.set_error(str(exc))
 
     def _read(self) -> None:
         for elapsed, report in self._reports:
@@ -72,7 +88,13 @@ class ReaderThread(threading.Thread):
                 return
             controls = race_reports.decode_controls(report) if report else None
             if controls is not None and (rec := monitor.as_record(elapsed, controls)):
+                if self._ours:
+                    rec["buttons"] = race_reports.open_button_names(controls)
                 self._latest.record(rec)
+                continue
+            media = race_reports.decode_media(report) if report else None
+            if media is not None:
+                self._latest.record_media(media)
                 continue
             if report:
                 state = race_reports.decode_state(report)
@@ -209,7 +231,7 @@ def build_html() -> str:
 <p><a href="/settings" style="color:#9fd0a8">Open-firmware settings</a></p>
 <div class="grid">
  <div class="card"><h2>Versions</h2><pre id="info">loading…</pre></div>
- <div class="card"><h2>Live controls</h2><div id="live">waiting for a control…</div>
+ <div class="card"><h2>Live controls</h2><div id="live">waiting for a control…</div><div id="media" hidden></div>
   <h2 style="margin-top:1rem">Setting changes</h2><div id="changes" class="change">—</div></div>
  <div class="card"><h2>Health</h2><pre id="health">loading…</pre></div>
  <div class="card"><h2>Dash preview</h2><img id="dash" src="/dash.png" alt="no dash preview"></div>
@@ -228,6 +250,8 @@ async function tick(){
    if(body.controls.hat)h+='<div>hat: '+body.controls.hat+'</div>';
    L.innerHTML=h;
   }
+  const M=document.getElementById('media');M.hidden=!(body.media||[]).length;
+  M.textContent='media keys: '+(body.media||[]).map(k=>k.replace('_',' ')).join(', ');
   document.getElementById('changes').textContent=body.changes.join(' | ')||'—';
   }catch(e){}
 }

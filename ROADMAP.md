@@ -31,7 +31,7 @@ What it contains is the approved [v1 target](docs/v1-target.md). Until then ther
 | 4. Updates that go wrong, simulated | Done for each guess about the loader (EV-195, EV-198) |
 | 5. **Stock firmware runs on the virtual wheel** and matches the real one | Next. The owner's acceptance test for the simulation |
 | 6. The app recognises our firmware and changes its settings | Done on a simulated wheel (EV-208). A real one needs an approved entry under decision 0003 |
-| 7. Stock put back on spare hardware | Needs spare hardware |
+| 7. Read-only backup of the wheel, as far as its chips allow | Needs a debug probe and the owner ([plan](docs/backup-plan.md)) |
 | 8. First flash of our main program, then stock again | Needs 5 to 7 and the owner's yes |
 | 9. The app installs ours and puts stock back | **Release** |
 
@@ -45,7 +45,7 @@ dash, skins and lights, the F1-style rim. Our own motor firmware stays in simula
 
 - **Firmware and app together.** Work that moves neither waits.
 - **Read before write.** No setting is written to a real wheel until reading, backup and restore are proven.
-- **Spare hardware before the main wheel.**
+- **A read-only backup before any flash.** There will be no spare wheel ([decision 0010](docs/decisions/0010-no-spare-wheel.md)).
 - **No higher torque limits and no disabled protections**, at any stage.
 
 Tasks are in the [backlog](docs/backlog.md), the current state in [STATUS](docs/STATUS.md).

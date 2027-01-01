@@ -54,8 +54,8 @@ the project's no-write posture stays until a bench plan is agreed.
    that stops halfway probably leaves the wheel in the loader (inferred from
    the pedals loader, EV-152). The gap: a program that was written completely
    but crashes at start-up. Then only a start-up button combination would get
-   back in. The loader sets Menu and View up as inputs, which suggests one
-   exists (inferred, EV-200). **Try this on a spare wheel first.**
+   back in. One exists: holding View while plugging in USB (EV-324). It was
+   tried with a working main program only.
 2. **SWD via the debug pads (STM32F1-class MCUs).** The photo-visible
    `DIO/CK` (SWDIO/SWCLK) pads suggest a debug port on the `146666G_Y2065`
    board; the `XONE-TRSS001` main board's SWD pads were **not identified** in
@@ -79,24 +79,20 @@ the project's no-write posture stays until a bench plan is agreed.
      CH58x/CH32V boot ROM enumerates as a USB device in ISP mode.
 5. ~~Drag and drop onto an RP2040 board.~~ Withdrawn: the chip on the `146666G_Y2065` board is unknown (U-06). Pads
    named BOOT, DIO and CK are common to many chips.
-6. **SPI/eMMC readers** (CH341A etc.) are fallbacks only if the chips are
-   socketed/accessible; not a plan for soldered QFN/QFP parts.
+6. ~~SPI/eMMC readers (CH341A etc.) as a fallback.~~ Withdrawn: they have no debug link, so they can't read these
+   chips (EV-323).
 
-## What this means for the spare-wheel question
+## Without a spare wheel
 
-- A second wheel is still the only way to test the base's own update flow
-  without risking the daily driver, because no debug pads were found on the
-  main board photos and none of the recovery routes are verified on real
-  Race hardware yet.
-- Recovery routes materially improve the odds: one board shows
-  BOOT and debug pads, but not which chip they belong to. Before any custom-flash attempt, the conservative order
-  is: confirm the main board's debug points with an open unit, take a full
-  flash backup via SWD (or via the stock updater if it dumps), then test.
+The owner won't buy a second wheel ([decision 0010](decisions/0010-no-spare-wheel.md)). Reading the chips out comes
+first, in the order of the [backup plan](backup-plan.md). None of the routes above has been tried on a Race, and a
+backup doesn't prove that any of them works.
 
 ## Sources
 
 - FCC filing XGB-231028WH (Voyetra Turtle Beach, Inc.) — internal photos
   exhibit (Bureau Veritas Shenzhen ref 2311WDG0023-2), pages 1–10. Mirrored
   at research.ib-lenhardt.com/fcc/id/XGB-231028WH.
+- FCC filing XGB-231103TW, the rim: internal photos, page 3 (EV-322).
 - Repo evidence: EV-064/065 (ARM container), EV-095/096 (part 2/3 MCUs),
   EV-148/149 (update commands, replacing EV-110), EV-109 (boot handler), EV-111 (gate arming).
