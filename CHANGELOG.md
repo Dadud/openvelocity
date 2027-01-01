@@ -119,6 +119,7 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 ### docs
 
+- The front page says what has been proven on a real wheel, and has to be kept up to date.
 - New front page with the Discord link, a start page for the docs grouped by reader, a [tools guide](docs/using-the-tools.md), and closed plans moved to `docs/history/`.
 - One task list, an assumption register, a list of superseded beliefs and an audit of contradictions; agent and contributor rules rewritten.
 - The next release needs both custom firmware and a companion app (decision 0005); roadmap and priorities now put firmware groundwork first.

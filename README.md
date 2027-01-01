@@ -10,7 +10,7 @@
 
 ### 💬 [Join Dadud's Den of Slop on Discord](https://discord.gg/HzmYvY5Q6f)
 
-[What works](#what-works-today) · [Try it](#try-it) · [Questions](#questions) · [Documentation](docs/README.md) · [Help out](#help-out)
+[On the real wheel](#proven-on-a-real-wheel) · [What works](#what-works-today) · [Try it](#try-it) · [Questions](#questions) · [Documentation](docs/README.md) · [Help out](#help-out)
 
 <img src="docs/images/screen-dash.png" width="640" alt="Our screen design: strength, profile, rotation, steering arc, pedal bars and shift lights">
 
@@ -21,22 +21,40 @@
 OpenVelocity is writing new firmware from scratch for the VelocityOne Race, the PC/Xbox model, and an app to go with it.
 The goal is a wheel you can set up your way, with a tested way back to the original firmware.
 
+**🏁 It boots.** On January 1, 2027 our own main program started on a real VelocityOne Race for the first time.
+
 > [!WARNING]
-> **There is nothing to install yet.** This is work in progress on a wheel with a strong motor. Early test builds have
-> run on one wheel, the owner's. Installing could permanently break yours, and nobody has repaired a broken one.
+> **There is nothing to install yet.** This is work in progress on a wheel with a strong motor, tested on one wheel
+> only. Installing could permanently break yours, and nobody has repaired a broken one.
 
 This is an independent project. It is not made, approved or supported by Turtle Beach.
+
+## Proven on a real wheel
+
+All of this happened on the owner's own wheel. Everything else on this page is tested in simulation only.
+
+| | What | Result |
+|---|---|---|
+| ✅ | **Our main program boots** (0.1.0) | The dash says OPEN, the wheel turns smoothly, and the steering dot follows it |
+| ✅ | **Our own installer works** | It wrote the original firmware, a changed copy of it, and our program. Each took one try |
+| ✅ | **The wheel takes a changed program** | With one number changed, the dash said V9.92 and everything else still worked |
+| ✅ | **There is a way back** | With our program installed, holding View while plugging in USB opened update mode, and the original went back on |
+| ✅ | **The app reads the wheel** | Steering, pedals, paddles and most buttons, live on Windows |
+| ❌ | **USB with our program** | Windows didn't see the wheel, so no game could use it. The cause is found and fixed in simulation (0.1.2), but the fix hasn't been on the wheel yet |
+| ⬜ | **Force feedback, menus and the new screen design** | Not tried on the wheel yet |
+
+The wheel is back on the original firmware for now. The details are in the [evidence register](docs/evidence.tsv), EV-324 to EV-349.
 
 ## What works today
 
 | Part | State |
 |---|---|
-| **Main program** (USB, menus, force feedback, settings) | Works in simulation. An early version started on a real wheel but had no USB connection. That is fixed in simulation and not yet tried on the wheel |
+| **Main program** (USB, menus, force feedback, settings) | **Boots on a real wheel.** USB, menus and force feedback work in simulation |
 | **Control panel, radio, rim and pedals programs** | Written; each matches the original in simulation |
 | **Motor program** | Being written, for simulation only. It needs a [safety review](docs/safety.md) before it may drive a real motor |
 | **Virtual wheel** | Runs our programs and the original ones, so they can be compared. [How close it is to the real thing](docs/simulation/fidelity.md) |
 | **Companion app** | Shows a real wheel's versions, steering, pedals and buttons on Windows. Changes settings on a simulated wheel only |
-| **Back to the original firmware** | Worked on the owner's wheel, also with our firmware on it. Never tried on a wheel that doesn't start |
+| **Back to the original firmware** | **Worked on a real wheel**, also with our firmware on it. Never tried on a wheel that doesn't start |
 | **New screen design** | Drawn. Not written to a real screen yet |
 
 Nothing more is installed on a wheel until every chip has a program of ours ([why](docs/decisions/0014-every-chip-ours.md)).
