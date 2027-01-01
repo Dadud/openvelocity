@@ -100,3 +100,5 @@ without editing the same lines.
 - [2027-01-01: display, the wheel's own pages drawn, and a wrong rotation number](2027-01-01-display-real-pages.md)
 - [2026-12-31: tuner, three older packages searched for the loader](2026-12-31-tuner-old-packages.md)
 - [2027-01-01: firmware, the build for the first install](2027-01-01-firmware-first-install-build.md)
+- [2027-01-01: protocol, a stock reinstall recorded](2027-01-01-protocol-recorded-stock-reinstall.md)
+- [2027-01-01: firmware, the install tool hears the wheel](2027-01-01-firmware-tool-hears-the-wheel.md)

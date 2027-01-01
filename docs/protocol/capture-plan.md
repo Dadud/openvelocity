@@ -2,7 +2,7 @@
 
 Goal: record what the stock Tuner exchanges with the wheel during ordinary viewing, so
 settings, presets and dash work can start from evidence.
-This has not produced a real trace yet. It is owner-run only: agents and contributors
+Normal use has not been recorded yet; a stock reinstall has (EV-340). It is owner-run only: agents and contributors
 prepare the tools, the owner records.
 
 **Opening the Tuner is not strictly read-only.** From its code, on every connect it asks
@@ -35,7 +35,9 @@ collect evidence.
 2. Run `& "C:\Program Files\USBPcap\USBPcapCMD.exe"` with no options. It lists each
    `USBPcapN` hub and the devices on it. Note the number that has the wheel, then quit
    without recording.
-3. For each session, start the recorder with that number and stop it with Ctrl+C:
+3. For each session, start the recorder with that number. The prompt returns at once, because it runs in the background. Ctrl+C
+   doesn't stop it; `Stop-Process -Name USBPcapCMD` does. The file can't be read until then. **It holds everything on that hub,
+   typing included:** enter no passwords, and share it with nobody.
 
    ```powershell
    & "C:\Program Files\USBPcap\USBPcapCMD.exe" -d \\.\USBPcap1 -A --inject-descriptors -o captures\01-idle-no-tuner.pcap

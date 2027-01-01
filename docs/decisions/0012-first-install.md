@@ -19,7 +19,8 @@ the only one. When this was written, the install tool worked on the virtual whee
 | Nothing starts without the way back | The stock copy is checked against the archive's record first |
 | Only approved files | The stock file and our build are named by their SHA-256 in the code |
 | No other program in between | The stock Tuner must be closed, and update mode is opened for this tool alone |
-| Stops instead of guessing | A refusal: stop. A missing reply: start over from the erase, three times at most, then stop without "finish" |
+| Hears the wheel | Answers come from the USB recorder, because Windows may hide them (EV-341). It listens only. If it doesn't hear the wheel, update mode isn't asked for, and nothing is erased |
+| Stops instead of guessing | The first block waits until the wheel says its erase is done (EV-341). A refusal: stop. A missing reply: start over from the erase, three times at most, then stop without "finish" |
 | One file can write | `tests/test_no_write_paths.py` allows that file and no other |
 | No other job | It can't change settings, motor values or calibration, and can't read the wheel's memory |
 

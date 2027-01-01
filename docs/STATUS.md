@@ -33,10 +33,10 @@ These block a first flash, not offline work. The full list is in [first flash](f
   update mode, seen on the owner's wheel with a working main program (EV-324).
 - **No spare wheel, and none is coming** ([decision 0010](decisions/0010-no-spare-wheel.md)), so no recovery route has been
   tried. The read-only backup is on hold for lack of a debug probe ([plan](backup-plan.md)).
-- **No recording of the stock Tuner.** USBPcap is installed and its driver runs; the owner still has to record.
+- **Whether our tool hears the wheel during an update** is unproven until it writes. Windows may hide the answers, so it listens through the USB recorder (EV-342).
 - **Motor numbers are guesses**, and of the supply only the rating is known, so the shut-offs under strong force can't be explained yet.
 
 ## Next priorities
 
 Only the [v1 target](v1-target.md) is worked on until it is out, one item at a time (owner, 2026-12-31). The power
-button check is done (EV-329). Next is step 1 of the [install guide](install-guide.md). Backlog items without a **v1** mark wait.
+button check is done (EV-329). Step 1 of the [install guide](install-guide.md) is done (EV-340). Next is step 2. Backlog items without a **v1** mark wait.
