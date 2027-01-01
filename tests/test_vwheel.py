@@ -625,7 +625,9 @@ def test_slow_instructions_leave_room(lab):
     """The average cost of an instruction is a guess. Even at 2.5 clocks each no millisecond is missed."""
     w = lab.wheel(cpi=2.5)
     assert w.ready() and not w.main.lost_ticks and w.main.longest < 500 * US
-    assert w.lights and set(w.lights[-1][1]) == {0}
+    assert w.lights and set(w.lights[0][1]) == {0, 40}, "green for the first second (EV-385)"
+    w.run(1200)
+    assert set(w.lights[-1][1]) == {0}
 
 
 def test_a_hang_holds_a_force_for_under_300_ms_even_with_the_slowest_watchdog(lab):
