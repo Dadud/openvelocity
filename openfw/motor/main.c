@@ -9,6 +9,7 @@
  *  1. Never more than stock: its largest force, its voltage and current limits, its heat limit.
  *  2. Any fault switches the stage off, and it stays off until the power goes.
  *  3. No force without the main chip: 0.2 s of silence ends it. Stock keeps the last force for ever.
+ *     Finding the center is the exception: the main chip says nothing meanwhile, so that goes on with its small fixed push.
  *  4. It never writes the loader, and saves only the two angles stock saves, with the stage off.
  *  5. The watchdog is fed only while both the main loop and the fast loop run.
  */

@@ -50,4 +50,6 @@ Ten, because hands that yank the wheel nearly three turns into the end stop alre
 - **Everything about real amps, volts and heat.** The scales are inferred (A-53), the motor's numbers are guesses (A-10), and the model's switches are ideal.
 - Whether the comparators trip when they should. The model leaves them quiet, and the run above only shows what the program does once they have (A-52).
 - Dead time, noise on the current readings, and what an open stage does to a turning motor.
+- **Hands on the rim at the very first start.** It then saves a wrong place for the magnets, and nothing checks it.
+- Someone who holds the wheel while it looks for its center. Ours keeps up its small push and never gives up.
 - A sensor that freezes looks like a wheel that stands still. Neither program notices.
