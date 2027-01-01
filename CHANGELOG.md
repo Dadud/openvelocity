@@ -28,6 +28,7 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 ### firmware
 
+- Our main program sends the rim its light color and switches it off with the wheel, with the same messages as stock. Version 0.1.3. Simulation only.
 - Our own motor program (`openfw/motor`), **for simulation only**: gives stock's force next to stock's own program, lets go when something fails, and with it all six chips run our programs on the virtual wheel.
 - Our own program for the pedals, in simulation only (`openfw/pedals/`), compared with stock's (`vwheel/pedals_runs.py`). The maker's own pedals loader runs on the simulated chip, installs our program and puts stock's back.
 - The simulated flash forgot to clear its start bit, so a second erase could hit the page before (RM0008).

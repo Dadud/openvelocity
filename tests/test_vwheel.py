@@ -567,6 +567,21 @@ def test_scenario(lab, name):
     assert result.status == verdict.PASS, result
 
 
+def test_the_rim_gets_its_color_and_is_switched_off(lab):
+    """The same messages at the same pace as stock's main program sends (EV-374)."""
+    w, heard = lab.wheel(), []
+    w.main.usarts[0x40004800].sinks.append(lambda data, baud, end: heard.append((end, data, baud, w.motor.on)))
+    assert w.ready()
+    w.held.add("POWER")
+    w.run(3300)
+    messages = [b"".join(d if isinstance(d, bytes) else bytes([d]) for _, d, _, _ in heard)]
+    color, off = bytes.fromhex("240f0201eaea0055").ljust(20, b"\0"), bytes.fromhex("240101010000270000000000")
+    count = messages[0].count(color)
+    assert messages[0] == color * count + off
+    assert all(on for _, _, _, on in heard) and not w.motor.on       # before the radio loses its power
+    assert (heard[-1][0] - heard[0][0]) / MS / count == pytest.approx(5, abs=0.1)
+
+
 def test_noise_can_change_a_force_because_stocks_message_has_no_check(lab):
     """A known weakness of the stock link, kept visible. It fails the day the model or the link changes."""
     result = scenarios.SCENARIOS["noise"](lab)

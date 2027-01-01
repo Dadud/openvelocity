@@ -5,7 +5,7 @@ Asked for by the owner on 2027-01-01 ([decision 0014](decisions/0014-every-chip-
 
 | Chip | Our program | What is left before it could go on a wheel |
 |---|---|---|
-| Main | **Boots on the real wheel** (0.1.0, EV-347). 0.1.2 is the current build | See USB work on the wheel (EV-348) |
+| Main | **Boots on the real wheel** (0.1.0, EV-347). 0.1.3 is the current build | See USB work on the wheel (EV-348) |
 | Control panel | Written, matches stock in simulation | Never ran on a real panel |
 | Radio | [Written](firmware/own-radio.md), matches stock in simulation (EV-359) | The radio driver has to work on a real chip once. Pairing a new rim |
 | Rim | [Written](firmware/own-rim.md), matches stock in simulation (EV-362), and works there with our radio (EV-363) | **A way in.** The rim has no USB socket, only pads inside (EV-366), so as far as we know it would have to be opened. Then the same radio driver, whether its loader starts ours, and pairing |

@@ -53,7 +53,7 @@ Checked on 2026-12-31. A release may not use `1209:0001`.
 pid.codes and Openmoko share out numbers the USB organisation (USB-IF) doesn't support sharing. pid.codes says its number dates from before
 that was forbidden. Another applicant reports that pid.codes answers in batches, weeks apart, so apply well before a release.
 
-**Before applying:** the scope note under the licence in `LICENSE` keeps GitHub from recognising it as MIT. Move the
+**Done on 2027-01-01:** the scope note under the licence in `LICENSE` kept GitHub from recognising it as MIT. It moved to the README. The plan was: move the
 note to the README, so a reviewer sees a plain licence.
 
 **The request**, as two new files in pid.codes' repository:

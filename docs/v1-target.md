@@ -70,6 +70,6 @@ Everything still unknown about the first flash, and what would settle each, is i
 4. First flash: our main program, once the questions that block it are answered or the owner accepts them as
    open, with the owner's yes for that step. **Without a spare, a failed flash can cost the only wheel, even
    with a full backup** ([why](recovery.md#without-a-spare-wheel)).
-5. Release when every "In v1" row works on a real wheel and stock has been put back at least once.
+5. Release when every row of the [release page](release.md) is done: every "In v1" row works on a real wheel and stock has been put back at least once.
 
 Anything not on this page waits for a later release.

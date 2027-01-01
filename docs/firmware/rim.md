@@ -19,7 +19,7 @@ One task does all of this every 6 library ticks, about 3.75 ms (tick length infe
 - Two dials, counted by timers 3 and 4 over 11 rounds. Turned back across the place it started from, a dial loses one count (EV-365). Each movement is then repeated in 8 to 14 messages, so the base has to count it
   once (EV-245).
 - 20 lights on PA3, only sent when something changed. The first three stay dark. Lights 7 and 15 get a fifth of the color and never go out. Yellow (150, 150, 0)
-  until the base sends a color, and blinking 0.45 s on and off once 350 messages went unanswered. After "switch off" it stays dark (EV-362).
+  until the base sends a color (stock's main program does, 200 times a second, its own yellow 234, 234, 0; EV-374), and blinking 0.45 s on and off once 350 messages went unanswered. After "switch off" it stays dark (EV-362).
 
 ## Messages
 

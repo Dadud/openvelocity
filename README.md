@@ -40,7 +40,7 @@ All of this happened on the owner's own wheel. Everything else on this page is t
 | ✅ | **The wheel takes a changed program** | With one number changed, the dash said V9.92 and everything else still worked |
 | ✅ | **There is a way back** | With our program installed, holding View while plugging in USB opened update mode, and the original went back on |
 | ✅ | **The app reads the wheel** | Steering, pedals, paddles and most buttons, live on Windows |
-| ❌ | **USB with our program** | Windows didn't see the wheel, so no game could use it. The cause is found and fixed in simulation (0.1.2), but the fix hasn't been on the wheel yet |
+| ❌ | **USB with our program** | Windows didn't see the wheel, so no game could use it. The cause is found and fixed in simulation (since 0.1.1), but the fix hasn't been on the wheel yet |
 | ⬜ | **Force feedback, menus and the new screen design** | Not tried on the wheel yet |
 
 The wheel is back on the original firmware for now. The details are in the [evidence register](docs/evidence.tsv), EV-324 to EV-349.
@@ -112,4 +112,4 @@ The [tools guide](docs/using-the-tools.md) also covers the virtual wheel, dash p
 
 Never post firmware files, serial numbers or USB recordings. A recording can hold what you typed on your keyboard.
 
-[MIT license](LICENSE), for our own work only · [Changelog](CHANGELOG.md) · [Credits and prior art](docs/related-work.md)
+[MIT license](LICENSE). It covers our own code and documents only, not Turtle Beach's firmware, Tuner or other material, none of which is shared here · [Changelog](CHANGELOG.md) · [Credits and prior art](docs/related-work.md)
