@@ -26,6 +26,8 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 ### firmware
 
+- Our main program lets go of the wheel before it enters update mode. Stock keeps its force until the chip restarts.
+- Stock's motor and radio programs run on simulated chips (`stock-motor`, `stock-radio`).
 - A game's force reaches the motor chip sooner: 2 ms at worst instead of 5.6 (stock 1.1), in simulation.
 - `vwheel.drives --stock` plays every drive on the real stock program next to ours.
 - The install tool takes a virtual wheel from the real stock programs to ours and back, also after a power cut (`vwheel.install --stock`). It reads stock's version over USB.

@@ -14,6 +14,7 @@ if TYPE_CHECKING:
 
 FLASH_START, FLASH_SIZE, RAM_START = 0x08000000, 0x40000, 0x20000000
 NMI, HARD_FAULT, SVC, PENDSV, TICK = 2, 3, 11, 14, 15
+CPACR = 0xE000ED88
 THREAD = 256   # a priority below every interrupt
 
 
@@ -21,6 +22,7 @@ class Core(ThumbSim):
     def __init__(self, chip: Chip):
         super().__init__(b"", FLASH_START)
         self.chip, self.flash, self.mem = chip, chip.flash, chip.ram
+        self.lowest, self.size = chip.APP - FLASH_START, len(chip.flash)   # where programs may be
         self.unaligned = False      # our programs are built never to need it, stock's aren't
         self.quick = True           # use `blocks`
         whole = memoryview(self.mem)
@@ -36,7 +38,8 @@ class Core(ThumbSim):
         self.primask = self.faultmask = self.basepri = 0
         self.psp, self.other_stack, self.control = 0, 0, 0
         self.next: int | None = None           # what will interrupt before the next instruction
-        self.asleep = False
+        self.asleep = self.floating = self.back = False
+        self.fp_flags = (False,) * 4
         self.taken: dict[int, int] = {}
         self._it = []
         self.forget()
@@ -59,7 +62,7 @@ class Core(ThumbSim):
     # -- memory -------------------------------------------------------------------------
     def fetch(self, pc: int) -> int:
         at = pc - FLASH_START
-        if 0x10000 <= at < FLASH_SIZE:
+        if self.lowest <= at < self.size:
             return self.flash[at] | self.flash[at + 1] << 8
         if pc == SET_CLOCK and self.chip.extras:
             self.chip.extras.rom_call()
@@ -74,7 +77,7 @@ class Core(ThumbSim):
         if 0 <= at <= len(self.mem) - size:
             return int.from_bytes(self.mem[at:at + size], "little")
         at = addr - FLASH_START
-        if 0 <= at <= FLASH_SIZE - size:
+        if 0 <= at <= self.size - size:
             return int.from_bytes(self.flash[at:at + size], "little")
         if addr % size:
             raise SimError(f"unaligned access to a peripheral at {addr:#x}")
@@ -138,18 +141,24 @@ class Core(ThumbSim):
             self.chip.t += 30 * self.chip.cost
             self.decide()
             return
-        if not vector & 1 or not FLASH_START + 0x10000 <= vector < FLASH_START + FLASH_SIZE:
+        if not vector & 1 or not self.lowest <= vector - FLASH_START < self.size:
             raise SimError(f"{self.chip.name}: exception {number} has no handler ({vector:#x})")
         own = not self.active and self.control >> 1 & 1
         status = (self.n << 31 | self.z << 30 | self.c << 29 | self.v << 28 | 1 << 24
                   | (self.active[-1] if self.active else 0))
-        gap = r[13] & 4
+        gap, floats = r[13] & 4, self.floating
+        if floats:          # the float registers go above the others; the chip may do it lazily, which looks the same
+            r[13] -= 72
+            gap = r[13] & 4
+            for i, value in enumerate((*self.s[:16], self.fp_status(), 0)):
+                self.write(r[13] - gap + 4 * i, 4, value)
+            self.floating = False
         r[13] -= 32 + gap
         for i, value in enumerate((r[0], r[1], r[2], r[3], r[12], r[14], r[15], status | bool(gap) << 9)):
             self.write(r[13] + 4 * i, 4, value)
         if own:
             self.psp, r[13] = r[13], self.other_stack
-        r[14] = 0xFFFFFFF1 if self.active else 0xFFFFFFFD if own else 0xFFFFFFF9
+        r[14] = (0xFFFFFFF1 if self.active else 0xFFFFFFFD if own else 0xFFFFFFF9) - (16 if floats else 0)
         self.active.append(number)
         self.pending.discard(number)
         self.taken[number] = self.taken.get(number, 0) + 1
@@ -161,7 +170,9 @@ class Core(ThumbSim):
         if addr >> 28 != 0xF or not self.active:
             super()._jump(addr)
             return
-        if addr not in (0xFFFFFFF1, 0xFFFFFFF9, 0xFFFFFFFD) or (addr == 0xFFFFFFF1) != (len(self.active) > 1):
+        floats = not addr >> 4 & 1
+        addr |= 16
+        if floats and not self.chip.FLOAT or addr not in (0xFFFFFFF1, 0xFFFFFFF9, 0xFFFFFFFD) or (addr == 0xFFFFFFF1) != (len(self.active) > 1):
             raise SimError(f"{self.chip.name}: leaves an interrupt with {addr:#x}")
         r = self.r
         self.active.pop()
@@ -172,12 +183,29 @@ class Core(ThumbSim):
         elif addr == 0xFFFFFFF9:
             self.control &= ~2
         r[0], r[1], r[2], r[3], r[12], r[14], r[15], status = (self.read(r[13] + 4 * i, 4) for i in range(8))
-        r[13] += 32 + (4 if status >> 9 & 1 else 0)
+        r[13] += 32
+        if floats:
+            *self.s[:16], flags, _ = (self.read(r[13] + 4 * i, 4) for i in range(18))
+            self.fp_flags = tuple(bool(flags >> i & 1) for i in (31, 30, 29, 28))
+            r[13] += 72
+        self.floating = floats
+        self.back = self.chip.EAGER and not self.active
+        r[13] += 4 if status >> 9 & 1 else 0
         self.n, self.z, self.c, self.v = (bool(status >> i & 1) for i in (31, 30, 29, 28))
         if status & 0x1FF != (self.active[-1] if self.active else 0):
             raise SimError(f"{self.chip.name}: the stack was damaged during an interrupt")
         self.chip.t += 12 * self.chip.cycle
         self.chip.lines()
+
+    # -- the floating-point unit, where the chip has one ------------------------------------------
+    def fp_status(self) -> int:
+        return sum(bool(flag) << i for flag, i in zip(self.fp_flags, (31, 30, 29, 28)))
+
+    def _float(self, h1: int, h2: int, pc: int) -> None:
+        if not self.chip.FLOAT or self.chip.regs.get(CPACR, 0) >> 20 & 15 != 15:
+            raise SimError(f"{self.chip.name}: float instruction at {pc:#x} with no unit switched on")
+        self.floating = True
+        super()._float(h1, h2, pc)
 
     # -- instructions the plain interpreter leaves out ------------------------------------------
     def _narrow(self, op: int, pc: int, s: bool) -> None:

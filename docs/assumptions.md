@@ -13,11 +13,11 @@ Only *observed* says anything about the real wheel.
 |---|---|---|---|---|---|
 | A-01 | The panel and main chips behave like an STM32F103 | read (EV-156, EV-160); marking unread. Stock runs its timers at 216 MHz and uses registers no STM32F103 has (EV-223). Those, the clock code and leftover texts point to the MH32F103 / Air32F103 family (EV-260, EV-301) | Photo of the chip markings | part3-panel, part4-main, open-firmware-plan | All of `openfw/`, every board model |
 | A-02 | Our documented 72 MHz set-up works on that chip, after the stock loader has run | none | First run on spare hardware | openfw/README | `openfw/common/start.c`; both programs |
-| A-03 | The motor chip is a Nations N32G455 | inferred (EV-158) | Chip marking; register check against its manual | part2-motor | `motor_bench` runs only its CPU code, so little |
-| A-04 | The 55-byte frames on the main chip's USART3 come from the radio | **read** in the radio program (EV-250). It builds and sends exactly these 55 bytes | Listening to the line on an opened wheel | part1-radio, part4-main, architecture | `openfw/main` radio link; `radio_frame` in tests |
-| A-05 | Those frames arrive without being asked for | **read** (EV-250): a timed task in the radio sends them | As A-04 | part4-main | `openfw/main` |
+| A-03 | The motor chip is a Nations N32G455 | inferred (EV-158, EV-239) | Chip marking; register check against its manual | part2-motor | `vwheel/n32.py` follows what the program does with each register, so little |
+| A-04 | The 55-byte frames on the main chip's USART3 come from the radio | **read** in the radio program (EV-250) and run (EV-240). It builds and sends exactly these 55 bytes | Listening to the line on an opened wheel | part1-radio, part4-main, architecture | `openfw/main` radio link; `radio_frame` in tests |
+| A-05 | Those frames arrive without being asked for | **read** (EV-250) and run (EV-240): a timed task in the radio sends them | As A-04 | part4-main | `openfw/main` |
 | A-06 | A frame comes at once after each rim message (about every 5 ms), and every 6.25 ms without one | read for the logic, inferred for the times: they rest on the radio library's usual 625 us tick (EV-250) | As A-04 | part1-radio, part4-main | Tests feed one every 2 or 5 ms; the 100 us end-of-frame rule |
-| A-07 | The position sensor is an MT6835 | inferred (EV-159) | Chip marking | part2-motor, open-firmware-plan | nothing yet |
+| A-07 | The position sensor sends its 14 angle bits from the first clock, as an MT6701 does | framing read and run (EV-238); part inferred | Chip marking | part2-motor | `vwheel/n32.py` |
 | A-08 | ADC4 channel 6 on the motor chip is a temperature | inferred (EV-185) | Board tracing | part2-motor | `motor_bench` holds it at "cool" |
 | A-09 | The motor's supply is about 24 V, braked above and faulted at 45 and 12 | 24 V rated is *observed* on the label (EV-222); the thresholds are code read, units inferred (EV-181) | Multimeter on the input | part2-motor | plant model |
 | A-10 | Motor resistance, inductance, torque constant, inertia, friction | none | See [measurements](simulation/fidelity.md#measurements-that-would-help-most) | none | plant model uses ranges, never single values |
@@ -43,13 +43,17 @@ Only *observed* says anything about the real wheel.
 | A-31 | Stock routines called on their own act as they do inside the running program | none: other tasks, interrupts and start-up state are left out | Running the whole stock image | EV-155, EV-157, EV-165, EV-168, EV-186 to EV-190 | the 19 tests that need the private files |
 | A-32 | A register nobody modelled can read as 0 | none; convenient and unsafe | strict mode | none | `thumb_sim` and the older board models |
 | A-33 | Serial data and DMA are instantaneous | wrong on purpose | modelled in the virtual wheel | none | the older board models |
-| A-34 | The motor force loop runs every 0.9, 1.8 or 2.5 ms, chosen from its own run time, and the current loop 18,000 times a second | first read (EV-257, was 2 ms), second inferred from settings | Running the stock motor program | part2-motor | `motor_bench` |
-| A-35 | The motor chip sends its status at most every 1 ms | read (EV-257) | Running the stock motor program | part2-motor | `vwheel` motor stand-in uses 2 ms; the firmware only needs one within 100 ms |
-| A-36 | When the main chip goes silent, the motor chip keeps the force of an effect without an end | read (EV-256): no time limit in the program | Running the stock motor program | part2-motor | `vwheel` runs both cases; only "force kept" fits stock |
+| A-34 | The motor force loop runs every 0.9, 1.8 or 2.5 ms, chosen from its own run time, and the current loop 18,000 times a second | first read (EV-257, was 2 ms), second inferred from settings | Done in simulation (EV-234); a wheel for the rest | part2-motor | `motor_bench` |
+| A-35 | The motor chip sends its status at most every 1 ms | read (EV-257), seen when run (EV-234) | A wheel | part2-motor | `vwheel` motor stand-in uses 2 ms; the firmware only needs one within 100 ms |
+| A-36 | When the main chip goes silent, the motor chip keeps the force of an effect without an end | read (EV-256) and simulated with stock's own program (EV-234) | A wheel | part2-motor | `vwheel` runs both cases; only "force kept" fits stock |
 | A-37 | An instruction takes 1.6 clock cycles on average | guess; tests also use 2.5 | Timing on a chip | none | `vwheel` timing results |
-| A-38 | The stand-in's force effects follow stock's | formulas from the public HID standard; position and speed scales guessed | Comparing with `motor_bench` in the archive | none | `vwheel` force results |
+| A-38 | The stand-in's force effects follow stock's | **no for strength:** stock's own program gives up to 1.7 times as much at small and middle levels (EV-234). Position and speed effects not compared | Comparing each effect with `stock-motor` | none | `vwheel` force results |
 | A-39 | The extra registers of the main and panel chips do what is published for the Air32F103 and MH32F103 | public documents, matched to what stock writes (EV-223) | Chip marking | none | `vwheel/clone.py`, all stock runs |
 | A-40 | The panel chip's own USB port is not connected to anything | none: stock's panel program switches it on, and no second device was seen on a real wheel | Board tracing | none | `vwheel` stock runs |
+
+| A-52 | The motor chip's comparators and amplifiers never trip | none: the model leaves them quiet and doesn't act on them | Board tracing | none | `vwheel/n32.py` |
+| A-54 | The radio maker's closed library does what its public examples say | inferred: names and roles of 20 or so calls | A wheel | part1-radio | `vwheel/ch58.py` |
+| A-53 | The motor chip's converters read 41.2 A and 69 V at their end | inferred: the program's own factors 412 and 69 (EV-181, EV-234) | Measuring current | part2-motor | `vwheel/n32.py` |
 
 ## Behavior nobody can explain yet
 

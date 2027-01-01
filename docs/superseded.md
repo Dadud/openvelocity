@@ -28,6 +28,9 @@ Evidence rows are never edited: a new row corrects the old one.
 | 2026-12-31 | Holding POWER cuts all force after 0.3 s | Works as in stock, no cut | Owner's choice, v1 target |
 | 2026-12-31 | Menu and View together at power-on probably open update mode | View alone, held while USB is plugged in (Menu for an Xbox, says the vendor) | EV-324, EV-325; A-23 |
 | 2026-12-31 | EV-224: stock is ready after 0.2 s, and restarts for ever without an answer from the console chip | About 4.3 s; it restarts once and waits for its button | EV-232: the chip model ended stock's waits too early |
+| 2027-01-01 | The motor chip follows the update message into its loader | It passes it on and keeps its force until its power goes | EV-235; our main program, the stand-in |
+| 2027-01-01 | The position sensor is selected by PC10 and is an MT6835 (EV-159) | PE10, and its framing fits an MT6701 | EV-238; A-07 |
+| 2027-01-01 | The stand-in motor chip gives the force stock would | Stock's own program gives up to 1.7 times as much below full | EV-234; A-38 |
 
 ## Plans and decisions replaced
 

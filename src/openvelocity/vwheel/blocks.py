@@ -70,6 +70,32 @@ class _Writer:
         for line in filter(None, (after, f"r[{load}]={fix}" if load is not None else "")):
             self(line)
 
+    def punt(self, when: str) -> None:
+        """Let the core do this one, and end the run."""
+        self(f"if {when}:")
+        self(f" r[15]={self.pc};c.steps=s+{self.i};h.t=t+{self.i}*k;c.step();h.t+=k;return")
+
+    def many(self, rn: int, regs: list[int], load: bool, down: bool, back: bool) -> bool | None:
+        """Several registers to or from RAM. Anything but aligned RAM goes to the core."""
+        size = 4 * len(regs)
+        if not regs or 13 in regs or rn == 15 or rn in regs and (back or load) or 15 in regs and not load:
+            return False
+        self(f"p=r[{rn}]{f'-{size}' if down else ''};o=p-536870912")
+        bad = f"o<0 or o>e-{size} or o&3"
+        if load and 15 in regs:
+            self.punt(f"{bad} or m4[(o>>2)+{regs.index(15)}]>>28==15 or not m4[(o>>2)+{regs.index(15)}]&1")
+        else:
+            self.punt(bad)
+        self("o>>=2")
+        for i, reg in enumerate(regs):
+            self(f"{'x' if reg == 15 else f'r[{reg}]'}=m4[o+{i}]" if load else f"m4[o+{i}]=r[{reg}]")
+        if back:
+            self(f"r[{rn}]=p{'' if down else f'+{size}'}")
+        if 15 in regs:
+            self.leave("x&4294967294")
+            return None
+        return True
+
 
 def _shifted(rm: int, kind: int, amount: int) -> str | None:
     if kind == 0:
@@ -131,6 +157,13 @@ def _narrow(w: _Writer, op: int, literal: Callable[[int], int | None]) -> bool |
             return False
     elif op >> 10 == 0b010001:
         hd, hm, kind = (op >> 4 & 8) | rd, op >> 3 & 15, op >> 8 & 3
+        if kind == 3 and hm != 15 and not rd:
+            w(f"x=r[{hm}]")
+            w.punt("x>>28==15 or not x&1")
+            if op >> 7 & 1:
+                w(f"r[14]={w.next | 1}")
+            w.leave("x&4294967294")
+            return None
         if 15 in (hd, hm) or kind == 3:
             return False
         if kind == 1:
@@ -157,6 +190,9 @@ def _narrow(w: _Writer, op: int, literal: Callable[[int], int | None]) -> bool |
     elif op & 0xF500 == 0xB100:
         w(f"if r[{rd}]{'!=' if op >> 11 & 1 else '=='}0:")
         w.leave(w.pc + 4 + ((op >> 3 & 0x1F) | (op >> 4 & 0x20)) * 2, " ")
+    elif op >> 9 in (0x5A, 0x5E):  # push, pop
+        load, regs = op >> 11 & 1, [i for i in range(8) if op >> i & 1]
+        return w.many(13, regs + ([15 if load else 14] if op >> 8 & 1 else []), bool(load), not load, True)
     elif op >> 8 == 0xB2:
         w(f"r[{rd}]=" + (f"((r[{rn}]&65535)^32768)-32768&{M32}", f"((r[{rn}]&255)^128)-128&{M32}", f"r[{rn}]&65535",
                          f"r[{rn}]&255")[op >> 6 & 3])
@@ -171,7 +207,7 @@ def _narrow(w: _Writer, op: int, literal: Callable[[int], int | None]) -> bool |
     return True
 
 
-def _wide(w: _Writer, h1: int, h2: int, literal: Callable[[int], int | None]) -> bool | None:
+def _wide(core: Core, w: _Writer, h1: int, h2: int, literal: Callable[[int], int | None]) -> bool | None:
     rn, rd, rt, rm, s = h1 & 15, h2 >> 8 & 15, h2 >> 12, h2 & 15, bool(h1 >> 4 & 1)
     if h1 >> 11 == 0b11110 and h2 >> 15:
         sign, j1, j2 = h1 >> 10 & 1, h2 >> 13 & 1, h2 >> 11 & 1
@@ -210,6 +246,10 @@ def _wide(w: _Writer, h1: int, h2: int, literal: Callable[[int], int | None]) ->
             w(f"r[{rd}]=r[{rn}]>>{lsb}&{(1 << low + 1) - 1}")
         elif kind == 20:
             w(f"r[{rd}]=((r[{rn}]>>{lsb}&{(1 << low + 1) - 1})^{1 << low})-{1 << low}&{M32}")
+        elif kind in (16, 18, 24, 26) and (lsb or not kind & 2):
+            least, most = (0, (1 << low) - 1) if kind & 8 else (-1 << low, (1 << low) - 1)
+            w(f"y=({_shifted(rn, kind & 2, lsb)}^2147483648)-2147483648")
+            w(f"r[{rd}]={most} if y>{most} else {least & M32} if y<{least} else y&{M32}")
         elif kind == 22 and low >= lsb:
             mask = (1 << low - lsb + 1) - 1 << lsb
             w(f"r[{rd}]=r[{rd}]&{~mask & M32}|r[{rn}]<<{lsb}&{mask}")
@@ -223,6 +263,28 @@ def _wide(w: _Writer, h1: int, h2: int, literal: Callable[[int], int | None]) ->
             return False
         b = _shifted(rm, kind, amount)
         return b is not None and _data(w, h1 >> 5 & 15, rn, rd, b, None, s)
+    if h1 & 0xFFD0 in (0xE890, 0xE900) and not h2 >> 13 & 1:  # load from here up, store from here down
+        load = bool(h1 >> 4 & 1)
+        return w.many(rn, [i for i in range(16) if h2 >> i & 1], load, not load, bool(h1 >> 5 & 1))
+    if h1 & 0xFF60 == 0xE940 and rn != 15 and 15 not in (rt, rd):  # LDRD, STRD without moving the base
+        w(f"p=r[{rn}]{'+' if h1 >> 7 & 1 else '-'}{(h2 & 0xFF) * 4};o=p-536870912")
+        w.punt("o<0 or o>e-8 or o&3")
+        w("o>>=2")
+        w(f"r[{rt}],r[{rd}]=m4[o],m4[o+1]" if s else f"m4[o]=r[{rt}];m4[o+1]=r[{rd}]")
+        return True
+    if h1 & 0xFFF0 == 0xFB00 and h2 >> 4 & 15 in (0, 1) and 15 not in (rd, rn, rm):
+        acc = "0" if rt == 15 else f"r[{rt}]"
+        w(f"r[{rd}]={acc}{'-' if h2 >> 4 & 1 else '+'}r[{rn}]*r[{rm}]&{M32}")
+        return True
+    if h1 & 0xFFF0 == 0xFB10 and not h2 >> 6 & 3 and 15 not in (rd, rn, rm):
+        a, b = (f"((r[{reg}]>>{16 * top}&65535^32768)-32768)" for reg, top in ((rn, h2 >> 5 & 1), (rm, h2 >> 4 & 1)))
+        w(f"r[{rd}]={'0' if rt == 15 else f'r[{rt}]'}+{a}*{b}&{M32}")
+        return True
+    if h1 & 0xFF80 == 0xFA00 and h2 >> 12 == 15 and not h2 >> 4 & 15 and not h1 >> 4 & 7 and 15 not in (rd, rn, rm):
+        w(f"y=r[{rm}]&255;r[{rd}]=r[{rn}]<<y&{M32}")       # shift left by a register
+        return True
+    if h1 >> 10 == 0b111011 and h2 >> 9 & 7 == 5 and core.chip.FLOAT and core.chip.regs.get(0xE000ED88, 0) >> 20 & 15 == 15:
+        return _float(w, h1, h2)
     if h1 >> 9 == 0b1111100:
         size, load, signed = 1 << (h1 >> 5 & 3), h1 >> 4 & 1, h1 >> 8 & 1
         if size == 8 or signed and not load or rt == 15:
@@ -247,12 +309,31 @@ def _wide(w: _Writer, h1: int, h2: int, literal: Callable[[int], int | None]) ->
     return False
 
 
+def _float(w: _Writer, h1: int, h2: int) -> bool:
+    """Loads and stores here; sums are the interpreter's own, without the trip through `step`."""
+    pair = h1 & 0xFFE0 == 0xEC40
+    if h2 >> 4 & 1 and (h1 >> 8 == 0xEE and h1 != 0xEEF1 or pair) and (h2 >> 12 == 15 or pair and h1 & 15 == 15):
+        return False                 # a move to or from the program counter
+    w("c.floating=True")
+    if h1 >> 9 != 0b1110110 or not h1 & 0x01A0:
+        w(f"r[15]={w.pc};c.steps=s+{w.i + 1};c._float({h1},{h2},{w.pc})")    # the place, in case it can't be done
+        return True
+    d, rn = h2 >> 12 << 1 | h1 >> 6 & 1, h1 & 15
+    if h2 >> 8 & 1 or h1 & 0x0120 != 0x0100 or rn == 15:     # double, several at once, or beside the program
+        w.punt("1")
+        return True
+    w(f"p=r[{rn}]{'+' if h1 >> 7 & 1 else '-'}{(h2 & 0xFF) * 4};o=p-536870912")
+    w.punt("o<0 or o>e-4 or o&3")
+    w(f"c.s[{d}]=m4[o>>2]" if h1 >> 4 & 1 else f"m4[o>>2]=c.s[{d}]")
+    return True
+
+
 def translate(core: Core, start: int) -> Block | None:
     """The run that begins at `start`, or None if its first instruction isn't a common one."""
     flash, base = core.flash, 0x08000000
 
     def half(at: int) -> int | None:
-        return flash[at - base] | flash[at - base + 1] << 8 if 0x10000 <= at - base < len(flash) - 1 else None
+        return flash[at - base] | flash[at - base + 1] << 8 if core.lowest <= at - base < len(flash) - 1 else None
 
     def literal(at: int) -> int | None:
         core.translated.add(at >> 11)
@@ -265,7 +346,7 @@ def translate(core: Core, start: int) -> Block | None:
             break
         w.next = w.pc + (4 if op >> 11 in (0b11101, 0b11110, 0b11111) else 2)
         kept = len(w.lines)
-        more = _wide(w, op, second, literal) if w.next == w.pc + 4 else _narrow(w, op, literal)
+        more = _wide(core, w, op, second, literal) if w.next == w.pc + 4 else _narrow(w, op, literal)
         if more is False:
             del w.lines[kept:]
             break

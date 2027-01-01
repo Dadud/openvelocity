@@ -1,9 +1,11 @@
 """The owner's stock firmware on the virtual wheel, next to ours. Simulated only: nothing here reaches a wheel.
 
-    python -m openvelocity.vwheel generated/openfw stock-start stock-controls stock-panel stock-force stock-install --stock FILE
+    python -m openvelocity.vwheel generated/openfw stock-start stock-controls stock-panel stock-force stock-install stock-motor stock-radio
+        --stock FILE
 
-The two stock programs run unchanged, from the private base file. The motor chip, radio and display stay the
-stand-ins they are for our programs. Stock needs a chip like the one it was made for (`clone.py`) and
+The stock programs run unchanged, from the private base file: main and panel, and in `stock-motor` and
+`stock-radio` the motor and radio programs. The display stays the stand-in it is for our programs, and so do the motor chip and
+radio everywhere else. Stock needs a chip like the one it was made for (`clone.py`) and
 the "I'm here" of the console chip (`i2c.ConsoleChip`). Every kind of chip its start-up knows is tried where it matters.
 A few minutes each; PyPy is about three times as fast.
 """
@@ -16,6 +18,7 @@ from typing import TYPE_CHECKING
 from ..updater_sim import MAIN, MOTOR, PANEL, RADIO, StockPackage, stock_plan
 from .clone import KINDS
 from .loader import Updater
+from .physics import Hands
 from .verdict import BLOCKED, Result, judge
 from .wheel import MAIN_BUTTONS, MS, PANEL_BUTTONS, Wheel
 
@@ -173,8 +176,99 @@ def install(lab: Lab) -> Result:
                            "unlike ST's chip": odd(w)})
 
 
+LEVELS = (1000, 2000, 4000, 7000, 10000, -10000)
+
+
+def asked(w: Wheel, wait: int) -> tuple[list[float], dict[str, tuple], float]:
+    """Share of full force for each level, what each panel button changes, and the force long after the link is cut."""
+    from .scenarios import set_strength
+    w.hands.stiffness, w.hands.damping, w.hands.aim = 80.0, 2.0, w.plant.angle
+    set_strength(w, 50)          # at 100 the guessed supply gives up at the last step, which isn't the question here
+    slot, found = w.start_constant(0), []
+    w.run(wait)
+    buttons = {}
+    for button in PANEL_BUTTONS:
+        before = controls_seen(w)
+        w.held.add(button)
+        w.run(45)
+        after = controls_seen(w)
+        w.held.discard(button)
+        w.run(45)
+        buttons[button] = tuple((i, before[i] ^ after[i]) for i in KEYS if before[i] != after[i])
+    for level in LEVELS:
+        w.send(w.constant(slot, level))
+        w.run(80)
+        found.append(round(w.motor.request, 3))
+    for wire in w.motor_wires:
+        wire.cut = True
+    w.run(400)
+    return found, buttons, w.motor.request
+
+
+def motor(lab: Lab) -> Result:
+    """Stock's motor program between our two programs and a simulated motor, and the stand-in in the same place."""
+    w = lab.wheel(motor_program=StockPackage(lab.stock or b"").part(MOTOR), hands=Hands(0.0, 0.0))   # let go: it turns itself
+    began, saved = w.plant.angle, bytes(w.motor.chip.flash)
+    ready = w.ready(9000)
+    aligned, turned = w.world.now // MS, w.plant.angle - began
+    # For 2 s after it finds the center the program gives a third of the force
+    real, buttons, kept = asked(w, 2200) if ready else ([], {}, 0.0)
+    push = w.plant.torque
+    other = lab.wheel()
+    other.ready()
+    stand_in, same, _ = asked(other, 60)
+    held = (ready and real == sorted(real[:-1]) + real[-1:] and real[0] > 0 and abs(real[-1] + real[-2]) < 0.01
+            and buttons == same and all(buttons.values()) and abs(kept - real[-1]) < 0.02 and push < 0
+            and w.motor.chip.flash == saved and not w.world.missing)
+    return judge("stock's motor program", "logic", held,
+                 "Stock's own motor program finds the center, passes the panel's buttons on, and turns a game's force into current. "
+                 "With the link to the main chip cut it keeps the force. Its saved angles stay as they were.", w.world,
+                 measured={"ready after ms": aligned, "turns to find the center, rad": round(turned, 2),
+                           "buttons": "as with the stand-in" if buttons == same else str(buttons), "game force at strength 50": str(LEVELS), "the program asks for": str(real), "the stand-in asks for": str(stand_in),
+                           "400 ms after the link is cut": round(kept, 3), "torque then, Nm": round(push, 2), "unlike the documents": odd(w)},
+                 assumes=("A-37", "A-52", "A-53"))
+
+
+def moved(w: Wheel) -> list[bytes]:
+    """The control report after each thing the rim and pedals do."""
+    found = []
+    for name, value in (("buttons", b"\x05\x80\x01"), ("paddles", (200, 1800)), ("pedals", (1000, 2000, 3000)), ("dials", (3, 2)),
+                        ("buttons", bytes(3))):
+        setattr(w.radio, name, value)
+        w.run(60)
+        found.append(controls_seen(w))
+    return found
+
+
+def radio(lab: Lab) -> Result:
+    """Stock's radio program between a stand-in rim and our main program, and our stand-in in its place."""
+    w, other = lab.wheel(radio_program=StockPackage(lab.stock or b"").part(RADIO)), lab.wheel()
+    ready = w.ready() and other.ready()
+    real, same = moved(w), moved(other)
+    before = len(w.radio.sent)
+    w.run(200)
+    gaps = [(b[0] - a[0]) / MS for a, b in zip(w.radio.sent[before:], w.radio.sent[before + 1:])]
+    w.radio.rim = False
+    w.run(50)
+    before = len(w.radio.sent)
+    w.run(200)
+    alone = [(b[0] - a[0]) / MS for a, b in zip(w.radio.sent[before:], w.radio.sent[before + 1:])]
+    w.run(1200)
+    gone = w.radio.sent[-1][1][:21] == bytes(21)
+    held = (ready and real == same and len(set(real)) == 5 and not w.main.lost_ticks and gone and all(len(m) == 55 for _, m in w.radio.sent[2:])
+            and not w.world.missing)
+    return judge("stock's radio program", "logic", held,
+                 "Stock's own radio program sends our main program the rim and pedals, and the computer sees what it sees with the stand-in. "
+                 "The rim, the pedals and the maker's radio library are stand-ins.", w.world,
+                 measured={"ms between messages": round(sum(gaps) / len(gaps), 2) if gaps else 0,
+                           "without a rim": round(sum(alone) / len(alone), 2) if alone else 0, "a silent rim becomes zeros": gone,
+                           "unlike the documents": odd(w)}, assumes=("A-06", "A-54"))
+
+
 RUNS = {"stock-start": needs_file("stock starts", start),
         "stock-controls": needs_file("buttons, stock against ours", controls),
         "stock-panel": needs_file("our main program with stock's panel", mixed),
         "stock-force": needs_file("game force, stock against ours", force),
-        "stock-install": needs_file("stock installed over ours", install)}
+        "stock-install": needs_file("stock installed over ours", install),
+        "stock-motor": needs_file("stock's motor program", motor),
+        "stock-radio": needs_file("stock's radio program", radio)}

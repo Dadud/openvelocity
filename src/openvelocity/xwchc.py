@@ -4,6 +4,7 @@ Several encodings overlap standard extensions. Do not autodetect a CPU or code
 ranges with this decoder; call it only at known instruction boundaries.
 Encoding reference: https://sourceware.org/pipermail/binutils/2026-December/153501.html
 """
+from __future__ import annotations
 
 _REGULAR = {0x2000: 'lbu', 0x2002: 'lhu', 0xa000: 'sb', 0xa002: 'sh'}
 _STACK = {0x8000: 'lbu', 0x8020: 'lhu', 0x8040: 'sb', 0x8060: 'sh'}

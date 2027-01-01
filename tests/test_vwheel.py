@@ -13,7 +13,7 @@ import pytest
 from openvelocity.installer import NO_ANSWERS, Installer, InstallError
 from openvelocity.thumb_sim import SimError, asm
 from openvelocity.updater_sim import ENTER_BOOT_PACKET, MAIN, Loader, safe_plan
-from openvelocity.vwheel import blocks, coverage, drives, f103, install, faults, physics, physics_runs, scenarios, verdict
+from openvelocity.vwheel import blocks, clone, coverage, drives, f103, install, faults, physics, physics_runs, scenarios, verdict
 from openvelocity.vwheel.f103 import APP, SECOND, Chip
 from openvelocity.vwheel.loader import NOTE, Updater
 from openvelocity.vwheel.parts import MotorChip, Port, Screen, Wire, add_sum, join
@@ -625,6 +625,37 @@ def test_a_power_cut_during_an_update_depends_on_the_missing_loader_code(lab):
         else:  # only the cut before our self-check has arrived is left to the buttons
             assert ends.startswith("1 hold View" if "View works" in guess else "1 open the wheel")
     assert scenarios.interrupted(lab, back_to_stock=True).status == verdict.BLOCKED
+
+
+@pytest.mark.parametrize("answers", [True, False])
+def test_the_force_is_gone_before_update_mode(lab, answers):
+    """Stock's motor program keeps its force on the update message, until its power goes (EV-235)."""
+    w = lab.wheel()
+    w.ready()
+    scenarios.set_strength(w, 100)
+    w.send(w.constant(w.start_constant(0), 8000))
+    w.run(50)
+    assert w.motor.request > 0.5
+    w.motor_wires[1].cut = not answers
+    at = w.world.now
+    w.send(ENTER_BOOT_PACKET)
+    assert w.until(lambda: abs(w.motor.request) < 0.01, 100)
+    assert w.main.state == "app" and w.world.now - at < 25 * MS
+    assert w.until(lambda: w.main.state == "loader", 400)
+    assert w.world.now - at < 250 * MS
+
+
+@pytest.mark.parametrize("kind", clone.KINDS)
+def test_our_programs_start_from_the_fast_clock_stock_uses(lab, kind):
+    """The real loader may leave the chip at 216 MHz, as stock's own programs run it (EV-223)."""
+    w = lab.wheel(clone=kind, dirty=0x1029040A)
+    w.power()
+    began = []
+    for chip in (w.main, w.panel):
+        began.append(chip.hz)
+    assert began == [216_000_000] * 2
+    assert w.ready() and w.main.hz == w.panel.hz == 72_000_000
+    assert not w.computer.errors and not w.main.lost_ticks and not w.world.misuse
 
 
 @pytest.mark.parametrize("held, state", [({"VIEW"}, "loader"), ({"MENU"}, "app"), (set(), "app")])

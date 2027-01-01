@@ -120,7 +120,6 @@ class MotorChip:
         self.speed: Callable[[], float] = lambda: 0.0
         self.pedals = (0, 0, 0)
         self.log: list[tuple[int, bytes]] = []
-        self.loader = False
         self._epoch = 0
         self.every = status_every
         self.power(False)
@@ -136,7 +135,6 @@ class MotorChip:
         self.raw = self.request = self.held = 0.0   # share of full force, -1 to 1
         self.panel_bits, self.panel_time = bytes(5), 0
         self.heard_at = self.world.now
-        self.loader = False
         if on:
             epoch = self._epoch
             self._repeat(epoch, self.every, self.report)
@@ -145,7 +143,7 @@ class MotorChip:
 
     def _repeat(self, epoch: int, period: int, action: Callable[[], None]) -> None:
         def again() -> None:
-            if epoch == self._epoch and not self.loader:
+            if epoch == self._epoch:
                 action()
                 self.world.after(period, again)
         self.world.after(period, again)
@@ -167,9 +165,7 @@ class MotorChip:
         self.log.append((self.world.now, m))
         self.heard_at = self.world.now
         if m[:3] == b"\x36\x02\x03":
-            self.panel.send(m[:3])
-            self.loader = True
-            self.request = self.raw = 0.0
+            self.panel.send(m[:3])       # and nothing else: the force stays until the power goes (EV-235)
         elif m[:2] == b"\x45\x0f" and not self.aligned and not self.aligning:
             self.aligning = True
             epoch = self._epoch

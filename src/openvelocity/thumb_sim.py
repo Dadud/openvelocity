@@ -428,6 +428,10 @@ class ThumbSim:
             acc = 0 if rt == 15 else r[rt]
             prod = r[rn] * r[rm]
             r[rd] = (acc - prod if h2 >> 4 & 1 else acc + prod) & M32
+        elif h1 & 0xFFF0 == 0xFB10 and h2 >> 6 & 3 == 0:  # SMULxy, SMLAxy: 16-bit halves. The Q flag isn't kept
+            acc = 0 if rt == 15 else r[rt]
+            halves = (_sx(r[reg] >> 16 * top & 0xFFFF, 16) for reg, top in ((rn, h2 >> 5 & 1), (rm, h2 >> 4 & 1)))
+            r[rd] = (next(halves) * next(halves) + acc) & M32
         elif h1 & 0xFFD0 == 0xFB90 and h2 >> 4 & 15 == 15:
             a, b = r[rn], r[rm]
             if not h1 >> 5 & 1:
@@ -448,7 +452,10 @@ class ThumbSim:
             moved = src + count * (4 if up else -4)
             single = h1 >> 8 & 1 and not back
             addr = moved if single or not up else src
-            for i in range(1 + double if single else count & ~double):
+            many = 1 + double if single else count & ~double
+            if first + many > 32:
+                raise Unsupported(f"float registers past the last one at {pc:#x}")
+            for i in range(many):
                 if load:
                     fp[first + i] = self.read(addr + 4 * i, 4)
                 else:

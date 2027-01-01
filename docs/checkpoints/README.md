@@ -95,3 +95,4 @@ without editing the same lines.
 - [2026-12-31: protocol, update mode entered and left by hand](2026-12-31-protocol-update-mode-by-hand.md)
 - [2026-12-31: firmware, stock runs on the virtual wheel](2026-12-31-firmware-stock-on-the-virtual-wheel.md)
 - [2026-12-31: firmware, the install tool with the real stock programs](2026-12-31-firmware-install-with-real-stock.md)
+- [2027-01-01: firmware, stock's motor and radio programs run, and the list before the first flash](2027-01-01-firmware-stock-motor-and-radio.md)

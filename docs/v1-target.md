@@ -44,6 +44,8 @@ On the screen, a change works at once. A keeps it; B undoes it, or leaves when t
 
 ## Open questions
 
+Everything still unknown about the first flash, and what would settle each, is in [first flash](first-flash.md).
+
 | # | Question | How it gets answered | Who | Blocks |
 |---|---|---|---|---|
 | 1 | Can stock be put back after a failed flash? | Simulated: yes, if the loader stays in update mode after a power cut or question 3 is a yes ([results](protocol/firmware-update.md#when-an-update-goes-wrong)). No spare wheel, so neither can be tested safely first. Reading the missing loader part from the chip would answer both ([backup plan](backup-plan.md)) | Owner, with Claude | First flash |

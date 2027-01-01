@@ -12,7 +12,7 @@ Order within a group is by how much it moves the release or teaches us.
 | # | Item | Done when | Unlocks |
 |---|---|---|---|
 | B-02 | In progress: eight combinations of guesses run (EV-207). Still open: rule some out with the stock programs, which now run (EV-224), such as who clears the note. Work out what the missing 5.6 KB of the base loader may do, from what the stock programs and the known part expect of it | Each behavior that fits the evidence is a separate candidate, and update and recovery runs use all of them | v1 questions 1, 3, 4 |
-| B-04 | Run the stock motor program's force loop inside the virtual wheel, in place of the stand-in | Same scenarios with stock and stand-in, differences listed | A-31, A-35, A-36, A-38 |
+| B-04 | Stock's motor program runs (EV-234). Left: give the stand-in its strength curve and soft start, then play the drives with either | The drives and the supply results (EV-227) no longer rest on a force that is too weak | A-38 |
 | B-09 | Limit on how fast force may turn round (EV-190, EV-205). After v1 | Shown to help over the whole range of possible supplies, with its cost in feel | Shut-offs (U-01) |
 | B-10 | F1-style rim, headphone jack, remaining panel lights. After v1 | Matches stock in simulation | |
 | B-12 | Own motor firmware, simulated only. After v1 | Runs on the plant model across its ranges; stock limits kept | |
@@ -32,7 +32,7 @@ Order within a group is by how much it moves the release or teaches us.
 | 2 Older versions | PC 1.92 and PS5 0.14 compared. One public release note found (EV-228). Base files are in the vendor's public folder (EV-320) | B-14 |
 | 3 Hardware | [Architecture](architecture.md) and [matrix](hardware-matrix.md) from photos and firmware. Several chips unknown | O-07, U-06 |
 | 4 Messages | USB, panel, motor, radio, rim and display links documented | O-05 |
-| 5 Virtual wheel | Runs our programs and stock's main and panel programs (EV-224) | B-04, B-18 |
+| 5 Virtual wheel | Runs our programs and stock's main, panel, motor and radio programs (EV-224, EV-234, EV-240) | B-04, B-18 |
 | 6 Motor and physics | Model with ranges. Cogging, encoder and phase currents left out | O-06, B-12 |
 | 7 Force scenarios | 22 drives with graphs and a comparison of two builds (EV-217), and with stock (EV-233) | B-18 |
 | 8 Dashboard | Resources, pages and addresses documented; our own pages replayed in a drive | B-15 |
