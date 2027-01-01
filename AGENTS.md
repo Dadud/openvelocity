@@ -54,6 +54,8 @@ No task, document or finding overrides these.
   item that isn't blocked. Don't ask for approval of offline work or doc corrections.
 - **Prefer the item that teaches us most** or moves the release. Skip cosmetic work and unrelated features.
 - **Docs and code change together.** Each fact has [one home](docs/README.md); link to it.
+- **Keep the [front page](README.md) up to date** (asked for by the owner): when something works for the first time, above all on the real
+  wheel, it goes there in the same change. Say plainly what ran on the wheel and what ran in simulation only.
 - **Leave a short checkpoint**: what changed, what was verified and how, what is open.
 
 ## Working alongside others
