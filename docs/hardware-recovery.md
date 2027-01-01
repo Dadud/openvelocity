@@ -54,8 +54,8 @@ the project's no-write posture stays until a bench plan is agreed.
    that stops halfway probably leaves the wheel in the loader (inferred from
    the pedals loader, EV-152). The gap: a program that was written completely
    but crashes at start-up. Then only a start-up button combination would get
-   back in. The loader sets Menu and View up as inputs, which suggests one
-   exists (inferred, EV-200). Untried, and there is no spare wheel to try it on.
+   back in. One exists: holding View while plugging in USB (EV-324). It was
+   tried with a working main program only.
 2. **SWD via the debug pads (STM32F1-class MCUs).** The photo-visible
    `DIO/CK` (SWDIO/SWCLK) pads suggest a debug port on the `146666G_Y2065`
    board; the `XONE-TRSS001` main board's SWD pads were **not identified** in

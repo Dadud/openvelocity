@@ -18,6 +18,7 @@ Evidence rows are never edited: a new row corrects the old one.
 | 2026-12-31 | Two of our tests agreeing on one interpreter proves equal behavior | Now also checked against another emulator | EV-201; C-03 |
 | 2026-12-31 | Settings format 1, 44 bytes | Format 2, 112 bytes | Decision 0007 |
 | 2026-12-31 | Holding POWER cuts all force after 0.3 s | Works as in stock, no cut | Owner's choice, v1 target |
+| 2026-12-31 | Menu and View together at power-on probably open update mode | View alone, held while USB is plugged in (Menu for an Xbox, says the vendor) | EV-324, EV-325; A-23 |
 
 ## Plans and decisions replaced
 
