@@ -11,7 +11,7 @@ With every chip, it also waits for a way into the rim (EV-366) and the motor's [
 |---|---|---|
 | R-1 | Main program does for the rim what stock's does: color and switch-off | Done in simulation, 0.1.3 (EV-374) |
 | R-2 | A fixed build, the same bytes every time, rehearsed in simulation | 0.1.3 is the candidate ([install guide](install-guide.md#the-build)) |
-| R-3 | An installer other people can use. Today it takes Python, a USB recorder run as administrator, the stock file by hand, and steps written for the owner's computer | Open |
+| R-3 | An installer other people can use. Today it takes Python, a USB recorder run as administrator, the stock file by hand, and steps written for the owner's computer | Rules proposed ([decision 0015](decisions/0015-installer-for-others.md)) |
 | R-4 | It refuses every wheel that isn't the PC/Xbox Race with stock 1.92 or ours, and says why | Built (`installer.py`), seen on one wheel |
 | R-5 | The companion changes settings on a real wheel that runs ours | Simulated only. Needs a connection of its own under [decision 0003](decisions/0003-allowlisted-write-path.md), and its [open question](decisions/0003-allowlisted-write-path.md#open-question) answered |
 | R-6 | A warning that can't be missed: it can ruin the wheel, and the maker's warranty may not cover it | Open |
