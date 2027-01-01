@@ -36,6 +36,11 @@ int usb_wants_update(void)
     return wants_update;
 }
 
+int usb_reached(void)
+{
+    return plug_ready();
+}
+
 void plug_visible(int yes)
 {
     EXTRAS = yes ? EXTRAS | 2u : EXTRAS & ~2u;

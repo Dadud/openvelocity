@@ -82,8 +82,9 @@ def open_window(arguments: list[str]) -> Window:
 class Updates:
     def __init__(self, firmware: Path | None, notes: Path, look: Callable[[], installer.Seen], places: list[Path],
                  window: Callable[[list[str]], Window] = open_window, recorder: Callable[[], bool] = cable.RECORDER.exists,
-                 look_pedals: Callable[[], installer.Seen] = lambda: installer.Seen(installer.GONE)):
-        self.looks = {"pedals": look_pedals}
+                 look_pedals: Callable[[], installer.Seen] = lambda: installer.Seen(installer.GONE),
+                 look_rim: Callable[[], installer.Seen] = lambda: installer.Seen(installer.GONE)):
+        self.looks = {"pedals": look_pedals, "rim": look_rim}
         self.firmware, self.notes, self.look, self.places = firmware, notes, look, places
         self._open, self._recorder = window, recorder
         self._window: Window | None = None
@@ -126,7 +127,7 @@ class Updates:
             found["progress"] = (self.notes / installer.PROGRESS).read_text(encoding="utf-8").splitlines()[-30:]
         except (OSError, ValueError):
             found["progress"] = []
-        for part, note in PARTS.items():
+        for part in (*PARTS, "rim"):
             found[part] = {"state": "being updated"}
             if not found["busy"]:
                 try:
@@ -134,7 +135,7 @@ class Updates:
                     found[part] = {"state": seen.state, "program": seen.program, "version": seen.version, "build": seen.build}
                 except installer.InstallError as exc:
                     found[part] = {"state": "problem", "problem": str(exc)}
-            found[part]["unfinished"] = (self.notes / note).exists()
+            found[part]["unfinished"] = part in PARTS and (self.notes / PARTS[part]).exists()
         found["pedals"]["problems"] = [problem] if (problem := find_stock(self.places, "pedals")[1]) else []
         return {**found, "problems": problems}
 

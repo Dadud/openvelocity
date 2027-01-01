@@ -328,19 +328,22 @@ static void controls(void)
 
 /* -- the loader ----------------------------------------------------------------------------------------- */
 
-/* Leave the mark stock's loader looks for, and restart. Only a new program sent over the rim's own plug ends that. */
-static void update(void)
-{
-    u32 i;
+#define MARK 0x0801F800u  /* the page stock's loader looks at */
+#define TRIAL 0x0801F700u /* ours: which build this is, and how far it got */
+#define TRIAL_MS 60000u   /* a computer that looks for a driver first takes its time */
 
-    pause_interrupts();
+/* Empty one page of 256 bytes and fill it: two words, then zeros. */
+static void page(u32 at, u32 first, u32 second)
+{
+    u32 i, was = pause_interrupts();
+
     watchdog();
     FLASH_KEY = 0x45670123u;
     FLASH_KEY = 0xCDEF89ABu;
     FLASH_FAST_KEY = 0x45670123u;
     FLASH_FAST_KEY = 0xCDEF89ABu;
     FLASH_CONTROL |= 1u << 17;
-    FLASH_ADDRESS = 0x0801F800u;
+    FLASH_ADDRESS = at;
     FLASH_CONTROL |= 1u << 6;
     while (FLASH_STATE & 1u)
         ;
@@ -349,7 +352,7 @@ static void update(void)
     while (FLASH_STATE & 3u)
         ;
     for (i = 0; i < 64; i++) {
-        R32(0x0801F800u + 4 * i) = i ? 0u : 0x12345678u;
+        R32(at + 4 * i) = i == 0 ? first : i == 1 ? second : 0u;
         while (FLASH_STATE & 2u)
             ;
     }
@@ -358,8 +361,44 @@ static void update(void)
         ;
     FLASH_CONTROL &= ~(1u << 16);
     FLASH_CONTROL |= 0x8080u; /* locked again */
+    resume_interrupts(was);
+}
+
+/* Leave the mark stock's loader looks for, and restart. Only a new program sent over the rim's own plug ends that. */
+static void update(void)
+{
+    page(MARK, 0x12345678u, 0);
     for (;;)
         CORE_RESET = RESET_NOW;
+}
+
+/* A new build is on trial until a computer has set it up once: only then is there a way to ask it for the loader. If that
+   doesn't happen, or it stops, it goes to the loader by itself. Called at the start, and then again and again. */
+static void trial(int start)
+{
+    enum { STARTED = 1, REACHED = 2 };
+    extern const u32 _start[], _image_end[];
+    static u32 build, since;
+    const u32 *word;
+    int crashed = (RCC_REASON & 3u << 28) != 0;
+
+    if (start) {
+        RCC_REASON |= 1u << 24; /* or the loader's or the last program's trouble would count as ours */
+        since = ticks;
+        for (build = 0x811C9DC5u, word = _start; word < _image_end; word++)
+            build = (build ^ *word) * 0x01000193u;
+        if (R32(TRIAL) != build) {
+            page(TRIAL, build, STARTED);
+            return;
+        }
+    }
+    if (!build || R32(TRIAL + 4) == REACHED) {
+        build = 0; /* done: no more looking */
+    } else if (usb_reached()) {
+        page(TRIAL, build, REACHED);
+    } else if ((start && crashed) || ticks - since > TRIAL_MS * 1000u / TICK_US) {
+        update();
+    }
 }
 
 int main(void)
@@ -369,6 +408,7 @@ int main(void)
     clock_init();
     clockwork_init();
     resume_interrupts(8);
+    trial(1);
     inputs_init();
     lights_init();
     usb_start();
@@ -384,6 +424,7 @@ int main(void)
         from_base();
         if (now - last_round >= ROUND) {
             last_round += ROUND;
+            trial(0);
             controls();
             usb_controls(message);
             lights();

@@ -45,6 +45,8 @@ PEDALS, PEDALS_UPDATE = 0x7079, 0x7080
 PEDALS_UPDATE_USB = Usb(STOCK_VENDOR, PEDALS_UPDATE, 0x0003, 0xFF00, 1, 9, 63, 0)
 """From the loader in the owner's file, run in simulation (EV-382). Never seen on real pedals."""
 ENTER_PEDALS = bytes((0x64, 0xFE, 1))
+RIM, RIM_UPDATE, RIM_OURS = (0x11FF, 0xF215), (STOCK_VENDOR, 0x9699), (0x1209, 0x0002)
+"""The rim on its own USB socket (EV-381). Only looked at: nobody has seen what its update mode answers."""
 COMMAND_LENGTH = 64            # the report that carries 67 64, in stock and in ours
 PACE = 0.03                    # s between two messages, as the stock Tuner does. 3 ms worked too, once (EV-344)
 ANSWER_WAIT = 15.0             # s. The main chip's erase took 3.4 s on the owner's wheel (EV-341)
@@ -305,6 +307,24 @@ class PedalsLink(RealLink):
         return recognise_pedals(usb, read)
 
 
+def look_at_rim(bus: "WindowsBus") -> Seen:
+    """What a rim on its own USB cable says about itself when it is plugged in. There is no connection that writes to one."""
+    try:
+        found = bus.devices()
+    except OSError as exc:
+        raise InstallError("Windows didn't let this app look at the rim. Unplug it and plug it in again.") from exc
+    for usb, _ in found:
+        name = (usb.vendor, usb.product)
+        if name == RIM_UPDATE:  # all of it: this is the part nobody has seen
+            return Seen(UPDATING, build=f"{usb.vendor:04X}:{usb.product:04X} {usb.release >> 8:x}.{usb.release & 0xFF:02x}, use "
+                                        f"{usb.usage_page:X}:{usb.usage:X}, lengths {usb.input_length} {usb.output_length} {usb.feature_length}")
+        if name == RIM and usb.usage_page == 1:
+            return Seen(RUNNING, STOCK, f"{usb.release >> 8:x}.{usb.release & 0xFF:02x}")
+        if name == RIM_OURS and usb.usage_page == 1:
+            return Seen(RUNNING, OURS)
+    return Seen(GONE)
+
+
 # -- settings of our own program ------------------------------------------------------------------
 
 
@@ -436,10 +456,10 @@ class WindowsPipe:
 
 
 class WindowsBus:
-    pedals = False   # the whole bus sees either the wheel or the pedals
+    part = "wheel"   # the whole bus sees the wheel, or the pedals, or the rim on its own cable
 
-    def __init__(self, awake: bool = True, pedals: bool = False) -> None:
-        self.pedals = pedals
+    def __init__(self, awake: bool = True, part: str = "wheel") -> None:
+        self.part = part
         if sys.platform != "win32":
             raise InstallError("A real wheel can only be changed from Windows.")
         from . import hid_windows
@@ -451,7 +471,7 @@ class WindowsBus:
 
     def devices(self) -> list[tuple[Usb, str]]:
         found = []
-        for vendor, product in PEDAL_SETS if self.pedals else [*WHEELS, *((STOCK_VENDOR, p) for p in PS5)]:
+        for vendor, product in NAMES[self.part]:
             for path in self.hw.hid_device_paths(vendor, product):
                 usb = Usb.from_caps(vendor, product, self.hw.query_caps(path))
                 if usb:
@@ -461,8 +481,10 @@ class WindowsBus:
         return found
 
     def open(self, path: str, alone: bool) -> Pipe:
+        if self.part not in ("wheel", "pedals"):
+            raise OSError("this part is only looked at")
         return WindowsPipe(path, alone, ear=self.recorder.ear if self.recorder else None,
-                           name=(STOCK_VENDOR, PEDALS_UPDATE if self.pedals else UPDATE_MODE))
+                           name=(STOCK_VENDOR, PEDALS_UPDATE if self.part == "pedals" else UPDATE_MODE))
 
     def listen(self, names: list[cable.Name]) -> cable.Name:
         """Start the recorder on the wheel's hub."""
@@ -486,7 +508,7 @@ class WindowsBus:
                 return True
             if not asked and not updating and time.monotonic() > start + 3:
                 asked = True  # left alone, stock speaks every 3 s and ours not at all
-                print("Press a pedal a few times, so that they say something." if self.pedals else
+                print("Press a pedal a few times, so that they say something." if self.part == "pedals" else
                       "Turn the rim a little, so that the wheel says something.", flush=True)
             time.sleep(0.1)
         return False
@@ -608,6 +630,7 @@ def run(link: RealLink, action: str, program: bytes, stock, note: Path, ask: Cal
 
 PEDAL_SETS = [(STOCK_VENDOR, PEDALS), (STOCK_VENDOR, PEDALS_UPDATE), PEDALS_ID]
 WHEELS = [(STOCK_VENDOR, RACE), (STOCK_VENDOR, UPDATE_MODE), *sorted(USB_IDS)]
+NAMES = {"wheel": [*WHEELS, *((STOCK_VENDOR, p) for p in PS5)], "pedals": PEDAL_SETS, "rim": [RIM, RIM_UPDATE, RIM_OURS]}
 
 
 def listen(bus: WindowsBus, seconds: float = 10.0) -> dict:
@@ -663,7 +686,7 @@ def main(argv: list[str] | None = None) -> int:
             stock = (installer.load_stock_file(args.stock) if args.stock else
                      installer.load_stock(config.resolve_archive(args.archive)))
             program = package.main_program(args.program)
-        bus = WindowsBus(pedals=pedals)
+        bus = WindowsBus(part=args.part)
         link = (PedalsLink if pedals else RealLink)(bus, args.write, say)
         if args.write and tuner_is_open():
             raise InstallError("The stock Tuner is open. Close it, also in the tray, and start again.")

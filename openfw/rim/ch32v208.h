@@ -10,6 +10,7 @@
 #define RCC_AHB R32(0x40021014)
 #define RCC_APB2 R32(0x40021018)
 #define RCC_APB1 R32(0x4002101C)
+#define RCC_REASON R32(0x40021024) /* bits 28 and 29: restarted by the program or its watchdog. Bit 24 forgets them */
 
 /* Pins. Port 0 is A. */
 #define PORT(p) (0x40010800 + 0x400 * (p))

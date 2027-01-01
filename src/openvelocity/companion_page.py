@@ -90,6 +90,7 @@ FIRMWARE_HTML = """<!doctype html>
  <label><input type="checkbox" id="readpedals"> I've read this, and the pedals stay plugged in until the window says Done.</label>
  <div class="bar"><button class="main" id="pedalsours">Install OpenVelocity on the pedals</button><button id="pedalsstock">Put stock back on the pedals</button></div></div>
 </section>
+<section><h2>Rim</h2><p id="rim" role="status"></p></section>
 <section id="happened" hidden><h2>What happened</h2><pre id="progress"></pre></section>
 <section><h2>In this firmware file</h2><p id="version"></p>
  <table><thead><tr><th scope="col">Part</th><th scope="col">Size</th><th scope="col">On your wheel</th></tr></thead><tbody id="parts"></tbody></table>
@@ -120,6 +121,9 @@ function show(s){
  $('pedals').textContent=s.busy?'Follow the other window':p.state==='running'?'The pedals run '+(p.build||(p.program==='stock'?'stock '+p.version:p.program)):p.state==='update mode'?'The pedals are in update mode':
   p.state==='problem'?p.problem:'To update the pedals, plug their USB cable into this computer instead of the wheel.';
  $('pedalwork').hidden=!there;$('pedalproblems').replaceChildren(...(there?p.problems:[]).map(t=>{const l=document.createElement('li');l.textContent=t;return l}));
+ const m=s.rim;
+ $('rim').textContent=m.state==='running'?'The rim runs '+(m.program==='stock'?'stock '+m.version:m.program)+'. This app only looks at it for now':m.state==='update mode'?'The rim is in update mode: '+m.build:
+  m.state==='problem'?m.problem:'It has a USB socket of its own. With its cable in this computer you see its version here. This app only looks at it for now';
  $('happened').hidden=!s.progress.length;$('progress').textContent=s.progress.join('\\n');
  $('version').textContent=s.version||'';
  $('parts').replaceChildren(...s.parts.map(p=>{const r=document.createElement('tr');for(const t of [p.place,(p.bytes/1024).toFixed(1)+' KB',STATES[p.state]||p.state]){const c=document.createElement('td');c.textContent=t;r.append(c)}return r}));

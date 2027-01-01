@@ -111,6 +111,8 @@ def test_the_pedals_have_their_own_part_and_their_own_way_back(page):
     assert len(told["pedals"]["problems"]) == 1 and not told["problems"]           # the wheel can still be updated
     assert app(made).post("/api/firmware", b'{"goal": "ours", "part": "pedals"}')[0] == 409 and not window.opened
     (folder / "stock" / installer.PEDALS_FILE).write_bytes(b"stock pedals")
+    made.looks["rim"] = lambda: Seen(RUNNING, STOCK, "1.02")
+    assert made.state()["rim"]["version"] == "1.02"
     for part in ("motor", "rim", "", None):
         assert app(made).post("/api/firmware", json.dumps({"goal": "ours", "part": part}).encode())[0] == 409
     assert app(made).post("/api/firmware", b'{"goal": "ours", "part": "pedals"}')[0] == 200

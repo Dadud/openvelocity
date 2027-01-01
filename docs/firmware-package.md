@@ -3,8 +3,8 @@
 The [app](using-the-tools.md#the-app-with-our-firmware) installs its main program, and its pedals program on the pedals' own USB plug. The rest stays in the file for now ([decision 0016](decisions/0016-test-release-and-the-app.md)).
 
 `openvelocity-0.1.3.ovfw` holds all we make for the wheel. It is an ordinary zip with a list that names each part's place, size and SHA-256.
-2,976,811 bytes, SHA-256 `58e29a92ecd1146fe7e4fad3225ec2b670c4537a071376cb9332a4932ff8a70b`. (An earlier 0.1.3 file, `92ef726c`, had the same main program and
-an older pedals program.)
+2,977,147 bytes, SHA-256 `eeec44c33f835204b9d31b9e9f7201d7eb9a80bbc104dbf538fec441d7f8be48`. (Earlier 0.1.3 files, `92ef726c` and `58e29a92`, have the same main
+program and older ones for the rim, the first also for the pedals.)
 
 ```powershell
 python -m openvelocity.package generated\openvelocity-0.1.3.ovfw --archive D:\Projects\velocityone-firmware   # only looks

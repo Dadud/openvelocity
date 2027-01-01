@@ -378,3 +378,18 @@ def test_the_mark_is_one_figure():
     (edit,) = installer.MARK.edits
     assert edit.new == bytes((ord("9"), 0x20)) and edit.was == fingerprint(bytes((ord("1"), 0x20)))   # movs r0, #"1"
     assert installer.MARK.part == 4
+
+
+def test_a_rim_on_its_own_cable_is_only_looked_at():
+    stock = Usb(0x11FF, 0xF215, 0x0102, 1, 4, 20, 63, 64)
+    told = lambda *usbs: real_link.look_at_rim(SimpleNamespace(devices=lambda: [(u, "p") for u in usbs]))  # noqa: E731
+    assert told(stock) == installer.Seen(installer.RUNNING, STOCK, "1.02")
+    assert told().state == installer.GONE and told(Usb(0x1209, 2, 0x12, 1, 5, 10, 64, 33)).program == OURS
+    loader = told(Usb(0x10F5, 0x9699, 0x0100, 1, 4, 9, 65, 0))
+    assert loader.state == installer.UPDATING and "lengths 9 65 0" in loader.build
+    names = [set(n) for n in real_link.NAMES.values()]
+    assert not names[0] & names[1] and not names[1] & names[2] and not names[0] & names[2]
+    rim = object.__new__(real_link.WindowsBus)
+    rim.part = "rim"
+    with pytest.raises(OSError, match="only looked at"):
+        rim.open("x", True)

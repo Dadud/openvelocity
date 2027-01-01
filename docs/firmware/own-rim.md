@@ -1,6 +1,6 @@
 # Our rim program
 
-Source: [`openfw/rim/`](../../openfw/rim/main.c), 7.3 KB, with the radio driver in [`openfw/air/`](../../openfw/air/air.c) that
+Source: [`openfw/rim/`](../../openfw/rim/main.c), 7.8 KB, with the radio driver in [`openfw/air/`](../../openfw/air/air.c) that
 [our radio program](own-radio.md) uses too. **It has never run on a chip.** What stock's does is on the [rim page](rim.md).
 
 ```sh
@@ -16,6 +16,8 @@ python -m openvelocity.vwheel generated/openfw own-rim-compare --rim RIMFILE
 - **With our radio, panel and main programs**, so without any code of the maker's, all 19 controls, both paddles and a dial reach the computer, and a
   color reaches the lights (EV-363).
 - **On a USB cable** (the rim has a [socket](rim.md#usb)) a computer finds it and sees every button. When asked, it leaves the same mark for the loader as stock's, and restarts (EV-364).
+- **On trial:** a new build that no computer sets up within a minute, or that crashes before that, asks for the loader by itself (EV-384), as in
+  [the pedals](own-pedals.md).
 - A damaged answer is ignored, and a main loop that stops restarts the chip after 0.4 s.
 
 ## Different from stock
