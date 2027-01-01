@@ -21,7 +21,7 @@
 /* Each at most 9 for the last two: they are single digits in the USB release number. */
 #define VERSION_MAJOR 0u
 #define VERSION_MINOR 1u
-#define VERSION_PATCH 0u
+#define VERSION_PATCH 1u
 _Static_assert(VERSION_MAJOR <= 9u && VERSION_MINOR <= 9u && VERSION_PATCH <= 9u, "one digit each");
 
 struct identity {

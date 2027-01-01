@@ -177,12 +177,21 @@ def power_cut(lab: Lab, cuts: int = 1) -> Result:
                  w.world, measured={"cuts": cuts, "kept the new settings": results.count(new.encode())}, limits={})
 
 
+def version_text(w: Wheel) -> str:
+    """The word our program puts where stock shows its version."""
+    cells = b"".join(w.screen.values.get(at, 0xFFFF).to_bytes(2, "big") for at in range(0x130D, 0x1311))
+    return cells.replace(b"\xff", b"").decode("latin-1")
+
+
 def no_crystal(lab: Lab) -> Result:
     w = lab.wheel(crystal=False)
     w.start()
     w.until(lambda: w.motor.aligned and w.motor.settings is not None, 1000)
+    w.until(lambda: version_text(w) == "NO USB", 1500)
     held = w.motor.settings is not None and w.computer.ready_at is None and not w.motor.main.wrong_speed
-    return judge("dead crystal", "logic", held, "Both programs still talk to the other chips, without USB.", w.world)
+    return judge("dead crystal", "logic", held and version_text(w) == "NO USB",
+                 "Both programs still talk to the other chips, without USB, and the dash says so.", w.world,
+                 measured={"dash": version_text(w)})
 
 
 def end_stop(lab: Lab) -> Result:

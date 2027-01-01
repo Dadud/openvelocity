@@ -65,7 +65,7 @@ RULES = {
     "main": Rules(
         frozenset(SHARED | _block(0x40011000, *GPIO) | _block(0x40000000, *TIMER) | _block(0x40013800, *UART)
                   | _block(0x40004400, *UART) | _block(0x40004800, *UART) | _block(0x40012400, 0, 8, 16, 0x34)
-                  | {0x40007000, 0x40006C04} | _block(0x40005C00, 0, 4, 0x40, 0x44, 0x4C, 0x50)
+                  | {0x40007000, 0x40006C04} | _block(0x40005C00, 0, 4, 0x40, 0x44, 0x4C, 0x50, 0x54)
                   | set(range(0x40006000, 0x40006400, 2)) | _block(0x40022000, 4, 16, 20)),
         62 * 1024, frozenset({"save_loader_request", *SAVING}),
         frozenset({SAVED, *LOG}), SAVING, frozenset({0xE000ED08, 0xE000ED0C, 0x40003000, 0x40022010, 0x40022014})),
