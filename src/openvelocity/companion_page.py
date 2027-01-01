@@ -42,7 +42,7 @@ function list(box,tag,texts){box.replaceChildren(...texts.map(t=>{const e=docume
 async function tick(){
  try{const s=await (await fetch('/api/state')).json();
   const now=!s.error;if(now!==connected){connected=now;versions()}
-  if(s.error)$('wheel').textContent=/^No VelocityOne/.test(s.error)?'No wheel found. Connect it and switch it on':s.error[0].toUpperCase()+s.error.slice(1);
+  if(s.error)$('wheel').textContent=/^No VelocityOne/i.test(s.error)?'No wheel found. Connect it and switch it on':s.error[0].toUpperCase()+s.error.slice(1);
   const c=s.controls,v=c?c.scaled:{};
   for(const [key] of AXES){const [i,o]=bars[key],x=v[key]??0;
    o.textContent=Math.round(x*100)+'%';
