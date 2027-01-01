@@ -107,7 +107,7 @@ def packages(app: Path, store: Path) -> None:
             if ".dist-info/" in path or ".egg-info/" in path or path in ("setup.py", "PKG-INFO", "setup.cfg", "MANIFEST.in"):
                 if "LICEN" in path.upper() or path.endswith("/METADATA") or path == "PKG-INFO":
                     put(app / "licenses" / f"{project}-{Path(path).name}", body)
-            elif not any(part in path for part in ("win-arm64", "win-x86", ".x86.", "/x86/", ".jar", "platforms/android", "platforms/cocoa")):
+            elif not any(part in path for part in (".jar", "platforms/android", "platforms/cocoa")):
                 put(app / "site" / path, body)
 
 
