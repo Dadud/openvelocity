@@ -20,7 +20,7 @@ from .loader import NOTE, Updater
 from .scenarios import Lab, package, starts
 from .world import MS, Unmodelled
 
-GOOD, AGAIN, BUTTONS, OPEN = "works", "update mode", "Menu and View", "open the wheel"
+GOOD, AGAIN, BUTTONS, OPEN = "works", "update mode", "hold View", "open the wheel"
 FAR = 1 << 30
 
 
@@ -113,7 +113,7 @@ def try_out(lab: Lab, fault: Fault, guess: Loader) -> tuple[str, bool | None]:
             end = AGAIN if w.main.state == "loader" else None
         if end is None:
             w.power(False).run(50)
-            w.held |= {"MENU", "VIEW"}
+            w.held.add("VIEW")
             _starts(w)
             w.held.clear()
             end = BUTTONS if w.main.state == "loader" else OPEN
@@ -135,7 +135,7 @@ GUESSES = [(note, number) for note in (True, False) for number in (True, False)]
 
 
 def matrix(lab: Lab, jobs: int | None = None) -> tuple[list[str], bool]:
-    """A Markdown table, and whether every repair worked. Buttons that do nothing turn "Menu and View" into an opened wheel."""
+    """A Markdown table, and whether every repair worked. Buttons that do nothing turn "hold View" into an opened wheel."""
     names = [fault.name for fault in faults(lab.panel)]
     lines = ["| What goes wrong | Note kept, by number | Note kept, by order | Note used up, by number | Note used up, by order |",
              "|---|---|---|---|---|"]

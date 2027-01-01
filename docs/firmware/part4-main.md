@@ -11,21 +11,21 @@ the link. The chip is the same family as the [panel's](part3-panel.md): STM32F10
 |---|---|
 | PC4, PB0, PC5 | View, Menu, Share. Low when pressed |
 | PA7 | Reported as GUIDE. Low when pressed |
-| PA0 | Reported as ENGINE (HID button 36) after 2.5 s, until 0.5 s after release. Low for 30 s switches off (EV-192). **Likely the power button** (inferred) |
+| PA0 | Reported as ENGINE (HID button 36) after 0.25 s, until 0.05 s after release. Low for 3 s switches off (EV-226). **Likely the power button** (inferred) |
 | PA1 | A button stock reads but we haven't matched to a control |
 | PA5 | Analog. Reads near 0 while the power button is held; this starts the wheel |
 | PA8 | High while the wheel is on, raised once the motor link is ready. Likely motor and radio power (inferred) |
 | PA4 | High while on |
 | PA10 | Power light, through the pin's pull resistor. Blinks when off |
 | PB14 | High during start-up, then low. Likely radio reset (inferred) |
-| PB1 | Something plugged in (stock waits 2.5 s) |
+| PB1 | Something plugged in (stock waits 0.25 s) |
 | PB6, PB7 | USART1 to the motor chip, 4,000,000 baud |
 | PB10, PB11 | USART3, 921,600 baud, to the radio, which sends the 55-byte frames (EV-250) |
 | PB8, PB9 | I2C to the headphone audio chip and the console authentication chip. We leave both alone |
 | PA11, PA12 | USB |
 
-Stock ignores its own buttons until they've been held for 200 ms (20 checks, 10 ms apart), so a quick
-tap on View, Menu, Share or GUIDE does nothing. That and the 2.5 s on PA0 may be why taps on
+Stock ignores its own buttons until they've been held for 20 ms (20 checks, 1 ms apart). The
+0.25 s on PA0 may be why quick taps on
 POWER and K-DRIVE sent nothing (EV-144).
 
 ## Messages: motor chip
@@ -46,11 +46,11 @@ Sums are 16-bit totals of all bytes before them, low byte first.
 | to motor | `36 02 03` | Restart into the loader, passed on to the panel |
 
 **End stops.** Past half the rotation plus 100 counts, the main chip asks for 5.7 torque units per
-count, at most 9500, and a third of that for the first 20 seconds. The motor chip also has an end
+count, at most 9500, and a third of that for up to 2 seconds in some cases (EV-226). The motor chip also has an end
 stop of its own from the rotation it was given (EV-167).
 
 Stock's choices for force, damper and spring are 25, 50, 75 or a custom percentage. For smoothing
-they are 100, 60, 80 or custom. Stock leaves at least 4 ms between messages to the motor chip.
+they are 100, 60, 80 or custom. Stock leaves at least 0.4 ms between messages to the motor chip.
 
 ## Force reports
 

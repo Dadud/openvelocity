@@ -11,7 +11,7 @@ Only *observed* says anything about the real wheel.
 
 | ID | We assume | Basis | What would settle it | Rests on it: docs | Rests on it: code and tests |
 |---|---|---|---|---|---|
-| A-01 | The panel and main chips behave like an STM32F103 | read (EV-156, EV-160); marking unread. Stock runs its timers at 216 MHz, which no STM32F103 does. Clock code and leftover texts point to the MH32F103 / Air32F103 family (EV-260, EV-301) | Photo of the chip markings | part3-panel, part4-main, open-firmware-plan | All of `openfw/`, every board model |
+| A-01 | The panel and main chips behave like an STM32F103 | read (EV-156, EV-160); marking unread. Stock runs its timers at 216 MHz and uses registers no STM32F103 has (EV-223). Those, the clock code and leftover texts point to the MH32F103 / Air32F103 family (EV-260, EV-301) | Photo of the chip markings | part3-panel, part4-main, open-firmware-plan | All of `openfw/`, every board model |
 | A-02 | Our documented 72 MHz set-up works on that chip, after the stock loader has run | none | First run on spare hardware | openfw/README | `openfw/common/start.c`; both programs |
 | A-03 | The motor chip is a Nations N32G455 | inferred (EV-158) | Chip marking; register check against its manual | part2-motor | `motor_bench` runs only its CPU code, so little |
 | A-04 | The 55-byte frames on the main chip's USART3 come from the radio | **read** in the radio program (EV-250). It builds and sends exactly these 55 bytes | Listening to the line on an opened wheel | part1-radio, part4-main, architecture | `openfw/main` radio link; `radio_frame` in tests |
@@ -19,7 +19,7 @@ Only *observed* says anything about the real wheel.
 | A-06 | A frame comes at once after each rim message (about every 5 ms), and every 6.25 ms without one | read for the logic, inferred for the times: they rest on the radio library's usual 625 us tick (EV-250) | As A-04 | part1-radio, part4-main | Tests feed one every 2 or 5 ms; the 100 us end-of-frame rule |
 | A-07 | The position sensor is an MT6835 | inferred (EV-159) | Chip marking | part2-motor, open-firmware-plan | nothing yet |
 | A-08 | ADC4 channel 6 on the motor chip is a temperature | inferred (EV-185) | Board tracing | part2-motor | `motor_bench` holds it at "cool" |
-| A-09 | The motor's supply is about 24 V, braked above and faulted at 45 and 12 | code read, units inferred (EV-181) | Adapter label; multimeter on the input | part2-motor | plant model |
+| A-09 | The motor's supply is about 24 V, braked above and faulted at 45 and 12 | 24 V rated is *observed* on the label (EV-222); the thresholds are code read, units inferred (EV-181) | Multimeter on the input | part2-motor | plant model |
 | A-10 | Motor resistance, inductance, torque constant, inertia, friction | none | See [measurements](simulation/fidelity.md#measurements-that-would-help-most) | none | plant model uses ranges, never single values |
 | A-11 | The base's image tags go to radio, motor, panel and main chips | inferred from content (EV-064, EV-095, EV-096) | Capture of a stock update; board tracing | firmware-update | `updater_sim`, `fwpatch` |
 
@@ -48,6 +48,8 @@ Only *observed* says anything about the real wheel.
 | A-36 | When the main chip goes silent, the motor chip keeps the force of an effect without an end | read (EV-256): no time limit in the program | Running the stock motor program | part2-motor | `vwheel` runs both cases; only "force kept" fits stock |
 | A-37 | An instruction takes 1.6 clock cycles on average | guess; tests also use 2.5 | Timing on a chip | none | `vwheel` timing results |
 | A-38 | The stand-in's force effects follow stock's | formulas from the public HID standard; position and speed scales guessed | Comparing with `motor_bench` in the archive | none | `vwheel` force results |
+| A-39 | The extra registers of the main and panel chips do what is published for the Air32F103 and MH32F103 | public documents, matched to what stock writes (EV-223) | Chip marking | none | `vwheel/clone.py`, all stock runs |
+| A-40 | The panel chip's own USB port is not connected to anything | none: stock's panel program switches it on, and no second device was seen on a real wheel | Board tracing | none | `vwheel` stock runs |
 
 ## Behavior nobody can explain yet
 

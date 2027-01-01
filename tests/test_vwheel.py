@@ -1,6 +1,7 @@
 """The virtual wheel: does the chip model keep its own rules, is the physics right, do our programs work on it?"""
 import json
 import math
+import os
 from pathlib import Path
 import random
 import subprocess
@@ -552,16 +553,18 @@ def interrupts(tmp_path_factory):
     gcc = find_tool("arm-none-eabi-gcc")
     if not gcc:
         pytest.skip("arm-none-eabi-gcc not installed")
+    # The MSYS2 build finds its libraries through PATH, as in openfw/build.py.
+    env = {**os.environ, "PATH": str(Path(gcc).parent) + os.pathsep + os.environ.get("PATH", "")}
     out = tmp_path_factory.mktemp("interrupts") / "test.elf"
     source = Path(__file__).parent / "programs" / "interrupts.c"
     made = subprocess.run([gcc, "-mcpu=cortex-m3", "-mthumb", "-Os", "-nostdlib", "-ffreestanding", "-Wl,--build-id=none",
                     f"-Wl,--section-start=.vectors={APP:#x}", f"-Wl,-Ttext={APP + 0x200:#x}",
                     "-Wl,--section-start=.seen=0x20000000", "-Wl,-Tbss=0x20000100", "-Wl,-e,0",
-                    "-o", out, source], capture_output=True, text=True)
+                    "-o", out, source], capture_output=True, text=True, env=env)
     assert made.returncode == 0, made.stderr
     image = out.with_suffix(".bin")
     subprocess.run([find_tool("arm-none-eabi-objcopy"), "-O", "binary", "-j", ".vectors", "-j", ".text", "-j", ".rodata",
-                    out, image], check=True)
+                    out, image], check=True, env=env)
     world = World()
     c = Chip(world, "test", image.read_bytes(), dirty=False)
     got = bytearray()
@@ -618,8 +621,22 @@ def test_a_power_cut_during_an_update_depends_on_the_missing_loader_code(lab):
         if "note kept" in guess:
             assert ends == "4 update mode"
         else:  # only the cut before our self-check has arrived is left to the buttons
-            assert ends.startswith("1 Menu and View" if "View work" in guess else "1 open the wheel")
+            assert ends.startswith("1 hold View" if "View works" in guess else "1 open the wheel")
     assert scenarios.interrupted(lab, back_to_stock=True).status == verdict.BLOCKED
+
+
+@pytest.mark.parametrize("held, state", [({"VIEW"}, "loader"), ({"MENU"}, "app"), (set(), "app")])
+def test_view_opens_update_mode_and_a_full_power_off_leaves_it(lab, held, state):
+    """As on the owner's wheel, with a working main program (EV-324)."""
+    w = lab.wheel()
+    w.held |= held
+    w.power().run(1000)
+    assert w.main.state == state
+    w.held.clear()
+    w.run(1000)                     # letting go changes nothing
+    assert w.main.state == state
+    w.power(False).run(50)
+    assert scenarios.starts(w) == "runs" and not w.main.flash[0x39000] == 1
 
 
 def test_a_damaged_program_asks_for_the_loader_with_the_loaders_tick_still_on(lab):
@@ -737,7 +754,7 @@ def test_install_and_return_over_usb_with_a_power_cut(lab, tmp_path):
 
 
 @pytest.mark.parametrize("fault, share, guess, end", [
-    ("power cut", 0.0, Loader(keeps_note=False), "works, after: off and on, Menu and View, off and on"),
+    ("power cut", 0.0, Loader(keeps_note=False), "works, after: off and on, hold View, off and on"),
     ("app stops", 0.5, Loader(), "works, after: run again, off and on"),
     ("message damaged", 0.5, Loader(), "works, after: off and on, off and on"),
 ])

@@ -356,28 +356,26 @@ def test_stays_off_until_the_power_button(image):
 
 
 def skip_checks(b, name, checks):
-    """Move a counter of the power button's 10 ms checks on, after checking that it runs."""
+    """Move a counter of the power button's checks, one per ms, on, after checking that it runs."""
     at = next(v for n, v in b.symbols.items() if n.split(".")[0] == name)
-    assert 1 <= b.word(at) <= 6, b.word(at)
+    assert 1 <= b.word(at) <= 60, b.word(at)
     b.poke(at, checks)
 
 
 def test_the_power_button_works_as_in_stock(image):
     b = board(image).connect()
     b.held.add("POWER")
-    b.run(50)
-    skip_checks(b, "differs", 240)
-    b.run(60)
-    assert 163 not in bits(b.report())  # button 36 needs 250 checks
-    b.run(60)
+    b.run(240)
+    assert 163 not in bits(b.report())  # button 36 needs 250 ms
+    b.run(20)
     assert 163 in bits(b.report()) and b.level(GPIOA, 8)
     b.held.clear()
-    b.run(460)
+    b.run(40)
     assert 163 in bits(b.report())  # and 50 to go away
-    b.run(60)
+    b.run(20)
     assert not bits(b.report()) and b.level(GPIOA, 8)
     b.held.add("POWER")
-    b.run(300)
+    b.run(100)
     b.held.clear()
     for _ in range(4):  # a tap does nothing
         b.run(20)
@@ -385,7 +383,7 @@ def test_the_power_button_works_as_in_stock(image):
     b.held.add("POWER")
     b.power = 1
     b.run(50)
-    skip_checks(b, "power_low", 2990)  # 30 seconds switch off
+    skip_checks(b, "power_low", 2900)  # 3 seconds switch off
     b.run(60)
     assert b.level(GPIOA, 8)
     b.until(lambda: not b.level(GPIOA, 8))

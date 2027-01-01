@@ -15,13 +15,13 @@ so parallel branches don't edit the same lines.
 | Goal | [Mission and milestones](../ROADMAP.md); the release is the approved [v1 target](v1-target.md) |
 | Stock programs | Every function [listed](firmware/functions/README.md), read in outline; the radio maker's library is not read |
 | Our firmware | Main and panel programs written from scratch; both run in simulation, never on a wheel |
-| Virtual wheel | Both programs run together with timed links, USB, motor and supply ([how faithful](simulation/fidelity.md)). Updates run in it too, with a stand-in loader. Stock programs haven't been tried yet |
+| Virtual wheel | Both programs run together with timed links, USB, motor and supply ([how faithful](simulation/fidelity.md)). Updates run in it too, with a stand-in loader. Stock's main and panel programs run on it too, also after a simulated update from ours (EV-224, EV-225) |
 | Companion app | Reads a real wheel on Windows. Recognises our firmware and changes its settings on a simulated wheel only ([decision 0009](decisions/0009-recognising-our-firmware.md)) |
 | Install and return | Simulated for each guess about the loader (EV-195, EV-198, EV-207) |
 | Gate 1 | Open. Passive Tuner recording by the owner ([capture plan](protocol/capture-plan.md)) |
 | Gate 2 | Open. Decision 0003 (the rules for settings writes) is accepted. A stock wheel still waits for a recording, and every kind of write for the owner's yes |
 | Hardware posture | Read-only. No device writes, flashing or motor tests ([safety](safety.md)) |
-| Last verified | 602 tests pass without the private archive (34 are skipped, nearly all for lack of it); evidence register up to EV-267 |
+| Last verified | 638 tests pass without the private archive (39 are skipped, nearly all for lack of it); evidence register up to EV-327 |
 | Full history | [Checkpoint index](checkpoints/README.md) |
 
 ## Open blockers
@@ -34,12 +34,9 @@ These block a first flash, not offline work.
 - **No spare wheel, and none is coming** ([decision 0010](decisions/0010-no-spare-wheel.md)), so no recovery route has been
   tried. A read-only backup comes first ([plan](backup-plan.md)).
 - **No recording of the stock Tuner.** USBPcap is installed and its driver runs; the owner still has to record.
-- **Motor and supply numbers are guesses**, so the shut-offs under strong force can't be explained yet.
+- **Motor numbers are guesses**, and of the supply only the rating is known, so the shut-offs under strong force can't be explained yet.
 
 ## Next priorities
 
-All tasks are in the [backlog](backlog.md). First three:
-
-1. Flash stock onto the virtual wheel and compare it with the real one (B-01).
-2. Candidates for the missing loader code (B-02).
-3. The stock motor program inside the virtual wheel (B-04).
+Only the [v1 target](v1-target.md) is worked on until it is out, one item at a time (owner, 2026-12-31). Next is the
+two-minute power button check (O-01 in the [backlog](backlog.md)). Backlog items without a **v1** mark wait.

@@ -23,6 +23,8 @@ Evidence rows are never edited: a new row corrects the old one.
 | 2026-12-31 | The rim is linked by Bluetooth | By the chip maker's own 2.4 GHz mode; Bluetooth is for the phone app | EV-251, EV-252 |
 | 2026-12-31 | The image inside the base file may be a loader | An older pedals program | EV-265 |
 | 2026-12-31 | Settings format 1, 44 bytes | Format 2, 112 bytes | Decision 0007 |
+| 2026-12-31 | EV-130, EV-163, EV-167, EV-192: main program times in milliseconds (power button 2.5 s and 30 s, own buttons 200 ms, timeouts 5 s, gentle end stop 20 s) | A tenth of that | EV-226: its clock counts 0.1 ms |
+| 2026-12-31 | EV-205: 83 of 200 possible wheels switch off in a full wall hit | 55, with the adapter's rating | EV-227 |
 | 2026-12-31 | Holding POWER cuts all force after 0.3 s | Works as in stock, no cut | Owner's choice, v1 target |
 | 2026-12-31 | Menu and View together at power-on probably open update mode | View alone, held while USB is plugged in (Menu for an Xbox, says the vendor) | EV-324, EV-325; A-23 |
 

@@ -167,8 +167,11 @@ class Note:
 # -- the work ---------------------------------------------------------------------------------
 
 
-STUCK = ("The wheel doesn't start. Switch it off, hold Menu and View, and switch it on (nobody has tried this yet). "
-         "If update mode comes up, run this again. If not, the wheel has to be opened.")
+# EV-324, EV-325: seen on a wheel whose main program was fine. On an Xbox the button is Menu.
+STUCK = ("The wheel doesn't start. Close the stock Tuner. Switch the wheel off, unplug USB, then hold View while you plug "
+         "USB back in. That opens update mode on a working wheel; nobody has tried it on a damaged one. "
+         "If update mode comes up, run this again. If not, the wheel has to be opened. "
+         "To leave update mode without an update, unplug both the power adapter and USB, and wait before you plug them in again.")
 
 
 class Installer:
@@ -425,7 +428,7 @@ def rehearse(stock: StockPackage, program: bytes, note: Path, *, fault: str | No
             except InstallError as exc:
                 say(f"  STOPPED: {exc}")
                 buttons = link.look().state == SILENT
-                say("  (switching the wheel on" + (" with Menu and View held)" if buttons else ")"))
+                say("  (switching the wheel on" + (" with View held)" if buttons else ")"))
                 link.power_on(buttons)
     return device.runs(stock) and not note.exists()
 

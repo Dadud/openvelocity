@@ -7,6 +7,8 @@ is a guess written from behavior, not a copy: `updater_sim.Loader` lists what we
 What all candidates share, and why: they obey the note at least once, because that is how stock
 enters update mode (EV-164); they know the Tuner's packets (EV-148, EV-149); they start whatever
 isn't blank, as the pedals loader does (EV-152, A-20, A-22).
+View is looked at when the chip gets power. On the wheel that was when USB was plugged in (EV-324); the
+simulation has one power switch for adapter and USB together.
 Simulated wheel only. There is no transport here to a real one.
 """
 from __future__ import annotations
@@ -29,7 +31,7 @@ APPEARS = 600 * MS                    # until the computer has found it. A guess
 
 def describe(guess: Loader) -> str:
     return ", ".join((f"note {'kept' if guess.keeps_note else 'used up'}",
-                      f"Menu and View {'work' if guess.buttons else 'do nothing'}",
+                      f"View {'works' if guess.buttons else 'does nothing'} on a damaged wheel",
                       f"blocks by {'number' if guess.by_number else 'order'}",
                       "answers" if guess.replies else "silent"))
 
@@ -55,7 +57,7 @@ class BaseLoader:
         self.world.assumed.update({"A-20", "A-22"})
         self.visible = self.busy = False
         noted = self.chip.flash[NOTE] == 1
-        pressed = {"MENU", "VIEW"} <= self.wheel.held
+        pressed = "VIEW" in self.wheel.held     # on a PC (EV-324). For an Xbox it is Menu, which we leave out
         if pressed:
             self.world.assumed.add("A-23")
         blank = self.chip.flash[0x10000:0x10004] == b"\xff" * 4

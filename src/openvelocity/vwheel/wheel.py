@@ -9,6 +9,7 @@ No device access. What each run could not show is in `World.missing` and `World.
 from __future__ import annotations
 
 from .f103 import Chip
+from .i2c import AUTHENTICATION, HEADPHONES, ConsoleChip, Headphones
 from ..updater_sim import MOTOR, Loader
 from .loader import BaseLoader
 from .parts import MotorChip, Port, Radio, Screen, Wire, join
@@ -26,13 +27,17 @@ PANEL_BUTTONS = {"T1": ("B", 14), "T2": ("B", 4), "T3": ("B", 5), "T4": ("B", 6)
 class Wheel:
     def __init__(self, panel: bytes, main: bytes, *, seed: int = 0, quantum: int = 20 * US, strict: bool = True,
                  plant: Plant | None = None, hands: Hands | None = None, forget_after: int | None = None,
-                 link: dict | None = None, loader: Loader = Loader(), aligns_in: int = 1500 * MS, **chip):
+                 link: dict | None = None, loader: Loader = Loader(), aligns_in: int = 1500 * MS, console_chip: bool = False, **chip):
         self.world = w = World(seed, quantum, strict)
         self.panel, self.main = Chip(w, "panel", panel, **chip), Chip(w, "main", main, **chip)
         self.motor = MotorChip(w, forget_after=forget_after, aligns_in=aligns_in)
         self.radio, self.screen = Radio(w), Screen(w)
         self.plant, self.hands = plant or Plant(), hands or Hands()
         self.computer = Computer(self.main)
+        self.headphones = self.main.i2c.parts[HEADPHONES] = Headphones()
+        self.main.sound.pace = lambda: bool(self.headphones.settings.get(6, 0) & 1)   # it leads, or it waits
+        if console_chip:                   # stock insists on it, ours never asks
+            self.main.i2c.parts[AUTHENTICATION] = ConsoleChip()
         self.held: set[str] = set()
         self.dial2 = 0
         self.lights: list[tuple[int, bytes]] = []

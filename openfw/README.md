@@ -44,10 +44,10 @@ the same inputs and compare the results. The simulation doesn't cover electrical
 - When a game sends updates faster than the motor chip takes them, only the newest value goes out.
   Stock keeps one waiting message, so a second one replaces it even if it was a different command.
 - Four stock force bugs are avoided; see [part 4](../docs/firmware/part4-main.md#force-reports).
-- The base's own buttons register at once. Stock needs them held for 200 ms.
-- **The power button works like stock**: button 36 after 2.5 seconds, off after 30. A tap can be given a job.
+- The base's own buttons register at once. Stock needs them held for 20 ms.
+- **The power button works like stock**: button 36 after a quarter of a second, off after 3 seconds (EV-226). A tap can be given a job.
 - The second rim dial, which stock keeps for its menus, is buttons 38 and 39 while the menu is closed.
-- Controls let go half a second after a device goes quiet. Stock waits five seconds.
+- Controls let go half a second after a device goes quiet, as in stock.
 - Four ways back to the loader: the update command, View and Menu held at power-on, three
   starts in a row that each last under ten seconds, or a damaged program. It checks itself at every start.
 - It tells the app what it is, in [a report of its own](../docs/decisions/0009-recognising-our-firmware.md).
