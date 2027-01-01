@@ -14,6 +14,9 @@ this flash to go as perfectly as possible."
   the chips allow ([backup plan](../backup-plan.md)).
 - The backup is read-only from start to end: no flashing, no update mode, no writes, no unlocking of a chip.
 
+**Added 2026-12-31:** the owner also chose not to get the debug probe the chip read-outs need. The backup is on hold, so a first flash
+would happen with neither a spare nor a backup. Whether to accept that is still open and the owner's to decide.
+
 ## What this does not change
 
 - [Safety](../safety.md) stands, including its rule against trying things first on the main wheel. A first flash would break

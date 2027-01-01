@@ -49,7 +49,7 @@ Everything still unknown about the first flash, and what would settle each, is i
 | # | Question | How it gets answered | Who | Blocks |
 |---|---|---|---|---|
 | 1 | Can stock be put back after a failed flash? | Simulated: yes, if the loader stays in update mode after a power cut or question 3 is a yes ([results](protocol/firmware-update.md#when-an-update-goes-wrong)). No spare wheel, so neither can be tested safely first. Reading the missing loader part from the chip would answer both ([backup plan](backup-plan.md)) | Owner, with Claude | First flash |
-| 2 | Can the chips be read out, or are they locked? | **Now part of v1.** Rim first, then the main chip, read-only ([backup plan](backup-plan.md)). **Never unlock a locked chip:** that erases it, and part of its loader is in none of our files | Owner, with Claude | First flash |
+| 2 | Can the chips be read out, or are they locked? | **On hold:** it needs a debug probe, which the owner chose not to get ([backup plan](backup-plan.md)). **Never unlock a locked chip:** that erases it, and part of its loader is in none of our files | Owner, with Claude | First flash |
 | 3 | Is there a way into update mode when the main program won't start? | **Partly answered on the wheel (2026-12-31):** holding View while plugging in USB opens update mode, and a full power-off leaves it (EV-324). Not shown with a broken main program, which the missing loader part would settle | Owner, with Claude | First flash |
 | 4 | Does the wheel accept a program that isn't Turtle Beach's? | No check found so far, but the deciding part is missing from our files. Only a spare wheel or a full chip read settles it | Owner | First flash |
 | 5 | What does the stock power button do, exactly? | With the companion open: a tap, a 1 s hold, then a hold until it switches off, noting what shows up and when it switches off. Expected from stock's code: button 36 after 0.25 s, off after 3 s (EV-226) | Owner, 2 minutes | Power button |
@@ -65,8 +65,8 @@ Everything still unknown about the first flash, and what would settle each, is i
 1. **Done in simulation:** questions 6 and 7, question 1, and the install and return tool.
    The power button, screen mode, button binds and their settings page are done in simulation.
 2. The two-minute power button check.
-3. Decided: no spare wheel ([decision 0010](decisions/0010-no-spare-wheel.md)). A read-only backup of the
-   current one comes first, as far as its chips allow ([backup plan](backup-plan.md)).
+3. Decided: no spare wheel ([decision 0010](decisions/0010-no-spare-wheel.md)). The read-only backup meant
+   to replace it is on hold for lack of a debug probe ([backup plan](backup-plan.md)). Still to decide: whether to flash without one.
 4. First flash: our main program, once the questions that block it are answered or the owner accepts them as
    open, with the owner's yes for that step. **Without a spare, a failed flash can cost the only wheel, even
    with a full backup** ([why](recovery.md#without-a-spare-wheel)).

@@ -1,7 +1,10 @@
 # Read-only backup of the wheel
 
 Goal: a byte-exact copy of as many chips as possible, and the missing 5.6 KB of the base loader, before any flash
-([decision 0010](decisions/0010-no-spare-wheel.md)). **No step here has been done yet.**
+([decision 0010](decisions/0010-no-spare-wheel.md)).
+
+**Steps 4 to 7 are on hold.** They need a debug probe, and on 2026-12-31 the owner chose not to get one. So there is no chip backup,
+and none is planned. Step 1 is done for the Windows apps; steps 2 and 3 need no probe.
 
 ## Rules for every step
 
@@ -17,10 +20,10 @@ Goal: a byte-exact copy of as many chips as possible, and the missing 5.6 KB of 
 
 | # | Step | Opens the wheel? | Could give | State |
 |---|---|---|---|---|
-| 1 | Search every stock Tuner package for a copy of the base loader | No | The missing 5.6 KB, if we're lucky | Three older Windows packages located (EV-321). Not downloaded |
+| 1 | Search every stock Tuner package for a copy of the base loader | No | The missing 5.6 KB, if we're lucky | **Done for the Windows apps 1.1.0.0, 1.1.13.0 and 1.1.15.0: nothing** (EV-328). The Android app is not checked |
 | 2 | Record normal use of the stock Tuner ([capture plan](protocol/capture-plan.md)) | No | What the Tuner asks the wheel. No chip contents | The USBPcap driver is running. The owner records |
 | 3 | List what the wheel announces over Bluetooth, from a phone, without pairing or writing | No | Names and services. No chip contents | Not started |
-| 4 | Read the rim chip through its labelled header | The rim only | A copy of the rim, its loader included, and practice | Needs a debug probe |
+| 4 | Read the rim chip through its labelled header | The rim only | A copy of the rim, its loader included, and practice | On hold: needs a debug probe |
 | 5 | Photograph the opened base, both sides of each board | The base | Chip markings (U-06, A-01) and where the pads are | After step 4 |
 | 6 | Ask the main chip for its lock state, then read it if it is open | The base, with soldering | **The missing loader, the settings, a full copy** | Pads not identified |
 | 7 | The same for the panel, motor and radio chips | The base and panel | The rest of the copy | After step 6 |
@@ -66,5 +69,5 @@ against it.
 
 ## If the main chip is locked
 
-Then the missing loader can't be read, and its behavior stays a guess. What is left is step 1, or a flash with those
+Then the missing loader can't be read, and its behavior stays a guess. Step 1 has found nothing so far, so what is left is a flash with those
 guesses open. The owner decides that with the facts in hand.
