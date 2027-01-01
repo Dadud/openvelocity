@@ -296,6 +296,8 @@ class Installer:
 
     def _save_settings(self) -> None:
         data = self.link.settings()
+        if data is None and not self.link.simulated:
+            return   # a real wheel isn't asked here. Its settings stay in a part of the memory that no update touches
         try:
             if data is None:
                 raise settings.SettingsError("the wheel doesn't give them")

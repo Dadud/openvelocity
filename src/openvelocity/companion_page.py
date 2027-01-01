@@ -76,20 +76,20 @@ FIRMWARE_HTML = """<!doctype html>
 <h1 id="wheel" role="status">Looking for the wheel…</h1>
 <ul class="problems" id="problems"></ul>
 <p id="stockfile" hidden><button id="choose">Choose the stock firmware files…</button> <span id="chosen" role="status"></span></p>
-<section class="warn"><h2>Wheel: before you start</h2>
- <p>This erases the wheel's main program and writes another. <strong>It can cost the wheel.</strong> There is no backup of its chips, and nobody has tried the rescue on a wheel whose program doesn't start.</p>
+<section class="warn"><h2>1. The wheel itself</h2>
+ <p>This is for the wheel's main program only. The control panel and the pedals each have a box of their own below. It erases that program and writes another. <strong>It can cost the wheel.</strong> There is no backup of its chips, and nobody has tried the rescue on a wheel whose program doesn't start.</p>
  <ul><li>Rim on, hands off, nothing within its reach.</li><li>Adapter firmly in. USB cable straight into the PC, no hub.</li><li>Close the stock Tuner, also in the tray, and games and Steam.</li></ul>
  <label><input type="checkbox" id="read"> I've read this.</label>
- <div class="bar"><button class="main" id="ours">Install OpenVelocity</button><button id="stock">Put stock back</button></div>
+ <div class="bar"><button class="main" id="ours">Install OpenVelocity on the wheel</button><button id="stock">Put stock back on the wheel</button></div>
  <p class="note">Windows asks for permission first. Then a window opens that tells you what to type. Nothing is written before that.</p>
  <p id="message" role="status"></p>
 </section>
-<section class="warn" id="panelwork" hidden><h2>Control panel</h2>
+<section class="warn" id="panelwork" hidden><h2>2. The control panel</h2>
  <p>Our panel program has never run on a real panel. <strong>It can cost the panel.</strong> This also writes our main program again. Afterwards the panel's lights are green for a second at every start. That is how you see it is ours. Going back to stock? Do the panel first, then the wheel.</p>
  <label><input type="checkbox" id="readpanel"> I've read this, and the wheel works well with our main program.</label>
  <div class="bar"><button class="main" id="panelours">Install OpenVelocity on the panel</button><button id="panelstock">Put stock back on the panel</button></div>
 </section>
-<section class="warn"><h2>Pedals</h2>
+<section class="warn"><h2>3. The pedals</h2>
  <p id="pedals" role="status"></p>
  <ul class="problems" id="pedalproblems"></ul>
  <div id="pedalwork"><p>Our pedals program has never run on real pedals. <strong>It can cost them.</strong> If this computer can't reach it within a minute, it goes back to update mode by itself.</p>
@@ -105,7 +105,7 @@ FIRMWARE_HTML = """<!doctype html>
  <ul><li><strong>The wheel turns hard or doesn't stop:</strong> pull the adapter. Don't hold the rim.</li>
  <li><strong>The wheel is dark after an install:</strong> hold its power button for one second.</li>
  <li><strong>It stopped halfway:</strong> leave the wheel on and press the same button here again.</li>
- <li><strong>It doesn't start, or Windows doesn't see it:</strong> unplug the adapter and USB for 30 seconds. Hold only View (two squares, not Menu), plug in the adapter, then USB, and hold it 5 more seconds. The rim flashes yellow. Then press Put stock back, or open the stock Tuner.</li></ul></section>
+ <li><strong>It doesn't start, or Windows doesn't see it:</strong> unplug the adapter and USB for 30 seconds. Hold only View (two squares, not Menu), plug in the adapter, then USB, and hold it 5 more seconds. The rim flashes yellow. Then press Put stock back on the wheel, or open the stock Tuner.</li></ul></section>
 </main>
 <script>
 """ + _HERE + """const $=id=>document.getElementById(id);
@@ -186,11 +186,17 @@ SETTINGS_HTML = """<!doctype html>
 """ + _NAV + """
 <h1>Wheel settings</h1>
 <div id="where">Loading…</div>
+<section id="beamng" hidden><h2>BeamNG.drive</h2>
+ <p class="note" id="beamnow"></p>
+ <div class="bar"><button id="beamset">Set up BeamNG</button><span id="beamsaid" role="status"></span></div>
+</section>
 <div id="all" hidden>
 <section><h2>Profile</h2>
  <div class="bar" id="tabs"></div>
  <p class="note" id="using"></p>
  <div id="sliders"></div>
+ <div class="bar"><button id="asstock">Strengths as in stock</button></div>
+ <p class="note">Nothing here reaches the wheel before you press Save to wheel. We start at force 25%; stock uses 75%, with spring and damping at 50%. Keep both hands on the rim after raising it.</p>
  <p class="note">Force rises gradually after a change, and drops at once.</p>
 </section>
 <section><h2>Screen</h2><div id="screen"></div></section>
@@ -292,7 +298,7 @@ function drawBinds(){
  $('room').textContent=draft.binds.length+' of '+choices.binds+' used';
  $('add').disabled=draft.binds.length>=choices.binds}
 function buttons(){
- const d=dirty();if(window.unsaved)unsaved(d);$('save').disabled=!d||busy||!connected;$('undo').disabled=!d||busy;$('defaults').disabled=busy;
+ const d=dirty();if(window.unsaved)unsaved(d);$('save').textContent=d?'Save to wheel (not saved yet)':'Save to wheel';$('save').disabled=!d||busy||!connected;$('undo').disabled=!d||busy;$('defaults').disabled=busy;
  for(const b of $('tabs').querySelectorAll('[data-n]'))b.setAttribute('aria-pressed',+b.dataset.n===shown);
  $('using').textContent=draft.active===shown?'The wheel uses this profile.':'The wheel uses profile '+(draft.active+1)+'.';
  $('use').disabled=draft.active===shown}
@@ -338,6 +344,7 @@ $('save').onclick=save;
 $('add').onclick=()=>{
  const c=bindable().find(c=>!draft.binds.some(b=>b.control===c));
  draft.binds.push({control:c,press:choices.spare[0],long_press:'none'});draw();$('binds').lastChild.firstChild.focus()};
+$('asstock').onclick=()=>{Object.assign(draft.profiles[shown],{force:75,spring:50,damper:50,smoothing:100});draw();say('Filled in for this profile. They count once you save.')};
 $('undo').onclick=()=>{draft=copy(wheel);draw();say('')};
 $('defaults').onclick=()=>{draft=copy(first);draw();say('Defaults filled in. They count once you save.')};
 $('export').onclick=()=>{
@@ -355,6 +362,16 @@ $('file').onchange=async()=>{
   if(got.status!==200)throw Error(got.body.error);
   draft=got.body.settings;draw();say('Filled in from the file. Look it over, then save.')
  }catch(e){say('Not imported: '+e.message,true)}};
+async function beam(){
+ try{const b=(await ask('/api/beamng')).body;$('beamng').hidden=!b.found;
+  $('beamnow').textContent=b.ready?'BeamNG has binds and a force strength for this wheel.':'BeamNG does not know this firmware yet. This gives it the same binds and force strength it uses for the stock wheel. Buttons you bound yourself stay. Close BeamNG first.';
+  $('beamset').textContent=b.ready?'Set up again':'Set up BeamNG'}catch(e){}}
+$('beamset').onclick=async()=>{
+ $('beamset').disabled=true;
+ try{const got=await ask('/api/beamng',{});$('beamsaid').className=got.status===200?'':'bad';$('beamsaid').textContent=got.body.message||got.body.error}
+ catch(e){$('beamsaid').className='bad';$('beamsaid').textContent='The app does not answer.'}
+ $('beamset').disabled=false;beam()};
+beam();
 addEventListener('beforeunload',e=>{if(draft&&dirty())e.preventDefault()});
 refresh();setInterval(refresh,1000);
 </script></body></html>"""

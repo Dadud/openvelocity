@@ -113,6 +113,7 @@ without editing the same lines.
 - [2027-01-01: our pedals program from the app, and how the rim is updated](2027-01-01-cli-pedals-from-the-app.md)
 - [2027-01-01: the panel program from the app](2027-01-01-cli-panel-from-the-app.md)
 - [2027-01-01: the app as a Windows program](2027-01-01-cli-a-windows-program.md)
+- [2027-01-01: BeamNG knows our wheel](2027-01-01-cli-beamng-setup.md)
 - [2027-01-01: the app, and a test release](2027-01-01-cli-test-release.md)
 - [2027-01-01: firmware, one file with everything](2027-01-01-firmware-one-file.md)
 - [2027-01-01: docs, front page and tidy docs](2027-01-01-docs-front-page.md)
