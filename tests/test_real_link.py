@@ -55,7 +55,7 @@ class FakeBus:
         if number in self.lose:
             return
         if self.device.feed(unfilled(report)) and number not in self.mute:
-            self.queue += [self.reply] + ([self.erased] if unfilled(report) == boot_packet_erase(MAIN) and self.erased else [])
+            self.queue += [self.reply] + ([self.erased] if unfilled(report) in (boot_packet_erase(MAIN), boot_packet_erase(PANEL)) and self.erased else [])
 
     def read(self, seconds):
         if self.queue:
@@ -393,3 +393,63 @@ def test_a_rim_on_its_own_cable_is_only_looked_at():
     rim.part = "rim"
     with pytest.raises(OSError, match="only looked at"):
         rim.open("x", True)
+
+
+# -- the control panel ------------------------------------------------------------------------------------
+
+PANEL_PROGRAM = (0x20002000).to_bytes(4, "little") + (0x08010101).to_bytes(4, "little") + bytes(range(256)) * 4
+
+
+def panel(bus, folder, action, **how):
+    goal, said = real_link.GOALS[action], how.pop("said", [])
+    return run(RealLink(bus, **how), action, PROGRAM, PACKAGE, folder / "update.json", lambda _: sentence(goal, "panel"), said.append, PANEL_PROGRAM)
+
+
+@pytest.fixture
+def ours_runs(tmp_path, monkeypatch):
+    monkeypatch.setattr(installer, "PANEL_APPROVED", fingerprint(PANEL_PROGRAM))
+    bus = FakeBus()
+    assert go(bus, tmp_path, "ours") == 0
+    bus.out.clear()
+    return bus
+
+
+def test_the_panel_goes_on_and_back_and_the_main_program_with_it(tmp_path, ours_runs):
+    bus, said = ours_runs, []
+    for action, wanted in (("ours", PANEL_PROGRAM), ("stock", PACKAGE.part(PANEL))):
+        assert panel(bus, tmp_path, action, write=True, said=said) == 0
+        assert bus.device.flash[PANEL].startswith(wanted) and bus.device.flash[MAIN].startswith(PROGRAM)
+    assert bus.device.touched == {PANEL, MAIN} and "green" in "".join(said) and not (tmp_path / "update.json").exists()
+
+
+@pytest.mark.parametrize("kind", ["lose", "mute"])
+def test_a_missing_answer_about_the_panel_starts_over(tmp_path, ours_runs, kind):
+    setattr(ours_runs, kind, {4})
+    assert panel(ours_runs, tmp_path, "ours", write=True) == 0
+    assert ours_runs.device.flash[PANEL].startswith(PANEL_PROGRAM) and ours_runs.device.flash[MAIN].startswith(PROGRAM)
+
+
+def test_the_panel_only_on_a_wheel_with_our_main_program_and_only_the_approved_one(tmp_path, ours_runs, monkeypatch):
+    fresh = FakeBus()
+    with pytest.raises(InstallError, match="has to run OpenVelocity"):
+        panel(fresh, tmp_path, "ours", write=True)
+    assert panel(ours_runs, tmp_path, "ours", write=False) == 0
+    monkeypatch.setattr(installer, "PANEL_APPROVED", "0" * 64)
+    with pytest.raises(InstallError, match="approved"):
+        panel(ours_runs, tmp_path, "ours", write=True)
+    assert fresh.out == [] and ours_runs.out == []
+
+
+def test_a_wheel_install_cannot_touch_the_panel_and_gets_out_of_an_unfinished_panel_update(tmp_path, ours_runs):
+    bus, said = ours_runs, []
+    with pytest.raises(InstallError):
+        Gate(safe_plan(PACKAGE, PACKAGE, (MAIN,)), (PANEL, MAIN))
+    for chips in ((MOTOR, MAIN), (RADIO, PANEL, MAIN)):
+        with pytest.raises(InstallError):
+            Gate(stock_plan(PACKAGE), chips)
+    bus.mute = set(range(3, 5000))
+    with pytest.raises(InstallError, match="keeps missing"):
+        panel(bus, tmp_path, "ours", write=True)
+    bus.mute = set()
+    assert go(bus, tmp_path, "stock", said=said) == 0
+    assert "write the panel again" in "".join(said) and bus.device.flash[MAIN].startswith(PACKAGE.part(MAIN))

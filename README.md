@@ -56,6 +56,7 @@ The wheel runs 0.1.3 now. The details are in the [evidence register](docs/eviden
 | **Motor program** | Written, and gives the original's force in simulation. It needs a [safety review](docs/safety.md) before it may drive a real motor |
 | **All six together** | The simulated wheel runs on our programs alone: it starts, finds its center, and a computer sees the rim, the pedals and the panel, and can push the wheel |
 | **Virtual wheel** | Runs our programs and the original ones, so they can be compared. [How close it is to the real thing](docs/simulation/fidelity.md) |
+| **Control panel program from the app** | The tool installs it and puts the original back on the simulated wheel, also after a power cut halfway |
 | **Pedals program from the app** | The tool installs it and puts the original back on simulated pedals that run the maker's own loader |
 | **Companion app** | Shows a real wheel's versions, steering, pedals and buttons on Windows. Has pages to change our firmware's settings and to install or remove it. Installing and reading settings worked on the real wheel; changing them there isn't reported yet |
 | **Back to the original firmware** | **Worked on a real wheel**, also with our firmware on it. Never tried on a wheel that doesn't start |

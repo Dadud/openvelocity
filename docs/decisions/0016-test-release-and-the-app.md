@@ -7,7 +7,7 @@ firmware replacing as much as the code as we can"). Each install still needs the
 
 - **A test release goes to the owner only.** That lifts [decision 0014](0014-every-chip-ours.md)'s hold for installs of our **main program** on the owner's wheel. The
   public release still waits for every chip.
-- **All six programs are in the firmware file.** The app can install one of them: the main program.
+- **All six programs are in the firmware file.** The app could install one of them at first: the main program.
 - **The motor program is in the file and locked.** The owner asked for it to be included. No tool can send it: the plan, the gate in `real_link.py` and the app each know the main
   chip only. It stays so until the [safety gate](../safety.md#path-out-of-these-prohibitions-roadmap-gates) is met.
 
@@ -27,7 +27,19 @@ Why not the panel, radio and pedals yet: our main program has not been seen on U
 | Rehearsed first | With the maker's own loader out of the owner's file (EV-382) |
 | The weak moment is told | Stock rewrites the pedals' loader at its first start (EV-369). Pedals unplugged then would stay dead. The window says so before the sentence |
 
-The panel, radio and rim still have no connection.
+## The control panel
+
+| Rule | How it is kept |
+|---|---|
+| Our main program first | Refused unless the wheel runs OpenVelocity. So a fault after this can only come from the panel |
+| The main program goes on again with it | Every update the wheel has seen ended with the main chip. What its loader does when only the panel is named, nobody knows |
+| Same connection, wider gate only when asked | The gate takes the main chip, or the panel and then the main chip. The second only after the panel was chosen. Radio and motor stay refused |
+| Approved files only | `installer.PANEL_APPROVED`, the approved main program, and the owner's stock file |
+| A sentence of its own | "write OpenVelocity to my panel" |
+| A person can see that it worked | Nothing the panel sends tells stock's program and ours apart, so ours lights the panel green for the first second (EV-385) |
+| A panel that never answers can't hold the wheel back | "Install OpenVelocity" and "Put stock back" for the wheel write the main chip alone, also after an unfinished panel update. The stock Tuner writes every chip |
+
+The radio and rim still have no connection.
 
 ## Updates from the app
 

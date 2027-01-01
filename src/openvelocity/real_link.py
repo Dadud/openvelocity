@@ -35,8 +35,9 @@ from typing import Protocol
 from . import cable, config, installer, inventory, package, settings
 from .identity import (PEDALS_ID, REPORT_ID, SIZE, STOCK_VENDOR, USB_IDS, Firmware, NotOurs, Usb, looks_like_ours, recognise,
                        recognise_pedals)
-from .installer import (GONE, MARKED, OURS, PROGRESS, RUNNING, STOCK, TRIES, UNKNOWN, UPDATING, Installer, InstallError, PedalsInstaller, Seen)
-from .updater_sim import (BLOCK_DATA, ENTER_BOOT_PACKET, ERASED, FINISH_PACKET, MAIN, answer_verdict, boot_packet_erase)
+from .installer import (GONE, MARKED, OURS, PROGRESS, RUNNING, STOCK, TRIES, UNKNOWN, UPDATING, Installer, InstallError, PanelInstaller, PedalsInstaller,
+                        Seen)
+from .updater_sim import (BLOCK_DATA, ENTER_BOOT_PACKET, ERASED, FINISH_PACKET, MAIN, PANEL, answer_verdict, boot_packet_erase)
 
 RACE, UPDATE_MODE, PS5 = 0x7077, 0x7078, (0x7092, 0x7093)
 UPDATE_MODE_USB = Usb(STOCK_VENDOR, UPDATE_MODE, 0x0032, 0xFF00, 1, 9, 63, 0)
@@ -83,13 +84,25 @@ class Bus(Protocol):
 class Gate:
     """Lets through the planned messages, in order, and nothing else."""
 
-    def __init__(self, plan: Iterable[bytes]):
+    def __init__(self, plan: Iterable[bytes], chips: tuple[int, ...] = (MAIN,)):
         self.plan = tuple(plan)
-        blocks = self.plan[1:-1]
-        if (len(blocks) < 1 or self.plan[0] != boot_packet_erase(MAIN) or self.plan[-1] != FINISH_PACKET
-                or any(len(b) != 64 or b[:5] != bytes((1, MAIN, BLOCK_DATA)) + n.to_bytes(2, "little") for n, b in enumerate(blocks))):
+        if set(chips) - {PANEL, MAIN} or not self._is_for(chips):   # never the motor or the radio
             raise InstallError("This plan has messages that may not go to a real wheel.")
         self.next, self.starts, self.gap, self.closed = 0, 0, False, False
+
+    def _is_for(self, tags: tuple[int, ...]) -> bool:
+        """An erase and then its blocks by number, for these chips in this order, and the end."""
+        at = 0
+        for tag in tags:
+            if self.plan[at:at + 1] != (boot_packet_erase(tag),):
+                return False
+            first = at = at + 1
+            while (at < len(self.plan) and len(self.plan[at]) == 64
+                   and self.plan[at][:5] == bytes((1, tag, BLOCK_DATA)) + (at - first).to_bytes(2, "little")):
+                at += 1
+            if at == first:
+                return False
+        return self.plan[at:] == (FINISH_PACKET,)
 
     def check(self, packet: bytes) -> None:
         if packet == self.plan[0] and self.starts < TRIES:
@@ -109,6 +122,7 @@ class RealLink:
     stock_version = installer.STOCK_VERSION
     erase_says_twice = True    # "taken", and ERASED when it is finished
     press = " " + PRESS
+    chips: tuple[int, ...] = (MAIN,)   # `run` adds the panel when a person asked for it
 
     def __init__(self, bus: Bus, write: bool = False, say: Callable[[str], None] = lambda text: None,
                  patience: float = 5):
@@ -121,7 +135,7 @@ class RealLink:
         """The installer names what it is going to send."""
         if not self.may_write:
             raise InstallError("This is a dry run, so nothing was sent.")
-        self.gate = Gate(plan)
+        self.gate = Gate(plan, self.chips)
 
     def close(self) -> None:
         if self.pipe:
@@ -254,7 +268,7 @@ class RealLink:
 
     def _answered(self, packet: bytes) -> bool:
         assert self.gate and self.pipe
-        erase, taken, end = packet == self.gate.plan[0], False, self.bus.now() + ANSWER_WAIT
+        erase, taken, end = len(packet) == 3, False, self.bus.now() + ANSWER_WAIT
         while (left := end - self.bus.now()) > 0:
             verdict = answer_verdict(self.pipe.read(left))
             if verdict is None:
@@ -597,10 +611,13 @@ def sentence(goal: str, part: str = "wheel") -> str:
 
 
 def run(link: RealLink, action: str, program: bytes, stock, note: Path, ask: Callable[[str], str],
-        say: Callable[[str], None] = print) -> int:
+        say: Callable[[str], None] = print, panel: bytes | None = None) -> int:
     """`action` is look or one of GOALS. Returns 0 if all is well."""
     pedals = isinstance(link, PedalsLink)
-    tool = (PedalsInstaller if pedals else Installer)(link, stock, program, note, say)
+    if panel is not None and not pedals:
+        link.chips = (PANEL, MAIN)
+    tool = (PanelInstaller(link, stock, program, note, say, panel=panel) if panel is not None and not pedals else
+            (PedalsInstaller if pedals else Installer)(link, stock, program, note, say))
     found = tool.inspect()
     say(json.dumps(found, indent=1))
     if action == "look":
@@ -613,7 +630,7 @@ def run(link: RealLink, action: str, program: bytes, stock, note: Path, ask: Cal
         say(f"DRY RUN. {found['would send'][goal]['messages']} messages for the {tool.chip} chip would put {goal} on it. Nothing was sent.")
         return 0
     say(tool.warning.format(goal=goal))
-    wanted = sentence(goal, "pedals" if pedals else "wheel")
+    wanted = sentence(goal, "pedals" if pedals else "wheel" if panel is None else "panel")
     if ask(f'Type "{wanted}" to go on: ').strip() != wanted:
         say("Not the sentence. Nothing was sent.")
         return 1
@@ -653,7 +670,8 @@ def listen(bus: WindowsBus, seconds: float = 10.0) -> dict:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m openvelocity.real_link", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--part", choices=("wheel", "pedals"), default="wheel", help="the wheel's main chip, or the pedals on their own USB")
+    parser.add_argument("--part", choices=("wheel", "panel", "pedals"), default="wheel",
+                        help="the wheel's main chip, its control panel, or the pedals on their own USB")
     parser.add_argument("action", choices=("listen", "look", *GOALS))
     parser.add_argument("program", type=Path, nargs="?", help="our package or main program")
     parser.add_argument("--archive", help="the private firmware archive")
@@ -664,7 +682,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.action != "listen" and not args.program:
         parser.error("name our main program too")
     pedals = args.part == "pedals"
-    if pedals and args.action in ("listen", "marked"):
+    if args.part != "wheel" and args.action in ("listen", "marked"):
         parser.error("that one is for the wheel only")
     bus: WindowsBus | None = None
     say: Callable[[str], None] = lambda text: print(text, file=sys.stderr)
@@ -686,14 +704,15 @@ def main(argv: list[str] | None = None) -> int:
             stock = (installer.load_stock_file(args.stock) if args.stock else
                      installer.load_stock(config.resolve_archive(args.archive)))
             program = package.main_program(args.program)
-        bus = WindowsBus(part=args.part)
+        panel = package.panel_program(args.program) if args.part == "panel" else None
+        bus = WindowsBus(part="pedals" if pedals else "wheel")
         link = (PedalsLink if pedals else RealLink)(bus, args.write, say)
         if args.write and tuner_is_open():
             raise InstallError("The stock Tuner is open. Close it, also in the tray, and start again.")
         if args.write:
             bus.listen(PEDAL_SETS if pedals else WHEELS)
         note = args.notes / ("pedals.json" if pedals else "update.json")
-        return run(link, args.action, program, stock, note, input, say)
+        return run(link, args.action, program, stock, note, input, say, panel)
     except (InstallError, package.PackageError, OSError) as exc:
         say(f"STOPPED: {exc}")
         return 1

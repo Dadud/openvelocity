@@ -39,6 +39,7 @@ class Window:
 def page(tmp_path, monkeypatch):
     monkeypatch.setattr(installer, "APPROVED", {"stock": fingerprint(PACKAGE.data), "ours": fingerprint(PROGRAM)})
     monkeypatch.setattr(installer, "PEDALS_APPROVED", {"stock": fingerprint(b"stock pedals"), "ours": fingerprint(parts()["pedals.bin"])})
+    monkeypatch.setattr(installer, "PANEL_APPROVED", fingerprint(parts()["panel.bin"]))
     (tmp_path / "stock").mkdir()
     (tmp_path / "stock" / installer.PEDALS_FILE).write_bytes(b"stock pedals")
     (tmp_path / "stock" / installer.STOCK_FILE).write_bytes(PACKAGE.data)
@@ -58,7 +59,7 @@ def test_the_page_says_what_is_there_and_keeps_the_motor_locked(page):
     told = json.loads(body)
     assert status == 200 and told["wheel"]["program"] == STOCK and not told["problems"] and not told["busy"]
     assert {p["name"]: p["state"] for p in told["parts"]} == {
-        "main.bin": "can be installed", "panel.bin": "not yet", "radio.bin": "not yet", "pedals.bin": "can be installed", "rim.bin": "not yet",
+        "main.bin": "can be installed", "panel.bin": "can be installed", "radio.bin": "not yet", "pedals.bin": "can be installed", "rim.bin": "not yet",
         "motor.bin": "locked"}
 
 
@@ -310,3 +311,13 @@ def test_windows_opens_the_window_as_administrator(tmp_path):
             break
         time.sleep(0.5)
     assert not window.open() and (tmp_path / "told here.txt").read_text() == "two words"
+
+
+def test_the_panel_has_its_own_part_and_uses_the_wheels_way_back(page, monkeypatch):
+    made, window, folder = page
+    made.start("ours", "panel")
+    assert window.opened[0][-2:] == ["--part", "panel"] and str(folder / "stock" / installer.STOCK_FILE) in window.opened[0]
+    monkeypatch.setattr(installer, "PANEL_APPROVED", "0" * 64)
+    other = updates.Updates(made.firmware, made.notes, made.look, made.places, Window(), lambda: True)
+    with pytest.raises(updates.UpdateProblem, match="isn't the one"):
+        other.start("ours")

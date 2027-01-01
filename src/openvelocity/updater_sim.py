@@ -143,6 +143,14 @@ def with_main(package: StockPackage, program: bytes) -> StockPackage:
     return StockPackage(package.data[:0x48000] + program, package.variant)
 
 
+def with_panel(package: StockPackage, program: bytes) -> StockPackage:
+    """The same package with another panel program."""
+    if len(program) > SLOTS[PANEL]:
+        raise PackageError("the panel program does not fit its slot")
+    data = package.data
+    return StockPackage(data[:0x39000] + program.ljust(SLOTS[PANEL], b"\xff") + data[0x42000:], package.variant)
+
+
 def _packets(package: StockPackage, tags: Iterable[int], first_block_last: bool = False) -> Iterator[bytes]:
     for tag in tags:
         data = package.part(tag)

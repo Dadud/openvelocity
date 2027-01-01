@@ -83,6 +83,11 @@ FIRMWARE_HTML = """<!doctype html>
  <p class="note">Windows asks for permission first. Then a window opens that tells you what to type. Nothing is written before that.</p>
  <p id="message" role="status"></p>
 </section>
+<section class="warn" id="panelwork" hidden><h2>Control panel</h2>
+ <p>Our panel program has never run on a real panel. <strong>It can cost the panel.</strong> This also writes our main program again. Afterwards the panel's lights are green for a second at every start. That is how you see it is ours. Going back to stock? Do the panel first, then the wheel.</p>
+ <label><input type="checkbox" id="readpanel"> I've read this, and the wheel works well with our main program.</label>
+ <div class="bar"><button class="main" id="panelours">Install OpenVelocity on the panel</button><button id="panelstock">Put stock back on the panel</button></div>
+</section>
 <section class="warn"><h2>Pedals</h2>
  <p id="pedals" role="status"></p>
  <ul class="problems" id="pedalproblems"></ul>
@@ -105,10 +110,12 @@ FIRMWARE_HTML = """<!doctype html>
 """ + _HERE + """const $=id=>document.getElementById(id);
 const STATES={'can be installed':'Can be installed','not yet':'Stays stock for now','locked':'Locked, stays stock'};
 let last=null,asking=false;
+const can0=s=>s&&!s.busy&&!s.problems.length&&!asking,panelok=s=>s.wheel.state==='running'&&s.wheel.program==='OpenVelocity'||s.wheel.state==='update mode'&&s.wheel.unfinished;
 function buttons(){
  const s=last,w=s&&s.wheel,can=s&&!s.busy&&!s.problems.length&&$('read').checked&&!asking;
  const known=w&&(w.state==='update mode'||w.state==='running'&&w.program!=='something unknown');
  $('ours').disabled=!(can&&known);$('stock').disabled=!(can&&known&&!(w.state==='running'&&w.program==='stock'&&!w.unfinished));
+ $('panelours').disabled=$('panelstock').disabled=!(can0(s)&&$('readpanel').checked&&panelok(s));
  const p=s&&s.pedals,here=p&&(p.state==='update mode'||p.state==='running'&&p.program!=='something unknown');
  const may=s&&!s.busy&&!s.problems.length&&!p.problems.length&&$('readpedals').checked&&!asking&&here;
  $('pedalsours').disabled=!may;$('pedalsstock').disabled=!(may&&!(p.state==='running'&&p.program==='stock'&&!p.unfinished))}
@@ -117,6 +124,7 @@ function show(s){
  $('wheel').textContent=s.busy?'Updating. Follow the other window':w.state==='running'?'The wheel runs '+(w.build||(w.program==='stock'?'stock '+w.version:w.program)):
   w.state==='update mode'?'The wheel is in update mode':w.state==='problem'?w.problem:'No wheel found. Connect it and switch it on';
  $('problems').replaceChildren(...s.problems.map(p=>{const l=document.createElement('li');l.textContent=p;return l}));
+ $('panelwork').hidden=s.busy||!panelok(s);
  const p=s.pedals,there=p.state==='running'||p.state==='update mode';
  $('pedals').textContent=s.busy?'Follow the other window':p.state==='running'?'The pedals run '+(p.build||(p.program==='stock'?'stock '+p.version:p.program)):p.state==='update mode'?'The pedals are in update mode':
   p.state==='problem'?p.problem:'To update the pedals, plug their USB cable into this computer instead of the wheel.';
@@ -140,6 +148,7 @@ async function start(goal,part='wheel'){
  }catch(e){$('message').className='bad';$('message').textContent='The app does not answer.'}
  asking=false;buttons()}
 $('read').onchange=buttons;$('ours').onclick=()=>start('ours');$('stock').onclick=()=>start('stock');
+$('readpanel').onchange=buttons;$('panelours').onclick=()=>start('ours','panel');$('panelstock').onclick=()=>start('stock','panel');
 $('readpedals').onchange=buttons;$('pedalsours').onclick=()=>start('ours','pedals');$('pedalsstock').onclick=()=>start('stock','pedals');
 buttons();refresh();
 </script></body></html>"""

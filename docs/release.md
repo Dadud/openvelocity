@@ -9,7 +9,7 @@ The release is [v1](v1-target.md). Nothing is released until every row here is d
 | The rim's loader | The rim has a USB socket (EV-380), so the way in is there. The Tuner sends it the same messages as the pedals (EV-381). Its loader is in no file we have, so a rehearsal has to start with the maker's own program over itself on the real rim |
 | The motor's [safety gate](safety.md#path-out-of-these-prohibitions-roadmap-gates) | Can't be met at a desk. [What the review needs](motor-review.md) is written down, for whoever does it |
 
-**Before that, a test release for the owner's wheel** ([decision 0016](decisions/0016-test-release-and-the-app.md)): the app, updates from the app, our main program and our pedals program. Built with
+**Before that, a test release for the owner's wheel** ([decision 0016](decisions/0016-test-release-and-the-app.md)): the app, updates from the app, our main, panel and pedals programs. Built with
 `python tools/make_release.py FIRMWARE.ovfw OUT.zip`. Not for others: its USB number is for private tests.
 
 The rows below are needed as well, and are written for the main chip.

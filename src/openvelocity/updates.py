@@ -15,7 +15,7 @@ from typing import Protocol
 from . import cable, config, installer, inventory, package
 
 GOALS = ("ours", "stock")
-PARTS = {"wheel": "update.json", "pedals": "pedals.json"}   # what can be updated, and the note the tool keeps for it
+PARTS = {"wheel": "update.json", "panel": "update.json", "pedals": "pedals.json"}   # what can be updated, and the note the tool keeps for it
 WINDOW = Path(__file__).with_name("update_window.py")
 
 
@@ -103,7 +103,8 @@ class Updates:
             try:
                 self._read = package.read(self.firmware.read_bytes())
                 if (installer.fingerprint(self._read.main) != installer.APPROVED["ours"]
-                        or installer.fingerprint(self._read.parts["pedals.bin"]) != installer.PEDALS_APPROVED["ours"]):
+                        or installer.fingerprint(self._read.parts["pedals.bin"]) != installer.PEDALS_APPROVED["ours"]
+                        or installer.fingerprint(self._read.parts["panel.bin"]) != installer.PANEL_APPROVED):
                     self._read = None
                     raise UpdateProblem("This firmware file isn't the one this app was made for.")
             except (package.PackageError, installer.InstallError, OSError) as exc:
@@ -127,7 +128,7 @@ class Updates:
             found["progress"] = (self.notes / installer.PROGRESS).read_text(encoding="utf-8").splitlines()[-30:]
         except (OSError, ValueError):
             found["progress"] = []
-        for part in (*PARTS, "rim"):
+        for part in ("wheel", "pedals", "rim"):   # the panel has no USB of its own
             found[part] = {"state": "being updated"}
             if not found["busy"]:
                 try:

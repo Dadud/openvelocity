@@ -48,7 +48,7 @@ python -m openvelocity.tuner_assets --help    # extract embedded RMD resources
 python -m openvelocity.usb_capture --help     # USBPcap/usbmon capture -> JSONL (protocol)
 ```
 
-`python -m openvelocity.vwheel generated/openfw stock-start stock-controls stock-panel stock-force stock-install stock-motor stock-radio stock-rim --stock FILE --rim RIMFILE`
+`python -m openvelocity.vwheel generated/openfw stock-start stock-controls stock-panel panel-left stock-force stock-install stock-motor stock-radio stock-rim --stock FILE --rim RIMFILE`
 `python -m openvelocity.vwheel generated/openfw own-radio own-radio-rim own-radio-compare own-rim own-rim-plug own-rim-compare own-pedals own-pedals-compare own-pedals-install own-pedals-back own-motor own-motor-trouble own-motor-compare own-wheel --stock FILE --rim RIMFILE --pedals PEDALSFILE` runs our radio, rim, pedals and motor programs, with ours and next to stock's
 `python -m openvelocity.update_recording CAPTURE.pcap STOCK_FILE` compares a recorded stock update with our plan ([install guide](install-guide.md))
 `python -m openvelocity.vwheel.install generated/openfw --stock FILE --real-tool` rehearses the install guide with the command for a real wheel
