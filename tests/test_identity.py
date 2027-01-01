@@ -138,10 +138,10 @@ def test_other_devices_with_the_test_number_are_not_wheels(plugged):
         wheel.find_wheel()
 
 
-def test_a_real_wheel_with_our_firmware_gets_an_honest_answer():
-    app = companion.Companion(companion.Latest(), info_fn=dict, health_fn=lambda _a: {}, open_firmware_seen=True)
+def test_without_a_wheel_the_settings_say_so():
+    app = companion.Companion(companion.Latest(), info_fn=dict, health_fn=lambda _a: {})
     status, _, body = app.handle("/api/settings")
-    assert status == 503 and "isn't allowed yet" in json.loads(body)["error"]
+    assert status == 503 and "No wheel" in json.loads(body)["error"]
     assert post(app, fmt.to_dict(NEW), fmt.to_dict(NEW))[0] == 503
 
 

@@ -40,6 +40,7 @@ STOCK_VERSION = "1.92"
 """The only stock version our program was compared with. The other chips keep it, so it has to match."""
 START, OUR_END = 0x08010000, 0x20000
 TRIES = 3
+PROGRESS = "progress.txt"  # what the tool said, beside the note, for the app's page
 APPROVED = {
     "stock": "3dc2ae502e611257203f6c13a11a6d032b9581b9df350a6875192c76d9f33d21",     # the base file of 1.92
     "ours": "79efb2afd532072f0316322a0cf503c23f1dcdc910c3a76c29b2740d98260c18",      # docs/install-guide.md
@@ -112,6 +113,17 @@ def load_stock(archive: str | Path) -> StockPackage:
         raise InstallError("The copy of the stock firmware is damaged or isn't the one on record. Nothing was started.")
     if version not in (STOCK_VERSION, STOCK_VERSION.replace(".", "")):
         raise InstallError(f"The stock copy is version {version}, but only {STOCK_VERSION} is supported.")
+    return StockPackage(data)
+
+
+def load_stock_file(path: Path) -> StockPackage:
+    """The stock file by itself, without the archive's list. It has to be the approved one, byte for byte."""
+    try:
+        data = path.read_bytes()
+    except OSError as exc:
+        raise InstallError(f"No usable copy of the stock firmware, so there would be no way back: {exc.strerror}") from exc
+    if fingerprint(data) != APPROVED["stock"]:
+        raise InstallError(f"{path.name} isn't the stock firmware {STOCK_VERSION}, or it is damaged. Nothing was started.")
     return StockPackage(data)
 
 

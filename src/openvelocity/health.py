@@ -63,7 +63,7 @@ def run(archive: str | None = None, wait_s: float = 4.0) -> dict:
     checks.append(archive_check(archive))
     checks += wheel_checks(wait_s)
     return {"ok": all(c["status"] != FAIL for c in checks), "checks": checks,
-            "safety": "read-only build; no hardware write paths exist"}
+            "safety": "this check only listens"}
 
 
 def render(report: dict) -> str:

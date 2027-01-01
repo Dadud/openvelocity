@@ -9,6 +9,9 @@ The release is [v1](v1-target.md). Nothing is released until every row here is d
 | A way into the rim | The Tuner has a drawing of a USB-C socket at its back (EV-375). The owner is asked to look. If it is there: rehearse installing and going back, which the rim's missing loader limits |
 | The motor's [safety gate](safety.md#path-out-of-these-prohibitions-roadmap-gates) | Can't be met at a desk. [What the review needs](motor-review.md) is written down, for whoever does it |
 
+**Before that, a test release for the owner's wheel** ([decision 0016](decisions/0016-test-release-and-the-app.md)): the app, updates from the app, and our main program. Built with
+`python tools/make_release.py FIRMWARE.ovfw OUT.zip`. Not for others: its USB number is for private tests.
+
 The rows below are needed as well, and are written for the main chip.
 
 ## Claude can do these
@@ -17,10 +20,10 @@ The rows below are needed as well, and are written for the main chip.
 |---|---|---|
 | R-1 | Main program does for the rim what stock's does: color and switch-off | Done in simulation, 0.1.3 (EV-374) |
 | R-2 | A fixed build, the same bytes every time, rehearsed in simulation | 0.1.3 is the candidate ([install guide](install-guide.md#the-build)) |
-| R-3 | An installer other people can use. Today it takes Python, a USB recorder run as administrator, the stock file by hand, and steps written for the owner's computer | Rules proposed ([decision 0015](decisions/0015-installer-for-others.md)) |
+| R-3 | An installer other people can use. The app now does it with two buttons. Still needed: Python, a USB recorder, and the stock file by hand | Works in the app. Rules for others proposed ([decision 0015](decisions/0015-installer-for-others.md)) |
 | R-4 | It refuses every wheel that isn't the PC/Xbox Race with stock 1.92 or ours, and says why | Built (`installer.py`), seen on one wheel |
-| R-5 | The companion changes settings on a real wheel that runs ours | Simulated only. Needs a connection of its own under [decision 0003](decisions/0003-allowlisted-write-path.md), and its [open question](decisions/0003-allowlisted-write-path.md#open-question) answered |
-| R-6 | A warning that can't be missed: it can ruin the wheel, and the maker's warranty may not cover it | Open |
+| R-5 | The companion changes settings on a real wheel that runs ours | Built ([decision 0016](decisions/0016-test-release-and-the-app.md)), not yet tried on the wheel (EV-377) |
+| R-6 | A warning that can't be missed: it can ruin the wheel, and the maker's warranty may not cover it | On the app's page and before the sentence. The warranty isn't named yet |
 
 ## Only the owner can do these
 

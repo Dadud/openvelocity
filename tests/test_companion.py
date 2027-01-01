@@ -48,7 +48,7 @@ def test_handle_routes():
     app = companion.Companion(latest, info_fn=lambda: {"base": "1.92"},
                               health_fn=lambda _archive: {"ok": True})
     status, ctype, body = app.handle("/")
-    assert status == 200 and "OpenVelocity Companion" in body.decode()
+    assert status == 200 and "Live controls" in body.decode()
     status, body = app.handle("/api/info")[0], app.handle("/api/info")[2]
     assert status == 200 and json.loads(body)["base"] == "1.92"
     assert app.handle("/nope")[0] == 404

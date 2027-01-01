@@ -110,5 +110,6 @@ without editing the same lines.
 - [2027-01-01: firmware, our own motor program](2027-01-01-firmware-own-motor.md)
 - [2027-01-01: firmware, rim color and the way to a release](2027-01-01-firmware-rim-color-and-release.md)
 - [2027-01-01: firmware, what stands between us and a release](2027-01-01-firmware-release-blockers.md)
+- [2027-01-01: the app, and a test release](2027-01-01-cli-test-release.md)
 - [2027-01-01: firmware, one file with everything](2027-01-01-firmware-one-file.md)
 - [2027-01-01: docs, front page and tidy docs](2027-01-01-docs-front-page.md)

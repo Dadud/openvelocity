@@ -67,45 +67,45 @@ def cmd_doctor(args) -> int:
 
 
 def cmd_companion(args) -> int:
-    from . import companion, health, race_reports, wheel, wheel_info
+    from . import companion, health, updates, wheel_info
+    from .open_wheel import SettingsStore, SimulatedWheel
     from pathlib import Path
+    import threading
+    import webbrowser
 
-    latest = companion.Latest()
-    store = None
-    if args.simulate:
-        from .open_wheel import SettingsStore, SimulatedWheel
-
-        store = SettingsStore(SimulatedWheel())
-    try:
-        found = wheel.find_wheel()
-    except wheel.WheelError:
-        found = None
-    readers = []
-    if found is not None:
-        ours = found.program != "stock"
-        readers.append(companion.ReaderThread(wheel.read_reports(found, timeout_ms=100), latest, ours))
-        if path := wheel.media_path(found):
-            readers.append(companion.ReaderThread(
-                wheel.read_path(path, race_reports.MEDIA_LENGTH, timeout_ms=100), latest, ours, extra=True))
-        for reader in readers:
-            reader.start()
-    else:
-        latest.set_error("wheel not connected; versions and health still work")
-    dash = Path(args.dash) if args.dash else None
-    ours = found is not None and found.program != "stock"
-    app = companion.Companion(latest, info_fn=wheel_info.collect,
-                              health_fn=health.run, dash_png=dash, settings=store, open_firmware_seen=ours)
     url = f"http://127.0.0.1:{args.port}/"
-    print(f"companion on {url} (listens only; Ctrl+C stops)", file=sys.stderr)
-    server = companion.make_server(app, "127.0.0.1", args.port)
+    latest = companion.Latest()
+    store = SettingsStore(SimulatedWheel()) if args.simulate else None
+    firmware = None
+    if not args.simulate and sys.platform == "win32":
+        from .real_link import RealLink, WheelSettings, WindowsBus
+
+        bus = WindowsBus(awake=False)
+        store = SettingsStore(WheelSettings(bus))
+        home = Path(args.home)
+        file = Path(args.firmware) if args.firmware else max((home / "firmware").glob("*.ovfw"), default=None)
+        firmware = updates.Updates(file, home / "notes", RealLink(bus, patience=0).look, updates.usual_places(home))
+    app = companion.Companion(latest, info_fn=wheel_info.collect, health_fn=health.run,
+                              dash_png=Path(args.dash) if args.dash else None, settings=store, updates=firmware)
+    try:
+        server = companion.make_server(app, "127.0.0.1", args.port)
+    except OSError:
+        if args.open:  # it already runs
+            webbrowser.open(url)
+            return 0
+        return _fail(f"port {args.port} is in use. Is the companion already running?")
+    follower = companion.Follower(latest, lambda: bool(firmware and firmware.busy))
+    follower.start()
+    print(f"companion on {url} (Ctrl+C stops)", file=sys.stderr)
+    if args.open:
+        threading.Timer(0.3, webbrowser.open, (url,)).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
         server.server_close()
-        for reader in readers:
-            reader.stop()
+        follower.stop()
     return 0
 
 
@@ -287,9 +287,12 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--raw", action="store_true", help="show raw field values instead of percentages")
     s.set_defaults(fn=cmd_monitor)
 
-    s = sub.add_parser("companion", help="local web app: versions, live controls, health, dash (listens only)")
+    s = sub.add_parser("companion", help="local web app: live controls, settings and firmware updates")
     s.add_argument("--port", type=int, default=8765, help="local port; default 8765")
     s.add_argument("--dash", metavar="PNG", help="dash preview image to serve at /dash.png")
+    s.add_argument("--open", action="store_true", help="open it in your browser")
+    s.add_argument("--firmware", metavar="OVFW", help="the firmware file; default: the newest in HOME/firmware")
+    s.add_argument("--home", default=".", help="folder with firmware, stock and notes; default: this one")
     s.add_argument("--simulate", action="store_true",
                    help="try the open-firmware settings page on a simulated wheel")
     s.set_defaults(fn=cmd_companion)

@@ -52,7 +52,7 @@ def collect(wait_s: float = 4.0) -> dict:
 def render(info: dict) -> str:
     if info["program"] not in (None, "stock"):
         return (f"VelocityOne Race: connected, looks like {info['program']} {info['versions']['base']}\n"
-                "  Its settings can't be changed from here yet: that isn't allowed on a real wheel.")
+                "  Its settings are in the companion app.")
     lines = [f"VelocityOne Race (10F5:7077): {'connected' if info['present'] else 'not found'}"]
     if info["present"]:
         for name in ("base", "display", "pedals", "shifter"):

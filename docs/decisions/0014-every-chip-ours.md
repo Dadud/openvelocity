@@ -1,6 +1,6 @@
 # Decision 0014: nothing is installed until every chip runs our program
 
-Date: 2027-01-01 · Status: **accepted** by the owner
+Date: 2027-01-01 · Status: **accepted** by the owner. Since then [decision 0016](0016-test-release-and-the-app.md) allows our main program on the owner's wheel again, for testing
 
 ## What was decided
 

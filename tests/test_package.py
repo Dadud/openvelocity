@@ -34,7 +34,8 @@ START = bytes(0x20000)
 
 def parts(**other) -> dict[str, bytes]:
     page = dashboard.icon_record(0x1400, (5, 5), (0, 2), (0, 2), 48).hex()
-    return {"main.bin": named(), "panel.bin": b"panel", "screen-pictures.icl": library(),
+    return {"main.bin": named(), "panel.bin": b"panel", "radio.bin": b"radio", "pedals.bin": b"pedals", "rim.bin": b"rim",
+            "motor.bin": b"motor", "screen-pictures.icl": library(),
             "screen-pages.json": json.dumps({"always": 0x1F80, "pages": {"2": [page]}}).encode(), **other}
 
 

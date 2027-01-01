@@ -1,7 +1,6 @@
 """Settings of a wheel that runs our open firmware, as the companion app sees them.
 
-There is no connection to a real wheel here. The only wheel is a simulated one, so the app can
-be built and tested before any write to hardware is allowed (decisions 0003 and 0007).
+The only wheel in this file is a simulated one. The connection to a real one is `real_link.WheelSettings` (decision 0016).
 """
 from __future__ import annotations
 

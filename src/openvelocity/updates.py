@@ -1,0 +1,146 @@
+"""The firmware page of the companion app. It looks, explains, and opens the update window. It sends nothing itself.
+
+The window (`update_window.py`) runs the one tool that may write (`real_link.py`): as administrator, with a sentence that a
+person has to type. So a web page, another program or a click by mistake can't change the wheel (decision 0016).
+"""
+from __future__ import annotations
+
+from collections.abc import Callable
+from pathlib import Path
+import subprocess
+import sys
+import threading
+from typing import Protocol
+
+from . import cable, config, installer, inventory, package
+
+GOALS = ("ours", "stock")
+WINDOW = Path(__file__).with_name("update_window.py")
+
+
+class UpdateProblem(Exception):
+    """Nothing was started. The message is safe to show."""
+
+
+class Window(Protocol):
+    def open(self) -> bool: ...
+
+
+def find_stock(places: list[Path]) -> tuple[Path | None, str]:
+    """The owner's copy of the stock firmware, the way back. Nothing can start without it."""
+    problem = ""
+    for path in places:
+        try:
+            installer.load_stock_file(path)
+            return path, ""
+        except installer.InstallError as exc:
+            if path.exists():
+                problem = str(exc)
+    return None, problem or (f"Your copy of the stock firmware isn't here. Put {installer.STOCK_FILE} {installer.STOCK_VERSION} "
+                             f"into this folder: {places[-1].parent.name}")
+
+
+def usual_places(app: Path) -> list[Path]:
+    return [Path(config.resolve_archive()) / inventory.FIRMWARE_DIRNAME / installer.STOCK_FILE, app / "stock" / installer.STOCK_FILE]
+
+
+def open_window(arguments: list[str]) -> Window:
+    """Ask Windows to open the update window as administrator. Windows asks the person."""
+    if sys.platform != "win32":
+        raise UpdateProblem("A real wheel can only be changed from Windows.")
+    import ctypes
+    from ctypes import wintypes
+
+    class Info(ctypes.Structure):
+        _fields_ = [("cbSize", wintypes.DWORD), ("fMask", wintypes.ULONG), ("hwnd", wintypes.HWND), ("lpVerb", wintypes.LPCWSTR),
+                    ("lpFile", wintypes.LPCWSTR), ("lpParameters", wintypes.LPCWSTR), ("lpDirectory", wintypes.LPCWSTR),
+                    ("nShow", ctypes.c_int), ("hInstApp", wintypes.HINSTANCE), ("lpIDList", ctypes.c_void_p),
+                    ("lpClass", wintypes.LPCWSTR), ("hkeyClass", wintypes.HKEY), ("dwHotKey", wintypes.DWORD),
+                    ("hIcon", wintypes.HANDLE), ("hProcess", wintypes.HANDLE)]
+
+    shell, kernel = ctypes.WinDLL("shell32", use_last_error=True), ctypes.WinDLL("kernel32", use_last_error=True)
+    shell.ShellExecuteExW.argtypes, shell.ShellExecuteExW.restype = [ctypes.POINTER(Info)], wintypes.BOOL
+    kernel.WaitForSingleObject.argtypes, kernel.WaitForSingleObject.restype = [wintypes.HANDLE, wintypes.DWORD], wintypes.DWORD
+    info = Info(cbSize=ctypes.sizeof(Info), fMask=0x40, lpVerb="runas", lpFile=sys.executable,  # 0x40: give us the process
+                lpParameters=subprocess.list2cmdline(arguments), nShow=1)
+    if not shell.ShellExecuteExW(ctypes.byref(info)):
+        raise UpdateProblem("You said no to Windows, so nothing was started." if ctypes.get_last_error() == 1223 else
+                            "Windows couldn't open the update window. Nothing was started.")
+
+    class Process:
+        def open(self) -> bool:
+            return bool(info.hProcess) and kernel.WaitForSingleObject(info.hProcess, 0) == 0x102  # still running
+
+    return Process()
+
+
+class Updates:
+    def __init__(self, firmware: Path | None, notes: Path, look: Callable[[], installer.Seen], places: list[Path],
+                 window: Callable[[list[str]], Window] = open_window, recorder: Callable[[], bool] = cable.RECORDER.exists):
+        self.firmware, self.notes, self.look, self.places = firmware, notes, look, places
+        self._open, self._recorder = window, recorder
+        self._window: Window | None = None
+        self._lock = threading.Lock()
+        self._read: package.Package | None = None
+
+    @property
+    def busy(self) -> bool:
+        """Is the update window open? The app keeps its hands off the wheel then."""
+        return self._window is not None and self._window.open()
+
+    def _package(self) -> package.Package:
+        if self.firmware is None:
+            raise UpdateProblem("There is no firmware file with this app.")
+        if self._read is None:
+            try:
+                self._read = package.read(self.firmware.read_bytes())
+                if installer.fingerprint(self._read.main) != installer.APPROVED["ours"]:
+                    self._read = None
+                    raise UpdateProblem("This firmware file isn't the one this app was made for.")
+            except (package.PackageError, installer.InstallError, OSError) as exc:
+                raise UpdateProblem(f"The firmware file can't be used: {exc}") from exc
+        return self._read
+
+    def state(self) -> dict:
+        problems = []
+        found: dict = {"busy": self.busy, "version": None, "parts": []}
+        try:
+            whole = self._package()
+            found.update(version=whole.version, parts=package.overview(whole))
+        except UpdateProblem as exc:
+            problems.append(str(exc))
+        stock, problem = find_stock(self.places)
+        if not stock:
+            problems.append(problem)
+        if not self._recorder():
+            problems.append("USBPcap isn't installed. The update needs it to hear the wheel's answers.")
+        try:
+            found["progress"] = (self.notes / installer.PROGRESS).read_text(encoding="utf-8").splitlines()[-30:]
+        except (OSError, ValueError):
+            found["progress"] = []
+        found["unfinished"] = (self.notes / "update.json").exists()
+        found["wheel"] = {"state": "being updated"}
+        if not found["busy"]:
+            try:
+                seen = self.look()
+                found["wheel"] = {"state": seen.state, "program": seen.program, "version": seen.version, "build": seen.build}
+            except installer.InstallError as exc:
+                found["wheel"] = {"state": "problem", "problem": str(exc)}
+        return {**found, "problems": problems}
+
+    def start(self, goal: str) -> None:
+        if goal not in GOALS:
+            raise UpdateProblem("The app can install OpenVelocity or put stock back, nothing else.")
+        with self._lock:
+            if self.busy:
+                raise UpdateProblem("The update window is already open.")
+            self._package()
+            stock, problem = find_stock(self.places)
+            if not stock:
+                raise UpdateProblem(problem)
+            if not self._recorder():
+                raise UpdateProblem("USBPcap isn't installed. Nothing was started.")
+            assert self.firmware
+            self.notes.mkdir(parents=True, exist_ok=True)
+            self._window = self._open([str(WINDOW), goal, str(self.firmware.resolve()), "--stock", str(stock.resolve()),
+                                       "--write", "--notes", str(self.notes.resolve())])

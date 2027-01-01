@@ -57,3 +57,5 @@ Point 3 rules out force settings. Our settings report carries the player's stren
 (0 to 100%, as in stock's own menu) in the same message as everything else. So **it can't be an entry as it stands.**
 Either those strengths stay on the wheel's own screen and the app can't change them, or the owner allows them
 explicitly. To be asked with the first entry for our firmware.
+
+**Answered on 2027-01-01:** the owner allows them, 0 to 100% ([decision 0016](0016-test-release-and-the-app.md)).

@@ -1,0 +1,292 @@
+"""The app's firmware page, and its way to the settings of a real wheel. On made-up wheels: nothing here can reach a device."""
+from dataclasses import replace
+import json
+import subprocess
+import sys
+import urllib.error
+
+import pytest
+from test_installer import PACKAGE, named
+from test_package import parts
+from test_real_link import OURS_USB, STOCK_USB
+
+from openvelocity import companion, identity, installer, package, real_link, updates, wheel
+from openvelocity import settings as fmt
+from openvelocity.installer import GONE, OURS, RUNNING, STOCK, InstallError, Seen, fingerprint
+from openvelocity.open_wheel import SettingsStore
+
+PROGRAM = named((0, 1, 3))
+WHEEL = replace(OURS_USB, release=0x0013)
+
+
+# -- the firmware page ----------------------------------------------------------------------------
+
+
+class Window:
+    def __init__(self):
+        self.opened, self.is_open = [], False
+
+    def __call__(self, arguments):
+        self.opened.append(arguments)
+        self.is_open = True
+        return self
+
+    def open(self):
+        return self.is_open
+
+
+@pytest.fixture
+def page(tmp_path, monkeypatch):
+    monkeypatch.setattr(installer, "APPROVED", {"stock": fingerprint(PACKAGE.data), "ours": fingerprint(PROGRAM)})
+    (tmp_path / "stock").mkdir()
+    (tmp_path / "stock" / installer.STOCK_FILE).write_bytes(PACKAGE.data)
+    (tmp_path / "x.ovfw").write_bytes(package.make({**parts(), "main.bin": PROGRAM}))
+    window = Window()
+    made = updates.Updates(tmp_path / "x.ovfw", tmp_path / "notes", lambda: Seen(RUNNING, STOCK, "1.92"),
+                           [tmp_path / "stock" / installer.STOCK_FILE], window, lambda: True)
+    return made, window, tmp_path
+
+
+def app(made):
+    return companion.Companion(companion.Latest(), info_fn=dict, health_fn=lambda _a: {}, updates=made)
+
+
+def test_the_page_says_what_is_there_and_keeps_the_motor_locked(page):
+    status, _, body = app(page[0]).handle("/api/firmware")
+    told = json.loads(body)
+    assert status == 200 and told["wheel"]["program"] == STOCK and not told["problems"] and not told["busy"]
+    assert {p["name"]: p["state"] for p in told["parts"]} == {
+        "main.bin": "can be installed", "panel.bin": "not yet", "radio.bin": "not yet", "pedals.bin": "not yet", "rim.bin": "not yet",
+        "motor.bin": "locked"}
+
+
+def test_a_press_opens_one_window_that_asks_for_the_sentence(page):
+    made, window, folder = page
+    status, _, _ = app(made).post("/api/firmware", b'{"goal": "ours"}')
+    assert status == 200 and len(window.opened) == 1
+    script, goal, file, *rest = window.opened[0]
+    assert script == str(updates.WINDOW) and goal == "ours" and file.endswith("x.ovfw") and "--write" in rest
+    status, _, body = app(made).post("/api/firmware", b'{"goal": "stock"}')   # one at a time
+    assert status == 409 and "already open" in json.loads(body)["error"] and len(window.opened) == 1
+    made.look = lambda: pytest.fail("the app must leave the wheel alone now")
+    assert made.state()["busy"]
+
+
+@pytest.mark.parametrize("goal", ["motor", "marked", "", None, "ours --write"])
+def test_nothing_else_can_be_asked_for(page, goal):
+    status, _, _ = app(page[0]).post("/api/firmware", json.dumps({"goal": goal}).encode())
+    assert status == 409 and not page[1].opened
+
+
+@pytest.mark.parametrize("wrong", ["no stock", "other stock", "damaged file", "other build", "no file", "no recorder"])
+def test_it_does_not_start_without_everything_in_place(page, wrong, monkeypatch):
+    made, window, folder = page
+    stock, file = folder / "stock" / installer.STOCK_FILE, folder / "x.ovfw"
+    if wrong == "no stock":
+        stock.unlink()
+    elif wrong == "other stock":
+        stock.write_bytes(PACKAGE.data[:-1] + b"?")
+    elif wrong == "damaged file":
+        file.write_bytes(file.read_bytes()[:-400])
+    elif wrong == "other build":
+        file.write_bytes(package.make({**parts(), "main.bin": named((0, 1, 4))}))
+    elif wrong == "no file":
+        made.firmware = None
+    else:
+        made._recorder = lambda: False
+    assert len(made.state()["problems"]) == 1
+    with pytest.raises(updates.UpdateProblem):
+        made.start("ours")
+    assert not window.opened
+
+
+def test_no_to_windows_starts_nothing(page):
+    def no(_arguments):
+        raise updates.UpdateProblem("You said no")
+    page[0]._open = no
+    assert app(page[0]).post("/api/firmware", b'{"goal": "ours"}')[0] == 409 and not page[0].busy
+
+
+def test_a_wheel_that_can_not_be_read_is_a_message(page):
+    def look():
+        raise InstallError("Found 2 wheels.")
+    page[0].look = look
+    assert page[0].state()["wheel"] == {"state": "problem", "problem": "Found 2 wheels."}
+    page[0].look = lambda: Seen(GONE)
+    assert page[0].state()["wheel"]["state"] == GONE
+
+
+def test_the_window_starts_by_its_path_and_refuses_without_a_person(tmp_path):
+    """Started as Windows does, from another folder. Nobody is at the keyboard, so it has to stop."""
+    done = subprocess.run([sys.executable, str(updates.WINDOW), "ours", "x.ovfw", "--write", "--notes", str(tmp_path)],
+                          cwd=tmp_path, input="\n", capture_output=True, text=True, timeout=60)
+    assert done.returncode == 1 and "needs a person" in done.stdout + done.stderr
+
+
+def test_what_the_tool_says_is_kept_for_the_page(page):
+    made, _, folder = page
+    (folder / "notes").mkdir()
+    say = real_link.told(folder / "notes" / installer.PROGRESS)
+    say('{"long": "list"}')
+    say("Writing OpenVelocity, try 1.")
+    assert made.state()["progress"] == ["Writing OpenVelocity, try 1."]
+
+
+# -- settings of a real wheel -----------------------------------------------------------------------
+
+
+class Bus:
+    def __init__(self, usb=WHEEL):
+        self.found, self.kept, self.sent = [(usb, "p")], fmt.Settings().encode(), []
+        self.name = identity.Firmware((0, 1, 3), test_build=True).encode()
+        self.takes = True
+
+    def devices(self):
+        return self.found
+
+    def feature(self, path, report, length):
+        assert path == "p" and length == 113
+        return {identity.REPORT_ID: self.name.ljust(113, b"\0"), fmt.REPORT_ID: bytes([fmt.REPORT_ID]) + self.kept}[report]
+
+    def set_feature(self, path, data):
+        self.sent.append(data)
+        if self.takes:
+            self.kept = data[1:]
+        return self.takes
+
+
+DIMMER = replace(fmt.Settings(), brightness=50)
+
+
+def test_settings_reach_our_wheel_and_read_back():
+    bus = Bus()
+    store = SettingsStore(real_link.WheelSettings(bus))
+    firmware, now = store.load()
+    assert str(firmware).startswith("OpenVelocity 0.1.3") and not store.simulated
+    assert store.save(DIMMER, now) == DIMMER and bus.sent == [bytes([fmt.REPORT_ID]) + DIMMER.encode()]
+
+
+@pytest.mark.parametrize("usb", [STOCK_USB, replace(STOCK_USB, product=0x7078), replace(WHEEL, input_length=9), replace(WHEEL, release=0x0014)])
+def test_any_other_wheel_gets_nothing(usb):
+    bus = Bus(usb)
+    with pytest.raises(identity.NotOurs):
+        SettingsStore(real_link.WheelSettings(bus)).save(DIMMER, fmt.Settings())
+    assert not bus.sent
+
+
+def test_a_wheel_swapped_for_stock_just_before_gets_nothing():
+    bus = Bus()
+    link = real_link.WheelSettings(bus)
+    bus.found = [(STOCK_USB, "p")]
+    with pytest.raises(identity.NotOurs, match="stock"):
+        link.write(DIMMER.encode())
+    bus.found = [(WHEEL, "p"), (WHEEL, "q")]
+    with pytest.raises(identity.NotOurs, match="two"):
+        link.write(DIMMER.encode())
+    assert not bus.sent
+
+
+def test_only_the_settings_report_gets_through():
+    bus = Bus()
+    for bad in (b"", bytes(112), fmt.Settings().encode()[:-1], fmt.Settings().encode() + b"\0"):
+        with pytest.raises(fmt.SettingsError):
+            real_link.WheelSettings(bus).write(bad)
+    assert not bus.sent
+
+
+# -- listening for as long as the app runs --------------------------------------------------------------
+
+
+def test_the_app_finds_the_wheel_again(monkeypatch):
+    from test_companion import controls_report
+    finds = iter([wheel.WheelError("no wheel"), wheel.Wheel("p", 0x7077, "1.92", 57), wheel.WheelError("gone"),
+                  wheel.Wheel("p", 1, "0.1.3", 57, "OpenVelocity", 0x1209)])
+    seen, latest = [], companion.Latest()
+
+    def find():
+        seen.append(latest.snapshot())
+        one = next(finds, None)
+        if one is None:
+            follower.stop()
+            raise wheel.WheelError("end")
+        if isinstance(one, Exception):
+            raise one
+        return one
+
+    def reports(found, timeout_ms):
+        yield 0.0, controls_report()
+        raise wheel.WheelError("unplugged")
+    monkeypatch.setattr(wheel, "find_wheel", find)
+    monkeypatch.setattr(wheel, "read_reports", reports)
+    monkeypatch.setattr(wheel, "media_path", lambda _found: None)
+    follower = companion.Follower(latest, every=0.001)
+    follower.start()
+    follower.join(10)
+    assert [s["error"] for s in seen] == [None, "no wheel", "unplugged", "gone", "unplugged"] and seen[2]["controls"] and seen[4]["controls"]
+
+
+def test_it_lets_go_of_the_wheel_during_an_update(monkeypatch):
+    monkeypatch.setattr(wheel, "find_wheel", lambda: pytest.fail("the update has the wheel"))
+    latest = companion.Latest()
+    follower = companion.Follower(latest, lambda: follower.stop() or True, every=0.001)
+    follower.run()
+    assert "updated" in latest.snapshot()["error"]
+
+
+# -- the folder people get ----------------------------------------------------------------------------
+
+
+@pytest.fixture
+def folder(page):
+    sys.path.insert(0, str(updates.WINDOW.parents[2] / "tools"))
+    import make_release
+    for name, data in make_release.files((page[2] / "x.ovfw").read_bytes()).items():
+        path = page[2] / "out" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    return page[2] / "out"
+
+
+def test_the_folder_holds_what_the_app_needs_and_nothing_of_the_makers(folder):
+    names = {p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file()}
+    assert {"OpenVelocity.cmd", "Read me first.txt", "LICENSE", "firmware/openvelocity-0.1.3.ovfw", "app/openvelocity/cli.py"} <= names
+    assert not any(n.endswith(".bin") or "vwheel" in n for n in names)
+    code = ("import sys; sys.path.insert(0, sys.argv[1]); from openvelocity import cli, companion, updates, real_link, health, wheel_info; "
+            "assert sys.argv[1] in cli.__file__")
+    subprocess.run([sys.executable, "-I", "-c", code, str(folder / "app")], check=True, timeout=60)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="needs Windows")
+def test_a_double_click_starts_the_app(folder):
+    import time
+    import urllib.request
+    running = subprocess.Popen(["cmd", "/c", str(folder / "OpenVelocity.cmd")], stdin=subprocess.DEVNULL)
+    try:
+        for _ in range(60):
+            try:
+                told = json.load(urllib.request.urlopen("http://127.0.0.1:8765/api/firmware", timeout=20))
+                break
+            except OSError:
+                time.sleep(0.5)
+        assert told["wheel"]["state"] == GONE and any("USBPcap" in p for p in told["problems"])
+        try:
+            urllib.request.urlopen("http://127.0.0.1:8765/api/settings", timeout=20)
+            pytest.fail("there is no wheel")
+        except urllib.error.HTTPError as exc:
+            assert exc.code == 503 and "No wheel found" in json.load(exc)["error"]
+    finally:
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(running.pid)], check=False)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="needs Windows")
+def test_windows_opens_the_window_as_administrator(tmp_path):
+    """The build machine has no question to answer, so this shows that the call works, not the question."""
+    import time
+    (tmp_path / "a b.py").write_text("import sys, time, pathlib\npathlib.Path(sys.argv[1]).write_text(sys.argv[2])\ntime.sleep(3)\n")
+    window = updates.open_window([str(tmp_path / "a b.py"), str(tmp_path / "told here.txt"), "two words"])
+    assert window.open()
+    for _ in range(60):
+        if not window.open():
+            break
+        time.sleep(0.5)
+    assert not window.open() and (tmp_path / "told here.txt").read_text() == "two words"

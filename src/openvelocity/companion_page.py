@@ -1,4 +1,129 @@
-"""The settings page of the companion app. Plain HTML and JavaScript, nothing loaded from outside."""
+"""The pages of the companion app. Plain HTML and JavaScript, nothing loaded from outside."""
+
+_NAV = """<nav><b>OpenVelocity</b><a href="/">Live</a><a href="/settings">Settings</a><a href="/firmware">Firmware</a></nav>"""
+_NAV_STYLE = """ nav{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap;margin-bottom:1rem} nav b{margin-right:.8rem;font-size:1.1rem}
+ nav a{color:#c9d0dc;text-decoration:none;padding:.35rem .8rem;border-radius:5px} nav a:hover{background:#242835}
+ nav a[aria-current]{background:#2f6b40;color:#fff}
+"""
+_HERE = """for(const a of document.querySelectorAll('nav a'))if(a.getAttribute('href')===location.pathname)a.setAttribute('aria-current','page');
+"""
+_STYLE = """ body{background:#12141a;color:#e8eaed;font-family:system-ui,sans-serif;margin:0;padding:1.2rem;line-height:1.45}
+ main{max-width:52rem;margin:auto} a{color:#9fd0a8} h1{font-size:1.3rem;margin:.4rem 0 1rem} h2{font-size:1rem;color:#9fd0a8;margin:0 0 .8rem}
+ section{background:#1b1e26;border:1px solid #2a2e3a;border-radius:8px;padding:1rem;margin-bottom:1rem}
+ button{background:#242835;color:inherit;border:1px solid #3a4052;border-radius:5px;padding:.5rem .9rem;font:inherit;cursor:pointer}
+ button:disabled{opacity:.45;cursor:default} button.main:enabled{background:#2f6b40;border-color:#5aa56a}
+ :focus-visible{outline:2px solid #9fd0a8;outline-offset:2px} .note{color:#aab0bd;font-size:.9rem} .bad{color:#f0a0a0}
+"""
+
+HOME_HTML = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>OpenVelocity</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+""" + _STYLE + _NAV_STYLE + """ .row{display:grid;grid-template-columns:6rem 1fr 3.5rem;gap:.8rem;align-items:center;margin:.55rem 0}
+ .row output{text-align:right;font-variant-numeric:tabular-nums}
+ .bar{height:12px;background:#2a2e3a;border-radius:6px;position:relative;overflow:hidden}
+ .bar i{position:absolute;top:0;bottom:0;left:0;width:0;background:#5aa56a}
+ #pressed{display:flex;flex-wrap:wrap;gap:.4rem;min-height:2rem} #pressed span{background:#2f6b40;border-radius:4px;padding:.15rem .6rem}
+ dl{display:grid;grid-template-columns:auto 1fr;gap:.3rem 1.2rem;margin:0} dt{color:#aab0bd} dd{margin:0} ul{margin:0;padding-left:1.1rem}
+</style></head><body><main>
+""" + _NAV + """
+<h1 id="wheel" role="status">Looking for the wheel…</h1>
+<section><h2>Live controls</h2><div id="axes"></div><div id="pressed"></div></section>
+<section><h2>Versions</h2><dl id="versions"></dl></section>
+<section><h2>Changes made on the wheel</h2><ul id="changes"></ul></section>
+</main>
+<script>
+""" + _HERE + """const $=id=>document.getElementById(id);
+const AXES=[['steering','Steering'],['throttle','Throttle'],['brake','Brake'],['clutch','Clutch']],bars={};
+for(const [key,label] of AXES){const r=document.createElement('div'),l=document.createElement('span'),b=document.createElement('div'),i=document.createElement('i'),o=document.createElement('output');
+ r.className='row';b.className='bar';l.textContent=label;b.append(i);r.append(l,b,o);$('axes').append(r);bars[key]=[i,o]}
+let connected=null;
+function list(box,tag,texts){box.replaceChildren(...texts.map(t=>{const e=document.createElement(tag);e.textContent=t;return e}))}
+async function tick(){
+ try{const s=await (await fetch('/api/state')).json();
+  const now=!s.error;if(now!==connected){connected=now;versions()}
+  if(s.error)$('wheel').textContent=s.error[0].toUpperCase()+s.error.slice(1);
+  const c=s.controls,v=c?c.scaled:{};
+  for(const [key] of AXES){const [i,o]=bars[key],x=v[key]??0;
+   o.textContent=Math.round(x*100)+'%';
+   if(key==='steering'){i.style.left=(x<0?50+x*50:50)+'%';i.style.width=Math.abs(x)*50+'%'}else i.style.width=Math.max(0,x)*100+'%'}
+  const held=c?c.buttons.map(b=>typeof b==='number'?'Button '+b:String(b).replaceAll('_',' ')):[];
+  if(c&&c.hat)held.push('D-pad '+c.hat);
+  list($('pressed'),'span',[...held,...(s.media||[]).map(k=>k.replaceAll('_',' '))]);
+  list($('changes'),'li',s.changes.length?s.changes:['None seen yet.']);
+ }catch(e){$('wheel').textContent='The app has stopped. Start it again.'}
+ setTimeout(tick,connected?120:1000)}
+async function versions(){
+ if(!connected){$('versions').replaceChildren();return}
+ $('wheel').textContent='Wheel connected';
+ try{const r=await fetch('/api/info'),b=await r.json();if(!r.ok||!connected)return;
+  if(b.program)$('wheel').textContent=b.program==='stock'?'Connected: stock firmware '+(b.versions.base||''):'Connected: '+b.program+' '+(b.versions.base||'');
+  const out=[];for(const [k,name] of [['base','Base'],['display','Screen'],['pedals','Pedals'],['shifter','Shifter']])if(b.versions[k]){
+   const t=document.createElement('dt'),d=document.createElement('dd');t.textContent=name;d.textContent=b.versions[k];out.push(t,d)}
+  $('versions').replaceChildren(...out)}catch(e){}}
+tick();
+</script></body></html>"""
+
+FIRMWARE_HTML = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>OpenVelocity firmware</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+""" + _STYLE + _NAV_STYLE + """ table{border-collapse:collapse;width:100%} td,th{text-align:left;padding:.4rem .6rem .4rem 0;border-bottom:1px solid #2a2e3a;font-weight:normal}
+ th{color:#aab0bd} .bar{display:flex;gap:.6rem;flex-wrap:wrap} #problems:empty{display:none} #problems{background:#4a3c14;border-radius:5px;padding:.6rem 1.6rem;margin:0 0 1rem}
+ pre{white-space:pre-wrap;margin:0;font:inherit} label{display:block;margin:.6rem 0} .warn{border-color:#7a4a2a}
+</style></head><body><main>
+""" + _NAV + """
+<h1 id="wheel" role="status">Looking for the wheel…</h1>
+<ul id="problems"></ul>
+<section class="warn"><h2>Before you start</h2>
+ <p>This erases the wheel's main program and writes another. <strong>It can cost the wheel.</strong> There is no backup of its chips, and nobody has tried the rescue on a wheel whose program doesn't start.</p>
+ <ul><li>Rim on, hands off, nothing within its reach.</li><li>Adapter firmly in. USB cable straight into the PC, no hub.</li><li>Close the stock Tuner, also in the tray, and games and Steam.</li></ul>
+ <label><input type="checkbox" id="read"> I've read this.</label>
+ <div class="bar"><button class="main" id="ours">Install OpenVelocity</button><button id="stock">Put stock back</button></div>
+ <p class="note">Windows asks for permission first. Then a window opens that tells you what to type. Nothing is written before that.</p>
+ <p id="message" role="status"></p>
+</section>
+<section id="happened" hidden><h2>What happened</h2><pre id="progress"></pre></section>
+<section><h2>In this firmware file</h2><p id="version"></p>
+ <table><thead><tr><th scope="col">Part</th><th scope="col">Size</th><th scope="col">On your wheel</th></tr></thead><tbody id="parts"></tbody></table>
+ <p class="note">All of it is our own code. The other chips keep stock for now, and work with our main program. The motor program is locked: it may not drive a real motor before someone qualified has checked it on a test rig.</p></section>
+<section><h2>If something goes wrong</h2>
+ <ul><li><strong>The wheel turns hard or doesn't stop:</strong> pull the adapter. Don't hold the rim.</li>
+ <li><strong>The wheel is dark after an install:</strong> hold its power button for one second.</li>
+ <li><strong>It stopped halfway:</strong> leave the wheel on and press the same button here again.</li>
+ <li><strong>It doesn't start, or Windows doesn't see it:</strong> unplug the adapter and USB for 30 seconds. Hold only View (two squares, not Menu), plug in the adapter, then USB, and hold it 5 more seconds. The rim flashes yellow. Then press Put stock back, or open the stock Tuner.</li></ul></section>
+</main>
+<script>
+""" + _HERE + """const $=id=>document.getElementById(id);
+const STATES={'can be installed':'Can be installed','not yet':'Stays stock for now','locked':'Locked, stays stock'};
+let last=null,asking=false;
+function buttons(){
+ const s=last,w=s&&s.wheel,can=s&&!s.busy&&!s.problems.length&&$('read').checked&&!asking;
+ const known=w&&(w.state==='update mode'||w.state==='running'&&w.program!=='something unknown');
+ $('ours').disabled=!(can&&known);$('stock').disabled=!(can&&known&&!(w.state==='running'&&w.program==='stock'&&!s.unfinished))}
+function show(s){
+ last=s;const w=s.wheel;
+ $('wheel').textContent=s.busy?'Updating. Follow the other window':w.state==='running'?'The wheel runs '+(w.build||(w.program==='stock'?'stock '+w.version:w.program)):
+  w.state==='update mode'?'The wheel is in update mode':w.state==='problem'?w.problem:'No wheel found. Connect it and switch it on';
+ $('problems').replaceChildren(...s.problems.map(p=>{const l=document.createElement('li');l.textContent=p;return l}));
+ $('happened').hidden=!s.progress.length;$('progress').textContent=s.progress.join('\\n');
+ $('version').textContent=s.version||'';
+ $('parts').replaceChildren(...s.parts.map(p=>{const r=document.createElement('tr');for(const t of [p.place,(p.bytes/1024).toFixed(1)+' KB',STATES[p.state]||p.state]){const c=document.createElement('td');c.textContent=t;r.append(c)}return r}));
+ buttons()}
+async function refresh(){
+ try{const r=await fetch('/api/firmware'),b=await r.json();
+  if(r.ok)show(b);else{last=null;$('wheel').textContent=b.error;buttons()}
+ }catch(e){last=null;$('wheel').textContent='The app has stopped. Start it again.';buttons()}
+ setTimeout(refresh,1500)}
+async function start(goal){
+ asking=true;buttons();$('message').className='';$('message').textContent='Look for the Windows question. It can hide in the taskbar.';
+ try{const r=await fetch('/api/firmware',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({goal})}),b=await r.json();
+  $('message').className=r.ok?'':'bad';$('message').textContent=r.ok?'The update window is open. Follow it.':b.error;
+ }catch(e){$('message').className='bad';$('message').textContent='The app does not answer.'}
+ asking=false;buttons()}
+$('read').onchange=buttons;$('ours').onclick=()=>start('ours');$('stock').onclick=()=>start('stock');
+buttons();refresh();
+</script></body></html>"""
 
 SETTINGS_HTML = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>OpenVelocity settings</title>
@@ -25,8 +150,8 @@ SETTINGS_HTML = """<!doctype html>
  .note{color:#aab0bd;font-size:.9rem;margin:.6rem 0 0}
  #message{min-height:1.4rem;margin:.6rem 0 0} .bad{color:#f0a0a0}
  #where{background:#4a3c14;border-radius:5px;padding:.5rem .8rem;margin-bottom:1rem}
-</style></head><body><main>
-<a href="/">Live view</a>
+""" + _NAV_STYLE + """</style></head><body><main>
+""" + _NAV + """
 <h1>Wheel settings</h1>
 <div id="where">Loading…</div>
 <div id="all" hidden>
@@ -48,7 +173,7 @@ SETTINGS_HTML = """<!doctype html>
 </section>
 <section><h2>Power button</h2>
  <div class="row"><label for="power">Tap</label><select id="power"></select></div>
- <p class="note">Works like stock unless you give the tap a job. Holding it for 30 seconds always switches the wheel off.</p>
+ <p class="note">Works like stock unless you give the tap a job. Holding it for 3 seconds always switches the wheel off.</p>
 </section>
 <section>
  <div class="bar"><button id="save">Save to wheel</button><button id="undo">Undo changes</button>
@@ -58,7 +183,7 @@ SETTINGS_HTML = """<!doctype html>
 </section>
 </div></main>
 <script>
-const $=id=>document.getElementById(id);
+""" + _HERE + """const $=id=>document.getElementById(id);
 const SLIDERS=[['rotation','Rotation',90,2600,10,'°'],['force','Force',0,100,1,'%'],['spring','Center spring',0,100,1,'%'],
  ['damper','Damping',0,100,1,'%'],['smoothing','Smoothing',0,100,1,'%']];
 const JOBS=[['previous','Up'],['next','Down'],['less','Less'],['more','More'],['dial_less','Less (dial)'],['dial_more','More (dial)'],
@@ -173,7 +298,7 @@ async function save(){
   let got=await ask('/api/settings',{settings:draft,expected:wheel});
   if(got.status===409&&confirm('The settings were changed on the wheel in the meantime. Replace them with yours?'))
    got=await ask('/api/settings',{settings:draft,expected:got.body.settings});
-  if(got.status===200){wheel=got.body.settings;draft=copy(wheel);draw();say('Saved.')}
+  if(got.status===200){wheel=got.body.settings;draft=copy(wheel);draw();say('Saved. Leave the wheel on for 3 seconds, so that it remembers.')}
   else say(got.status===409?'Not saved.':'Not saved: '+got.body.error,true)
  }catch(e){say('Not saved: the companion does not answer.',true)}
  busy=false;buttons()}

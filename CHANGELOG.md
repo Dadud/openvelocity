@@ -103,6 +103,7 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 ### cli
 
+- The companion has three pages: Live, Settings and Firmware. It can install our main program or put stock back through the install tool's own window, change the settings of a wheel that runs ours, and finds the wheel again by itself (decision 0016). `tools/make_release.py` makes a folder that starts with a double click.
 - The companion's live controls show our firmware's media keys and name its spare buttons (SPARE1 to SPARE16). On Windows it reads the media keys from their own device path, and a failure there leaves the controls showing. Listens only; not yet tried on a wheel.
 - The app recognises our firmware before it touches its settings, and never asks a stock wheel anything (`identity`, decision 0009). `info` and `doctor` name it.
 - Settings page for the open firmware in `openvelocity companion --simulate`, on a simulated wheel only.

@@ -192,6 +192,9 @@ class VirtualBus:
     def feature(self, path: str, report: int, length: int) -> bytes | None:
         return self.link._ask(report, length)
 
+    def set_feature(self, path: str, data: bytes) -> bool:
+        return self.link.set_settings(data[1:])
+
     def wait(self, seconds: float) -> None:
         self.link._until(lambda: False, round(seconds * 1000))
 

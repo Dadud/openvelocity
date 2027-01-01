@@ -582,6 +582,26 @@ def test_the_rim_gets_its_color_and_is_switched_off(lab):
     assert (heard[-1][0] - heard[0][0]) / MS / count == pytest.approx(5, abs=0.1)
 
 
+def test_the_app_changes_settings_on_our_firmware_the_way_it_does_on_a_real_wheel(lab):
+    """The connection made for Windows, on the virtual wheel: our compiled program takes them, and keeps them after a restart."""
+    from dataclasses import replace
+
+    from openvelocity.open_wheel import SettingsStore
+    from openvelocity.real_link import WheelSettings
+    from openvelocity.vwheel.install import VirtualBus, switch_on
+    w = lab.wheel()
+    w.ready()
+    store = SettingsStore(WheelSettings(VirtualBus(w)))
+    firmware, now = store.load()
+    wanted = replace(now.with_profile(0, force=60, spring=10, damper=40), brightness=50)
+    assert str(firmware).startswith("OpenVelocity") and store.save(wanted, now) == wanted
+    w.run(3000)
+    w.power(False).run(200)
+    w.power(True)
+    w.ready()
+    assert store.load()[1] == wanted
+
+
 def test_noise_can_change_a_force_because_stocks_message_has_no_check(lab):
     """A known weakness of the stock link, kept visible. It fails the day the model or the link changes."""
     result = scenarios.SCENARIOS["noise"](lab)

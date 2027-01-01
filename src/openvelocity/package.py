@@ -20,12 +20,16 @@ import zipfile
 from . import config, dashboard, installer, screen_update
 from .updater_sim import PackageError
 
-FORMAT = 1
+FORMAT = 2
 LIST = "contents.json"
 MOST = 32 * 1024 * 1024
 PARTS = {  # name: where it goes, and how far it is
     "main.bin": ("main chip", "can be installed, with the owner's yes each time (decision 0012)"),
-    "panel.bin": ("panel chip", "not installed: runs in simulation only, and the wheel works with stock's"),
+    "panel.bin": ("panel chip", "not installed yet: in simulation only. The wheel works with stock's"),
+    "radio.bin": ("radio chip", "not installed yet: in simulation only. The wheel works with stock's"),
+    "pedals.bin": ("pedals, over their own USB plug", "not installed yet: in simulation only. The wheel works with stock's"),
+    "rim.bin": ("rim", "not installed yet: in simulation only, and it needs a way in (docs/firmware/rim.md)"),
+    "motor.bin": ("motor chip", "LOCKED: no tool installs it until the motor's safety gate is met (docs/safety.md)"),
     "screen-pictures.icl": ("screen, slots 48 to 59", "ready, but there is no tool for a real screen yet (decision 0013)"),
     "screen-pages.json": ("screen, slot 14, inside the owner's own page file", "as the pictures"),
 }
@@ -47,6 +51,16 @@ class Package:
             raise PackageError("the screen files use a variable our pages need")
         pages = {int(n): [bytes.fromhex(r) for r in records] for n, records in told["pages"].items()}
         return screen_update.plan(self.parts["screen-pictures.icl"], dashboard.new_show(show, pages))
+
+
+CHIPS = [name for name in PARTS if name.endswith(".bin")]
+
+
+def overview(package: Package) -> list[dict]:
+    """For the app's page: what is in it, and which parts can go on a wheel today."""
+    return [{"name": name, "place": PARTS[name][0], "bytes": len(package.parts[name]),
+             "state": "can be installed" if name == "main.bin" else "locked" if name == "motor.bin" else "not yet"}
+            for name in CHIPS]
 
 
 def make(parts: dict[str, bytes]) -> bytes:

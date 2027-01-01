@@ -54,11 +54,11 @@ The wheel is back on the original firmware for now. The details are in the [evid
 | **Motor program** | Written, and gives the original's force in simulation. It needs a [safety review](docs/safety.md) before it may drive a real motor |
 | **All six together** | The simulated wheel runs on our programs alone: it starts, finds its center, and a computer sees the rim, the pedals and the panel, and can push the wheel |
 | **Virtual wheel** | Runs our programs and the original ones, so they can be compared. [How close it is to the real thing](docs/simulation/fidelity.md) |
-| **Companion app** | Shows a real wheel's versions, steering, pedals and buttons on Windows. Changes settings on a simulated wheel only |
+| **Companion app** | Shows a real wheel's versions, steering, pedals and buttons on Windows. Has pages to change our firmware's settings and to install or remove it. Those two have only run in simulation |
 | **Back to the original firmware** | **Worked on a real wheel**, also with our firmware on it. Never tried on a wheel that doesn't start |
 | **New screen design** | Drawn. Not written to a real screen yet |
 
-Nothing more is installed on a wheel until every chip has a program of ours ([why](docs/decisions/0014-every-chip-ours.md)).
+The first public release waits until every chip has a program of ours ([why](docs/decisions/0014-every-chip-ours.md)). Until then the owner tests on their own wheel.
 See [each chip](docs/every-chip.md), the [full status](docs/STATUS.md) and the [roadmap](ROADMAP.md).
 
 <details>
@@ -79,7 +79,7 @@ python -m pip install -e .
 python -m openvelocity companion --simulate
 ```
 
-Open the address it prints and choose **Open-firmware settings** to change settings on a simulated wheel.
+Open the address it prints and choose **Settings** to change settings on a simulated wheel.
 
 With a VelocityOne Race plugged in, these only listen:
 

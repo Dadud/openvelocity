@@ -1,6 +1,7 @@
 """The companion's settings page: files, the server's checks, and the compiled firmware behind it."""
 import http.client
 import json
+import sys
 import threading
 from dataclasses import replace
 
@@ -176,4 +177,4 @@ def test_command_shows_a_connected_wheel(monkeypatch):
             threading.Event().wait(0.01)
         snap = seen["app"].latest.snapshot()
         assert snap["controls"]["scaled"]["steering"] < 0 and snap["error"] == "unplugged"
-        assert (seen["app"].settings is not None) == bool(flags)
+        assert (seen["app"].settings is not None) == (bool(flags) or sys.platform == "win32")

@@ -1,23 +1,26 @@
 """Local web companion: versions, live controls, health, dash preview and open-firmware settings.
 
-Stdlib server on 127.0.0.1; every device interaction is a HID read via the same
-code path as the `monitor` command. Settings go to a simulated wheel only. There is no
-device write anywhere in this module (tests/test_no_write_paths.py guards that).
+Stdlib server on 127.0.0.1. Live controls are HID reads via the same code path as the `monitor` command. Settings go
+through `open_wheel.SettingsStore`, to a simulated wheel or one that runs our firmware. Updates open a window of their own
+(`updates.py`). There is no device write anywhere in this module (tests/test_no_write_paths.py guards that).
 """
 from __future__ import annotations
 
 import json
+import sys
 import threading
 from collections import deque
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from . import identity, monitor, wheel
 from . import race_reports
 from . import settings as fmt
-from .companion_page import SETTINGS_HTML
+from .companion_page import FIRMWARE_HTML, HOME_HTML, SETTINGS_HTML
 from .open_wheel import SettingsChanged, SettingsNotSaved, SettingsStore
+from .updates import UpdateProblem, Updates
 
 MAX_BODY = 16384
 
@@ -43,9 +46,14 @@ class Latest:
         with self._lock:
             self.media = list(keys)
 
-    def set_error(self, message: str) -> None:
+    def set_error(self, message: str | None) -> None:
         with self._lock:
             self.error = message
+
+    def forget(self) -> None:
+        """Another wheel, or the same one again."""
+        with self._lock:
+            self.controls, self.media, self.error = None, [], None
 
     def snapshot(self) -> dict:
         with self._lock:
@@ -108,6 +116,49 @@ class ReaderThread(threading.Thread):
                     self._latest.record(change)
 
 
+class Follower(threading.Thread):
+    """Listens to the wheel for as long as the app runs, also when it is plugged in later, restarts or changes firmware."""
+
+    def __init__(self, latest: Latest, paused: Callable[[], bool] = lambda: False, every: float = 1.0):
+        super().__init__(daemon=True)
+        self._latest, self._paused, self._every = latest, paused, every
+        self._end = threading.Event()
+
+    def stop(self) -> None:
+        self._end.set()
+
+    def run(self) -> None:
+        while not self._end.is_set():
+            if self._paused():
+                self._latest.set_error("the firmware is being updated")
+            else:
+                try:
+                    self._listen()
+                except (wheel.WheelError, OSError) as exc:
+                    self._latest.set_error(str(exc))
+            self._end.wait(self._every)
+
+    def _listen(self) -> None:
+        found = wheel.find_wheel()
+        self._latest.forget()
+        ours, media = found.program != "stock", None
+        if path := wheel.media_path(found):
+            media = ReaderThread(wheel.read_path(path, race_reports.MEDIA_LENGTH, timeout_ms=100), self._latest, ours, extra=True)
+            media.start()
+        try:
+            ReaderThread(self._until_end(wheel.read_reports(found, timeout_ms=100)), self._latest, ours).run()
+        finally:
+            if media:
+                media.stop()
+
+    def _until_end(self, reports: Iterable[tuple[float, bytes | None]]) -> Iterator[tuple[float, bytes | None]]:
+        with closing(reports):  # type: ignore[type-var]
+            for one in reports:
+                if self._end.is_set() or self._paused():
+                    return
+                yield one
+
+
 def monitor_change(report: bytes) -> dict | None:
     """Setting/profile changes the wheel announced by itself (EV-087/EV-089)."""
     from .monitor import _Settings
@@ -132,19 +183,25 @@ class Companion:
 
     def __init__(self, latest: Latest, info_fn, health_fn,
                  dash_png: Path | None = None, settings: SettingsStore | None = None,
-                 open_firmware_seen: bool = False):
+                 updates: Updates | None = None):
         self.latest = latest
         self.info_fn = info_fn
         self.health_fn = health_fn
         self.dash_png = dash_png
         self.settings = settings
-        self.open_firmware_seen = open_firmware_seen
+        self.updates = updates
 
     def handle(self, path: str) -> tuple[int, str, bytes]:
         if path in ("/", "/index.html"):
-            return 200, "text/html; charset=utf-8", build_html().encode()
+            return 200, "text/html; charset=utf-8", HOME_HTML.encode()
         if path == "/settings":
             return 200, "text/html; charset=utf-8", SETTINGS_HTML.encode()
+        if path == "/firmware":
+            return 200, "text/html; charset=utf-8", FIRMWARE_HTML.encode()
+        if path == "/api/firmware":
+            if self.updates is None:
+                return _reply(503, error="Updates need the app on Windows, with a real wheel.")
+            return _reply(200, **self.updates.state())
         if path == "/api/settings":
             return self._settings()
         if path == "/api/state":
@@ -165,9 +222,10 @@ class Companion:
 
     def _settings(self) -> tuple[int, str, bytes]:
         if self.settings is None:
-            return _reply(503, error=("This wheel looks like it runs OpenVelocity, but changing a real wheel isn't "
-                                      "allowed yet. " if self.open_firmware_seen else "No wheel with the open firmware. ")
-                          + "Start the companion with --simulate to try the settings on a simulated one.")
+            return _reply(503, error="No wheel with the open firmware. Start the companion with --simulate to try the settings "
+                                     "on a simulated one.")
+        if self.updates and self.updates.busy:
+            return _reply(503, error="The firmware is being updated. The settings come back after that.")
         try:
             firmware, now = self.settings.load()
         except identity.NotOurs as exc:
@@ -181,7 +239,7 @@ class Companion:
                                "game_buttons": fmt.GAME_BUTTONS, "binds": fmt.BINDS})
 
     def post(self, path: str, body: bytes) -> tuple[int, str, bytes]:
-        if path not in ("/api/settings", "/api/settings/check"):
+        if path not in ("/api/settings", "/api/settings/check", "/api/firmware"):
             return _reply(404, error="not found")
         try:
             data = json.loads(body)
@@ -189,12 +247,22 @@ class Companion:
             return _reply(400, error="not JSON")
         if not isinstance(data, dict):
             return _reply(400, error="expected an object")
+        if path == "/api/firmware":
+            if self.updates is None:
+                return _reply(503, error="Updates need the app on Windows, with a real wheel.")
+            try:
+                self.updates.start(str(data.get("goal")))
+            except (UpdateProblem, OSError) as exc:
+                return _reply(409, error=str(exc))
+            return _reply(200, started=True)
         try:
             new = fmt.from_dict(data.get("settings"))
             if path.endswith("/check"):
                 return _reply(200, settings=fmt.to_dict(new))
             if self.settings is None:
                 return _reply(503, error="no wheel with the open firmware")
+            if self.updates and self.updates.busy:
+                return _reply(503, error="the firmware is being updated")
             saved = self.settings.save(new, fmt.from_dict(data.get("expected")))
         except fmt.SettingsError as exc:
             return _reply(400, error=str(exc))
@@ -211,60 +279,9 @@ def _reply(status: int, **body) -> tuple[int, str, bytes]:
     return status, "application/json", json.dumps(body).encode()
 
 
-def build_html() -> str:
-    return """<!doctype html>
-<html><head><meta charset="utf-8"><title>OpenVelocity Companion</title>
-<style>
- body{background:#12141a;color:#e8eaed;font-family:system-ui,sans-serif;margin:0;padding:1.2rem}
- h1{font-size:1.3rem;margin:0 0 1rem} h2{font-size:1rem;color:#9fd0a8}
- .grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;max-width:60rem}
- .card{background:#1b1e26;border:1px solid #2a2e3a;border-radius:8px;padding:0.9rem}
- .bar{height:10px;background:#2a2e3a;border-radius:5px;overflow:hidden;margin:2px 0 8px}
- .bar>div{height:100%;background:#5aa56a}
- .neg>div{background:#c05a5a}
- .chips span{display:inline-block;background:#242835;border-radius:4px;padding:2px 8px;margin:2px}
- .change{color:#c8d8c8;font-size:0.9rem}
- .err{color:#e08080}
- img{max-width:100%;border-radius:6px}
-</style></head><body>
-<h1>OpenVelocity Companion <small style="color:#777;font-size:0.8rem">listens only</small></h1>
-<p><a href="/settings" style="color:#9fd0a8">Open-firmware settings</a></p>
-<div class="grid">
- <div class="card"><h2>Versions</h2><pre id="info">loading…</pre></div>
- <div class="card"><h2>Live controls</h2><div id="live">waiting for a control…</div><div id="media" hidden></div>
-  <h2 style="margin-top:1rem">Setting changes</h2><div id="changes" class="change">—</div></div>
- <div class="card"><h2>Health</h2><pre id="health">loading…</pre></div>
- <div class="card"><h2>Dash preview</h2><img id="dash" src="/dash.png" alt="no dash preview"></div>
-</div>
-<script>
-async function j(u){const r=await fetch(u);return {ok:r.ok,body:await r.json()}}
-async function tick(){
- try{const {ok,body}=await j('/api/state');const L=document.getElementById('live');
-  if(body.error){L.innerHTML='<span class="err">'+body.error+'</span>'}
-  else if(body.controls){
-   const s=body.controls.scaled;let h='';
-   for(const k of ['steering','throttle','brake','clutch']){const v=s[k]??0;
-    h+=k+': '+(v*100).toFixed(0)+'%<div class="bar'+(v<0?' neg':'')+'"><div style="width:'+
-    Math.abs(v)*100+'%"></div></div>'}
-   h+='<div class="chips">'+(body.controls.buttons||[]).join(' ')+'</div>';
-   if(body.controls.hat)h+='<div>hat: '+body.controls.hat+'</div>';
-   L.innerHTML=h;
-  }
-  const M=document.getElementById('media');M.hidden=!(body.media||[]).length;
-  M.textContent='media keys: '+(body.media||[]).map(k=>k.replace('_',' ')).join(', ');
-  document.getElementById('changes').textContent=body.changes.join(' | ')||'—';
-  }catch(e){}
-}
-async function once(){
- try{const {ok,body}=await j('/api/info');
-  document.getElementById('info').textContent=ok?JSON.stringify(body,null,1):body.error}
- catch(e){document.getElementById('info').textContent='wheel error'}
- try{const {ok,body}=await j('/api/health');
-  document.getElementById('health').textContent=ok?JSON.stringify(body,null,1):body.error}
- catch(e){}
-}
-tick();once();setInterval(tick,1000);
-</script></body></html>"""
+class _Server(ThreadingHTTPServer):
+    allow_reuse_address = sys.platform != "win32"  # Windows would let two apps share the port
+    daemon_threads = True
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -310,5 +327,4 @@ class _Handler(BaseHTTPRequestHandler):
 def make_server(companion: Companion, host: str = "127.0.0.1", port: int = 8765
                 ) -> ThreadingHTTPServer:
     handler = type("Handler", (_Handler,), {"companion": companion, "timeout": 10})
-    server = ThreadingHTTPServer((host, port), handler)
-    return server
+    return _Server((host, port), handler)
