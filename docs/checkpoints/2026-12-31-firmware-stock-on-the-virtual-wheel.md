@@ -14,7 +14,7 @@ outside git.
 - EV-225: a simulated update puts all of stock back over our programs, byte for byte, and stock starts.
 - EV-226: **we had read the main program's times ten times too long.**
 - EV-229: our main program works with stock's panel program left alone, the planned first install.
-- EV-228: one public note about an older version, no public files.
+- EV-228: one public note about an older version. Files of older versions are public too (EV-320).
 
 ## Changed
 

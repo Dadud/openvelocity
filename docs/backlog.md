@@ -34,7 +34,7 @@ Order within a group is by how much it moves the release or teaches us.
 |---|---|---|
 | Reconciliation, 0 | Done | |
 | 1 Firmware analysis | Main, motor, panel and pedals programs read; radio and rim only in outline | B-08, B-11, B-19 |
-| 2 Older versions | One public release note found (EV-228); no public files | B-14 |
+| 2 Older versions | One public release note found (EV-228). Base files are in the vendor's public folder (EV-320) | B-14 |
 | 3 Hardware | [Architecture](architecture.md) and [matrix](hardware-matrix.md) from photos and firmware. Several chips unknown | O-07, U-06 |
 | 4 Messages | USB, panel, motor and display links documented | B-08, O-05 |
 | 5 Virtual wheel | Runs our programs and stock's main and panel programs (EV-224) | B-04, B-18 |
