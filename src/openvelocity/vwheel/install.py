@@ -22,11 +22,11 @@ import tempfile
 from ..hid_linux import parse_descriptor
 from ..identity import REPORT_ID as IDENTITY, SIZE as IDENTITY_SIZE, STOCK_VENDOR, NotOurs, Usb, recognise, runs_stock
 from .. import fwpatch
-from ..installer import (GONE, MARK, OURS, RUNNING, STOCK, STOCK_VERSION, UNKNOWN, UPDATING, NO_ANSWERS, Installer, InstallError, Seen)
+from ..installer import (GONE, MARK, OURS, RUNNING, STOCK, STOCK_VERSION, UNKNOWN, UPDATING, NO_ANSWERS, CHIPS, Installer, InstallError, Seen, chips_of)
 from ..real_link import GOALS, PRESS, UPDATE_MODE_USB, RealLink, run, sentence
 from ..settings import REPORT_ID as SETTINGS, SIZE as SETTINGS_SIZE
 from ..thumb_sim import SimError
-from ..updater_sim import BLOCK_DATA, ENTER_BOOT_PACKET, FINISH_PACKET, MAIN, PANEL, Loader, StockPackage
+from ..updater_sim import BLOCK_DATA, ENTER_BOOT_PACKET, FINISH_PACKET, MAIN, RADIO, SLOTS, Loader, StockPackage
 from .loader import describe
 from .world import MS
 from .scenarios import Lab, package, starts
@@ -203,7 +203,7 @@ class VirtualBus:
 
 
 def rehearse(lab: Lab, folder: Path, fault: str = "", say=print, guess: Loader = Loader(),
-             steps: tuple[str, ...] = ("stock", "ours", "stock"), panel: bytes | None = None) -> tuple[Wheel, list[VirtualBus]]:
+             steps: tuple[str, ...] = ("stock", "ours", "stock"), chips: dict[str, bytes] | None = None) -> tuple[Wheel, list[VirtualBus]]:
     """The steps of docs/install-guide.md with the command made for a real wheel: stock over stock, ours, stock again."""
     start, stock = before(lab)
     w = start.wheel(loader=guess)
@@ -218,17 +218,17 @@ def rehearse(lab: Lab, folder: Path, fault: str = "", say=print, guess: Loader =
 
     for step in steps:
         say(f"\nSTEP: {step}")
-        action = step.removeprefix("panel-")
-        ours = panel if step != action else None    # a step for the panel writes our main program too
+        part, _, action = step.rpartition("-")
+        ours = {name: (chips or {})[name] for name in chips_of(part)}    # a step for other chips writes our main program too
         bus = VirtualBus(w)
         buses.append(bus)
-        size = (len(lab.main) if action == "ours" else len(stock.part(MAIN))) if ours is None else (
-            len(ours) if action == "ours" else len(stock.part(PANEL)))    # halfway: in the panel's blocks
+        size = (len(lab.main) if action == "ours" else len(stock.part(MAIN))) if not ours else (
+            SLOTS[CHIPS[next(iter(ours))].tag])    # halfway: in the first chip's blocks
         bus.faults = {size // BLOCK_DATA // 2: fault} if fault else {}
         for _ in range(3):
             try:
                 end = run(RealLink(bus, True, told), action, lab.main, stock, folder / "update.json",
-                          lambda _: sentence(GOALS[action], "wheel" if ours is None else "panel"),
+                          lambda _: sentence(GOALS[action], part or "wheel"),
                           lambda text: say("  " + text.replace("\n", "\n  ")), ours)
                 if end == 0:
                     break
@@ -237,9 +237,10 @@ def rehearse(lab: Lab, folder: Path, fault: str = "", say=print, guess: Loader =
             except InstallError as exc:
                 say(f"  STOPPED: {exc}")
                 say(f"  (switching the wheel off and on: {switch_on(w)})")
-        if ours is not None:
-            wanted = ours if action == "ours" else stock.part(PANEL)
-            if bytes(w.panel.flash[0x10000:0x10000 + len(wanted)]) != wanted or bytes(w.main.flash[0x10000:0x10000 + len(lab.main)]) != lab.main:
+        if ours:
+            held = {"panel": w.panel.flash[0x10000:], "radio": w.loader.others[RADIO]}
+            wanted = {name: data if action == "ours" else stock.part(CHIPS[name].tag) for name, data in ours.items()}
+            if any(not held[name].startswith(data) for name, data in wanted.items()) or bytes(w.main.flash[0x10000:0x10000 + len(lab.main)]) != lab.main:
                 raise RuntimeError(f"after the step {step} the simulated chips don't hold these programs")
             continue
         wanted = {"stock": stock.part(MAIN), "ours": lab.main}.get(action) or stock_with_mark(stock)
@@ -375,7 +376,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--silent", action="store_true", help="a loader that never answers")
     parser.add_argument("--faults", action="store_true", help="every fault at a few moments, for four guesses about the loader")
     parser.add_argument("--real-tool", action="store_true", help="the steps of the install guide, with the command for a real wheel")
-    parser.add_argument("--steps", nargs="+", choices=(*GOALS, "panel-ours", "panel-stock"),
+    parser.add_argument("--steps", nargs="+", choices=(*GOALS, *(f"{p}-{g}" for p in ("panel", "radio", "chips") for g in ("ours", "stock"))),
                         default=("stock", "ours", "stock"), help="with --real-tool")
     parser.add_argument("--fault", choices=("power cut", "app stops", "message lost", "answer lost"), default="",
                         help="with --real-tool: what goes wrong halfway through each step")
@@ -394,7 +395,7 @@ def main(argv: list[str] | None = None) -> int:
         return int(any("WRONG" in end for ends in table.values() for end in ends.values()))
     if args.real_tool:
         with tempfile.TemporaryDirectory() as folder:
-            w, _ = rehearse(lab, Path(folder), args.fault, steps=tuple(args.steps), panel=lab.panel)
+            w, _ = rehearse(lab, Path(folder), args.fault, steps=tuple(args.steps), chips={"panel": lab.panel, "radio": (args.folder / "radio.bin").read_bytes()})
             whole = not list(Path(folder).glob("update.json")) and VirtualLink(w).look().program == (
                 STOCK if args.steps[-1] == "stock" else OURS)
         print(f"These steps worked, and the wheel says so: {', '.join(args.steps)}." if whole else "THE STEPS DID NOT FINISH.")

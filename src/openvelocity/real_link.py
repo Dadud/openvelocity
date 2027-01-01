@@ -35,9 +35,9 @@ from typing import Protocol
 from . import cable, config, installer, inventory, package, settings
 from .identity import (PEDALS_ID, REPORT_ID, SIZE, STOCK_VENDOR, USB_IDS, Firmware, NotOurs, Usb, looks_like_ours, recognise, runs_stock,
                        recognise_pedals)
-from .installer import (GONE, MARKED, OURS, PROGRESS, RUNNING, STOCK, TRIES, UNKNOWN, UPDATING, Installer, InstallError, PanelInstaller, PedalsInstaller,
-                        Seen)
-from .updater_sim import (BLOCK_DATA, ENTER_BOOT_PACKET, ERASED, FINISH_PACKET, MAIN, PANEL, answer_verdict, boot_packet_erase)
+from .installer import (GONE, MARKED, OURS, PROGRESS, RUNNING, STOCK, TRIES, UNKNOWN, UPDATING, CHIPS, ChipsInstaller, Installer,
+                        InstallError, PedalsInstaller, Seen, chips_of, part_of)
+from .updater_sim import (BLOCK_DATA, ENTER_BOOT_PACKET, ERASED, FINISH_PACKET, MAIN, PANEL, RADIO, answer_verdict, boot_packet_erase)
 
 RACE, UPDATE_MODE, PS5 = 0x7077, 0x7078, (0x7092, 0x7093)
 UPDATE_MODE_USB = Usb(STOCK_VENDOR, UPDATE_MODE, 0x0032, 0xFF00, 1, 9, 63, 0)
@@ -86,7 +86,7 @@ class Gate:
 
     def __init__(self, plan: Iterable[bytes], chips: tuple[int, ...] = (MAIN,)):
         self.plan = tuple(plan)
-        if set(chips) - {PANEL, MAIN} or not self._is_for(chips):   # never the motor or the radio
+        if set(chips) - {RADIO, PANEL, MAIN} or not self._is_for(chips):   # never the motor
             raise InstallError("This plan has messages that may not go to a real wheel.")
         self.next, self.starts, self.gap, self.closed = 0, 0, False, False
 
@@ -122,7 +122,7 @@ class RealLink:
     stock_version = installer.STOCK_VERSION
     erase_says_twice = True    # "taken", and ERASED when it is finished
     press = " " + PRESS
-    chips: tuple[int, ...] = (MAIN,)   # `run` adds the panel when a person asked for it
+    chips: tuple[int, ...] = (MAIN,)   # `run` adds the radio and the panel when a person asked for them
 
     def __init__(self, bus: Bus, write: bool = False, say: Callable[[str], None] = lambda text: None,
                  patience: float = 5):
@@ -607,16 +607,16 @@ GOALS = {"stock": STOCK, "marked": MARKED, "ours": OURS}
 
 
 def sentence(goal: str, part: str = "wheel") -> str:
-    return f"write {goal} to my {part}"
+    return f"write {goal} to my {'radio and panel' if part == 'chips' else part}"
 
 
 def run(link: RealLink, action: str, program: bytes, stock, note: Path, ask: Callable[[str], str],
-        say: Callable[[str], None] = print, panel: bytes | None = None) -> int:
+        say: Callable[[str], None] = print, chips: dict[str, bytes] | None = None) -> int:
     """`action` is look or one of GOALS. Returns 0 if all is well."""
     pedals = isinstance(link, PedalsLink)
-    if panel is not None and not pedals:
-        link.chips = (PANEL, MAIN)
-    tool = (PanelInstaller(link, stock, program, note, say, panel=panel) if panel is not None and not pedals else
+    if chips and not pedals:
+        link.chips = (*(CHIPS[name].tag for name in CHIPS if name in chips), MAIN)
+    tool = (ChipsInstaller(link, stock, program, note, say, chips=chips) if chips and not pedals else
             (PedalsInstaller if pedals else Installer)(link, stock, program, note, say))
     found = tool.inspect()
     say(json.dumps(found, indent=1))
@@ -630,7 +630,7 @@ def run(link: RealLink, action: str, program: bytes, stock, note: Path, ask: Cal
         say(f"DRY RUN. {found['would send'][goal]['messages']} messages for the {tool.chip} chip would put {goal} on it. Nothing was sent.")
         return 0
     say(tool.warning.format(goal=goal))
-    wanted = sentence(goal, "pedals" if pedals else "wheel" if panel is None else "panel")
+    wanted = sentence(goal, "pedals" if pedals else part_of(chips) if chips else "wheel")
     if ask(f'Type "{wanted}" to go on: ').strip() != wanted:
         say("Not the sentence. Nothing was sent.")
         return 1
@@ -671,8 +671,8 @@ def main(argv: list[str] | None = None, person=None) -> int:
     """`person` is the window of `desktop.py`, where somebody reads and types. Without one it is the command window."""
     parser = argparse.ArgumentParser(prog="python -m openvelocity.real_link", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--part", choices=("wheel", "panel", "pedals"), default="wheel",
-                        help="the wheel's main chip, its control panel, or the pedals on their own USB")
+    parser.add_argument("--part", choices=("wheel", "panel", "radio", "chips", "pedals"), default="wheel",
+                        help="the wheel's main chip, its control panel, its radio, those two together, or the pedals on their own USB")
     parser.add_argument("action", choices=("listen", "look", *GOALS))
     parser.add_argument("program", type=Path, nargs="?", help="our package or main program")
     parser.add_argument("--archive", help="the private firmware archive")
@@ -705,7 +705,7 @@ def main(argv: list[str] | None = None, person=None) -> int:
             stock = (installer.load_stock_file(args.stock) if args.stock else
                      installer.load_stock(config.resolve_archive(args.archive)))
             program = package.main_program(args.program)
-        panel = package.panel_program(args.program) if args.part == "panel" else None
+        chips = {name: package.chip_program(args.program, name) for name in chips_of(args.part)}
         bus = WindowsBus(part="pedals" if pedals else "wheel")
         link = (PedalsLink if pedals else RealLink)(bus, args.write, say)
         if person:
@@ -715,7 +715,7 @@ def main(argv: list[str] | None = None, person=None) -> int:
         if args.write:
             bus.listen(PEDAL_SETS if pedals else WHEELS)
         note = args.notes / ("pedals.json" if pedals else "update.json")
-        return run(link, args.action, program, stock, note, person._ask if person else input, say, panel)
+        return run(link, args.action, program, stock, note, person._ask if person else input, say, chips)
     except (InstallError, package.PackageError, OSError) as exc:
         say(f"STOPPED: {exc}")
         return 1

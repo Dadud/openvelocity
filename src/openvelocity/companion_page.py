@@ -81,9 +81,9 @@ FIRMWARE_HTML = """<!doctype html>
 <h1 id="wheel" role="status">Looking for the wheel…</h1>
 <ul class="problems" id="problems"></ul>
 <p id="stockfile" hidden><button id="choose">Choose the stock firmware files…</button> <span id="chosen" role="status"></span></p>
-<section class="warn"><h2>Wheel and control panel</h2>
+<section class="warn"><h2>Wheel, control panel and radio</h2>
  <p id="covers"></p>
- <p>This erases programs and writes others. <strong>It can cost the wheel or the panel.</strong> Our panel program has never run on a real panel. There is no backup of its chips, and nobody has tried the rescue on a wheel whose program doesn't start.</p>
+ <p>This erases programs and writes others. <strong>It can cost the wheel.</strong> Our panel and radio programs have never run on real chips. There is no backup of its chips, and nobody has tried the rescue on a wheel whose program doesn't start.</p>
  <ul><li>Rim on, hands off, nothing within its reach.</li><li>Adapter firmly in. USB cable straight into the PC, no hub.</li><li>Close the stock Tuner, also in the tray, and games and Steam.</li></ul>
  <label><input type="checkbox" id="read"> I've read this.</label>
  <div class="bar"><button class="main" id="ours">Install OpenVelocity</button></div>
@@ -91,8 +91,8 @@ FIRMWARE_HTML = """<!doctype html>
  <p id="message" role="status"></p>
 </section>
 <section class="warn"><h2>Back to stock</h2>
- <p>Tick the box above first. If our program is on the control panel, put stock back there before the wheel.</p>
- <div class="bar" id="panelwork"><button id="panelstock">1. Put stock back on the panel</button></div>
+ <p>Tick the box above first. Put stock back on the panel and radio before the wheel. If only the rim or pedals stopped working after an install, the radio alone is enough.</p>
+ <div class="bar" id="panelwork"><button id="chipsstock">1. Put stock back on the panel and radio</button><button id="radiostock">Only on the radio</button></div>
  <div class="bar"><button id="stock">2. Put stock back on the wheel</button></div>
 </section>
 <section class="warn"><h2>Pedals</h2>
@@ -106,7 +106,7 @@ FIRMWARE_HTML = """<!doctype html>
 <section id="happened" hidden><h2>What happened</h2><pre id="progress"></pre></section>
 <section><h2>In this firmware file</h2><p id="version"></p>
  <table><thead><tr><th scope="col">Part</th><th scope="col">Size</th><th scope="col">On your wheel</th></tr></thead><tbody id="parts"></tbody></table>
- <p class="note">All of it is our own code. The pedals are done with their own cable, in the box above. The radio and the rim keep stock for now, and work with our programs. The motor program is locked: it may not drive a real motor before someone qualified has checked it on a test rig.</p></section>
+ <p class="note">All of it is our own code. The pedals are done with their own cable, in the box above. The rim keeps stock for now, and works with our programs. The motor program is locked: it may not drive a real motor before someone qualified has checked it on a test rig.</p></section>
 <section><h2>If something goes wrong</h2>
  <ul><li><strong>The wheel turns hard or doesn't stop:</strong> pull the adapter. Don't hold the rim.</li>
  <li><strong>The wheel is dark after an install:</strong> hold its power button for one second.</li>
@@ -122,7 +122,7 @@ function buttons(){
  const s=last,w=s&&s.wheel,can=s&&!s.busy&&!s.problems.length&&$('read').checked&&!asking;
  const known=w&&(w.state==='update mode'||w.state==='running'&&w.program!=='something unknown');
  $('ours').disabled=!(can&&known);$('stock').disabled=!(can&&known&&!(w.state==='running'&&w.program==='stock'&&!w.unfinished));
- $('panelstock').disabled=!(can&&panelok(s));
+ $('chipsstock').disabled=$('radiostock').disabled=!(can&&panelok(s));
  const p=s&&s.pedals,here=p&&(p.state==='update mode'||p.state==='running'&&p.program!=='something unknown');
  const may=s&&!s.busy&&!s.problems.length&&!p.problems.length&&$('readpedals').checked&&!asking&&here;
  $('pedalsours').disabled=!may;$('pedalsstock').disabled=!(may&&!(p.state==='running'&&p.program==='stock'&&!p.unfinished))}
@@ -131,7 +131,7 @@ function show(s){
  $('wheel').textContent=s.busy?'Updating. Follow the other window':w.state==='running'?'The wheel runs '+(w.build||(w.program==='stock'?'stock '+w.version:w.program)):
   w.state==='update mode'?'The wheel is in update mode':w.state==='problem'?w.problem:'No wheel found. Connect it and switch it on';
  $('problems').replaceChildren(...s.problems.map(p=>{const l=document.createElement('li');l.textContent=p;return l}));
- $('covers').textContent=panelok(s)?'Installs our programs on the wheel\\'s main chip and its control panel, in one go. Afterwards the panel\\'s lights are green for a second at every start.':'Installs our program on the wheel\\'s main chip. Once the wheel runs it, press the same button again for the control panel.';
+ $('covers').textContent=panelok(s)?'Installs our programs on the wheel\\'s main chip, its control panel and its radio, in one go. Afterwards the panel\\'s lights are green for a second at every start.':'Installs our program on the wheel\\'s main chip. Once the wheel runs it, press the same button again for the control panel and the radio.';
  $('stockfile').hidden=!window.chooseStock||![...s.problems,...s.pedals.problems].some(t=>/stock/i.test(t));
  const p=s.pedals,there=p.state==='running'||p.state==='update mode';
  $('pedals').textContent=s.busy?'Follow the other window':p.state==='running'?'The pedals run '+(p.build||(p.program==='stock'?'stock '+p.version:p.program)):p.state==='update mode'?'The pedals are in update mode':
@@ -157,7 +157,7 @@ async function start(goal,part='wheel'){
  asking=false;buttons()}
 $('choose').onclick=async()=>{$('chosen').textContent=await chooseStock()};
 $('read').onchange=buttons;$('ours').onclick=()=>start('ours','all');$('stock').onclick=()=>start('stock');
-$('panelstock').onclick=()=>start('stock','panel');
+$('chipsstock').onclick=()=>start('stock','chips');$('radiostock').onclick=()=>start('stock','radio');
 $('readpedals').onchange=buttons;$('pedalsours').onclick=()=>start('ours','pedals');$('pedalsstock').onclick=()=>start('stock','pedals');
 buttons();refresh();
 </script></body></html>"""

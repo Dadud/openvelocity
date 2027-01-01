@@ -22,29 +22,30 @@ from openvelocity import installer, package  # noqa: E402
 README = """{version}, a private test release
 
 It can cost the wheel. There is no backup of its chips, and nobody has tried the rescue on a wheel
-whose program doesn't start. Don't pass this on: its USB number is for private tests only.
+whose program doesn't start. Don't pass this on: it shows the stock wheel's USB number, so games know the wheel. Keep the stock Tuner closed.
 
 1. Unpack the whole folder, then start OpenVelocity.exe. Nothing has to be installed.
    Windows may warn that it doesn't know the program, because it isn't signed. "More info" shows the button that runs it.
 2. Live shows your controls. It works with stock too, and sends nothing.
-3. Firmware installs OpenVelocity on the main chip and puts stock back.
+3. Firmware installs OpenVelocity and puts stock back. The first press does the main chip. Press it again once the
+   wheel runs ours: it then does the main chip, the control panel and the radio in one go.
    It needs USBPcap, and your own copy of the stock firmware {stock}:
    D:\\Projects\\velocityone-firmware is found by itself. Otherwise choose {file} on the Firmware page.
    The pedals have a part of their own there. Plug their USB cable into the computer, not the wheel.
-   Our pedals and panel programs have never run on the real parts. The pedals' way back needs {pedals}.
-   Do the wheel first, and the panel and the pedals one at a time, so you know which one a problem comes from.
+   Our pedals, panel and radio programs have never run on the real parts. The pedals' way back needs {pedals}.
+   If the rim or pedals go quiet after an install, press "Only on the radio" under Back to stock.
 4. Settings works once OpenVelocity runs on the wheel.
 
 After the install, hands off first, and stop at the first surprise:
   a. Dark wheel? Hold its power button for one second.
-  b. It centers itself once and stands still. The dash shows OPEN, 25% and 900.
+  b. It centers itself once and stands still. The dash shows OPEN, the force you chose and 900.
   c. Live says "Connected: OpenVelocity". If not within half a minute, put stock back.
   d. Steering, pedals, paddles and every button show in Live. Then the menu: hold SELECT, D-pad, A, B.
   e. Settings: change the brightness, save, and see the dash change.
-  f. One game at 25% force, both hands on the rim.
+  f. One game, both hands on the rim. Set force to 50% first: the wheel keeps the last setting, also after an install.
 
-What runs on the wheel: our program on the main chip, and on the control panel and the pedals if you install it
-there. The radio, rim and motor keep stock. Our programs for them are in the firmware file. The motor's is locked until someone qualified has
+What runs on the wheel: our program on the main chip, and on the control panel, radio and pedals once you install it
+there. The rim and motor keep stock. Our programs for them are in the firmware file. The motor's is locked until someone qualified has
 checked it on a test rig.
 
 If the wheel turns hard or doesn't stop, pull the adapter. Don't hold the rim.

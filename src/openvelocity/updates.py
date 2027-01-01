@@ -16,7 +16,7 @@ from typing import Protocol
 from . import cable, config, installer, inventory, package
 
 GOALS = ("ours", "stock")
-PARTS = {"wheel": "update.json", "panel": "update.json", "pedals": "pedals.json"}   # what can be updated, and the note the tool keeps for it
+PARTS = {"wheel": "update.json", "panel": "update.json", "radio": "update.json", "chips": "update.json", "pedals": "pedals.json"}   # what can be updated, and the note the tool keeps for it
 WINDOW = Path(__file__).with_name("update_window.py")
 
 
@@ -107,7 +107,7 @@ class Updates:
                 self._read = package.read(self.firmware.read_bytes())
                 if (installer.fingerprint(self._read.main) != installer.APPROVED["ours"]
                         or installer.fingerprint(self._read.parts["pedals.bin"]) != installer.PEDALS_APPROVED["ours"]
-                        or installer.fingerprint(self._read.parts["panel.bin"]) != installer.PANEL_APPROVED):
+                        or any(installer.fingerprint(self._read.parts[f"{n}.bin"]) != chip.approved() for n, chip in installer.CHIPS.items())):
                     self._read = None
                     raise UpdateProblem("This firmware file isn't the one this app was made for.")
             except (package.PackageError, installer.InstallError, OSError) as exc:
@@ -131,7 +131,7 @@ class Updates:
             found["progress"] = (self.notes / installer.PROGRESS).read_text(encoding="utf-8").splitlines()[-30:]
         except (OSError, ValueError):
             found["progress"] = []
-        for part in ("wheel", "pedals", "rim"):   # the panel has no USB of its own
+        for part in ("wheel", "pedals", "rim"):   # the panel and the radio have no USB of their own
             found[part] = {"state": "being updated"}
             if not found["busy"]:
                 try:
@@ -158,13 +158,13 @@ class Updates:
         raise UpdateProblem(f"{path.name} isn't one of the stock files this app knows.")
 
     def _next(self) -> str:
-        """Everything that can go on through the wheel's own cable. The panel's run writes the main program too, but only on a
+        """Everything that can go on through the wheel's own cable. The run for the radio and the panel writes the main program too, but only on a
         wheel that already runs ours (decision 0016), so a stock wheel takes two presses."""
         try:
             note = installer.Note.read(self.notes / PARTS["wheel"])
             if note:    # finish what was started
-                return "panel" if note.part == "panel" else "wheel"
-            return "panel" if self.look().program == installer.OURS else "wheel"
+                return note.part if installer.chips_of(note.part) else "wheel"
+            return "chips" if self.look().program == installer.OURS else "wheel"
         except installer.InstallError as exc:
             raise UpdateProblem(str(exc)) from exc
 

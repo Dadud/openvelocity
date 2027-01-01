@@ -13,3 +13,10 @@ Date: 2027-01-01 · Branch/PR: claude/project-thread-fp5up5 · Author: claude-ag
   `--fault "power cut"` with `ours panel-ours`.
 - The owner asked to skip tests on the wheel between versions and to do one big test before a public build.
 - Open: whether force is right on the real wheel, and what the stock Tuner does when it meets ours (keep it closed).
+
+Later the same day:
+
+- The app can write the radio too. "Install OpenVelocity" does the radio, the panel and the main chip in one run on a wheel that runs ours; each can go back to stock (EV-391,
+  [decision 0016](../decisions/0016-test-release-and-the-app.md)). The motor still has no way in.
+- Verified in simulation: steps `ours chips-ours radio-stock chips-stock stock`, and with `--fault "power cut"`. Not run on a real chip.
+- Open: whether our radio driver works on the real chip, and whether the loader can replace a radio program that doesn't.

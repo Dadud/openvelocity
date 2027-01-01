@@ -40,6 +40,7 @@ def page(tmp_path, monkeypatch):
     monkeypatch.setattr(installer, "APPROVED", {"stock": fingerprint(PACKAGE.data), "ours": fingerprint(PROGRAM)})
     monkeypatch.setattr(installer, "PEDALS_APPROVED", {"stock": fingerprint(b"stock pedals"), "ours": fingerprint(parts()["pedals.bin"])})
     monkeypatch.setattr(installer, "PANEL_APPROVED", fingerprint(parts()["panel.bin"]))
+    monkeypatch.setattr(installer, "RADIO_APPROVED", fingerprint(parts()["radio.bin"]))
     (tmp_path / "stock").mkdir()
     (tmp_path / "stock" / installer.PEDALS_FILE).write_bytes(b"stock pedals")
     (tmp_path / "stock" / installer.STOCK_FILE).write_bytes(PACKAGE.data)
@@ -59,7 +60,7 @@ def test_the_page_says_what_is_there_and_keeps_the_motor_locked(page):
     told = json.loads(body)
     assert status == 200 and told["wheel"]["program"] == STOCK and not told["problems"] and not told["busy"]
     assert {p["name"]: p["state"] for p in told["parts"]} == {
-        "main.bin": "can be installed", "panel.bin": "can be installed", "radio.bin": "not yet", "pedals.bin": "can be installed", "rim.bin": "not yet",
+        "main.bin": "can be installed", "panel.bin": "can be installed", "radio.bin": "can be installed", "pedals.bin": "can be installed", "rim.bin": "not yet",
         "motor.bin": "locked"}
 
 
@@ -306,11 +307,11 @@ def test_the_panel_has_its_own_part_and_uses_the_wheels_way_back(page, monkeypat
 
 
 def test_one_button_takes_every_chip_it_can(page):
-    """Ours on the wheel first. On a wheel that runs ours, the panel joins. An unfinished update is finished first."""
+    """Ours on the wheel first. On a wheel that runs ours, the panel and the radio join. An unfinished update is finished first."""
     made, window, _ = page
     assert made._next() == "wheel"
     made.look = lambda: Seen(RUNNING, installer.OURS, "0.1.4")
-    assert made._next() == "panel"
+    assert made._next() == "chips"
     made.notes.mkdir(exist_ok=True)
     installer.Note(installer.OURS, "a", "b").write(made.notes / updates.PARTS["wheel"])
     assert made._next() == "wheel"

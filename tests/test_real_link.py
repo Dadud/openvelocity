@@ -55,7 +55,7 @@ class FakeBus:
         if number in self.lose:
             return
         if self.device.feed(unfilled(report)) and number not in self.mute:
-            self.queue += [self.reply] + ([self.erased] if unfilled(report) in (boot_packet_erase(MAIN), boot_packet_erase(PANEL)) and self.erased else [])
+            self.queue += [self.reply] + ([self.erased] if unfilled(report) in [boot_packet_erase(t) for t in (RADIO, PANEL, MAIN)] and self.erased else [])
 
     def read(self, seconds):
         if self.queue:
@@ -402,7 +402,7 @@ PANEL_PROGRAM = (0x20002000).to_bytes(4, "little") + (0x08010101).to_bytes(4, "l
 
 def panel(bus, folder, action, **how):
     goal, said = real_link.GOALS[action], how.pop("said", [])
-    return run(RealLink(bus, **how), action, PROGRAM, PACKAGE, folder / "update.json", lambda _: sentence(goal, "panel"), said.append, PANEL_PROGRAM)
+    return run(RealLink(bus, **how), action, PROGRAM, PACKAGE, folder / "update.json", lambda _: sentence(goal, "panel"), said.append, {"panel": PANEL_PROGRAM})
 
 
 @pytest.fixture
@@ -444,7 +444,7 @@ def test_a_wheel_install_cannot_touch_the_panel_and_gets_out_of_an_unfinished_pa
     bus, said = ours_runs, []
     with pytest.raises(InstallError):
         Gate(safe_plan(PACKAGE, PACKAGE, (MAIN,)), (PANEL, MAIN))
-    for chips in ((MOTOR, MAIN), (RADIO, PANEL, MAIN)):
+    for chips in ((MOTOR, MAIN), (RADIO, MOTOR, PANEL, MAIN), (RADIO, PANEL, MAIN)):
         with pytest.raises(InstallError):
             Gate(stock_plan(PACKAGE), chips)
     bus.mute = set(range(3, 5000))
@@ -453,3 +453,29 @@ def test_a_wheel_install_cannot_touch_the_panel_and_gets_out_of_an_unfinished_pa
     bus.mute = set()
     assert go(bus, tmp_path, "stock", said=said) == 0
     assert "write the panel again" in "".join(said) and bus.device.flash[MAIN].startswith(PACKAGE.part(MAIN))
+
+
+RADIO_PROGRAM = (0x0040006F).to_bytes(4, "little") + bytes(range(256)) * 5
+
+
+def test_the_radio_and_panel_go_on_together_and_back_one_by_one(tmp_path, ours_runs, monkeypatch):
+    monkeypatch.setattr(installer, "RADIO_APPROVED", fingerprint(RADIO_PROGRAM))
+    flash, both = ours_runs.device.flash, {"panel": PANEL_PROGRAM, "radio": RADIO_PROGRAM}
+
+    def go_on(action, *names, part):
+        ours_runs.out.clear()
+        return run(RealLink(ours_runs, write=True), action, PROGRAM, PACKAGE, tmp_path / "update.json",
+                   lambda _: sentence(real_link.GOALS[action], part), lambda _: None, {n: both[n] for n in names})
+    motor = bytes(flash[MOTOR])
+    assert go_on("ours", "panel", "radio", part="chips") == 0
+    assert flash[RADIO].startswith(RADIO_PROGRAM) and flash[PANEL].startswith(PANEL_PROGRAM) and flash[MAIN].startswith(PROGRAM)
+    assert go_on("stock", "radio", part="radio") == 0
+    assert flash[RADIO].startswith(PACKAGE.part(RADIO)) and flash[PANEL].startswith(PANEL_PROGRAM)
+    assert go_on("stock", "panel", "radio", part="chips") == 0
+    assert flash[PANEL].startswith(PACKAGE.part(PANEL)) and flash[MAIN].startswith(PROGRAM)
+    assert bytes(flash[MOTOR]) == motor and MOTOR not in ours_runs.device.touched
+    monkeypatch.setattr(installer, "RADIO_APPROVED", "0" * 64)
+    with pytest.raises(InstallError, match="approved"):
+        go_on("ours", "radio", part="radio")
+    with pytest.raises(InstallError, match="Only the panel and the radio"):
+        installer.ChipsInstaller(RealLink(ours_runs, write=True), PACKAGE, PROGRAM, tmp_path / "n", chips={"motor": RADIO_PROGRAM})

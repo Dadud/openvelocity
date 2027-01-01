@@ -26,7 +26,7 @@ MOST = 32 * 1024 * 1024
 PARTS = {  # name: where it goes, and how far it is
     "main.bin": ("main chip", "can be installed, with the owner's yes each time (decision 0012)"),
     "panel.bin": ("panel chip", "can be installed from the app. Never run on a real panel. The wheel works with stock's too"),
-    "radio.bin": ("radio chip", "not installed yet: in simulation only. The wheel works with stock's"),
+    "radio.bin": ("radio chip", "can be installed from the app. Never run on a real chip. The wheel works with stock's too"),
     "pedals.bin": ("pedals, over their own USB plug", "can be installed from the app. Never run on real pedals. The wheel works with stock's too"),
     "rim.bin": ("rim", "not installed yet: in simulation only, and it needs a way in (docs/firmware/rim.md)"),
     "motor.bin": ("motor chip", "LOCKED: no tool installs it until the motor's safety gate is met (docs/safety.md)"),
@@ -59,7 +59,7 @@ CHIPS = [name for name in PARTS if name.endswith(".bin")]
 def overview(package: Package) -> list[dict]:
     """For the app's page: what is in it, and which parts can go on a wheel today."""
     return [{"name": name, "place": PARTS[name][0], "bytes": len(package.parts[name]),
-             "state": "can be installed" if name in ("main.bin", "panel.bin", "pedals.bin") else "locked" if name == "motor.bin" else "not yet"}
+             "state": "can be installed" if name in ("main.bin", "panel.bin", "radio.bin", "pedals.bin") else "locked" if name == "motor.bin" else "not yet"}
             for name in CHIPS]
 
 
@@ -111,12 +111,12 @@ def main_program(path: Path) -> bytes:
     return read(data).main if data[:2] == b"PK" else data
 
 
-def panel_program(path: Path) -> bytes:
-    """The control panel's program. Only out of a package, because it goes on together with the main program."""
+def chip_program(path: Path, name: str) -> bytes:
+    """The control panel's or the radio's program. Only out of a package, because it goes on together with the main program."""
     data = path.read_bytes()
     if data[:2] != b"PK":
-        raise PackageError("the panel's program is only taken out of a firmware file")
-    return read(data).parts["panel.bin"]
+        raise PackageError("this chip's program is only taken out of a firmware file")
+    return read(data).parts[f"{name}.bin"]
 
 
 def pedals_program(path: Path) -> bytes:

@@ -8,7 +8,7 @@ plays an install and a return to stock, with a fault in the middle of each if as
 
 How it stays safe:
 - Nothing starts without a checked copy of the wheel's own stock version, the way back.
-- Only the main chip is written. The motor, radio and panel packets are refused twice.
+- The main chip is written, and the radio and panel only when asked for. The motor's packets are refused twice.
 - A note on disk says what was going on, so a power cut or a computer crash can be picked up.
 - Settings are saved on this computer before our firmware is replaced, and put back when it returns.
 - When a reply is missing it never sends "finish". It starts over from the erase, because a block
@@ -24,11 +24,11 @@ import os
 from pathlib import Path
 import sys
 import tempfile
-from typing import Callable, Protocol
+from typing import Callable, Iterable, Protocol
 
 from . import config, fwpatch, identity, inventory, settings
-from .updater_sim import (BLOCK_DATA, ENTER_BOOT_PACKET, FINISH_PACKET, MAIN, PANEL, SLOTS, BootDevice, Loader, PackageError, SimulationError,
-                          StockPackage, boot_packet_block, boot_packet_erase, check_packets, safe_plan, with_main, with_panel)
+from .updater_sim import (BLOCK_DATA, ENTER_BOOT_PACKET, FINISH_PACKET, MAIN, PANEL, RADIO, SLOTS, BootDevice, Loader, PackageError, SimulationError,
+                          StockPackage, boot_packet_block, boot_packet_erase, check_packets, safe_plan, with_main, with_panel, with_radio)
 
 
 def fingerprint(data: bytes) -> str:
@@ -52,6 +52,7 @@ PEDALS_APPROVED = {
     "ours": "40ad8fdb791e1d5f43d6aa17cc95becfe5ef7b3f860631c152f171b73eb1669c",      # docs/firmware/own-pedals.md
 }
 PANEL_APPROVED = "cacb54d6657af61220c38a59c48e1f230eea475e140269b80a1d1cf2c4558a0e"     # ours, docs/every-chip.md
+RADIO_APPROVED = "201c6c173a4f351f247c8fa1641936e3839ee766e6ceab7787f6e7cb02445f2a"     # ours, docs/firmware/own-radio.md
 """The only files that may go to a real wheel. A new build needs its rehearsal, and then a new line here."""
 
 STOCK, OURS, UNKNOWN = "stock", "OpenVelocity", "something unknown"
@@ -339,8 +340,9 @@ class Installer:
                                    "is unknown. Put stock back with the stock Tuner first.")
             if note.stock != fingerprint(self.stock.data):
                 raise InstallError("The last update used another stock version. Use that one again.")
-            if note.part == "panel" != self.chip:  # never a reason to stop: this may be the way out
-                self.say("The last update was for the panel and didn't finish. Afterwards, write the panel again.")
+            left = [name for name in chips_of(note.part) if name not in chips_of(self.chip)]
+            if left:  # never a reason to stop: this may be the way out
+                self.say(f"The last update was for the {' and '.join(left)} and didn't finish. Afterwards, write the {' and '.join(left)} again.")
             self.say("Picking up an unfinished update.")
             return True
         if seen.program == UNKNOWN or seen.version != self.stock_version:
@@ -431,27 +433,32 @@ class Installer:
         self.say(f"Done. The {self.thing} runs {seen.build or goal}.{self.look_at[goal]}")
 
 
-class PanelInstaller(Installer):
-    """The control panel's program, through the wheel's own update mode. The main chip gets our program again after it, as in
-    every update the wheel has seen: nobody knows what its loader does when only the panel is named."""
+class ChipsInstaller(Installer):
+    """The control panel's and the radio's programs, through the wheel's own update mode. The main chip gets our program again after
+    them, as in every update the wheel has seen: nobody knows what its loader does when only another chip is named."""
 
-    chip = "panel"
-    warning = ("This erases the control panel's program and writes {goal}, and then writes our main program again. It can cost the "
-               "panel or the wheel: there is no backup of their chips.\nLeave the adapter and USB plugged in until it says Done.")
-    look_at = {OURS: " Switch it off and on: the panel's lights are green for a second if our panel program runs. Then try its buttons.",
-               STOCK: " The panel should have stock again. Try its buttons."}
-    no_answers = ("The wheel never answered, so this tool can't tell whether anything arrives, and stopped. The panel's old program may "
-                  "already be erased. Don't try again: put stock back with the stock Tuner, which writes the panel too.")
+    no_answers = ("The wheel never answered, so this tool can't tell whether anything arrives, and stopped. Some old programs may "
+                  "already be erased. Don't try again: put stock back with the stock Tuner, which writes every chip.")
 
     def __init__(self, link: Link, stock: StockPackage, program: bytes, note: Path, say: Callable[[str], None] = lambda text: None,
-                 *, panel: bytes):
+                 *, chips: dict[str, bytes]):
         super().__init__(link, stock, program, note, say)
-        if not link.simulated and fingerprint(panel) != PANEL_APPROVED:
-            raise InstallError("This isn't the panel program that was approved for a real wheel.")
-        check_panel(panel)
-        ours = self.packages[OURS]
-        self.packages = {STOCK: ours, OURS: with_panel(ours, panel)}
-        self.plans = {goal: safe_plan(package, stock, (PANEL, MAIN)) for goal, package in self.packages.items()}
+        if not chips or set(chips) - set(CHIPS):
+            raise InstallError("Only the panel and the radio can be written together with the main chip.")
+        whole = ours = self.packages[OURS]
+        for name, data in chips.items():
+            if not link.simulated and fingerprint(data) != CHIPS[name].approved():
+                raise InstallError(f"This isn't the {name} program that was approved for a real wheel.")
+            whole = CHIPS[name].put(whole, CHIPS[name].check(data))
+        self.chip = part_of(chips)
+        names = " and ".join(name for name in CHIPS if name in chips)
+        self.warning = (f"This erases the programs of the {names} and writes {{goal}} there, and then writes our main program again. It can cost "
+                        "the wheel: there is no backup of its chips.\nLeave the adapter and USB plugged in until it says Done.")
+        self.look_at = {OURS: " Switch it off and on." + "".join(CHIPS[n].look_at for n in CHIPS if n in chips),
+                        STOCK: f" The {names} should have stock again. Try the buttons."}
+        self.packages = {STOCK: ours, OURS: whole}
+        tags = [CHIPS[name].tag for name in CHIPS if name in chips] + [MAIN]
+        self.plans = {goal: safe_plan(package, stock, tags) for goal, package in self.packages.items()}
 
     def _shows(self, goal: str) -> str:
         return OURS
@@ -460,7 +467,7 @@ class PanelInstaller(Installer):
         super()._ready(goal)
         seen = self.link.look()
         if seen.state == RUNNING and seen.program != OURS:
-            raise InstallError("The wheel has to run OpenVelocity before its panel can be changed.")
+            raise InstallError("The wheel has to run OpenVelocity before its other chips can be changed.")
         return True
 
 
@@ -470,6 +477,39 @@ def check_panel(program: bytes) -> bytes:
     if not 0x200 <= len(program) <= SLOTS[PANEL] or not 0x20000000 < stack <= 0x20010000 or not START < start < START + len(program):
         raise InstallError("This isn't a program for the control panel.")
     return program
+
+
+def check_radio(program: bytes) -> bytes:
+    """Could this be the radio's program? It starts at 0 with a RISC-V jump, as stock's does. The fingerprint is what counts."""
+    if not 0x200 <= len(program) <= SLOTS[RADIO] or program[0] & 0x7F != 0x6F:
+        raise InstallError("This isn't a program for the radio.")
+    return program
+
+
+@dataclass(frozen=True)
+class OtherChip:
+    tag: int
+    check: Callable[[bytes], bytes]
+    put: Callable[[StockPackage, bytes], StockPackage]
+    approved: Callable[[], str]
+    look_at: str
+
+
+CHIPS = {  # in the order the stock Tuner writes them. Never the motor
+    "radio": OtherChip(RADIO, check_radio, with_radio, lambda: RADIO_APPROVED,
+                       " If the rim's buttons do nothing after half a minute, put stock back on the radio."),
+    "panel": OtherChip(PANEL, check_panel, with_panel, lambda: PANEL_APPROVED,
+                       " The panel's lights are green for a second if our panel program runs. Then try its buttons."),
+}
+
+
+def part_of(chips: Iterable[str]) -> str:
+    """What a run is called on the command line and in its note."""
+    return "chips" if set(chips) == set(CHIPS) else next(iter(chips))
+
+
+def chips_of(part: str) -> tuple[str, ...]:
+    return tuple(CHIPS) if part == "chips" else (part,) if part in CHIPS else ()
 
 
 def pedals_plan(program: bytes) -> list[bytes]:

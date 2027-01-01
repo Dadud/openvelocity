@@ -32,7 +32,7 @@ ENTER_BOOT_PACKET = bytes((0x67, 0x64))
 FINISH_PACKET = bytes((1, 0x83, 0))
 
 RADIO, MOTOR, PANEL, MAIN = 0xC0, 0xA0, 0xB0, 0x80
-OUR_TAGS = (PANEL, MAIN)  # the only chips an OpenVelocity update may write
+OUR_TAGS = (RADIO, PANEL, MAIN)  # the only chips an OpenVelocity update may write
 # Erased by the stock program when it enters update mode in console mode, as offsets in the main
 # program. PC mode erases nothing (EV-164).
 ENTRY_WIPE = (0x20000, 0x27000)
@@ -151,6 +151,13 @@ def with_panel(package: StockPackage, program: bytes) -> StockPackage:
     return StockPackage(data[:0x39000] + program.ljust(SLOTS[PANEL], b"\xff") + data[0x42000:], package.variant)
 
 
+def with_radio(package: StockPackage, program: bytes) -> StockPackage:
+    """The same package with another radio program."""
+    if len(program) > SLOTS[RADIO]:
+        raise PackageError("the radio program does not fit its slot")
+    return StockPackage(program.ljust(SLOTS[RADIO], b"\xff") + package.data[SLOTS[RADIO]:], package.variant)
+
+
 def _packets(package: StockPackage, tags: Iterable[int], first_block_last: bool = False) -> Iterator[bytes]:
     for tag in tags:
         data = package.part(tag)
@@ -170,7 +177,7 @@ def stock_plan(package: StockPackage) -> list[bytes]:
 
 def safe_plan(package: StockPackage, installed: StockPackage, tags: Iterable[int], *,
               first_block_last: bool = False) -> list[bytes]:
-    """Packets for one of our updates: panel and main chip only, never the motor or radio.
+    """Packets for one of our updates: radio, panel and main chip only, in that order, never the motor.
 
     `first_block_last` keeps an unfinished program from ever looking startable. It only works if
     the loader goes by block numbers, which nobody has seen the base loader do. The default is the
@@ -178,7 +185,9 @@ def safe_plan(package: StockPackage, installed: StockPackage, tags: Iterable[int
     """
     tags = tuple(tags)
     if any(tag not in OUR_TAGS for tag in tags) or len(set(tags)) != len(tags):
-        raise PackageError("only the panel and the main chip may be written, once each")
+        raise PackageError("only the radio, the panel and the main chip may be written, once each")
+    if list(tags) != [tag for tag in TAGS if tag in tags]:
+        raise PackageError("the chips go in the order the stock Tuner uses")
     if not tags or tags[-1] != MAIN:
         raise PackageError("the main chip must be rewritten, and last")
     if package.variant != installed.variant:
@@ -192,7 +201,7 @@ def safe_plan(package: StockPackage, installed: StockPackage, tags: Iterable[int
 
 
 def check_packets(packets: Iterable[bytes]) -> None:
-    """Last check before a transport: refuse anything but our two chips' packets."""
+    """Last check before a transport: refuse anything but our three chips' packets."""
     allowed = {FINISH_PACKET, *(boot_packet_erase(tag) for tag in OUR_TAGS)}
     for packet in packets:
         block = (len(packet) == 64 and packet[0] == 1 and packet[1] in OUR_TAGS

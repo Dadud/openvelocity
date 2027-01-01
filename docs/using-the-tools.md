@@ -25,7 +25,7 @@ It is a program of its own, without a browser ([decision 0017](decisions/0017-a-
 |---|---|
 | Live | Controls and versions, with stock and with ours. Finds the wheel again after it was unplugged or changed |
 | Settings | Changes our firmware's settings on the wheel. With stock on it, the page says so and sends nothing |
-| Firmware | Installs our main, panel and pedals programs, or puts stock back. Opens a window of its own that asks for a typed sentence |
+| Firmware | Installs our main, panel, radio and pedals programs, or puts stock back. Opens a window of its own that asks for a typed sentence |
 
 An update needs USBPcap and your own copy of the stock file. [The install guide](install-guide.md#steps-2-to-4-our-tool-go-for-each) says what to check afterwards.
 

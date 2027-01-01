@@ -33,13 +33,27 @@ Why not the panel, radio and pedals yet: our main program has not been seen on U
 |---|---|
 | Our main program first | Refused unless the wheel runs OpenVelocity. So a fault after this can only come from the panel |
 | The main program goes on again with it | Every update the wheel has seen ended with the main chip. What its loader does when only the panel is named, nobody knows |
-| Same connection, wider gate only when asked | The gate takes the main chip, or the panel and then the main chip. The second only after the panel was chosen. Radio and motor stay refused |
+| Same connection, wider gate only when asked | The gate takes the main chip, or the radio, the panel or both and then the main chip. The others only after they were chosen. The motor stays refused |
 | Approved files only | `installer.PANEL_APPROVED`, the approved main program, and the owner's stock file |
 | A sentence of its own | "write OpenVelocity to my panel" |
 | A person can see that it worked | Nothing the panel sends tells stock's program and ours apart, so ours lights the panel green for the first second (EV-385) |
 | A panel that never answers can't hold the wheel back | "Install OpenVelocity" and "Put stock back" for the wheel write the main chip alone, also after an unfinished panel update. The stock Tuner writes every chip |
 
-The radio and rim still have no connection.
+## The radio, and everything at once
+
+Since 2027-01-01 the radio can be written too. The owner asked for it: "make it flash all the chips it can". "Install OpenVelocity" now puts ours on the radio, the panel and the main chip in one run,
+in the order the stock Tuner uses. The rules are the panel's, and these:
+
+| Rule | How it is kept |
+|---|---|
+| Our radio driver has never met a real chip (A-55) | The page and the window say so. If it doesn't work, the rim, pedals and panel go quiet. The wheel's own USB doesn't need the radio, so stock can still be put back |
+| Each chip can go back by itself | "Only on the radio" puts stock on the radio and leaves the rest. So a fault can be tracked down after one big install |
+| The motor stays out | The plan, the gate and `installer.CHIPS` have no way to name it |
+| Approved files only | `installer.RADIO_APPROVED` |
+
+One risk is open: that the loader can replace a radio program that doesn't work is inferred, not seen ([our radio program](../firmware/own-radio.md)).
+
+The rim still has no connection.
 
 ## Updates from the app
 
