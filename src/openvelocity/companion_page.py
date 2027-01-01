@@ -29,6 +29,7 @@ HOME_HTML = """<!doctype html>
 """ + _NAV + """
 <h1 id="wheel" role="status">Looking for the wheel…</h1>
 <section><h2>Live controls</h2><div id="axes"></div><div id="pressed"></div></section>
+<section id="forcebox" hidden><h2>Force from the game</h2><p id="force"></p></section>
 <section><h2>Versions</h2><dl id="versions"></dl></section>
 <section><h2>Changes made on the wheel</h2><ul id="changes"></ul></section>
 </main>
@@ -61,7 +62,11 @@ async function versions(){
   const out=[];for(const [k,name] of [['base','Base'],['display','Screen'],['pedals','Pedals'],['shifter','Shifter']])if(b.versions[k]){
    const t=document.createElement('dt'),d=document.createElement('dd');t.textContent=name;d.textContent=b.versions[k];out.push(t,d)}
   $('versions').replaceChildren(...out)}catch(e){}}
-tick();
+async function force(){
+ if(connected)try{const f=(await (await fetch('/api/force')).json()).force;$('forcebox').hidden=!f||!f.kind;
+  if(f)$('force').textContent='Strongest push in the last second: '+f.level+'% of what a game can ask for. Direction '+f.direction+'°, strength of the effect '+f.gain+'%, overall '+f.overall+'%.'}catch(e){}
+ setTimeout(force,1000)}
+tick();force();
 </script></body></html>"""
 
 FIRMWARE_HTML = """<!doctype html>
@@ -76,20 +81,21 @@ FIRMWARE_HTML = """<!doctype html>
 <h1 id="wheel" role="status">Looking for the wheel…</h1>
 <ul class="problems" id="problems"></ul>
 <p id="stockfile" hidden><button id="choose">Choose the stock firmware files…</button> <span id="chosen" role="status"></span></p>
-<section class="warn"><h2>1. The wheel itself</h2>
- <p>This is for the wheel's main program only. The control panel and the pedals each have a box of their own below. It erases that program and writes another. <strong>It can cost the wheel.</strong> There is no backup of its chips, and nobody has tried the rescue on a wheel whose program doesn't start.</p>
+<section class="warn"><h2>Wheel and control panel</h2>
+ <p id="covers"></p>
+ <p>This erases programs and writes others. <strong>It can cost the wheel or the panel.</strong> Our panel program has never run on a real panel. There is no backup of its chips, and nobody has tried the rescue on a wheel whose program doesn't start.</p>
  <ul><li>Rim on, hands off, nothing within its reach.</li><li>Adapter firmly in. USB cable straight into the PC, no hub.</li><li>Close the stock Tuner, also in the tray, and games and Steam.</li></ul>
  <label><input type="checkbox" id="read"> I've read this.</label>
- <div class="bar"><button class="main" id="ours">Install OpenVelocity on the wheel</button><button id="stock">Put stock back on the wheel</button></div>
+ <div class="bar"><button class="main" id="ours">Install OpenVelocity</button></div>
  <p class="note">Windows asks for permission first. Then a window opens that tells you what to type. Nothing is written before that.</p>
  <p id="message" role="status"></p>
 </section>
-<section class="warn" id="panelwork" hidden><h2>2. The control panel</h2>
- <p>Our panel program has never run on a real panel. <strong>It can cost the panel.</strong> This also writes our main program again. Afterwards the panel's lights are green for a second at every start. That is how you see it is ours. Going back to stock? Do the panel first, then the wheel.</p>
- <label><input type="checkbox" id="readpanel"> I've read this, and the wheel works well with our main program.</label>
- <div class="bar"><button class="main" id="panelours">Install OpenVelocity on the panel</button><button id="panelstock">Put stock back on the panel</button></div>
+<section class="warn"><h2>Back to stock</h2>
+ <p>Tick the box above first. If our program is on the control panel, put stock back there before the wheel.</p>
+ <div class="bar" id="panelwork"><button id="panelstock">1. Put stock back on the panel</button></div>
+ <div class="bar"><button id="stock">2. Put stock back on the wheel</button></div>
 </section>
-<section class="warn"><h2>3. The pedals</h2>
+<section class="warn"><h2>Pedals</h2>
  <p id="pedals" role="status"></p>
  <ul class="problems" id="pedalproblems"></ul>
  <div id="pedalwork"><p>Our pedals program has never run on real pedals. <strong>It can cost them.</strong> If this computer can't reach it within a minute, it goes back to update mode by itself.</p>
@@ -100,7 +106,7 @@ FIRMWARE_HTML = """<!doctype html>
 <section id="happened" hidden><h2>What happened</h2><pre id="progress"></pre></section>
 <section><h2>In this firmware file</h2><p id="version"></p>
  <table><thead><tr><th scope="col">Part</th><th scope="col">Size</th><th scope="col">On your wheel</th></tr></thead><tbody id="parts"></tbody></table>
- <p class="note">All of it is our own code. The other chips keep stock for now, and work with our main program. The motor program is locked: it may not drive a real motor before someone qualified has checked it on a test rig.</p></section>
+ <p class="note">All of it is our own code. The pedals are done with their own cable, in the box above. The radio and the rim keep stock for now, and work with our programs. The motor program is locked: it may not drive a real motor before someone qualified has checked it on a test rig.</p></section>
 <section><h2>If something goes wrong</h2>
  <ul><li><strong>The wheel turns hard or doesn't stop:</strong> pull the adapter. Don't hold the rim.</li>
  <li><strong>The wheel is dark after an install:</strong> hold its power button for one second.</li>
@@ -111,12 +117,12 @@ FIRMWARE_HTML = """<!doctype html>
 """ + _HERE + """const $=id=>document.getElementById(id);
 const STATES={'can be installed':'Can be installed','not yet':'Stays stock for now','locked':'Locked, stays stock'};
 let last=null,asking=false;
-const can0=s=>s&&!s.busy&&!s.problems.length&&!asking,panelok=s=>s.wheel.state==='running'&&s.wheel.program==='OpenVelocity'||s.wheel.state==='update mode'&&s.wheel.unfinished;
+const panelok=s=>s.wheel.state==='running'&&s.wheel.program==='OpenVelocity'||s.wheel.state==='update mode'&&s.wheel.unfinished;
 function buttons(){
  const s=last,w=s&&s.wheel,can=s&&!s.busy&&!s.problems.length&&$('read').checked&&!asking;
  const known=w&&(w.state==='update mode'||w.state==='running'&&w.program!=='something unknown');
  $('ours').disabled=!(can&&known);$('stock').disabled=!(can&&known&&!(w.state==='running'&&w.program==='stock'&&!w.unfinished));
- $('panelours').disabled=$('panelstock').disabled=!(can0(s)&&$('readpanel').checked&&panelok(s));
+ $('panelstock').disabled=!(can&&panelok(s));
  const p=s&&s.pedals,here=p&&(p.state==='update mode'||p.state==='running'&&p.program!=='something unknown');
  const may=s&&!s.busy&&!s.problems.length&&!p.problems.length&&$('readpedals').checked&&!asking&&here;
  $('pedalsours').disabled=!may;$('pedalsstock').disabled=!(may&&!(p.state==='running'&&p.program==='stock'&&!p.unfinished))}
@@ -125,7 +131,7 @@ function show(s){
  $('wheel').textContent=s.busy?'Updating. Follow the other window':w.state==='running'?'The wheel runs '+(w.build||(w.program==='stock'?'stock '+w.version:w.program)):
   w.state==='update mode'?'The wheel is in update mode':w.state==='problem'?w.problem:'No wheel found. Connect it and switch it on';
  $('problems').replaceChildren(...s.problems.map(p=>{const l=document.createElement('li');l.textContent=p;return l}));
- $('panelwork').hidden=s.busy||!panelok(s);
+ $('covers').textContent=panelok(s)?'Installs our programs on the wheel\\'s main chip and its control panel, in one go. Afterwards the panel\\'s lights are green for a second at every start.':'Installs our program on the wheel\\'s main chip. Once the wheel runs it, press the same button again for the control panel.';
  $('stockfile').hidden=!window.chooseStock||![...s.problems,...s.pedals.problems].some(t=>/stock/i.test(t));
  const p=s.pedals,there=p.state==='running'||p.state==='update mode';
  $('pedals').textContent=s.busy?'Follow the other window':p.state==='running'?'The pedals run '+(p.build||(p.program==='stock'?'stock '+p.version:p.program)):p.state==='update mode'?'The pedals are in update mode':
@@ -150,8 +156,8 @@ async function start(goal,part='wheel'){
  }catch(e){$('message').className='bad';$('message').textContent='The app does not answer.'}
  asking=false;buttons()}
 $('choose').onclick=async()=>{$('chosen').textContent=await chooseStock()};
-$('read').onchange=buttons;$('ours').onclick=()=>start('ours');$('stock').onclick=()=>start('stock');
-$('readpanel').onchange=buttons;$('panelours').onclick=()=>start('ours','panel');$('panelstock').onclick=()=>start('stock','panel');
+$('read').onchange=buttons;$('ours').onclick=()=>start('ours','all');$('stock').onclick=()=>start('stock');
+$('panelstock').onclick=()=>start('stock','panel');
 $('readpedals').onchange=buttons;$('pedalsours').onclick=()=>start('ours','pedals');$('pedalsstock').onclick=()=>start('stock','pedals');
 buttons();refresh();
 </script></body></html>"""
@@ -186,10 +192,6 @@ SETTINGS_HTML = """<!doctype html>
 """ + _NAV + """
 <h1>Wheel settings</h1>
 <div id="where">Loading…</div>
-<section id="beamng" hidden><h2>BeamNG.drive</h2>
- <p class="note" id="beamnow"></p>
- <div class="bar"><button id="beamset">Set up BeamNG</button><span id="beamsaid" role="status"></span></div>
-</section>
 <div id="all" hidden>
 <section><h2>Profile</h2>
  <div class="bar" id="tabs"></div>
@@ -362,16 +364,6 @@ $('file').onchange=async()=>{
   if(got.status!==200)throw Error(got.body.error);
   draft=got.body.settings;draw();say('Filled in from the file. Look it over, then save.')
  }catch(e){say('Not imported: '+e.message,true)}};
-async function beam(){
- try{const b=(await ask('/api/beamng')).body;$('beamng').hidden=!b.found;
-  $('beamnow').textContent=b.ready?'BeamNG has binds and a force strength for this wheel.':'BeamNG does not know this firmware yet. This gives it the same binds and force strength it uses for the stock wheel. Buttons you bound yourself stay. Close BeamNG first.';
-  $('beamset').textContent=b.ready?'Set up again':'Set up BeamNG'}catch(e){}}
-$('beamset').onclick=async()=>{
- $('beamset').disabled=true;
- try{const got=await ask('/api/beamng',{});$('beamsaid').className=got.status===200?'':'bad';$('beamsaid').textContent=got.body.message||got.body.error}
- catch(e){$('beamsaid').className='bad';$('beamsaid').textContent='The app does not answer.'}
- $('beamset').disabled=false;beam()};
-beam();
 addEventListener('beforeunload',e=>{if(draft&&dirty())e.preventDefault()});
 refresh();setInterval(refresh,1000);
 </script></body></html>"""

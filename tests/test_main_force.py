@@ -669,3 +669,27 @@ def test_stock_motor_ends_up_with_the_same_effects(ready, stock_motor):  # noqa:
         rig.send(b"\x0b\xff").run(30)
         theirs.call(0x0800CD68, b"\x0b\xff")
         assert ours.slots() == theirs.slots() == [(False, bytes(59))] * 15
+
+
+def test_the_app_can_see_what_the_game_asks_for(rig):
+    """For tracing a weak force (EV-388): the strongest push since the last look, and how the effect was described."""
+    from openvelocity.identity import game_force
+
+    def seen():
+        return game_force(rig.b.request(0xA1, 1, 0x0350, 0, 33))
+    assert seen()["level"] == 0
+    slot, _ = rig.create()
+    rig.send(bytes([13, 128]), set_effect(slot, gain=51, direction=64), constant(slot, 2000)).run()
+    rig.send(constant(slot, -6300)).run()
+    rig.send(constant(slot, 100)).run()
+    assert seen() == {"kind": 1, "axes": 4, "direction": 90, "gain": 20, "overall": 50, "level": 63}
+    assert seen()["level"] == 0, "a look starts the next one from nothing"
+
+
+def test_a_direction_is_described_as_in_stock(ready):  # noqa: F811
+    """One byte for a full turn of 36000, without a unit. With degrees as its unit the force was very weak on Windows (EV-388)."""
+    d = ready.request(0x81, 6, 0x2200, 0, 4096)
+    at = d.index(bytes([0x0B, 1, 0, 0x0A, 0, 0x0B, 2, 0, 0x0A, 0]))
+    until = d.index(bytes([0x91, 2]), at)
+    assert d[at:until] == bytes([0x0B, 1, 0, 0x0A, 0, 0x0B, 2, 0, 0x0A, 0, 0x65, 0, 0x55, 0xFE, 0x15, 0, 0x26, 0xFF, 0, 0x35, 0,
+                                 0x47, 0xA0, 0x8C, 0, 0, 0x75, 8, 0x95, 2])

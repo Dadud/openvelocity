@@ -7,7 +7,7 @@ from __future__ import annotations
 import threading
 from typing import Protocol
 
-from .identity import Firmware, Usb, recognise
+from .identity import STOCK_LOOK, Firmware, Usb, game_force, recognise
 from .settings import Settings, SettingsError, decode
 
 
@@ -38,10 +38,10 @@ class SimulatedWheel:
         self._data = (settings or Settings()).encode()
 
     def usb(self) -> Usb:
-        return Usb(0x1209, 0x0001, 0x0013, 1, 4, 57, 64, 113)
+        return Usb(*STOCK_LOOK, 0x0014, 1, 4, 57, 64, 113)
 
     def identity(self) -> bytes:
-        return Firmware((0, 1, 3), test_build=True).encode()
+        return Firmware((0, 1, 4), test_build=True).encode()
 
     def read(self) -> bytes:
         return self._data
@@ -77,6 +77,11 @@ class SettingsStore:
 
     def _firmware(self) -> Firmware:
         return recognise(self._link.usb(), self._link.identity)
+
+    def force(self) -> dict | None:
+        with self._lock:
+            self._firmware()
+            return game_force(self._link.identity())
 
     def load(self) -> tuple[Firmware, Settings]:
         with self._lock:

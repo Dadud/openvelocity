@@ -143,6 +143,9 @@ static u8 motor_rx[256], radio_rx[256], motor_tx[FORCE_FRAME], rim_tx[20];
 static u8 motor_start, radio_start;
 static u8 status[30], status_ok;   /* last good frame from the motor chip */
 static u8 rim[21], pedals[12], panel[10], accessories[10];
+/* Stock forgets the rim after 15 settings without a word from it. */
+#define RIM_GONE_MS 300u
+
 static u32 status_time, rim_time, pedals_time, panel_time, accessories_time;
 
 static u32 sum16(const u8 *bytes, u32 length)
@@ -484,7 +487,7 @@ static void motor_settings(void)
     motor_tx[9] = (u8)level[1];
     motor_tx[10] = (u8)level[2];
     motor_tx[8] = p->smoothing;
-    motor_tx[15] = aligned_ms < 300u; /* stock marks its first 15 settings */
+    motor_tx[15] = now_ms - rim_time < RIM_GONE_MS; /* a rim is there. Without one the motor program damps less (EV-389) */
     sum = sum16(motor_tx, 16);
     motor_tx[16] = (u8)sum;
     motor_tx[17] = (u8)(sum >> 8);

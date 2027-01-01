@@ -19,7 +19,6 @@ from . import identity, monitor, wheel
 from . import race_reports
 from . import settings as fmt
 from .companion_page import FIRMWARE_HTML, HOME_HTML, SETTINGS_HTML
-from .games import BeamNG, GameProblem
 from .open_wheel import SettingsChanged, SettingsNotSaved, SettingsStore
 from .updates import UpdateProblem, Updates
 
@@ -184,8 +183,7 @@ class Companion:
 
     def __init__(self, latest: Latest, info_fn, health_fn,
                  dash_png: Path | None = None, settings: SettingsStore | None = None,
-                 updates: Updates | None = None, beamng: BeamNG | None = None):
-        self.beamng = beamng
+                 updates: Updates | None = None):
         self.latest = latest
         self.info_fn = info_fn
         self.health_fn = health_fn
@@ -206,8 +204,8 @@ class Companion:
             return _reply(200, **self.updates.state())
         if path == "/api/settings":
             return self._settings()
-        if path == "/api/beamng":
-            return _reply(200, **(self.beamng.state() if self.beamng else {"found": False, "ready": False}))
+        if path == "/api/force":
+            return _reply(200, **self._force())
         if path == "/api/state":
             return 200, "application/json", json.dumps(self.latest.snapshot()).encode()
         if path == "/api/info":
@@ -223,6 +221,15 @@ class Companion:
                 return 200, "image/png", Path(self.dash_png).read_bytes()
             return 404, "application/json", b'{"error": "no dash preview built"}'
         return 404, "application/json", b'{"error": "not found"}'
+
+    def _force(self) -> dict:
+        """What a game last asked of our firmware, or nothing."""
+        if self.settings is None or self.updates and self.updates.busy:
+            return {"force": None}
+        try:
+            return {"force": self.settings.force()}
+        except (identity.NotOurs, fmt.SettingsError, OSError):
+            return {"force": None}
 
     def _settings(self) -> tuple[int, str, bytes]:
         if self.settings is None:
@@ -243,7 +250,7 @@ class Companion:
                                "game_buttons": fmt.GAME_BUTTONS, "binds": fmt.BINDS})
 
     def post(self, path: str, body: bytes) -> tuple[int, str, bytes]:
-        if path not in ("/api/settings", "/api/settings/check", "/api/firmware", "/api/beamng"):
+        if path not in ("/api/settings", "/api/settings/check", "/api/firmware"):
             return _reply(404, error="not found")
         try:
             data = json.loads(body)
@@ -251,11 +258,6 @@ class Companion:
             return _reply(400, error="not JSON")
         if not isinstance(data, dict):
             return _reply(400, error="expected an object")
-        if path == "/api/beamng":
-            try:
-                return _reply(200, message=self.beamng.set_up()) if self.beamng else _reply(503, error="BeamNG wasn't found.")
-            except GameProblem as exc:
-                return _reply(409, error=str(exc))
         if path == "/api/firmware":
             if self.updates is None:
                 return _reply(503, error="Updates need the app on Windows, with a real wheel.")

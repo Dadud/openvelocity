@@ -24,7 +24,7 @@ static const struct {
 } identity = {
     IDENTITY_REPORT,
     {{'O', 'p', 'e', 'n', 'V', 'e', 'l', 'o', 'c', 'i', 't', 'y'}, 1, 1, VERSION_MAJOR, VERSION_MINOR, VERSION_PATCH,
-     TEST_BUILD, SETTINGS_VERSION, 0x92, 0x01, {0}},
+     TEST_BUILD, SETTINGS_VERSION, 0x92, 0x01, 0, {0}},
 };
 _Static_assert(sizeof identity == 33, "no gap after the report number");
 
@@ -85,7 +85,8 @@ static const u8 report_descriptor[] = {
     0x09, 0x53, CHOICE(8), 0x91, 0x02,
     GROUP(0x55), 0x05, 0x01, 0x09, 0x30, 0x09, 0x31, 0x15, 0, 0x25, 1, PHYSICAL(0, 1), 0x75, 1, 0x95, 2, 0x91, 0x02, END,
     0x05, 0x0F, 0x09, 0x56, 0x95, 1, 0x91, 0x02, 0x95, 5, 0x91, 0x03,
-    GROUP(0x57), XY, 0x65, 0x14, 0x55, 0xFE, 0x15, 0, 0x26, 0xFF, 0, 0x35, 0, 0x47, 0xA0, 0x8C, 0, 0,
+    /* No unit, as in stock and in most wheels: nobody has seen Windows turn a direction in degrees into this byte (EV-388). */
+    GROUP(0x57), XY, 0x65, 0, 0x55, 0xFE, 0x15, 0, 0x26, 0xFF, 0, 0x35, 0, 0x47, 0xA0, 0x8C, 0, 0,
     0x75, 8, 0x95, 2, 0x91, 0x02, 0x55, 0, 0x65, 0, END,
     GROUP(0x58), XY, 0x26, 0xFD, 0x7F, PHYSICAL(0, 0x7FFD), 0x75, 16, 0x91, 0x02, END, END,
 
@@ -386,8 +387,14 @@ static void ep0_setup(void)
             ep0_answer(force_capacity, sizeof force_capacity, asked);
         else if (value == (0x0300u | SETTINGS_REPORT))
             ep0_answer(usb_settings(), SETTINGS_LENGTH, asked);
-        else if (value == (0x0300u | IDENTITY_REPORT))
-            ep0_answer(&identity, sizeof identity, asked);
+        else if (value == (0x0300u | IDENTITY_REPORT)) {
+            u32 i;
+
+            for (i = 0; i < sizeof identity; i++)
+                text[i] = ((const u8 *)&identity)[i];
+            force_told(text + sizeof identity - FORCE_TOLD);
+            ep0_answer(text, sizeof identity, asked);
+        }
         else
             break;
         return;

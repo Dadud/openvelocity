@@ -44,6 +44,7 @@ static struct {
 } slots[EFFECTS + 1u];
 static u8 loaded[5] = {6, 0, 2, 0, 0};
 static u8 overall = 0xFF;          /* the game's overall gain. */
+static u8 told[FORCE_TOLD] = {1};  /* 1, type, axes, direction (2), the effect's gain, overall gain, strongest level since the last look (2), 0 */
 
 static u32 get16(const u8 *b) { return b[0] | (u32)b[1] << 8; }
 static void set16(u8 *b, u32 value) { b[0] = (u8)value; b[1] = (u8)(value >> 8); }
@@ -273,7 +274,11 @@ void force_report(const u8 *report, u32 length)
             body[3] = (u8)NO_END;
             body[4] = NO_END >> 8;
         }
-        slots[slot].kind = body[2];
+        slots[slot].kind = told[1] = body[2];
+        told[2] = body[11];
+        told[3] = body[12];
+        told[4] = body[13];
+        told[5] = body[9];
         regained = slots[slot].gain != body[9];
         slots[slot].gain = body[9];
         body[9] = 0xFF;
@@ -306,6 +311,14 @@ void force_report(const u8 *report, u32 length)
             put(body, length);
         }
         return;
+    }
+    if (body[0] == CONSTANT) {
+        s32 level = (s16)get16(body + 2);
+
+        if (level < 0)
+            level = -level;
+        if (level > (s32)get16(told + 7))
+            set16(told + 7, (u32)level);
     }
     slots[slot].written |= (u8)(1u << body[0]);
     keep_level(slot, body[0] == CONDITION ? CONDITION_X + body[2] : body[0] == ENVELOPE ? ENVELOPE_LEVELS :
@@ -355,6 +368,17 @@ void force_create(u32 type)
 }
 
 const u8 *force_loaded(void) { return loaded; }
+
+/* For the app, so that a weak force can be traced: did the game ask for little, or did we pass on little? */
+void force_told(u8 *out)
+{
+    u32 i;
+
+    told[6] = overall;
+    for (i = 0; i < FORCE_TOLD; i++)
+        out[i] = told[i];
+    told[7] = told[8] = 0;
+}
 
 /* Games steer the wheel with constant forces that never run out. The rest is too short or too small to show. */
 u32 force_level(void)

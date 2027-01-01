@@ -69,7 +69,6 @@ def cmd_doctor(args) -> int:
 def connect(home, firmware=None, dash=None, simulate=False, **how):
     """The app behind its pages, and the thread that listens to the wheel. Same for the browser and for the window."""
     from . import companion, health, updates, wheel_info
-    from .games import BeamNG
     from .open_wheel import SettingsStore, SimulatedWheel
     from pathlib import Path
 
@@ -86,8 +85,7 @@ def connect(home, firmware=None, dash=None, simulate=False, **how):
                                   look_pedals=PedalsLink(WindowsBus(awake=False, part="pedals"), patience=0).look,
                                   look_rim=lambda rim=WindowsBus(awake=False, part="rim"): look_at_rim(rim), **how)
     app = companion.Companion(latest, info_fn=wheel_info.collect, health_fn=health.run,
-                              dash_png=Path(dash) if dash else None, settings=store, updates=changes,
-                              beamng=None if simulate or sys.platform != "win32" else BeamNG())
+                              dash_png=Path(dash) if dash else None, settings=store, updates=changes)
     return app, companion.Follower(latest, lambda: bool(changes and changes.busy))
 
 

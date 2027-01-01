@@ -157,7 +157,20 @@ class Updates:
             return f"{name} is in place."
         raise UpdateProblem(f"{path.name} isn't one of the stock files this app knows.")
 
+    def _next(self) -> str:
+        """Everything that can go on through the wheel's own cable. The panel's run writes the main program too, but only on a
+        wheel that already runs ours (decision 0016), so a stock wheel takes two presses."""
+        try:
+            note = installer.Note.read(self.notes / PARTS["wheel"])
+            if note:    # finish what was started
+                return "panel" if note.part == "panel" else "wheel"
+            return "panel" if self.look().program == installer.OURS else "wheel"
+        except installer.InstallError as exc:
+            raise UpdateProblem(str(exc)) from exc
+
     def start(self, goal: str, part: str = "wheel") -> None:
+        if part == "all":
+            part = self._next()
         if goal not in GOALS or part not in PARTS:
             raise UpdateProblem("The app can install OpenVelocity or put stock back, nothing else.")
         with self._lock:

@@ -303,3 +303,14 @@ def test_the_panel_has_its_own_part_and_uses_the_wheels_way_back(page, monkeypat
     other = updates.Updates(made.firmware, made.notes, made.look, made.places, Window(), lambda: True)
     with pytest.raises(updates.UpdateProblem, match="isn't the one"):
         other.start("ours")
+
+
+def test_one_button_takes_every_chip_it_can(page):
+    """Ours on the wheel first. On a wheel that runs ours, the panel joins. An unfinished update is finished first."""
+    made, window, _ = page
+    assert made._next() == "wheel"
+    made.look = lambda: Seen(RUNNING, installer.OURS, "0.1.4")
+    assert made._next() == "panel"
+    made.notes.mkdir(exist_ok=True)
+    installer.Note(installer.OURS, "a", "b").write(made.notes / updates.PARTS["wheel"])
+    assert made._next() == "wheel"

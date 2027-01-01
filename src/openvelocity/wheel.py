@@ -76,7 +76,10 @@ def find_wheel() -> Wheel:
         info = hid.query_caps(path)
         caps, attributes = info.get("caps", {}), info.get("attributes")
         joystick = caps.get("usage_page", "").startswith("0x0001") and caps.get("usage") == "0x0004"
-        if joystick and attributes:
+        seen = identity.Usb.from_caps(VENDOR_ID, RACE_PID, info) if joystick and attributes else None
+        if seen and identity.looks_like_ours(seen):
+            found.append(Wheel(path, RACE_PID, identity.release_version(seen.release), seen.input_length, identity.NAME, VENDOR_ID))
+        elif joystick and attributes:
             found.append(Wheel(path, RACE_PID, race_reports.release_version(attributes["version_number"]),
                                caps["input_report_byte_length"]))
     found += _open_wheels(hid)

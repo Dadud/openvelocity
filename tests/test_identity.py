@@ -10,9 +10,9 @@ from openvelocity.open_wheel import SettingsStore, SimulatedWheel
 from test_companion_settings import NEW, app_for, get, post
 from test_main_firmware import board, image, ready  # noqa: F401
 
-OURS = Usb(0x1209, 0x0001, 0x0013, 1, 4, 57, 64, 113)
+OURS = Usb(*identity.STOCK_LOOK, 0x0014, 1, 4, 57, 64, 113)
 STOCK = Usb(0x10F5, 0x7077, 0x0192, 1, 4, 57, 64, 5)  # EV-027
-FIRMWARE = Firmware((0, 1, 3), True)
+FIRMWARE = Firmware((0, 1, 4), True)
 
 
 def caps(usb):
@@ -33,8 +33,16 @@ def never():
 def test_a_wheel_with_stock_is_never_asked_anything(product):
     with pytest.raises(NotOurs, match="stock"):
         recognise(replace(STOCK, product=product), never)
-    with pytest.raises(NotOurs, match="stock"):  # even if everything else fits
-        recognise(replace(OURS, vendor=0x10F5, product=product), never)
+    for close in ({"product": product, "release": 0x0192}, {"product": product, "feature_length": 5}):   # even if the rest fits
+        with pytest.raises(NotOurs, match="stock"):
+            recognise(replace(OURS, **close), never)
+    if product != 0x7077:
+        with pytest.raises(NotOurs, match="stock"):
+            recognise(replace(OURS, product=product), never)
+
+
+def test_the_test_builds_before_0_1_4_had_another_number_and_are_still_known():
+    assert looks_like_ours(Usb(*identity.TEST_ID, 0x0013, 1, 4, 57, 64, 113))
 
 
 @pytest.mark.parametrize("change", [{"vendor": 0x1D50}, {"product": 2}, {"usage": 5}, {"usage_page": 12}, {"input_length": 56},
@@ -47,7 +55,7 @@ def test_a_device_that_looks_different_is_never_asked_anything(change):
 
 def test_what_the_wheel_says_must_fit():
     good = FIRMWARE.encode()
-    assert recognise(OURS, lambda: good) == FIRMWARE and str(FIRMWARE) == "OpenVelocity 0.1.3 (test build)"
+    assert recognise(OURS, lambda: good) == FIRMWARE and str(FIRMWARE) == "OpenVelocity 0.1.4 (test build)"
     assert decode(good[:-1] + b"\7") == FIRMWARE  # spare bytes are for later
     bad = [None, b"", good[:-1], good + b"\0", bytes(33), good[:1] + b"o" + good[2:], b"\x4f" + good[1:],
            good[:13] + b"\2" + good[14:], good[:18] + b"\2" + good[19:], replace(FIRMWARE, board=2).encode(),
@@ -100,7 +108,7 @@ def test_a_wheel_swapped_while_the_page_is_open_is_left_alone(usb, says, asked):
 
 def test_the_page_gets_the_version():
     body = json.loads(app_for(SimulatedWheel()).handle("/api/settings")[2])
-    assert body["firmware"] == "OpenVelocity 0.1.3 (test build)" and body["simulated"] is True
+    assert body["firmware"] == "OpenVelocity 0.1.4 (test build)" and body["simulated"] is True
 
 
 # -- finding one on a computer, which only looks -----------------------------------------------
@@ -122,15 +130,15 @@ def test_info_and_health_name_our_firmware(plugged):
     media_keys = replace(OURS, usage_page=12, usage=1, input_length=2, output_length=0, feature_length=0)
     plugged(media_keys, OURS)  # Windows shows the media keys as a device of their own
     found = wheel.find_wheel()
-    assert (found.program, found.base_version, found.input_length) == ("OpenVelocity", "0.1.3", 57)
+    assert (found.program, found.base_version, found.input_length) == ("OpenVelocity", "0.1.4", 57)
     info = wheel_info.collect()
     assert info["present"] and info["program"] == "OpenVelocity" and info["problem"] is None
-    assert "looks like OpenVelocity 0.1.3" in wheel_info.render(info)
+    assert "looks like OpenVelocity 0.1.4" in wheel_info.render(info)
     assert [c["status"] for c in health.wheel_checks()] == [health.OK]
 
 
 def test_other_devices_with_the_test_number_are_not_wheels(plugged):
-    plugged(replace(OURS, input_length=9))
+    plugged(replace(OURS, vendor=identity.TEST_ID[0], product=identity.TEST_ID[1], input_length=9))
     with pytest.raises(wheel.WheelError, match="no VelocityOne"):
         wheel.find_wheel()
     plugged(STOCK, OURS)
@@ -159,15 +167,16 @@ def test_the_compiled_firmware_is_recognised(ready):  # noqa: F811
     seen = shown(ready.request(0x80, 6, 0x0100, 0, 18), ready.request(0x81, 6, 0x2200, 0, 4096))
     assert seen == SimulatedWheel().usb() == OURS
     report = ready.request(0xA1, 1, 0x0350, 0, 33)
-    assert report == SimulatedWheel().identity() and recognise(seen, lambda: report) == FIRMWARE
+    assert report[:23] == SimulatedWheel().identity()[:23] and report[23] == 1 and not any(report[30:])
+    assert recognise(seen, lambda: report) == FIRMWARE
     assert ready.request(0xA1, 1, 0x0150, 0, 33) is None  # a feature report only
     assert ready.request(0x21, 9, 0x0350, 0, 33, report) is None  # and read-only
     assert ready.request(0xA1, 1, 0x0350, 0, 33) == report
 
 
 def test_test_builds_say_so():
-    """The testing-only USB number must never be on a release, so app and firmware both mark it."""
-    assert FIRMWARE.test_build == ((OURS.vendor, OURS.product) == identity.TEST_ID)
+    """A number that isn't ours must never be on a release, so app and firmware both mark it."""
+    assert FIRMWARE.test_build == ((OURS.vendor, OURS.product) in (identity.TEST_ID, identity.STOCK_LOOK))
 
 
 def test_round_trip_on_the_virtual_wheel(image, tmp_path):  # noqa: F811

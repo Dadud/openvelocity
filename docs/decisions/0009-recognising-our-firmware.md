@@ -6,7 +6,7 @@ apply for a USB number only when a release is near.** Until then we keep the tes
 ## Context
 
 The app may only change settings on a wheel that runs our firmware (decision 0007). A wheel with stock must never
-get one of our messages, not even a question. Our test number, `1209:0001`, is no proof: anyone may use it for
+get one of our messages, not even a question. (Since 0.1.4 the owner's test build shows stock's number: [decision 0018](0018-the-stock-usb-number.md).) Our test number, `1209:0001`, is no proof: anyone may use it for
 experiments.
 
 ## Recognising the wheel
@@ -22,7 +22,7 @@ experiments.
 | 13 | Format of this report | 1 |
 | 14 | Hardware: 1 is the Race's main chip | 1 |
 | 15–17 | Our version | 0.1.0 |
-| 18 | 1 for a build with the testing-only USB number | 1 |
+| 18 | 1 for a test build, whose USB number isn't ours | 1 |
 | 19 | Settings format (decision 0007) | 2 |
 | 20–21 | The stock version it was compared with | `0x0192` |
 | 22–32 | Spare; the app ignores them | 0 |
@@ -41,7 +41,7 @@ USB which program is installed. The installer's note covers that.
 
 ## The USB number
 
-Checked on 2026-12-31. A release may not use `1209:0001`.
+Checked on 2026-12-31. A release may not use `1209:0001`, nor stock's number.
 
 | Option | Cost | Fits us? |
 |---|---|---|

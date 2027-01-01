@@ -20,7 +20,7 @@ from pathlib import Path
 import tempfile
 
 from ..hid_linux import parse_descriptor
-from ..identity import REPORT_ID as IDENTITY, SIZE as IDENTITY_SIZE, STOCK_VENDOR, NotOurs, Usb, recognise
+from ..identity import REPORT_ID as IDENTITY, SIZE as IDENTITY_SIZE, STOCK_VENDOR, NotOurs, Usb, recognise, runs_stock
 from .. import fwpatch
 from ..installer import (GONE, MARK, OURS, RUNNING, STOCK, STOCK_VERSION, UNKNOWN, UPDATING, NO_ANSWERS, Installer, InstallError, Seen)
 from ..real_link import GOALS, PRESS, UPDATE_MODE_USB, RealLink, run, sentence
@@ -80,7 +80,7 @@ class VirtualLink:
             return Seen(RUNNING, UNKNOWN)
         usb = Usb(*(int.from_bytes(device[at:at + 2], "little") for at in (8, 10, 12)), d["usage_page"], d["usage"],
                   d["input_length"], d["output_length"], d["feature_length"])
-        if usb.vendor == STOCK_VENDOR:  # stock's version is its USB release number, as the Tuner reads it (EV-073)
+        if runs_stock(usb):  # stock's version is its USB release number, as the Tuner reads it (EV-073)
             return Seen(RUNNING, STOCK, f"{usb.release >> 8:x}.{usb.release & 0xFF:02x}")
         try:
             ours = recognise(usb, lambda: self._ask(IDENTITY, IDENTITY_SIZE))
@@ -262,10 +262,10 @@ def with_sum(program: bytes) -> bytes:
 
 def pretend_stock(lab: Lab, release: int = 0x0192) -> StockPackage:
     """Our program behind stock's USB number, in place of the private file."""
-    ours = bytes.fromhex("0912 0100")
+    ours = (bytes.fromhex("0912 0100"), bytes.fromhex("f510 7770"))
     theirs = STOCK_VENDOR.to_bytes(2, "little") + bytes.fromhex("7770") + release.to_bytes(2, "little")
     at = lab.main.find(b"\x12\x01")
-    while at >= 0 and lab.main[at + 8:at + 12] != ours:
+    while at >= 0 and lab.main[at + 8:at + 12] not in ours:
         at = lab.main.find(b"\x12\x01", at + 1)
     if at < 0:
         raise ValueError("no USB device descriptor in the main program")

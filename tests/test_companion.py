@@ -103,3 +103,8 @@ def test_settings_changes_flow_through_the_reader():
     snap = latest.snapshot()
     assert snap["controls"] is None
     assert snap["changes"], "settings page should surface as a change"
+
+
+def test_without_a_wheel_there_is_no_force_to_show():
+    app = companion.Companion(companion.Latest(), info_fn=dict, health_fn=lambda _a: {})
+    assert json.loads(app.handle("/api/force")[2]) == {"force": None}  # no wheel, no number

@@ -33,7 +33,7 @@ import time
 from typing import Protocol
 
 from . import cable, config, installer, inventory, package, settings
-from .identity import (PEDALS_ID, REPORT_ID, SIZE, STOCK_VENDOR, USB_IDS, Firmware, NotOurs, Usb, looks_like_ours, recognise,
+from .identity import (PEDALS_ID, REPORT_ID, SIZE, STOCK_VENDOR, USB_IDS, Firmware, NotOurs, Usb, looks_like_ours, recognise, runs_stock,
                        recognise_pedals)
 from .installer import (GONE, MARKED, OURS, PROGRESS, RUNNING, STOCK, TRIES, UNKNOWN, UPDATING, Installer, InstallError, PanelInstaller, PedalsInstaller,
                         Seen)
@@ -188,7 +188,7 @@ class RealLink:
         usb, path = found
         if usb == self.update_usb:
             return Seen(UPDATING)
-        if usb.vendor == STOCK_VENDOR:
+        if runs_stock(usb) or isinstance(self, PedalsLink) and usb.vendor == STOCK_VENDOR:
             known = self._takes_commands(usb)
             return Seen(RUNNING, STOCK if known else UNKNOWN, f"{usb.release >> 8:x}.{usb.release & 0xFF:02x}")
         try:
