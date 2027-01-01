@@ -13,5 +13,8 @@ isn't the maker's, before ours is tried.
 
 The changed stock went on and off again, also with a power cut, and ours on top of it.
 
-**Open.** Step 2b and then step 3, our program, each need their own yes. Why stock starts alone after an update on the wheel and waits
+**Then, on the real wheel.** The owner put the changed stock on. The dash says V9.92 and the wheel feels normal (EV-346). So the loader takes a program
+that isn't the maker's.
+
+**Open.** Step 3, our program, needs its own yes. Why stock starts alone after an update on the wheel and waits
 for its button in simulation.

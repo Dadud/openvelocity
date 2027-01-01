@@ -12,7 +12,7 @@ Not on the way: reading the chips with our own firmware. That work was stopped a
 |---|---|---|---|
 | 1 | After an update that was cut off, does the wheel come back in update mode? | The pedals loader does it. For the base it is a guess (A-20, A-21) | **A probe** on the main chip. Or an update that really gets cut off |
 | 2 | Does holding View still open update mode when the main program is broken? | Seen with a working program (EV-324). The vendor offers it as the rescue (EV-325) (A-23) | **A probe**. Or a broken program |
-| 3 | Does the loader accept a program that isn't Turtle Beach's? | No check found in the parts we have, none in the pedals loader (A-22, EV-246) | **A probe**, or step 2b of the [install guide](install-guide.md): stock with one figure changed |
+| 3 | Does the loader accept a program that isn't Turtle Beach's? | **Yes, with one byte changed** (EV-346). So there is no signature or check sum over the whole program. Ours is also much shorter and starts differently (A-22) | **The first flash** |
 | 4 | Does stock go back on over ours? | Byte for byte in simulation, for every loader guess that answers, and by the stock Tuner's way for one that doesn't (EV-225, EV-230, EV-231) | **The first flash** |
 
 If 1 and 2 both turn out badly, a power cut in the first seconds of an install ends with an opened wheel. If 3 does, number 2 is

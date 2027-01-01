@@ -99,7 +99,7 @@ power light blinking briefly every 2.4 seconds: hold the power button for one se
 | Step | What is written | Go to the next if |
 |---|---|---|
 | 2 | Stock's main program, the same bytes as now. **Done on 2027-01-01** in one try (EV-344) | The wheel works as before: steering, pedals, paddles, buttons, a game |
-| 2b | Stock with one figure changed: the dash should show **V9.92** (EV-345). The tool makes it from the owner's stock file each time; nobody has to build or copy anything | The dash shows V9.92 and all else works as before. The Tuner still says 1.92 |
+| 2b | Stock with one figure changed: the dash should show **V9.92** (EV-345). The tool makes it from the owner's stock file each time; nobody has to build or copy anything | **Done on 2027-01-01**: V9.92 on the dash, all else as before (EV-346) |
 | 3 | Our main program | See the list below |
 | 4 | Stock's main program again, whenever you like | The wheel and the Tuner work as before |
 
