@@ -40,21 +40,22 @@ All of this happened on the owner's own wheel. Everything else on this page is t
 | ✅ | **The wheel takes a changed program** | With one number changed, the dash said V9.92 and everything else still worked |
 | ✅ | **There is a way back** | With our program installed, holding View while plugging in USB opened update mode, and the original went back on |
 | ✅ | **The app reads the wheel** | Steering, pedals, paddles and most buttons, live on Windows |
-| ❌ | **USB with our program** | Windows didn't see the wheel, so no game could use it. The cause is found and fixed in simulation (since 0.1.1), but the fix hasn't been on the wheel yet |
-| ⬜ | **Force feedback, menus and the new screen design** | Not tried on the wheel yet |
+| ✅ | **Windows sees the wheel with our program** (0.1.3) | The app names it and reads its settings. 0.1.0 had no USB; the fix works |
+| ✅ | **Installing from the app** | The owner put 0.1.3 on with the app's Firmware page |
+| ⬜ | **Controls, settings changes, menus, force feedback and the new screen design with our program** | Not reported from the wheel yet |
 
-The wheel is back on the original firmware for now. The details are in the [evidence register](docs/evidence.tsv), EV-324 to EV-349.
+The wheel runs 0.1.3 now. The details are in the [evidence register](docs/evidence.tsv), EV-324 to EV-349 and EV-378.
 
 ## What works today
 
 | Part | State |
 |---|---|
-| **Main program** (USB, menus, force feedback, settings) | **Boots on a real wheel.** USB, menus and force feedback work in simulation |
+| **Main program** (USB, menus, force feedback, settings) | **Runs on a real wheel, and Windows sees it.** Menus and force feedback work in simulation |
 | **Control panel, radio, rim and pedals programs** | Written; each matches the original in simulation |
 | **Motor program** | Written, and gives the original's force in simulation. It needs a [safety review](docs/safety.md) before it may drive a real motor |
 | **All six together** | The simulated wheel runs on our programs alone: it starts, finds its center, and a computer sees the rim, the pedals and the panel, and can push the wheel |
 | **Virtual wheel** | Runs our programs and the original ones, so they can be compared. [How close it is to the real thing](docs/simulation/fidelity.md) |
-| **Companion app** | Shows a real wheel's versions, steering, pedals and buttons on Windows. Has pages to change our firmware's settings and to install or remove it. Those two have only run in simulation |
+| **Companion app** | Shows a real wheel's versions, steering, pedals and buttons on Windows. Has pages to change our firmware's settings and to install or remove it. Installing and reading settings worked on the real wheel; changing them there isn't reported yet |
 | **Back to the original firmware** | **Worked on a real wheel**, also with our firmware on it. Never tried on a wheel that doesn't start |
 | **New screen design** | Drawn. Not written to a real screen yet |
 
