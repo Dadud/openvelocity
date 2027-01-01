@@ -1,7 +1,8 @@
 # Getting back to stock
 
 **No return to stock has been tried on a wheel.** Entering and leaving update mode has (EV-324). There will be no spare wheel
-([decision 0010](decisions/0010-no-spare-wheel.md)), so a [read-only backup](backup-plan.md) comes before any flash.
+([decision 0010](decisions/0010-no-spare-wheel.md)), and the
+[read-only backup](backup-plan.md) is on hold, so today a failed flash could only be repaired through update mode.
 
 | Route | Rests on | Where |
 |---|---|---|

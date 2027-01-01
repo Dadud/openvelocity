@@ -32,7 +32,7 @@ These block a first flash, not offline work.
   know what happens after an update is cut off, or whether it checks images. Holding View while plugging in USB does open
   update mode, seen on the owner's wheel with a working main program (EV-324).
 - **No spare wheel, and none is coming** ([decision 0010](decisions/0010-no-spare-wheel.md)), so no recovery route has been
-  tried. A read-only backup comes first ([plan](backup-plan.md)).
+  tried. The read-only backup is on hold for lack of a debug probe ([plan](backup-plan.md)).
 - **No recording of the stock Tuner.** USBPcap is installed and its driver runs; the owner still has to record.
 - **Motor numbers are guesses**, and of the supply only the rating is known, so the shut-offs under strong force can't be explained yet.
 
