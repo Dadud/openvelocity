@@ -46,7 +46,8 @@ jobs:
           Write-Output "compiler: $gcc"
           $env:PATH = "$gcc;$env:PATH"
           python tools/build_app.py generated/app
-      - run: |
+      - timeout-minutes: 4
+        run: |
           New-Item -ItemType Directory generated/app/firmware, generated/app/stock | Out-Null
           Set-Content generated/app/firmware/none.ovfw none
           ./tools/desktop/check.ps1 (Resolve-Path generated/app).Path

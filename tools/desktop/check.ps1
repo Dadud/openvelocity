@@ -20,9 +20,14 @@ function Look($name, [string[]]$arguments, $wanted) {
       $b.Save("$env:TEMP\$name.jpg", [Drawing.Imaging.ImageFormat]::Jpeg)
     }
   }
-  if (-not $p.WaitForExit(60000)) { $p.Kill(); throw "$name didn't end" }
+  $ended = $p.WaitForExit(40000)
+  if (-not $ended) { taskkill /T /F /PID $p.Id | Out-Null }
+  # whatever is left of it would keep this check's output open for ever
+  Get-Process msedgewebview2, OpenVelocity -ErrorAction Ignore | Stop-Process -Force -ErrorAction Ignore
+  Write-Output "$name ended by itself: $ended"
   Get-ChildItem (Join-Path $Folder 'notes') -Filter error.txt -ErrorAction Ignore | Get-Content
   Write-Output "PICTURE $name $([Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:TEMP\$name.jpg")))"
+  if (-not $ended) { throw "$name didn't end" }
   if (-not (Test-Path $told)) { throw "$name said nothing (exit code $($p.ExitCode))" }
   $answer = Get-Content $told -Raw
   Write-Output $answer
