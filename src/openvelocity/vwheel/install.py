@@ -20,8 +20,9 @@ import tempfile
 
 from ..hid_linux import parse_descriptor
 from ..identity import REPORT_ID as IDENTITY, SIZE as IDENTITY_SIZE, STOCK_VENDOR, NotOurs, Usb, recognise
-from ..installer import (GONE, OURS, RUNNING, STOCK, STOCK_VERSION, UNKNOWN, UPDATING, NO_ANSWERS, Installer, InstallError, Seen)
-from ..real_link import PRESS, UPDATE_MODE_USB, RealLink, run, sentence
+from .. import fwpatch
+from ..installer import (GONE, MARK, OURS, RUNNING, STOCK, STOCK_VERSION, UNKNOWN, UPDATING, NO_ANSWERS, Installer, InstallError, Seen)
+from ..real_link import GOALS, PRESS, UPDATE_MODE_USB, RealLink, run, sentence
 from ..settings import REPORT_ID as SETTINGS, SIZE as SETTINGS_SIZE
 from ..thumb_sim import SimError
 from ..updater_sim import BLOCK_DATA, ENTER_BOOT_PACKET, FINISH_PACKET, MAIN, Loader, StockPackage
@@ -215,12 +216,12 @@ def rehearse(lab: Lab, folder: Path, fault: str = "", say=print, guess: Loader =
         say(f"\nSTEP: {action}")
         bus = VirtualBus(w)
         buses.append(bus)
-        size = len(stock.part(MAIN)) if action == "stock" else len(lab.main)
+        size = len(lab.main) if action == "ours" else len(stock.part(MAIN))
         bus.faults = {size // BLOCK_DATA // 2: fault} if fault else {}
         for _ in range(3):
             try:
                 end = run(RealLink(bus, True, told), action, lab.main, stock, folder / "update.json",
-                          lambda _: sentence(STOCK if action == "stock" else OURS), lambda text: say("  " + text.replace("\n", "\n  ")))
+                          lambda _: sentence(GOALS[action]), lambda text: say("  " + text.replace("\n", "\n  ")))
                 if end == 0:
                     break
             except Stopped:
@@ -228,7 +229,14 @@ def rehearse(lab: Lab, folder: Path, fault: str = "", say=print, guess: Loader =
             except InstallError as exc:
                 say(f"  STOPPED: {exc}")
                 say(f"  (switching the wheel off and on: {switch_on(w)})")
+        wanted = {"stock": stock.part(MAIN), "ours": lab.main}.get(action) or stock_with_mark(stock)
+        if bytes(w.main.flash[0x10000:0x10000 + len(wanted)]) != wanted:
+            raise RuntimeError(f"after the step {action} the simulated chip doesn't hold that program")
     return w, buses
+
+
+def stock_with_mark(stock: StockPackage) -> bytes:
+    return StockPackage(fwpatch.apply_patch(stock.data, MARK)[0]).part(MAIN)
 
 
 def with_sum(program: bytes) -> bytes:
@@ -354,6 +362,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--silent", action="store_true", help="a loader that never answers")
     parser.add_argument("--faults", action="store_true", help="every fault at a few moments, for four guesses about the loader")
     parser.add_argument("--real-tool", action="store_true", help="the steps of the install guide, with the command for a real wheel")
+    parser.add_argument("--steps", nargs="+", choices=tuple(GOALS), default=("stock", "ours", "stock"), help="with --real-tool")
     parser.add_argument("--fault", choices=("power cut", "app stops", "message lost", "answer lost"), default="",
                         help="with --real-tool: what goes wrong halfway through each step")
     parser.add_argument("--report", type=Path, help="write the report someone would send when asking for help")
@@ -371,9 +380,9 @@ def main(argv: list[str] | None = None) -> int:
         return int(any("WRONG" in end for ends in table.values() for end in ends.values()))
     if args.real_tool:
         with tempfile.TemporaryDirectory() as folder:
-            w, _ = rehearse(lab, Path(folder), args.fault)
+            w, _ = rehearse(lab, Path(folder), args.fault, steps=tuple(args.steps))
             whole = not list(Path(folder).glob("update.json")) and VirtualLink(w).look() == Seen(RUNNING, STOCK, STOCK_VERSION)
-        print("All three steps worked and stock is back." if whole else "THE STEPS DID NOT FINISH.")
+        print(f"These steps worked, and the wheel says stock: {', '.join(args.steps)}." if whole else "THE STEPS DID NOT FINISH.")
         return 0 if whole else 1
     if not args.stock:
         print("No stock file given: our own program plays the part of stock.")

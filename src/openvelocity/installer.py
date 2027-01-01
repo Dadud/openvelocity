@@ -26,9 +26,14 @@ import sys
 import tempfile
 from typing import Callable, Protocol
 
-from . import config, identity, inventory, settings
+from . import config, fwpatch, identity, inventory, settings
 from .updater_sim import (ENTER_BOOT_PACKET, FINISH_PACKET, MAIN, SLOTS, BootDevice, Loader, PackageError,
                           SimulationError, StockPackage, check_packets, safe_plan, with_main)
+
+
+def fingerprint(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
 
 STOCK_FILE = "VelocityOneTuner_Firmware.bin"
 STOCK_VERSION = "1.92"
@@ -38,10 +43,18 @@ TRIES = 3
 APPROVED = {
     "stock": "3dc2ae502e611257203f6c13a11a6d032b9581b9df350a6875192c76d9f33d21",     # the base file of 1.92
     "ours": "58fd67f2abaddc7b601ce20f4f126f2f46985c8a8f79009dac2999d84f2d3948",      # docs/install-guide.md
+    "marked": "51c16fc575e2a17ccffdf29d832771d7054d9d0e25cadfdfd588026fa2359223",    # stock with MARK, made from the owner's copy each time
 }
-"""The only two files that may go to a real wheel. A new build needs its rehearsal, and then a new line here."""
+"""The only files that may go to a real wheel. A new build needs its rehearsal, and then a new line here."""
 
 STOCK, OURS, UNKNOWN = "stock", "OpenVelocity", "something unknown"
+MARKED = "stock that shows V9.92"
+MARK = fwpatch.Patch(
+    "version-mark", "the dash shows V9.92 instead of V1.92", APPROVED["stock"], 4,
+    (fwpatch.Edit(0x08026AB0, bytes.fromhex("3920"), fingerprint(bytes.fromhex("3120")),
+                  "the first figure of the version text on the dash (EV-345)"),))
+"""The smallest change that can be seen: does the wheel start a main program that isn't the maker's, byte for byte?
+Over USB it still says 1.92, so this tool and the stock Tuner keep treating it as stock."""
 RUNNING, UPDATING, SILENT, GONE = "running", "update mode", "not answering", "not connected"
 
 
@@ -126,10 +139,6 @@ def build_name(program: bytes) -> str:
         return ""
 
 
-def fingerprint(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
-
-
 # -- the note on disk -----------------------------------------------------------------------
 
 
@@ -165,7 +174,7 @@ class Note:
         except (OSError, ValueError, TypeError) as exc:
             raise InstallError("The note about the last update can't be read. "
                                "If the wheel is in update mode, put stock back with the stock Tuner.") from exc
-        if (note.goal not in (STOCK, OURS) or not isinstance(note.stock, str) or not isinstance(note.program, str)
+        if (note.goal not in (STOCK, OURS, MARKED) or not isinstance(note.stock, str) or not isinstance(note.program, str)
                 or not isinstance(note.complete, bool)):
             raise InstallError("The note about the last update makes no sense. "
                                "If the wheel is in update mode, put stock back with the stock Tuner.")
@@ -191,7 +200,10 @@ NO_ANSWERS = ("The wheel never answered, so this tool can't tell whether anythin
 class Installer:
     def __init__(self, link: Link, stock: StockPackage, program: bytes, note: Path,
                  say: Callable[[str], None] = lambda text: None):
-        if not link.simulated and {"stock": fingerprint(stock.data), "ours": fingerprint(program)} != APPROVED:
+        files = {"stock": stock.data, "ours": program}
+        if fingerprint(stock.data) == MARK.stock_sha256:
+            files["marked"] = fwpatch.apply_patch(stock.data, MARK)[0]
+        if not link.simulated and {name: fingerprint(data) for name, data in files.items()} != APPROVED:
             raise InstallError("This isn't the stock file or the build that was approved for a real wheel.")
         self.link, self.stock, self.program, self.path = link, stock, check_program(program), note
         self.backup = note.with_name("settings.json")
@@ -199,7 +211,9 @@ class Installer:
         self.answered = False      # has the wheel answered anything in update mode?
         self._tell = say
         self.packages = {STOCK: stock, OURS: with_main(stock, program)}
-        # Both directions are planned, and so checked, before either may start.
+        if "marked" in files:
+            self.packages[MARKED] = StockPackage(files["marked"])
+        # Every direction is planned, and so checked, before either may start.
         self.plans = {goal: safe_plan(package, stock, (MAIN,)) for goal, package in self.packages.items()}
 
     def say(self, text: str) -> None:
@@ -235,6 +249,12 @@ class Installer:
     def restore(self, again: bool = False) -> None:
         """`again` writes stock also over stock, which tries this tool with the bytes the wheel already has."""
         self._change(STOCK, again)
+
+    def mark(self) -> None:
+        """Stock with one figure changed. The way back is `restore(again=True)`: the wheel can't tell the two apart."""
+        if MARKED not in self.plans:
+            raise InstallError("The changed stock program can only be made from the stock file it was written for.")
+        self._change(MARKED, True)
 
     def unfinished(self) -> str | None:
         """What an earlier run was doing, if the wheel is still in the middle of it."""
@@ -298,7 +318,7 @@ class Installer:
             self.path.unlink(missing_ok=True)
             return
         seen = self.link.look()
-        if seen.state == RUNNING and seen.program == goal and Note.read(self.path) == self._note(goal, True):
+        if seen.state == RUNNING and seen.program == _shows(goal) and Note.read(self.path) == self._note(goal, True):
             self._check(goal, seen)  # last time only the restart was missing
             return
         try:
@@ -348,7 +368,7 @@ class Installer:
         except ConnectionError:
             pass
         seen = self.link.look()
-        if seen.state == RUNNING and seen.program == goal:
+        if seen.state == RUNNING and seen.program == _shows(goal):
             self._check(goal, seen)
         elif seen.state == SILENT:
             raise InstallError(STUCK)
@@ -369,6 +389,11 @@ class Installer:
             self._return_settings()
         self.path.unlink(missing_ok=True)
         self.say(f"Done. The wheel runs {seen.build or goal}.")
+
+
+def _shows(goal: str) -> str:
+    """What a wheel with this program calls itself."""
+    return STOCK if goal == MARKED else goal
 
 
 def _masked(text: str, note: Path) -> str:

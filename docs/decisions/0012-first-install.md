@@ -17,7 +17,7 @@ the only one. When this was written, the install tool worked on the virtual whee
 | Talks to one wheel | Exactly one device, `10F5:7077` at release 1.92, `10F5:7078` at release 0.32 with the lengths of EV-249, or ours. Anything else, or two of them: stop |
 | Never by accident | Dry run is the default. Writing takes `--write` and typing a sentence shown on the screen |
 | Nothing starts without the way back | The stock copy is checked against the archive's record first |
-| Only approved files | The stock file and our build are named by their SHA-256 in the code |
+| Only approved files | The stock file, stock with its one changed figure, and our build are named by their SHA-256 in the code |
 | No other program in between | The stock Tuner must be closed, and update mode is opened for this tool alone |
 | Hears the wheel | Answers come from the USB recorder, because Windows may hide them (EV-341). It listens only. If it doesn't hear the wheel, update mode isn't asked for, and nothing is erased |
 | Stops instead of guessing | The first block waits until the wheel says its erase is done (EV-341). A refusal: stop. A missing reply: start over from the erase, three times at most, then stop without "finish" |
@@ -33,6 +33,9 @@ It does not touch the motor, radio, panel, rim or screen programs, or the loader
    stays private. Its own risk: a power cut.
 2. Compare the recording with what our tool would send and expect. Any difference: stop, fix, rehearse again.
 3. **Stock main program with our tool.** The same bytes the wheel already has, so only our tool is new.
+   Done on 2027-01-01 (EV-344).
+   - **Then stock with one changed figure on the dash** (the owner's idea, 2027-01-01). It asks the wheel one question alone: does it start
+     a main program that isn't the maker's (unknown 3)? Made from the owner's file each time, pinned by its own SHA-256, with its own sentence to type.
 4. **Our main program with our tool.**
 5. **Stock again with our tool,** or with the stock Tuner.
 

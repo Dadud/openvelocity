@@ -6,7 +6,12 @@
 everywhere. The tool asks for the rim to be turned when it doesn't hear the wheel: our program is silent on a still wheel, and the old tool
 could have refused to put stock back.
 
+**Added, the owner's idea.** Stock with one byte changed, so that the dash should show V9.92 (EV-345). It asks whether the loader starts a program that
+isn't the maker's, before ours is tried.
+
 **Checked.** In simulation: the three steps with stock's own programs, plain and with a power cut halfway through each. Tests for both changes.
 
-**Open.** The owner's check by hand of stock. Step 3, our program, needs its own yes. Why stock starts alone after an update on the wheel and waits
+The changed stock went on and off again, also with a power cut, and ours on top of it.
+
+**Open.** Step 2b and then step 3, our program, each need their own yes. Why stock starts alone after an update on the wheel and waits
 for its button in simulation.

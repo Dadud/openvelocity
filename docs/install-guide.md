@@ -88,6 +88,7 @@ it shows a sentence, and nothing happens until it is typed.
 
 ```powershell
 python -m openvelocity.real_link stock $ours --archive $files    # step 2
+python -m openvelocity.real_link marked $ours --archive $files   # step 2b
 python -m openvelocity.real_link ours $ours --archive $files     # step 3
 python -m openvelocity.real_link stock $ours --archive $files    # step 4
 ```
@@ -98,8 +99,13 @@ power light blinking briefly every 2.4 seconds: hold the power button for one se
 | Step | What is written | Go to the next if |
 |---|---|---|
 | 2 | Stock's main program, the same bytes as now. **Done on 2027-01-01** in one try (EV-344) | The wheel works as before: steering, pedals, paddles, buttons, a game |
+| 2b | Stock with one figure changed: the dash should show **V9.92** (EV-345). The tool makes it from the owner's stock file each time; nobody has to build or copy anything | The dash shows V9.92 and all else works as before. The Tuner still says 1.92 |
 | 3 | Our main program | See the list below |
 | 4 | Stock's main program again, whenever you like | The wheel and the Tuner work as before |
+
+**What step 2b tells us.** Whether the wheel starts a main program that isn't the maker's, byte for byte. One byte out of 156,184 differs. Back to stock: step 2's
+command. If the dash still says V1.92, tell Claude. If the wheel stays in update mode (rim flashing yellow) or dark, its loader may refuse changed programs:
+**run step 2's command, not step 2b again**, and then step 3 is off. If that doesn't help either, the table below.
 
 **After step 3, hands off first.** Game force starts at 25%. Check in this order and stop at the first surprise:
 
