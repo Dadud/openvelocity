@@ -67,6 +67,19 @@ def boot_packet_block(tag: int, index: int, data: bytes) -> bytes:
     return (head + data).ljust(64, b"\xff")
 
 
+BLOCK_END = 5 + BLOCK_DATA
+"""A block's 61 bytes that matter. What follows is filling, and how much of it there is depends on the report's length."""
+ANSWER = bytes.fromhex("0199009999999999")
+"""What the pedals loader answers, and the base loader very likely too (EV-249). The third byte is the verdict: 0 for done,
+REFUSED for a command it doesn't know. It doesn't say which packet it answers, and a radio packet gets no answer."""
+REFUSED = 0xFE
+
+
+def answer_verdict(report: bytes | None) -> int | None:
+    """The verdict in a loader's answer, or None if this isn't one. Windows may hand over one byte more than was sent."""
+    return report[2] if report and len(report) in (8, 9) and report[:2] == ANSWER[:2] else None
+
+
 @dataclass(frozen=True)
 class Part:
     start: int

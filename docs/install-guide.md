@@ -50,7 +50,7 @@ The vendor supports this. It shows that this wheel takes an update and comes bac
 
 | Result | Then |
 |---|---|
-| Wheel works as before, `same as our plan` and `every message but the last answered` are true | Go to step 2 |
+| Wheel works as before, `same as our plan` and `main chip: every message answered as our tool expects` are true | Go to step 2 |
 | The wheel works, but one of the two is false | **No-go.** Our tool has to be changed first |
 | The wheel doesn't come back | [If something goes wrong](#if-something-goes-wrong) |
 
