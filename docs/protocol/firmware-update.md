@@ -57,14 +57,30 @@ to be read from a chip.
 
 - The pedals loader stays put until an update finishes, so an interrupted update can be
   repeated. The base loader probably does the same (inferred).
-- **Likely button combination: hold Menu and View while switching on** (inferred, never tried). The
-  loader makes just these two buttons ready, in the same routine that loads the "stay in update mode"
-  note (EV-200). The code that looks at them is in the missing part, so whether it wants both, either
-  one or for how long is unknown.
-- We found no combination in stock's running main program. The only way in that we found is the USB command.
+- **By hand:** hold View while plugging in USB ([below](#into-and-out-of-update-mode-by-hand)). The loader sets up Menu and View in
+  the same routine that loads the "stay in update mode" note (EV-200). The code that looks at them is in the missing part.
+- We found no combination in stock's running main program. From there, the only way in that we found is the USB command.
 - **Not update mode:** holding SELECT on one settings screen erases the saved profiles and restarts.
 
-Both need a spare wheel to confirm. See [recovery](../hardware-recovery.md).
+That the note lasts until an update finishes is still unconfirmed. See [recovery](../hardware-recovery.md).
+
+### Into and out of update mode by hand
+
+Done once on the owner's wheel on 2026-12-31, with the Tuner closed and nothing sent to it (EV-324):
+
+1. Switch the wheel off and unplug USB from the base.
+2. Hold **View** and plug USB in. The wheel shows up as `10F5:7078`, version 0.32. The vendor says the rim lights blink yellow;
+   the rim was off, so that wasn't seen. Base lights and screen showed nothing.
+3. To leave: unplug **both** the adapter and USB, wait, and plug them in again with nothing held. Before that full power-off it
+   stayed in update mode.
+
+**Keep the Tuner closed.** The vendor says the update starts by itself once it is open (EV-325), which agrees with EV-077.
+
+This says nothing about the note: entering by button may not write one. So whether an update that was cut off comes back in update
+mode is still a guess (A-21).
+
+**Not the same thing:** Share and Menu held, then the Xbox button, opens a recovery mode for the screen only. All lights blink red
+and USB still shows `10F5:7077` (EV-326).
 
 ## When an update goes wrong
 
@@ -123,15 +139,15 @@ wheel. After each rescue, sending a good program was tried too, and worked.
 | the panel's program sent to the main chip | Menu and View | Menu and View | Menu and View | Menu and View |
 | a whole program that hangs at once | Menu and View | Menu and View | Menu and View | Menu and View |
 
-- **"Menu and View" is itself a guess** (A-23). If the buttons do nothing, read it as "open the wheel".
+- **Read "Menu and View" as "hold View while plugging in USB"** (EV-324). That it works with a broken main program is a guess (A-23).
+  If it doesn't, read it as "open the wheel".
 - Four rows end there, or can, although nobody cut the power and whatever the loader does with its note. So the sender must check
   the file first, never send a block twice or skip one, and never send "finish" after a missing reply.
 - Not covered: a program made for other hardware (PS5), faults in the motor chip or radio, and what a damaged program
   might do to the rest of the chip before it is stopped.
 
-**What to check on a spare wheel first,** before any program of ours: once in update mode, cut the power
-and see whether it comes back in update mode; then try Menu + View at power-on. Be ready to reinstall
-stock with the Tuner, because the wheel may stay in update mode until then.
+**Checked on the wheel:** after entering by button, a full power-off brings the normal program back (EV-324). Not checked: the same
+after an update was cut off, because that needs an update.
 
 ## Which part to change first
 

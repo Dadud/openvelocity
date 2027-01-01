@@ -20,6 +20,7 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 ### native
 
+- Every function of the stock programs is listed in our own words (`docs/firmware/functions/`), and PC 1.92 is compared with PS5 0.14. `tools/native-analysis/functions.py` makes and compares the lists; the QingKe language now also builds on Linux.
 - Two base images decompiled for the first time: the likely motor controller and the likely control panel (EV-095, EV-096). `SeedArmImage` takes any STM32 flash base and seeds the interrupt handlers.
 - QingKe Xwchc memory-operation decoder (`xwchc`) and a separate Ghidra QingKe language with headless scripts (`tools/native-analysis/`).
 
@@ -77,6 +78,7 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 ### cli
 
+- The companion's live controls show our firmware's media keys and name its spare buttons (SPARE1 to SPARE16). On Windows it reads the media keys from their own device path, and a failure there leaves the controls showing. Listens only; not yet tried on a wheel.
 - The app recognises our firmware before it touches its settings, and never asks a stock wheel anything (`identity`, decision 0009). `info` and `doctor` name it.
 - Settings page for the open firmware in `openvelocity companion --simulate`, on a simulated wheel only.
 - Fixed the companion's live controls, which never appeared with a wheel connected.
