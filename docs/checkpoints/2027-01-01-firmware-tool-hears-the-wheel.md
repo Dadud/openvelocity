@@ -8,4 +8,6 @@ The guide has the `listen` command and what the owner's run taught about the rec
 stopped tool and a lost answer halfway: stock was back each time (seed 0). Ten planted mistakes, nine caught; the tenth showed a needless
 rule, which is gone.
 
-**Open.** `listen` on the owner's PC. Hearing the wheel in update mode can't be shown before step 2 writes. Every write needs its own yes.
+At the wheel: the new checker agrees with the recording, and `listen` heard 2417 messages in 10 s, none later than 12 ms (EV-343).
+
+**Open.** Hearing the wheel in update mode can't be shown before step 2 writes. Every write needs its own yes.

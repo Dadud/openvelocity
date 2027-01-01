@@ -33,7 +33,7 @@ These block a first flash, not offline work. The full list is in [first flash](f
   update mode, seen on the owner's wheel with a working main program (EV-324).
 - **No spare wheel, and none is coming** ([decision 0010](decisions/0010-no-spare-wheel.md)), so no recovery route has been
   tried. The read-only backup is on hold for lack of a debug probe ([plan](backup-plan.md)).
-- **Whether our tool hears the wheel during an update** is unproven until it writes. Windows may hide the answers, so it listens through the USB recorder (EV-342).
+- **Whether our tool hears the wheel during an update** is unproven until it writes. Windows may hide the answers, so it listens through the USB recorder (EV-342). That works with the wheel in normal use (EV-343).
 - **Motor numbers are guesses**, and of the supply only the rating is known, so the shut-offs under strong force can't be explained yet.
 
 ## Next priorities
