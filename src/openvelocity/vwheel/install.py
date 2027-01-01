@@ -325,7 +325,7 @@ def rescue(lab: Lab, guess: Loader, fault: str, share: float) -> str:
                 did.append("run again")
                 continue
             except InstallError as exc:
-                held = "hold View" if "hold View" in str(exc) else ""
+                held = "hold View" if "Hold only View" in str(exc) else ""
             w.power(False).run(50)
             w.held |= {"VIEW"} if held else set()
             starts(w)
