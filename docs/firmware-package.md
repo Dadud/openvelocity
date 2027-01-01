@@ -17,6 +17,10 @@ python -m openvelocity.package generated\openvelocity-0.1.2.ovfw --archive D:\Pr
 **Not in it:** programs for the motor, radio, rim and pedals. Ours don't exist, and our main program is made to work with stock's. The maker's own screen
 pages aren't either: our pages are put into the owner's copy on the owner's computer.
 
+**Is it all ours?** Yes. Compared with the stock files in runs of 12 bytes or more, what matches is the list of force effects our program gives Windows, which
+follows the USB standard as stock's does, the fixed fields of the screen's page format, and patterns any JPEG picture has. The longest run in the main
+program is 38 bytes, inside that list.
+
 Two writes, not one: the main chip and the screen have different ways in. **The screen has to be written first, while the wheel runs stock.**
 
 To build it: `python openfw/build.py generated/openfw`, then `python tools/make_package.py generated/openfw generated/openvelocity-0.1.2.ovfw`. The main and
