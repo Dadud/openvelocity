@@ -346,7 +346,7 @@ class WindowsBus:
     def hears(self, usb: Usb) -> bool:
         """Update mode says nothing by itself, so there it must do that the recorder saw it arrive. Otherwise a message counts."""
         name = (usb.vendor, usb.product)
-        end = time.monotonic() + 10
+        end = time.monotonic() + 20  # left alone, the wheel speaks about every 3 s
         while self.recorder and time.monotonic() < end:
             ear = self.recorder.ear
             if ear.knows(name) and (usb.product == UPDATE_MODE or ear.count[name]):
@@ -437,6 +437,7 @@ WHEELS = [(STOCK_VENDOR, RACE), (STOCK_VENDOR, UPDATE_MODE), *sorted(USB_IDS)]
 def listen(bus: WindowsBus, seconds: float = 10.0) -> dict:
     """Proof, without sending anything, that this computer hears the wheel live."""
     vendor, product = name = bus.listen(WHEELS)
+    print(f"Turn the rim and press a few buttons for {seconds:.0f} seconds.", flush=True)
     assert bus.recorder
     lengths: dict[str, int] = {}
     ear, end = bus.recorder.ear, time.monotonic() + seconds

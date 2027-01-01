@@ -75,7 +75,8 @@ First see whether our tool hears the wheel, with the wheel on. This sends nothin
 python -m openvelocity.real_link listen
 ```
 
-It should say `"hears the wheel": true` with hundreds of messages. If not, stop: **no-go**. The wheel's answers in update mode are a byte shorter
+Turn the rim and press a few buttons when it asks: left alone, the wheel sends only about one message every 3 seconds. It should say
+`"hears the wheel": true` with many messages. If not, stop: **no-go**. The wheel's answers in update mode are a byte shorter
 than Windows is told to expect, and Windows may hide them. So the tool takes them from the USB recorder, which caught every one in step 1
 (EV-340, EV-341). `listen` can only prove this with the wheel in normal use, because update mode says nothing until something is written. The
 first real test of it is the erase in step 2. If no answer arrives then, the tool stops, and the Tuner puts stock back.
