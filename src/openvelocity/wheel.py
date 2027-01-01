@@ -35,6 +35,7 @@ class Wheel:
     base_version: str              # from the USB device release number
     input_length: int
     program: str = "stock"         # or "OpenVelocity", judged without asking the wheel anything
+    vendor_id: int = VENDOR_ID
 
 
 def _platform():
@@ -62,7 +63,8 @@ def _open_wheels(hid) -> list[Wheel]:
         for path in hid.hid_device_paths(vendor, product):
             seen = identity.Usb.from_caps(vendor, product, hid.query_caps(path))
             if seen and identity.looks_like_ours(seen):
-                found.append(Wheel(path, product, identity.release_version(seen.release), seen.input_length, identity.NAME))
+                found.append(Wheel(path, product, identity.release_version(seen.release), seen.input_length,
+                                   identity.NAME, vendor))
     return found
 
 
@@ -86,14 +88,37 @@ def find_wheel() -> Wheel:
     return found[0]
 
 
-def read_reports(wheel: Wheel, timeout_ms: int = 1000) -> Iterator[tuple[float, bytes | None]]:
-    """Yield (seconds, report) for each input report, or (seconds, None) on each timeout."""
+def media_path(wheel: Wheel) -> str | None:
+    """Where our firmware's media keys arrive when that isn't the wheel's own path, else None.
+
+    Windows gives each top-level collection a path of its own, so the media keys (consumer
+    page, report 0x4E) need a second reader. Linux delivers every report on one hidraw node,
+    and stock has no media keys. Opened with query access only."""
+    if wheel.program == "stock" or sys.platform != "win32":
+        return None
+    hid = _platform()
+    found = []
+    for path in hid.hid_device_paths(wheel.vendor_id, wheel.product_id):
+        caps = hid.query_caps(path).get("caps", {})
+        if (caps.get("usage_page", "").startswith("0x000C") and caps.get("usage") == "0x0001"
+                and caps.get("input_report_byte_length") == race_reports.MEDIA_LENGTH):
+            found.append(path)
+    return found[0] if len(found) == 1 else None
+
+
+def read_path(path: str, size: int, timeout_ms: int = 1000) -> Iterator[tuple[float, bytes | None]]:
+    """Like `read_reports`, for another path of the same wheel, such as `media_path`."""
     hid = _platform()
     try:
-        with closing(hid.read_reports(wheel.path, wheel.input_length, timeout_ms)) as reports:
+        with closing(hid.read_reports(path, size, timeout_ms)) as reports:
             yield from reports
     except OSError as exc:
         raise WheelError(f"reading the wheel failed: {exc.strerror or 'I/O error'}") from exc
+
+
+def read_reports(wheel: Wheel, timeout_ms: int = 1000) -> Iterator[tuple[float, bytes | None]]:
+    """Yield (seconds, report) for each input report, or (seconds, None) on each timeout."""
+    yield from read_path(wheel.path, wheel.input_length, timeout_ms)
 
 
 def read_state(wheel: Wheel, wait_s: float = 4.0) -> race_reports.DeviceState | None:

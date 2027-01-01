@@ -1,8 +1,8 @@
 # Inter-MCU bus topology (W1)
 
 > **History.** The [architecture](../architecture.md) page has the current picture. Corrections: USART1's other end is the motor chip
-> (EV-161, EV-162) and USART2's is the display (EV-170). The Wi-Fi row below names UART4 but gives USART2's address, so the
-> Wi-Fi port is unknown (U-05).
+> (EV-161, EV-162) and USART2's is the display (EV-170). The Wi-Fi row below names the right port, UART4,
+> with USART2's address (EV-254). USART3's other end is the radio (EV-250).
 
 Working draft from the first static pass. Method: literal-pool scan of each image
 for serial-peripheral bases (± offset), map pool address → `DAT_` references →
