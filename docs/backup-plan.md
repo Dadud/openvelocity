@@ -21,7 +21,7 @@ and none is planned. Step 1 is done for the Windows apps; steps 2 and 3 need no 
 | # | Step | Opens the wheel? | Could give | State |
 |---|---|---|---|---|
 | 1 | Search every stock Tuner package for a copy of the base loader | No | The missing 5.6 KB, if we're lucky | **Done for the Windows apps 1.1.0.0, 1.1.13.0 and 1.1.15.0: nothing** (EV-328). The Android app is not checked |
-| 2 | Record normal use of the stock Tuner ([capture plan](protocol/capture-plan.md)) | No | What the Tuner asks the wheel. No chip contents | The USBPcap driver is running. The owner records |
+| 2 | Record normal use of the stock Tuner ([capture plan](protocol/capture-plan.md)) | No | What the Tuner asks the wheel. No chip contents | The recorder works. A stock reinstall is recorded (EV-340); normal use is not |
 | 3 | List what the wheel announces over Bluetooth, from a phone, without pairing or writing | No | Names and services. No chip contents | Not started |
 | 4 | Read the rim chip through its labelled header | The rim only | A copy of the rim, its loader included, and practice | On hold: needs a debug probe |
 | 5 | Photograph the opened base, both sides of each board | The base | Chip markings (U-06, A-01) and where the pads are | After step 4 |

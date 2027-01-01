@@ -159,9 +159,9 @@ def test_damaged_programs_are_refused(wheel):
             Installer(wheel.link, PACKAGE, bad, wheel.note)
 
 
-def test_real_wheels_are_refused(wheel):
+def test_this_file_reaches_no_device_and_a_real_wheel_gets_approved_files_only(wheel):
     wheel.link.simulated = False
-    with pytest.raises(InstallError, match="aren't supported"):
+    with pytest.raises(InstallError, match="approved for a real wheel"):
         wheel.tool()
     source = Path(installer.__file__).read_text(encoding="utf-8")
     assert set(re.findall(r"^\s*(?:from|import) (\S+)", source, re.M)) == {

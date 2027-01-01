@@ -1,7 +1,7 @@
 # How the stock Tuner updates the wheel (static analysis)
 
 Read from the Tuner's code and the firmware images. **OpenVelocity sends none of this.**
-Nothing here has been seen on the wire or tested. "Inferred" marks what we concluded from a
+**The sequence has been recorded once on the wheel** (EV-340); the rest has not been tested. "Inferred" marks what we concluded from a
 related image instead of reading it in the base's own code.
 
 ## The sequence
@@ -14,6 +14,11 @@ related image instead of reading it in the base's own code.
    - erase: `01 <tag+1> 00`, then wait 3.5 seconds;
    - blocks: 64 bytes, `01 <tag> 38 <block number LE16> <56 data bytes>`, padded with `ff`.
 5. Finish once, after the last part: `01 83 00`. The wheel restarts.
+
+Recorded on the owner's wheel on 2027-01-01, stock 1.92 over 1.92: the same 7,623 messages in the same order (EV-340). On the
+cable each is 63 bytes, and the wheel answers every one with 8 bytes, `01 99 00` and filling. **After each erase a second answer
+follows, `01 99 07`, most likely "erase finished"** (EV-341). It came 1.9 s after the erase for radio, motor and panel, and 3.39 s
+after it for main. The Tuner's next block came at 3.52 s, so wait for this answer instead of a fixed time.
 
 (EV-148, EV-149. This replaces the byte patterns in EV-110, which had one shared packet for
 erase and finish, and a wrapped byte offset in place of the block number.)
@@ -40,8 +45,8 @@ The rim, pedals and display have their own update paths.
   checksum or signature, and starts any program whose first word isn't blank (EV-152). The
   base loader is the same family, but the part of it that decides is missing from our files.
 - **A lost block goes unnoticed** unless the sender waits for replies. The Tuner doesn't. Our
-  model stops before "finish" when a reply is missing. Whether the base loader replies to
-  every packet still has to be seen on a wheel.
+  model stops before "finish" when a reply is missing. The base loader
+  answered every message of a healthy update (EV-340).
 
 ## The loader
 
@@ -158,8 +163,7 @@ needs more work.
 
 ## Our install and return tool
 
-`src/openvelocity/installer.py` installs our main program and puts stock back, **on a simulated wheel
-only**. It refuses a real one. To watch it work, with the power cut halfway:
+`src/openvelocity/installer.py` installs our main program and puts stock back, on a simulated wheel. `real_link.py` is its connection to a real one, under [decision 0012](../decisions/0012-first-install.md): only the owner runs it. To watch it work, with the power cut halfway:
 
 ```powershell
 python openfw/build.py generated/openfw
@@ -185,10 +189,12 @@ page and the loader neither keeps its note nor listens to View (EV-221). With `-
 stock programs, and stock goes into update mode and comes back by itself (EV-230). Without it, our own program behind stock's USB number
 plays stock. `--silent` is a loader that never answers (EV-231).
 
-What has to be known before it may meet a real wheel (EV-198):
+What was open before it met a real wheel (EV-198):
 
-1. Does the base loader answer every packet? If it doesn't, the tool stops right after the erase, and
-   the stock Tuner has to put stock back, and the tool says so. Simulated: that works (EV-231).
+1. Does the base loader answer every packet? **Yes**, radio included, and twice after an erase (EV-340, EV-341). Its answers have
+   8 bytes where its descriptor announces 9, so Windows may hide them from programs. Our tool takes them from the USB recorder
+   (`cable.py`), which caught them all. Without an answer the tool stops right after the erase, and the stock Tuner has to put stock
+   back. Simulated: that works (EV-231).
 2. Does the loader stay in update mode after a power cut, and does holding View open it when the main program is damaged?
 3. Which stock version a wheel runs. Ours names itself ([decision 0009](../decisions/0009-recognising-our-firmware.md)); stock's version is its USB release number (EV-073), and the tool refuses any but 1.92.
 4. The owner's yes for each flash. Decision 0003 is accepted but leaves flashing to a review of its own.

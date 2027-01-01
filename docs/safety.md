@@ -5,10 +5,11 @@ for any human or agent working on OpenVelocity.
 
 ## Absolute prohibitions (current phase)
 
-1. No HID writes of any kind to the device. The package has no way to *send* one. `writer.py`, `updater_sim.py` and
-   `installer.py` build messages for a simulated wheel only. Keep it that way until the gate below is met.
+1. No HID writes of any kind to the device, with one exception: the first install under
+   [decision 0012](decisions/0012-first-install.md). Only `real_link.py` can do it, only the owner runs it with `--write`, and each run
+   needs their own yes. `writer.py`, `updater_sim.py` and `installer.py` build messages for a simulated wheel only.
 2. No bootloader/update-mode entry, no erase/write/verify flashing commands, no forced
-   flashing, no downgrade tricks.
+   flashing, no downgrade tricks, outside that same exception.
 3. No configuration modification via vendor protocol (even "read-modify-write one field").
 4. No current/torque commands, protection overrides, or automatic motor tests — not even
    "just a small one".
@@ -23,7 +24,7 @@ for any human or agent working on OpenVelocity.
 - Failed peripheral flashes can leave boards unbootable; no recovery route has been shown on real hardware ([recovery](recovery.md)).
 - PS5/KD3 payloads are for comparison only — cross-flashing is destructive.
 
-`tests/test_no_write_paths.py` fails CI if any module or tool names a device write API.
+`tests/test_no_write_paths.py` fails CI if any other module or tool names a device write API.
 Report safety problems privately, see [SECURITY](../SECURITY.md).
 
 **A simulation never lifts a rule on this page.** It can show that something goes wrong, not that a wheel is safe.

@@ -3,8 +3,8 @@
     python -m openvelocity.update_recording CAPTURE.pcap STOCK_BASE_FILE
 
 CAPTURE is what USBPcap made while the vendor's own Tuner put stock back (docs/install-guide.md). The result says whether the
-messages match our plan byte for byte, whether the wheel answers each one, and how long everything takes. It holds no
-serial numbers and no firmware, so it may be shared. The recording itself may not.
+messages match our plan, whether the wheel answers those for the main chip the way our tool needs, and how long
+everything takes. It holds no serial numbers and no firmware, so it may be shared. The recording itself may not.
 """
 from __future__ import annotations
 
@@ -15,10 +15,12 @@ import struct
 import sys
 
 from .capture import Frame
-from .updater_sim import ENTER_BOOT_PACKET, FINISH_PACKET, TAGS, StockPackage, PackageError, boot_packet_erase, stock_plan
+from .updater_sim import (ENTER_BOOT_PACKET, ERASED, FINISH_PACKET, MAIN, PackageError, StockPackage, answer_verdict, stock_plan,
+                          unfilled)
 from .usb_capture import RACE_VID, CaptureFormatError, UsbEvent, convert, events_from_file
 
 UPDATE_PID = 0x7078
+ANSWERED = "main chip: every message answered as our tool expects"
 NAMES = {0xC0: "radio", 0xA0: "motor", 0xB0: "panel", 0x80: "main"}
 
 
@@ -33,32 +35,35 @@ def devices(events: list[UsbEvent], pid: int) -> list[int]:
     return found
 
 
-def _message(frame: Frame) -> bytes:
-    """Windows may fill a short message up to the report's length. The filling is reported apart."""
-    for short in (FINISH_PACKET, *(boot_packet_erase(tag) for tag in TAGS)):
-        if frame.data.startswith(short) and len(set(frame.data[len(short):])) <= 1:
-            return short
-    return frame.data
-
-
 def compare(frames: list[Frame], plan: list[bytes]) -> dict:
     """`frames` are those of the wheel in update mode, in order."""
     out = [i for i, f in enumerate(frames) if f.direction == "out"]
-    sent = [_message(frames[i]) for i in out]
+    sent = [unfilled(frames[i].data) for i in out]  # the filling is reported apart
     fills = sorted({f"{len(frames[i].data)} bytes, filled with {frames[i].data[-1]:02x}"
                     for i, m in zip(out, sent) if len(m) < len(frames[i].data)})
     wrong = next((n for n, (a, b) in enumerate(zip(sent, plan)) if a != b), None)
     if wrong is None and len(sent) != len(plan):
         wrong = min(len(sent), len(plan))
-    answers, waits, answered, silent = {}, [], 0, []
+    answers, waits, answered, refused = {}, [], 0, 0
+    asked = fine = after = 0  # the main chip's messages, good answers from there on, and those after "finish"
+    erases: dict[str, float | None] = {}  # when each chip said its erase was done, in seconds
     for n, i in enumerate(out):
         until = out[n + 1] if n + 1 < len(out) else len(frames)
         replies = [f for f in frames[i + 1:until] if f.direction == "in"]
         answered += bool(replies)
-        if not replies and n < len(out) - 1:
-            silent.append(n)
+        verdicts = [v for v in (answer_verdict(f.data) for f in replies) if v is not None]
+        refused += any(v not in (0, ERASED) for v in verdicts) or ERASED in verdicts and len(sent[n]) != 3
         for f in replies:
-            shape = f"{len(f.data)} bytes, starts {f.data[:4].hex()}"
+            if answer_verdict(f.data) == ERASED and len(sent[n]) == 3:
+                known = f.ts is not None and frames[i].ts is not None
+                erases[NAMES.get(sent[n][1] - 1, "?")] = round(f.ts - frames[i].ts, 2) if known else None
+        asked += sent[n][1:2] in (bytes([MAIN]), bytes([MAIN + 1]))
+        if sent[n] == FINISH_PACKET:
+            after += verdicts.count(0)
+        elif asked:
+            fine += verdicts.count(0)
+        for f in replies:
+            shape = f"{len(f.data)} bytes, starts {f.data[:3].hex()}"
             answers[shape] = answers.get(shape, 0) + 1
         if replies and replies[0].ts is not None and frames[i].ts is not None:
             waits.append(1000 * (replies[0].ts - frames[i].ts))
@@ -70,7 +75,11 @@ def compare(frames: list[Frame], plan: list[bytes]) -> dict:
                            "pause after erase, s": round(at[1] - at[0], 2) if len(at) > 1 else None}
     return {"messages sent": len(sent), "messages in our plan": len(plan), "same as our plan": wrong is None,
             "first difference at message": wrong, "short messages on the wire": fills,
-            "messages answered": answered, "every message but the last answered": not silent and len(sent) > 1,
+            "messages answered": answered, "messages refused": refused,
+            "main chip: messages, good answers, and those after finish": [asked, fine, after],
+            # The Tuner doesn't wait, so an answer may come after the next message. Only the count says something.
+            ANSWERED: asked > 1 and not refused and "main" in erases and (fine >= asked or fine + after > asked),
+            "erase finished after, s": erases,
             "answers": dict(sorted(answers.items(), key=lambda kv: -kv[1])[:8]),
             "longest wait for an answer, ms": round(max(waits), 1) if waits else None, "parts": parts}
 
@@ -99,7 +108,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     print(json.dumps(result, indent=2))
-    return 0 if result["same as our plan"] and result["every message but the last answered"] else 1
+    return 0 if result["same as our plan"] and result[ANSWERED] else 1
 
 
 if __name__ == "__main__":

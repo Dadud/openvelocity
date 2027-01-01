@@ -26,6 +26,8 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 ### firmware
 
+- The install tool can reach a real wheel (`real_link`, decision 0012): main chip only, approved files only, dry run unless the owner types a sentence. Rehearsed in simulation, not yet run on a wheel.
+- The checker for a recorded update and the simulated loader follow what the wheel's loader answers, a second time after an erase (EV-341). The install tool waits for that, and hears the wheel through the USB recorder (`cable.py`).
 - Our main program lets go of the wheel before it enters update mode. Stock keeps its force until the chip restarts.
 - The dash shows the right wheel rotation. It would have read 983400 instead of 900 (EV-247).
 - `vwheel/screen.py` draws the wheel's own pages with what our program sends, from the owner's private files.

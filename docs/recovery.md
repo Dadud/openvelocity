@@ -1,12 +1,13 @@
 # Getting back to stock
 
-**No return to stock has been tried on a wheel.** Entering and leaving update mode has (EV-324). There will be no spare wheel
+**No repair has been tried on a wheel.** Entering and leaving update mode by hand has (EV-324), and so has a reinstall of stock over
+working stock with the Tuner (EV-340). There will be no spare wheel
 ([decision 0010](decisions/0010-no-spare-wheel.md)), and the
 [read-only backup](backup-plan.md) is on hold, so today a failed flash could only be repaired through update mode.
 
 | Route | Rests on | Where |
 |---|---|---|
-| Reinstall with the stock Tuner while the wheel is in update mode | The vendor documents it, and the Tuner shows a refresh button. The wheel must still reach update mode | [Update sequence](protocol/firmware-update.md) |
+| Reinstall with the stock Tuner while the wheel is in update mode | Done once on the wheel, over working stock (EV-340). Not tried after a failed update. The wheel must still reach update mode | [Update sequence](protocol/firmware-update.md) |
 | Our own install and return tool | Works on a simulated wheel only | [Same page](protocol/firmware-update.md#our-install-and-return-tool) |
 | View held while plugging in USB opens update mode | Seen on the wheel with a working main program (EV-324). Not tried with a broken one | [Same page](protocol/firmware-update.md#into-and-out-of-update-mode-by-hand) |
 | Programming a chip through its pads | A backup of that chip. Pads on the main board not found yet; the chips may be locked | [Hardware recovery](hardware-recovery.md), [backup plan](backup-plan.md) |

@@ -67,6 +67,35 @@ def boot_packet_block(tag: int, index: int, data: bytes) -> bytes:
     return (head + data).ljust(64, b"\xff")
 
 
+BLOCK_END = 5 + BLOCK_DATA
+"""A block's 61 bytes that matter. What follows is filling, and how much of it there is depends on the report's length."""
+ANSWER = bytes.fromhex("0199009999999999")
+"""What the base loader answers to every packet (EV-340). The third byte is the verdict: 0 for taken, ERASED in a second answer
+once an erase has finished (EV-341), and in the pedals loader REFUSED for a command it doesn't know (EV-249). It doesn't say
+which packet it answers."""
+ERASED, REFUSED = 0x07, 0xFE
+
+
+def answer(verdict: int) -> bytes:
+    return ANSWER[:2] + bytes([verdict]) + ANSWER[3:]
+
+
+def unfilled(report: bytes) -> bytes:
+    """A message as it was planned, from the report it travelled in, which Windows makes longer or cuts to its own length."""
+    short = report[:3]
+    if short[2:] == b"\0" and len(set(report[3:])) <= 1 and (short == FINISH_PACKET or short[1] - 1 in TAGS):
+        return short
+    if (len(report) >= BLOCK_END and report[0] == 1 and report[1] in TAGS and report[2] == BLOCK_DATA
+            and len(set(report[BLOCK_END:])) <= 1):
+        return report[:BLOCK_END].ljust(64, b"\xff")
+    return report
+
+
+def answer_verdict(report: bytes | None) -> int | None:
+    """The verdict in a loader's answer, or None if this isn't one. Windows may hand over one byte more than was sent."""
+    return report[2] if report and len(report) in (8, 9) and report[:2] == ANSWER[:2] else None
+
+
 @dataclass(frozen=True)
 class Part:
     start: int
@@ -250,7 +279,7 @@ class BootDevice:
             self._write(command, raw, BLOCK_DATA)
         else:
             raise SimulationError(f"unknown packet {raw[:3].hex()}")
-        return bytes((1, command, 0)) if self.loader.replies else None
+        return ANSWER if self.loader.replies else None
 
     def _write(self, tag: int, raw: bytes, count: int) -> None:
         number = struct.unpack_from("<H", raw, 3)[0] if self.loader.by_number else self.next_block[tag]

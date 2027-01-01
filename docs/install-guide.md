@@ -5,16 +5,23 @@ the owner's yes on that day. Why this order: [decision 0012](decisions/0012-firs
 
 **It can cost the wheel.** There is no backup of any chip and no spare. What we don't know is in [first flash](first-flash.md).
 
+## The build
+
+`main.bin`, version 0.1.0, 15,692 bytes, SHA-256 `58fd67f2abaddc7b601ce20f4f126f2f46985c8a8f79009dac2999d84f2d3948`. Two builds with
+`arm-none-eabi-gcc` 13.2.1 gave the same bytes. Any change to `openfw/` makes this line wrong: build, rehearse and update it again.
+In simulation it drives like stock in 20 of 22 drives; the other two are explained in EV-248. One scenario fails on purpose: a bit flipped
+by noise between the main and motor chips can change a force, because stock's message has no check sum.
+
 ## Before you start
 
 | Check | Go | No-go |
 |---|---|---|
-| Power button test on stock: a tap, a 1 s hold, then hold until it switches off | Off after about 3 s | Anything else: tell Claude first |
-| Hands off, switch the wheel on | Write down whether it turns by itself | It jerks or doesn't stop: switch it off |
+| Power button and switching on, with stock | **Done on 2027-01-01**, as expected (EV-329, EV-330) | |
 | `python -m openvelocity doctor` | Says base 1.92 | Any other version |
 | Power | Laptop on mains, or a PC during calm weather. Adapter firmly in | A loose plug, a storm |
 | Cable | The one that always worked, straight into the PC | A hub, a front port |
 | PC | Sleep off, games and Steam closed | Windows wants to restart |
+| Recorder | USBPcap installed, **the PC restarted once since**, PowerShell opened **as administrator** | `listen` in step 2 doesn't hear the wheel |
 | The wheel | Rim on, hands off, nothing within its reach | |
 
 Keep the stock Tuner installed. It is the vendor's way back. **Close it except where a step opens it:** in update mode it can
@@ -22,19 +29,22 @@ start an update without a click (EV-077).
 
 ## Step 1: stock over stock, with the Tuner (GO)
 
-The vendor supports this. It shows that this wheel takes an update and comes back, and the recording shows how the wheel answers.
+**Done on 2027-01-01, and a go** (EV-340). The vendor supports this. It showed that this wheel takes an update and comes back, and how it answers.
+To do it again:
 
-1. In PowerShell **as administrator**, in the repository's folder, run `& "C:\Program Files\USBPcap\USBPcapCMD.exe"` with no options. Note
+1. Restart the PC if USBPcap was installed since the last start. In PowerShell **as administrator**, in the repository's folder, run `& "C:\Program Files\USBPcap\USBPcapCMD.exe"` with no options. Note
    the number of the hub that has the wheel, then quit.
 2. Start the recording with that number:
 
    ```powershell
-   & "C:\Program Files\USBPcap\USBPcapCMD.exe" -d \\.\USBPcap1 -A --inject-descriptors -o captures\update-stock.pcap
+   & "C:\Program Files\USBPcap\USBPcapCMD.exe" -d \\.\USBPcap1 -A --inject-descriptors -b 67108864 -o captures\update-stock.pcap
    ```
 
-3. Open the Tuner, go to **Firmware** and run **Part One** only (about 5 minutes). Skip Part Two, the screen. If the Tuner offers no update
+   The prompt comes back at once, because it records in the background. **The recording also holds what you type,** so enter no passwords.
+
+3. Open the Tuner, keep it open and in front, go to **Firmware** and run **Part One** only (about 5 minutes). Skip Part Two, the screen. If the Tuner offers no update
    because 1.92 is current, stop here and tell Claude. **Don't unplug anything until the wheel is back.**
-4. Close the Tuner. Stop the recording with Ctrl+C.
+4. Close the Tuner. Stop the recording with `Stop-Process -Name USBPcapCMD`. Ctrl+C doesn't stop it, and the file can't be read until then.
 5. Compare it. This only reads the file:
 
    ```powershell
@@ -43,7 +53,7 @@ The vendor supports this. It shows that this wheel takes an update and comes bac
 
 | Result | Then |
 |---|---|
-| Wheel works as before, `same as our plan` and `every message but the last answered` are true | Go to step 2 |
+| Wheel works as before, `same as our plan` and `main chip: every message answered as our tool expects` are true | Go to step 2 |
 | The wheel works, but one of the two is false | **No-go.** Our tool has to be changed first |
 | The wheel doesn't come back | [If something goes wrong](#if-something-goes-wrong) |
 
@@ -51,8 +61,39 @@ Send Claude the printed text, never the recording.
 
 ## Steps 2 to 4: our tool (GO for each)
 
-**Not possible yet.** The tool has no connection to a real wheel until [decision 0012](decisions/0012-first-install.md) is accepted. The exact
-commands come here with it.
+Only after step 1 was a go. Close the Tuner, also in the tray. In PowerShell, in the repository's folder, with our build in `generated`:
+
+```powershell
+$ours = "generated\openvelocity-main-0.1.0.bin"
+$files = "D:\Projects\velocityone-firmware"
+python -m openvelocity.real_link look $ours --archive $files
+```
+
+First see whether our tool hears the wheel, with the wheel on. This sends nothing and saves nothing:
+
+```powershell
+python -m openvelocity.real_link listen
+```
+
+Turn the rim and press a few buttons when it asks: left alone, the wheel sends only about one message every 3 seconds. It should say
+`"hears the wheel": true` with many messages. If not, stop: **no-go**. The wheel's answers in update mode are a byte shorter
+than Windows is told to expect, and Windows may hide them. So the tool takes them from the USB recorder, which caught every one in step 1
+(EV-340, EV-341). `listen` can only prove this with the wheel in normal use, because update mode says nothing until something is written. The
+first real test of it is the erase in step 2. If no answer arrives then, the tool stops, and the Tuner puts stock back.
+
+`look` sends nothing either. It should say `"state": "running"`, `"program": "stock"` and `"version": "1.92"`, and no unfinished update.
+
+Each step is then run twice: first as written here, which only says what it would do, and then with `--write` at the end. With `--write`
+it shows a sentence, and nothing happens until it is typed.
+
+```powershell
+python -m openvelocity.real_link stock $ours --archive $files    # step 2
+python -m openvelocity.real_link ours $ours --archive $files     # step 3
+python -m openvelocity.real_link stock $ours --archive $files    # step 4
+```
+
+The wheel restarts at the end and then waits, dark, for its power button: hold it for one second when the tool says so. It says `Done` when the wheel
+is back. Send Claude `generated\install\report.json`; it holds no serial numbers or folder names.
 
 | Step | What is written | Go to the next if |
 |---|---|---|
@@ -66,7 +107,7 @@ commands come here with it.
 2. Holding the power button switches it off.
 3. In the companion: steering, pedals, paddles, every button.
 4. The menu: hold SELECT, D-pad, A, B. One dial click is one step.
-5. One game at low force. Windows sees a new joystick, so games need their controls set again.
+5. One game at low force, **both hands on the rim**. Let go of it only when standing still: with no hands, a swing can build up (EV-248). Windows sees a new joystick, so games need their controls set again.
 
 ## If something goes wrong
 
@@ -74,6 +115,7 @@ commands come here with it.
 |---|---|
 | The wheel turns hard or doesn't stop | Pull the adapter. Don't hold the rim |
 | The tool stops and says it is still in update mode | Leave the wheel on. Run the same command again |
+| The tool says the wheel never answered, or refused | Leave the wheel on. Open the Tuner: it puts stock back |
 | Our program runs, but badly | Step 4 |
 | The wheel doesn't start after an install | Unplug the adapter **and** USB for 30 seconds. Plug the adapter in, hold **View**, plug USB in. Then open the Tuner: it puts stock back |
 | View does nothing either | Unplug both and try once more. If it stays dead, stop: what is left is opening the wheel, and nobody has done that |
