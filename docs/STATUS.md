@@ -33,7 +33,7 @@ These block a first flash, not offline work. The full list is in [first flash](f
   update mode, seen on the owner's wheel with a working main program (EV-324).
 - **No spare wheel, and none is coming** ([decision 0010](decisions/0010-no-spare-wheel.md)), so no recovery route has been
   tried. The read-only backup is on hold for lack of a debug probe ([plan](backup-plan.md)).
-- **No recording of the stock Tuner.** USBPcap is installed and its driver runs; the owner still has to record.
+- **Our install tool has to handle the "07" answer after an erase** (EV-341), seen in the recorded stock reinstall of 2027-01-01 (EV-340).
 - **Motor numbers are guesses**, and of the supply only the rating is known, so the shut-offs under strong force can't be explained yet.
 
 ## Next priorities
