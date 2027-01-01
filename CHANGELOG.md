@@ -26,6 +26,8 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 ### firmware
 
+- A game's force reaches the motor chip sooner: 2 ms at worst instead of 5.6 (stock 1.1), in simulation.
+- `vwheel.drives --stock` plays every drive on the real stock program next to ours.
 - The install tool takes a virtual wheel from the real stock programs to ours and back, also after a power cut (`vwheel.install --stock`). It reads stock's version over USB.
 - When the wheel never answers, the install tool says so and sends you to the stock Tuner.
 - Virtual wheel: stock's saves to flash work, and its waits last as long as they should. Stock now takes about 4 s to start.

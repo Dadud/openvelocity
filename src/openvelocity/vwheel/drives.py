@@ -1,6 +1,7 @@
 """Drive the virtual wheel: forces like a game's, a driver's hands, and what comes of it.
 
     python -m openvelocity.vwheel.drives generated/openfw [DRIVE ...] [--against OTHER_BUILD]
+    python -m openvelocity.vwheel.drives generated/openfw [DRIVE ...] --stock FILE
     python -m openvelocity.vwheel.drives generated/openfw --recording generated/beamng/force-....jsonl
 
 Writes generated/drives.html: graphs, and a dashboard that replays the drive. Our compiled programs
@@ -13,20 +14,23 @@ from __future__ import annotations
 import argparse
 from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import hashlib
 import json
 import math
 from pathlib import Path
 
+from .parts import REFRESH
 from .physics import Hands
 from .scenarios import Lab, set_strength
+from .stock_runs import on_stocks_chip, with_stock
 from .verdict import _commit
 from .wheel import Wheel
 from .world import MS
 
 Curve = Callable[[float], float]
 STRENGTH = 50          # percent, in the wheel's own settings. Never above what a player can set
+STOCKS = {"percent": 75, "spring": 50, "damper": 50}   # what stock sends the motor chip on a wheel nobody has set up (EV-233)
 
 
 @dataclass(frozen=True)
@@ -152,15 +156,20 @@ class Run:
     notes: list[str] = field(default_factory=list)
 
 
-def drive(lab: Lab, what: Drive) -> Run:
-    """Play one drive. A new game force every 10 ms, a look at everything every 2 ms."""
+def drive(lab: Lab, what: Drive, strengths: dict[str, int] | None = {"percent": STRENGTH}) -> Run:
+    """Play one drive. A new game force every 10 ms, a look at everything every 2 ms.
+
+    `strengths` go into our program's settings. None leaves them alone, which is how stock has to be run.
+    """
     w = lab.wheel(hands=Hands(what.grip, what.grip / 40))
     w.ready()
-    set_strength(w, STRENGTH)
+    if strengths:
+        set_strength(w, **strengths)
     if what.effect:
         what.effect(w)
     slot = w.start_constant(0) if what.force else 0
     w.run(40)
+    w.world.run(-w.world.now % REFRESH)   # the motor chip looks at a force every 10 ms: the same moment for every build
     start, plant = w.world.now, w.plant
     sent_before = sum(len(m) for _, m in w.motor.log)
     events, rows, last, game = list(what.events), [], None, 0.0
@@ -233,17 +242,17 @@ def delay(sent: list[float], got: list[float], most: int = 40) -> int | None:
     return best[1] if best and best[0] > 0.9 else None
 
 
-def _job(job: tuple[Lab, str | Drive]) -> Run:
-    lab, what = job
-    return drive(lab, DRIVES[what] if isinstance(what, str) else what)
+def _job(job: tuple[Lab, str, dict[str, int] | None]) -> Run:
+    lab, what, strengths = job
+    return drive(lab, DRIVES[what], strengths)
 
 
 def _lab(folder: Path, seed: int) -> Lab:
     return Lab((folder / "panel.bin").read_bytes(), (folder / "main.bin").read_bytes(), seed)
 
 
-def page(builds: list[tuple[str, Lab, list[Run]]], seed: int) -> str:
-    data = {"columns": COLUMNS, "seed": seed, "commit": _commit(), "strength": STRENGTH, "drives": [
+def page(builds: list[tuple[str, Lab, list[Run]]], seed: int, strength: int = STRENGTH) -> str:
+    data = {"columns": COLUMNS, "seed": seed, "commit": _commit(), "strength": strength, "drives": [
         {"name": runs[0].drive, "text": runs[0].text, "builds": [
             {"rows": r.rows, "measured": r.measured, "notes": r.notes} for r in runs]}
         for runs in zip(*(runs for *_, runs in builds))],
@@ -257,6 +266,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("folder", type=Path)
     parser.add_argument("drive", nargs="*", help=f"any of: {', '.join(DRIVES)}. Default: all")
     parser.add_argument("--against", type=Path, help="a folder with another build to compare with")
+    parser.add_argument("--stock", type=Path, help="the owner's private stock base file, to compare with")
     parser.add_argument("--recording", type=Path)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--jobs", type=int)
@@ -265,17 +275,24 @@ def main(argv: list[str] | None = None) -> int:
     if unknown := set(args.drive) - set(DRIVES):
         parser.error(f"unknown drive: {', '.join(sorted(unknown))}")
     chosen: list[str] = args.drive or ([] if args.recording else list(DRIVES))
-    folders = [args.folder] + ([args.against] if args.against else [])
+    if args.stock and args.against:
+        parser.error("--stock and --against don't go together")
     builds = []
+    ours: dict[str, int] = STOCKS if args.stock else {"percent": STRENGTH}
+    labs: list[tuple[str, Lab, dict[str, int] | None]] = [(args.folder.name, _lab(args.folder, args.seed), ours)]
+    if args.against:
+        labs.append((args.against.name, _lab(args.against, args.seed), ours))
+    if args.stock:
+        lab = replace(labs[0][1], stock=args.stock.read_bytes())
+        labs = [(labs[0][0], on_stocks_chip(lab), ours), ("stock", with_stock(lab), None)]
     with ProcessPoolExecutor(args.jobs) as pool:
         waiting = []
-        for folder in folders:
-            lab = _lab(folder, args.seed)
-            waiting.append((folder.name, lab, pool.map(_job, [(lab, name) for name in chosen])))
-        for name, lab, runs in waiting:
+        for name, lab, strengths in labs:
+            waiting.append((name, lab, strengths, pool.map(_job, [(lab, one, strengths) for one in chosen])))
+        for name, lab, strengths, runs in waiting:
             done = list(runs)
             if args.recording:  # not a job: its curves can't be sent to another process
-                done.append(drive(lab, recording(args.recording)))
+                done.append(drive(lab, recording(args.recording), strengths))
             builds.append((name, lab, done))
     for name, _, runs in builds:
         for run in runs:
@@ -283,7 +300,7 @@ def main(argv: list[str] | None = None) -> int:
             for note in run.notes:
                 print(f"    note: {note}")
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(page(builds, args.seed), encoding="utf-8")
+    args.out.write_text(page(builds, args.seed, ours["percent"]), encoding="utf-8")
     print(f"\n{args.out}\nSimulation only. The motor, supply and hands use guessed numbers.")
     return 0
 

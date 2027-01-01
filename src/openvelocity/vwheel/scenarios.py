@@ -37,12 +37,13 @@ class Lab:
         return w
 
 
-def set_strength(w: Wheel, percent: int) -> None:
-    """Force at `percent`, everything that would add to it off. Waits for the wheel's gradual rise."""
-    settings = Settings().with_profile(0, force=percent, spring=0, damper=0)
+def set_strength(w: Wheel, percent: int, spring: int = 0, damper: int = 0) -> None:
+    """Force at `percent`, and everything that would add to it off unless asked. Waits for the wheel's gradual rise."""
+    settings = Settings().with_profile(0, force=percent, spring=spring, damper=damper)
     answer = w.computer.request(0x21, 9, FEATURE, bytes([REPORT_ID]) + settings.encode())
     w.until(lambda: answer)
-    w.until(lambda: w.motor.settings is not None and w.motor.settings[7] == percent, 2500)
+    w.until(lambda: w.motor.settings is not None and (w.motor.settings[7], w.motor.settings[9],
+                                                         w.motor.settings[10]) == (percent, damper, spring), 2500)
 
 
 def start_up(lab: Lab) -> Result:

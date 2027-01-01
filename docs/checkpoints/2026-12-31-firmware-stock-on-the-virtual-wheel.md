@@ -36,5 +36,5 @@ outside git.
 
 - The motor, radio, rim, display, headphone and console chips are stand-ins.
 - Nothing was compared with a real wheel's timing.
-- Kept on purpose: our gentle end stop lasts 20 s and our gap between motor messages is 4 ms. Stock's are 2 s and 0.4 ms.
+- Kept on purpose: our gentle end stop lasts 20 s, and stock's 2 s. (The gap between motor messages was 4 ms here; see EV-233.)
 - What turns on stock's gentle end stop.

@@ -8,7 +8,7 @@ from openvelocity.config import resolve_archive
 from openvelocity.installer import Seen
 from openvelocity.thumb_sim import asm
 from openvelocity.updater_sim import MAIN
-from openvelocity.vwheel import clone, i2c, install, scenarios, sound, verdict
+from openvelocity.vwheel import clone, drives, i2c, install, scenarios, sound, verdict
 from openvelocity.vwheel.f103 import APP, Chip
 from openvelocity.vwheel.usb import controls
 from openvelocity.vwheel.world import MS, US, World
@@ -224,3 +224,17 @@ def test_the_install_tool_on_a_wheel_that_runs_stock(lab, tmp_path, cut):  # noq
     assert link.look() == Seen("running", "stock", "1.92") and not tool.path.exists()
     assert w.main.flash[0x10000:].startswith(tool.stock.part(MAIN)) and not w.loader.refused
     assert not w.world.misuse["main: flash write the chip would refuse"]
+
+
+@pytest.mark.parametrize("name", ["crash", "game-stops"])
+def test_ours_drives_like_stock(lab, name):  # noqa: F811
+    lab.stock = owners_file()
+    if not lab.stock:
+        pytest.skip("no private stock firmware configured")
+    what = drives.DRIVES[name]
+    stock = drives.drive(scenarios.stock_runs.with_stock(lab), what, None)
+    ours = drives.drive(scenarios.stock_runs.on_stocks_chip(lab), what, drives.STOCKS)
+    assert stock.measured["torque RMS, Nm"] > 1
+    assert ours.measured["torque RMS, Nm"] == pytest.approx(stock.measured["torque RMS, Nm"], rel=0.02)
+    for a, b in zip(stock.rows[::10], ours.rows[::10]):
+        assert a[2] == pytest.approx(b[2], abs=3) or a[1] != stock.rows[max(0, round(a[0] * 500) - 10)][1], a

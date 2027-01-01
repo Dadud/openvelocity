@@ -297,7 +297,9 @@ static void drop_stale(void)
 #define ALIGNED 0x20u
 #define ALIGNING 0x04u
 
-#define MOTOR_GAP_MS 4u        /* between messages to the motor chip. Stock leaves 0.4 ms (EV-226) */
+/* Between messages to the motor chip. Stock leaves 0.4 ms (EV-226), and the motor chip looks for one 18,000
+   times a second. A longer gap only makes the game's force late (EV-233). */
+#define MOTOR_GAP_MS 1u
 #define SETTINGS_MS 20u
 #define END_STOP_MAX 9500      /* stock's limit */
 #define GENTLE_MS 20000u       /* a third of the end-stop torque this long after aligning. Stock: 2 s */

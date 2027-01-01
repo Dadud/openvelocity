@@ -20,7 +20,6 @@ Order within a group is by how much it moves the release or teaches us.
 | B-14 | After v1. Compare the older PC versions function by function, above all 1.7.8 and 1.9.x. PC 1.92 against PS5 0.14 is [done](firmware/variants.md), and `functions.py compare` does the matching. Needs the older update files | A table of what changed per version, and which changes can be shown by running them | Shut-offs (U-01) |
 | B-21 | After v1. Run the motor program's supply monitor (EV-258) in `motor_bench` or the virtual wheel, and find out whether the loader starts the watchdog | Shown what the force does while the chip restarts after a supply sag, and how long that takes | Shut-offs (U-01) |
 | B-15 | Virtual dashboard, the rest: `vwheel/drives.py` replays our pages with live pedals and shift dot. Still to do: speed, gear and other game telemetry, and stock's own pages | A drive with telemetry can be replayed and looked at without a wheel | Own dashboards (B-13) |
-| B-16 | Decide what our main program does when the game freezes under load, or the position freezes or jumps (EV-218). First look at what stock does | Decision written, and the three drives show it | Safety of our force code |
 | B-17 | Close what `tools/mutate.py` and `--coverage` show: planted bugs nobody notices, and parts of our programs no scenario reaches | Each survivor in force, recovery, settings, loader and physics is caught or explained | Trust in a PASS |
 | B-18 | Let a recorded trace stand in for a chip, and swap stock, open, model and trace per chip. | The five combinations in the owner's brief run from one command | Finding which part causes a difference |
 
@@ -35,7 +34,7 @@ Order within a group is by how much it moves the release or teaches us.
 | 4 Messages | USB, panel, motor, radio, rim and display links documented | O-05 |
 | 5 Virtual wheel | Runs our programs and stock's main and panel programs (EV-224) | B-04, B-18 |
 | 6 Motor and physics | Model with ranges. Cogging, encoder and phase currents left out | O-06, B-12 |
-| 7 Force scenarios | 22 drives with graphs and a comparison of two builds (EV-217) | B-16, and stock for comparison (B-18) |
+| 7 Force scenarios | 22 drives with graphs and a comparison of two builds (EV-217), and with stock (EV-233) | B-18 |
 | 8 Dashboard | Resources, pages and addresses documented; our own pages replayed in a drive | B-15 |
 | 9 Install research | Done as far as files allow | O-03 |
 | 10 Updater | Install, return, inspect, settings backup, check and report on the virtual wheel, from and to the real stock file (EV-230) and with a silent loader (EV-231) | |
