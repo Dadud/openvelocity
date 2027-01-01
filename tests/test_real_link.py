@@ -9,8 +9,8 @@ from openvelocity import installer, real_link
 from openvelocity.identity import STOCK_VENDOR, TEST_ID, Firmware, Usb
 from openvelocity.installer import OURS, STOCK, InstallError, fingerprint
 from openvelocity.real_link import UPDATE_MODE_USB, Gate, RealLink, run, sentence
-from openvelocity.updater_sim import (ANSWER, ENTER_BOOT_PACKET, FINISH_PACKET, MAIN, MOTOR, PANEL, RADIO, BootDevice,
-                                      boot_packet_block, boot_packet_erase, safe_plan, stock_plan,
+from openvelocity.updater_sim import (ANSWER, ENTER_BOOT_PACKET, ERASED, FINISH_PACKET, MAIN, MOTOR, PANEL, RADIO, BootDevice,
+                                      answer, boot_packet_block, boot_packet_erase, safe_plan, stock_plan,
                                       unfilled, with_main)
 
 STOCK_USB = Usb(STOCK_VENDOR, 0x7077, 0x0192, 1, 4, 57, 64, 5)
@@ -26,7 +26,7 @@ class FakeBus:
     def __init__(self):
         self.device = BootDevice(PACKAGE, self_check=(PROGRAM,))
         self.device.unlock_armed = True
-        self.clock, self.out, self.queue, self.others = 0.0, [], [], []
+        self.clock, self.out, self.queue, self.others, self.erased, self.deaf = 0.0, [], [], [], answer(ERASED), ()
         self.lose, self.mute, self.reply = set(), set(), ANSWER
         self.stock_usb, self.boot_usb, self.path, self.taken = STOCK_USB, UPDATE_MODE_USB, "", 0
 
@@ -54,7 +54,7 @@ class FakeBus:
         if number in self.lose:
             return
         if self.device.feed(unfilled(report)) and number not in self.mute:
-            self.queue.append(self.reply)
+            self.queue += [self.reply] + ([self.erased] if unfilled(report) == boot_packet_erase(MAIN) and self.erased else [])
 
     def read(self, seconds):
         if self.queue:
@@ -67,6 +67,9 @@ class FakeBus:
 
     def feature(self, path, report, length):
         return Firmware((0, 1, 0), True).encode().ljust(length, b"\0")
+
+    def hears(self, usb):
+        return usb.product not in self.deaf
 
     def wait(self, seconds):
         self.clock += seconds
@@ -162,7 +165,7 @@ def test_a_missing_answer_starts_over(tmp_path, kind):
         assert sent[at + 1] == PLAN[0] and sent.count(FINISH_PACKET) == 1 and bus.device.runs(PACKAGE)
 
 
-@pytest.mark.parametrize("reply,says", [(ANSWER[:2] + b"\xfe" + ANSWER[3:], "refused"), (b"\x01\x80\x00", "never answered"),
+@pytest.mark.parametrize("reply,says", [(answer(0xFE), "refused"), (b"\x01\x80\x00", "never answered"),
                                         (None, "never answered")])
 def test_a_wheel_that_says_no_or_nothing_never_gets_finish(tmp_path, reply, says):
     bus = FakeBus()
@@ -174,18 +177,41 @@ def test_a_wheel_that_says_no_or_nothing_never_gets_finish(tmp_path, reply, says
 
 def test_an_old_answer_does_not_count(tmp_path):
     bus = FakeBus()
-    bus.queue, bus.mute = [ANSWER, ANSWER], {1}
+    bus.queue, bus.mute = [ANSWER, answer(ERASED)], {1}
     assert go(bus, tmp_path, "stock") == 0
     assert main_only(bus)[1:3] == [PLAN[0], PLAN[0]]
 
 
-def test_the_erase_gets_the_pause_the_stock_tuner_gives_it(tmp_path):
+def test_no_block_before_the_wheel_says_its_erase_is_done(tmp_path):
+    bus = FakeBus()
+    bus.erased = None
+    with pytest.raises(InstallError, match="keeps missing|never answered"):
+        go(bus, tmp_path, "ours")
+    assert main_only(bus)[1:] == [PLAN[0]] * 3
+    bus = FakeBus()
+    bus.reply = bus.erased       # only the second answer, and after a block it means nothing good
+    with pytest.raises(InstallError):
+        go(bus, tmp_path, "stock")
+    assert set(main_only(bus)[1:]) == {PLAN[0]}
+
+
+def test_an_erased_answer_says_nothing_about_a_block(tmp_path):
     bus = FakeBus()
     link = RealLink(bus, True)
     link.arm(PLAN)
     link.enter()
-    before = bus.clock
-    assert link.send(PLAN[0]) and bus.clock - before >= 3.5
+    assert link.send(PLAN[0])
+    bus.reply = bus.erased
+    assert not link.send(PLAN[1])
+
+
+@pytest.mark.parametrize("deaf,sent", [(0x7077, 0), (0x7078, 1)])
+def test_a_tool_that_can_not_hear_the_wheel_erases_nothing(tmp_path, deaf, sent):
+    bus = FakeBus()
+    bus.deaf = (deaf,)
+    with pytest.raises(InstallError, match="doesn't hear"):
+        go(bus, tmp_path, "ours")
+    assert len(bus.out) == sent and not bus.device.touched
 
 
 @pytest.mark.parametrize("change", [

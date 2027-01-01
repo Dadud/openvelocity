@@ -1,5 +1,6 @@
 """The install tool's connection to a real wheel. The only file here that can write to one (decision 0012).
 
+    python -m openvelocity.real_link listen
     python -m openvelocity.real_link look  OUR_MAIN.bin [--archive DIR]
     python -m openvelocity.real_link stock OUR_MAIN.bin [--archive DIR] [--write]
     python -m openvelocity.real_link ours  OUR_MAIN.bin [--archive DIR] [--write]
@@ -11,6 +12,7 @@ What keeps it narrow:
 - `Gate` holds the planned messages. Each one is compared with the plan right before it leaves, and only the main chip is in it.
 - It talks to one wheel: stock 1.92, ours, or the update mode seen on the owner's wheel. Two wheels, or anything else: stop.
 - After a missing answer only a new start from the erase gets through, three in all. So "finish" never follows a gap.
+- It hears the wheel through the USBPcap recorder (cable.py). Without that it doesn't even ask for update mode.
 - It can't read the wheel's memory and has no message for settings, motor values or calibration.
 """
 from __future__ import annotations
@@ -24,18 +26,18 @@ import sys
 import time
 from typing import Protocol
 
-from . import config, installer
+from . import cable, config, installer
 from .identity import REPORT_ID, SIZE, STOCK_VENDOR, USB_IDS, NotOurs, Usb, looks_like_ours, recognise
 from .installer import (GONE, OURS, RUNNING, STOCK, TRIES, UNKNOWN, UPDATING, Installer, InstallError, Seen)
-from .updater_sim import (BLOCK_DATA, ENTER_BOOT_PACKET, FINISH_PACKET, MAIN, answer_verdict, boot_packet_erase)
+from .updater_sim import (BLOCK_DATA, ENTER_BOOT_PACKET, ERASED, FINISH_PACKET, MAIN, answer_verdict, boot_packet_erase)
 
 RACE, UPDATE_MODE, PS5 = 0x7077, 0x7078, (0x7092, 0x7093)
 UPDATE_MODE_USB = Usb(STOCK_VENDOR, UPDATE_MODE, 0x0032, 0xFF00, 1, 9, 63, 0)
 """Release 0.32 and the usage were seen on the owner's wheel (EV-324), the lengths are in the loader's descriptor (EV-249)."""
 COMMAND_LENGTH = 64            # the report that carries 67 64, in stock and in ours
-ERASE_PAUSE = 3.5              # s. The stock Tuner waits this long after an erase (EV-148)
-ANSWER_WAIT = 10.0             # s. Longer than any erase should take
+ANSWER_WAIT = 15.0             # s. The main chip's erase took 3.4 s on the owner's wheel (EV-341)
 COMES_BACK = 60.0              # s. As long as the stock Tuner waits for the wheel
+DEAF = "The USB recorder doesn't hear the wheel, so its answers would be missed. "
 PRESS = "If the wheel is dark, hold its power button for one second."
 REFUSED = ("The wheel refused a message, so this tool stopped. The old program may already be erased. Leave the wheel on and put "
            "stock back with the stock Tuner.")
@@ -53,6 +55,11 @@ class Bus(Protocol):
     def devices(self) -> list[tuple[Usb, str]]: ...
     def open(self, path: str, alone: bool) -> Pipe: ...
     def feature(self, path: str, report: int, length: int) -> bytes | None: ...
+
+    def hears(self, usb: Usb) -> bool:
+        """Would an answer from this wheel reach us? Found out without sending anything."""
+        ...
+
     def wait(self, seconds: float) -> None: ...
     def now(self) -> float: ...
 
@@ -156,6 +163,8 @@ class RealLink:
         seen, found = self.look(), self._find()
         if seen.state != RUNNING or seen.program not in (STOCK, OURS) or seen.version != installer.STOCK_VERSION or not found:
             raise InstallError("This isn't a wheel this tool knows. Nothing was sent.")
+        if not self.bus.hears(found[0]):
+            raise InstallError(DEAF + "Nothing was sent.")
         try:
             pipe = self.bus.open(found[1], False)
             try:
@@ -175,6 +184,8 @@ class RealLink:
                 if not found or found[0] != UPDATE_MODE_USB:
                     raise ConnectionError("the wheel isn't in update mode")
                 # alone: the stock Tuner starts an update by itself when it sees update mode (EV-077)
+                if not self.bus.hears(found[0]):
+                    raise InstallError(DEAF + "It is in update mode and nothing was erased. Run this again.")
                 self.pipe = self._alone(found[1])
             while self.pipe.read(0) is not None:  # an old answer must not count for this message
                 pass
@@ -208,17 +219,18 @@ class RealLink:
 
     def _answered(self, packet: bytes) -> bool:
         assert self.gate and self.pipe
-        sent = self.bus.now()
-        while (left := sent + ANSWER_WAIT - self.bus.now()) > 0:
+        erase, taken, end = packet == self.gate.plan[0], False, self.bus.now() + ANSWER_WAIT
+        while (left := end - self.bus.now()) > 0:
             verdict = answer_verdict(self.pipe.read(left))
             if verdict is None:
                 continue
-            if verdict:
+            if verdict == 0:
+                taken = True
+            elif verdict != ERASED:
                 self.gate.closed = True
                 raise InstallError(REFUSED)
-            if packet == self.gate.plan[0]:
-                self.bus.wait(max(0.0, sent + ERASE_PAUSE - self.bus.now()))
-            return True
+            if taken and (verdict == ERASED or not erase):  # after an erase the first block waits for both answers
+                return True
         self.gate.gap = True
         return False
 
@@ -234,14 +246,16 @@ class RealLink:
 
 
 class WindowsPipe:
-    """One open device. Also works on an ordinary file, which is how it is tested without a wheel."""
+    """One open device. Also works on an ordinary file, which is how it is tested without a wheel.
+
+    With an `ear`, answers come from the recorder."""
 
     WRITE_WAIT = 3000  # ms
 
-    def __init__(self, path: str, alone: bool, length: int = 9):
+    def __init__(self, path: str, alone: bool, length: int = 9, ear: cable.Ear | None = None):
         from . import hid_windows as hw
 
-        self.hw, self.length, self.event = hw, length, None
+        self.hw, self.length, self.event, self.ear = hw, length, None, ear
         share = 0 if alone else hw.FILE_SHARE_READ | hw.FILE_SHARE_WRITE
         self.handle = hw.kernel32.CreateFileW(path, hw.GENERIC_READ | 0x40000000, share, None, hw.OPEN_EXISTING,
                                               hw.FILE_FLAG_OVERLAPPED, None)  # 0x40000000 is GENERIC_WRITE
@@ -282,6 +296,8 @@ class WindowsPipe:
             raise OSError("Windows sent only part of a message")
 
     def read(self, seconds: float) -> bytes | None:
+        if self.ear:
+            return self.ear.read((STOCK_VENDOR, UPDATE_MODE), seconds)
         return self.hw._read_one(self.handle, self.event, self.length, max(1, round(seconds * 1000)))
 
     def close(self) -> None:
@@ -298,6 +314,7 @@ class WindowsBus:
         from . import hid_windows
 
         self.hw = hid_windows
+        self.recorder: cable.Recorder | None = None
         hid_windows.kernel32.SetThreadExecutionState(0x80000001)  # keep the computer awake while this runs
 
     def devices(self) -> list[tuple[Usb, str]]:
@@ -312,7 +329,35 @@ class WindowsBus:
         return found
 
     def open(self, path: str, alone: bool) -> Pipe:
-        return WindowsPipe(path, alone)
+        return WindowsPipe(path, alone, ear=self.recorder.ear if self.recorder else None)
+
+    def listen(self, names: list[cable.Name]) -> cable.Name:
+        """Start the recorder on the wheel's hub."""
+        import ctypes
+
+        if not ctypes.windll.shell32.IsUserAnAdmin():
+            raise InstallError("The USB recorder needs PowerShell opened as administrator.")
+        try:
+            self.recorder, name = cable.find(names)
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise InstallError(f"The USB recorder doesn't work, so nothing was started: {exc}") from exc
+        return name
+
+    def hears(self, usb: Usb) -> bool:
+        """Update mode says nothing by itself, so there it must do that the recorder saw it arrive. Otherwise a message counts."""
+        name = (usb.vendor, usb.product)
+        end = time.monotonic() + 10
+        while self.recorder and time.monotonic() < end:
+            ear = self.recorder.ear
+            if ear.knows(name) and (usb.product == UPDATE_MODE or ear.count[name]):
+                return True
+            time.sleep(0.1)
+        return False
+
+    def stop(self) -> None:
+        if self.recorder:
+            self.recorder.stop()
+        self.recorder = None
 
     def feature(self, path: str, report: int, length: int) -> bytes | None:
         """Ask for a report. Used for one only: our own program's name."""
@@ -386,22 +431,52 @@ def run(link: RealLink, action: str, program: bytes, stock, note: Path, ask: Cal
     return 0
 
 
+WHEELS = [(STOCK_VENDOR, RACE), (STOCK_VENDOR, UPDATE_MODE), *sorted(USB_IDS)]
+
+
+def listen(bus: WindowsBus, seconds: float = 10.0) -> dict:
+    """Proof, without sending anything, that this computer hears the wheel live."""
+    vendor, product = name = bus.listen(WHEELS)
+    assert bus.recorder
+    lengths: dict[str, int] = {}
+    ear, end = bus.recorder.ear, time.monotonic() + seconds
+    while (left := end - time.monotonic()) > 0:
+        message = ear.read(name, left)
+        if message:
+            kind = f"report {message[0]:02x}, {len(message)} bytes"
+            lengths[kind] = lengths.get(kind, 0) + 1
+    return {"wheel": f"{vendor:04X}:{product:04X}", "messages heard": sum(lengths.values()), "kinds": lengths,
+            "longest delay, ms": round(ear.delay * 1000),
+            "hears the wheel": bool(lengths)}
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m openvelocity.real_link", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("action", choices=("look", "stock", "ours"))
-    parser.add_argument("program", type=Path, help="our main program")
+    parser.add_argument("action", choices=("listen", "look", "stock", "ours"))
+    parser.add_argument("program", type=Path, nargs="?", help="our main program")
     parser.add_argument("--archive", help="the private firmware archive")
     parser.add_argument("--write", action="store_true", help="really do it. Only with the owner's yes for this run")
     parser.add_argument("--notes", type=Path, default=Path("generated/install"), help="where notes and the report go")
     args = parser.parse_args(argv)
+    if args.action != "listen" and not args.program:
+        parser.error("name our main program too")
+    bus = None
     try:
         if args.write and not (sys.stdin.isatty() and sys.stdout.isatty()):
             raise InstallError("--write needs a person at the keyboard.")
+        if args.action == "listen":
+            bus = WindowsBus()
+            heard = listen(bus)
+            print(json.dumps(heard, indent=1) + "\nNothing was sent.")
+            return 0 if heard["hears the wheel"] else 1
         stock = installer.load_stock(config.resolve_archive(args.archive))
-        link = RealLink(WindowsBus(), args.write, print)
+        bus = WindowsBus()
+        link = RealLink(bus, args.write, print)
         if args.write and tuner_is_open():
             raise InstallError("The stock Tuner is open. Close it, also in the tray, and start again.")
+        if args.write:
+            bus.listen(WHEELS)
         args.notes.mkdir(parents=True, exist_ok=True)
         return run(link, args.action, args.program.read_bytes(), stock, args.notes / "update.json", input)
     except (InstallError, OSError) as exc:
@@ -411,6 +486,9 @@ def main(argv: list[str] | None = None) -> int:
         print("STOPPED by you. If an update had started, the wheel is still in update mode: leave it on and run the same "
               "command again.", file=sys.stderr)
         return 1
+    finally:
+        if bus:
+            bus.stop()
 
 
 if __name__ == "__main__":

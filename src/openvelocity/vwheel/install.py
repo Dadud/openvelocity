@@ -111,7 +111,8 @@ class VirtualLink:
         if packet == FINISH_PACKET:
             self._until(lambda: w.main.state != "loader", ANSWER)
             return True
-        return self._until(lambda: len(loader.answers) > answers, ANSWER) and fault != "answer lost"
+        need = 2 if packet[1:] == bytes((MAIN + 1, 0)) else 1  # an erase gets two (EV-341)
+        return self._until(lambda: len(loader.answers) >= answers + need, ANSWER) and fault != "answer lost"
 
     def arm(self, plan: list[bytes]) -> None:
         pass
@@ -182,6 +183,9 @@ class VirtualBus:
 
     def close(self) -> None:
         pass
+
+    def hears(self, usb: Usb) -> bool:
+        return True
 
     def feature(self, path: str, report: int, length: int) -> bytes | None:
         return self.link._ask(report, length)

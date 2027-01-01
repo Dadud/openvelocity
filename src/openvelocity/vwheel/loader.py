@@ -17,8 +17,8 @@ from collections.abc import Callable, Generator, Iterable
 from itertools import product
 from typing import TYPE_CHECKING
 
-from ..updater_sim import (ANSWER, BLOCK_DATA, ENTER_BOOT_PACKET, FINISH_PACKET, MAIN, MOTOR, PANEL, RADIO, REFUSED, SLOTS,
-                           Loader, unfilled)
+from ..updater_sim import (BLOCK_DATA, ENTER_BOOT_PACKET, ERASED, FINISH_PACKET, MAIN, MOTOR, PANEL, RADIO, REFUSED, SLOTS, Loader,
+                           answer, unfilled)
 from .f103 import ERASE, PAGE, PROGRAM, Chip
 from .world import MS
 
@@ -103,7 +103,7 @@ class BaseLoader:
         tag = packet[1] if len(packet) > 2 and packet[0] == 1 else None
         if packet == FINISH_PACKET:
             self.busy = True
-            self._answer(tag)
+            self._answer()
             self._forget(self._restart)
         elif len(packet) == 3 and tag is not None and tag - 1 in SLOTS:
             self._erase(tag - 1)
@@ -111,13 +111,12 @@ class BaseLoader:
             self._block(tag, packet)
         else:
             self.refused.append(packet[:3].hex())
-            if self.guess.replies:
-                self.answers.append(ANSWER[:2] + bytes([REFUSED]) + ANSWER[3:])
+            self._answer(REFUSED)
         return True
 
-    def _answer(self, tag: int) -> None:
-        if self.guess.replies and tag not in (RADIO, RADIO + 1):  # EV-249
-            self.answers.append(ANSWER)
+    def _answer(self, verdict: int = 0) -> None:
+        if self.guess.replies:
+            self.answers.append(answer(verdict))
 
     def _place(self, tag: int) -> tuple[Chip | None, bytearray, int]:
         """The chip, its memory, and where its program starts."""
@@ -132,6 +131,8 @@ class BaseLoader:
         chip, flash, start = self._place(tag)
         self.busy, self.next[tag] = True, 0
         pages = iter(range(start, start + SLOTS[tag], PAGE))
+        # the main chip answers 1.5 s into its erase, the others at once. What it does until then is unknown (EV-341)
+        early = start if tag != MAIN else start + int(SLOTS[tag] * 0.43) // PAGE * PAGE
 
         def one(done: int | None = None) -> None:
             if done is not None:
@@ -139,8 +140,10 @@ class BaseLoader:
             at = next(pages, None)
             if at is None:
                 self.busy = False
-                self._answer(tag + 1)
+                self._answer(ERASED)
                 return
+            if at == early:
+                self._answer()
             if chip:
                 chip.busy_flash = (self.world.time + ERASE, at, PAGE)
             self._later(ERASE, lambda: one(at))
@@ -167,7 +170,7 @@ class BaseLoader:
                 elif flash[at + i:at + i + 2] != data[i:i + 2]:
                     self.world.misuse[f"chip {tag:#x}: written without erasing"] += 1
             self.busy = False
-            self._answer(tag)
+            self._answer()
         self._later(time, done)
 
     def _restart(self) -> None:
@@ -217,7 +220,7 @@ class Updater:
                     return
             self.sent += 1
             yield 3500 * MS if len(packet) == 3 and packet != FINISH_PACKET else MS
-            while self.wait and packet[1] not in (RADIO, RADIO + 1) and len(loader.answers) == answers:
+            while self.wait and len(loader.answers) == answers:
                 yield MS
                 waited += 1
                 if waited > 5000:

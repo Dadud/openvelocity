@@ -70,9 +70,14 @@ def boot_packet_block(tag: int, index: int, data: bytes) -> bytes:
 BLOCK_END = 5 + BLOCK_DATA
 """A block's 61 bytes that matter. What follows is filling, and how much of it there is depends on the report's length."""
 ANSWER = bytes.fromhex("0199009999999999")
-"""What the pedals loader answers, and the base loader very likely too (EV-249). The third byte is the verdict: 0 for done,
-REFUSED for a command it doesn't know. It doesn't say which packet it answers, and a radio packet gets no answer."""
-REFUSED = 0xFE
+"""What the base loader answers to every packet (EV-340). The third byte is the verdict: 0 for taken, ERASED in a second answer
+once an erase has finished (EV-341), and in the pedals loader REFUSED for a command it doesn't know (EV-249). It doesn't say
+which packet it answers."""
+ERASED, REFUSED = 0x07, 0xFE
+
+
+def answer(verdict: int) -> bytes:
+    return ANSWER[:2] + bytes([verdict]) + ANSWER[3:]
 
 
 def unfilled(report: bytes) -> bytes:
@@ -262,7 +267,6 @@ class BootDevice:
         if len(raw) < 3 or raw[0] != 1:
             raise SimulationError(f"unknown packet {raw[:3].hex()}")
         command = raw[1]
-        answer = None if command in (RADIO, RADIO + 1) else ANSWER  # EV-249
         if raw == FINISH_PACKET:
             self.note = False
             self.unlock_armed = False
@@ -275,7 +279,7 @@ class BootDevice:
             self._write(command, raw, BLOCK_DATA)
         else:
             raise SimulationError(f"unknown packet {raw[:3].hex()}")
-        return answer if self.loader.replies else None
+        return ANSWER if self.loader.replies else None
 
     def _write(self, tag: int, raw: bytes, count: int) -> None:
         number = struct.unpack_from("<H", raw, 3)[0] if self.loader.by_number else self.next_block[tag]
@@ -324,7 +328,7 @@ class UpdateSession:
                 answer = None
             else:
                 answer = self.device.feed(packet)
-            if answer is None and wait_for_replies and packet[1] not in (RADIO, RADIO + 1):
+            if answer is None and wait_for_replies:
                 raise SimulationError(f"no reply to packet {number}; stopped before finishing")
             if number == disconnect_after:
                 self.device.connected = False

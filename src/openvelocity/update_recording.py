@@ -15,7 +15,7 @@ import struct
 import sys
 
 from .capture import Frame
-from .updater_sim import (ENTER_BOOT_PACKET, FINISH_PACKET, MAIN, PackageError, StockPackage, answer_verdict, stock_plan,
+from .updater_sim import (ENTER_BOOT_PACKET, ERASED, FINISH_PACKET, MAIN, PackageError, StockPackage, answer_verdict, stock_plan,
                           unfilled)
 from .usb_capture import RACE_VID, CaptureFormatError, UsbEvent, convert, events_from_file
 
@@ -46,12 +46,17 @@ def compare(frames: list[Frame], plan: list[bytes]) -> dict:
         wrong = min(len(sent), len(plan))
     answers, waits, answered, refused = {}, [], 0, 0
     asked = fine = after = 0  # the main chip's messages, good answers from there on, and those after "finish"
+    erases: dict[str, float | None] = {}  # when each chip said its erase was done, in seconds
     for n, i in enumerate(out):
         until = out[n + 1] if n + 1 < len(out) else len(frames)
         replies = [f for f in frames[i + 1:until] if f.direction == "in"]
         answered += bool(replies)
         verdicts = [v for v in (answer_verdict(f.data) for f in replies) if v is not None]
-        refused += any(verdicts)
+        refused += any(v not in (0, ERASED) for v in verdicts) or ERASED in verdicts and len(sent[n]) != 3
+        for f in replies:
+            if answer_verdict(f.data) == ERASED and len(sent[n]) == 3:
+                known = f.ts is not None and frames[i].ts is not None
+                erases[NAMES.get(sent[n][1] - 1, "?")] = round(f.ts - frames[i].ts, 2) if known else None
         asked += sent[n][1:2] in (bytes([MAIN]), bytes([MAIN + 1]))
         if sent[n] == FINISH_PACKET:
             after += verdicts.count(0)
@@ -73,7 +78,8 @@ def compare(frames: list[Frame], plan: list[bytes]) -> dict:
             "messages answered": answered, "messages refused": refused,
             "main chip: messages, good answers, and those after finish": [asked, fine, after],
             # The Tuner doesn't wait, so an answer may come after the next message. Only the count says something.
-            ANSWERED: asked > 1 and not refused and (fine >= asked or fine + after > asked),
+            ANSWERED: asked > 1 and not refused and "main" in erases and (fine >= asked or fine + after > asked),
+            "erase finished after, s": erases,
             "answers": dict(sorted(answers.items(), key=lambda kv: -kv[1])[:8]),
             "longest wait for an answer, ms": round(max(waits), 1) if waits else None, "parts": parts}
 
