@@ -17,7 +17,8 @@ Design facts only. **Nothing for this chip may run on hardware** until the gate 
   periodic waves; 8 to 11 depend on wheel position or speed (spring, damper, inertia, friction;
   names inferred). Results are summed, scaled and passed through up to three filter stages.
 - **Motor control.** The current-sensor interrupt reads two currents, turns them into the
-  motor's rotating frame and sets three PWM outputs on TIM8.
+  motor's rotating frame and sets three PWM outputs on timer 1 (EV-257). A second copy of that code for timer 8 and another
+  motor is never set up.
 - **Position.** An SPI2 magnetic sensor, selected by PC10, read with `a0 03`. That matches the
   MagnTek MT6835's read command from memory; its datasheet still needs checking. Stock keeps
   14 bits and works out speed once per 15 readings.
@@ -40,6 +41,42 @@ Design facts only. **Nothing for this chip may run on hardware** until the gate 
   refreshed every 10 ms; a ramp needs tens of milliseconds to help and leaves the peak alone
   (EV-187). A wall hit that turns the force round asks for a change of about 150% of full force
   in one step (EV-190).
+
+## When the main chip goes silent
+
+**Nothing stops the force** (EV-256). There is no check for how long ago the main chip last spoke. An effect ends by its own
+duration. One without an end keeps its last strength for ever.
+
+Our main program must therefore stop effects itself, and can't rely on the motor chip if it hangs. Its watchdog restart is what
+limits the time.
+
+## When the chip's own supply sags
+
+A monitor on the chip's supply (about 2.9 V, inferred) has the highest priority. Its interrupt at `0x0800b3ec` **restarts the chip**
+(EV-258). What the force does at that moment, how long the restart takes and what the main chip makes of it are unknown. It
+**could** be part of what an owner sees as a shut-off under strong force (U-01). Nobody has measured that supply.
+
+The main loop also refreshes a watchdog, but nothing in this program starts it; whether the loader does is unknown.
+
+## Timing
+
+A 100 us tick runs everything outside the current loop. The status message leaves at most every 1 ms (EV-257). The force loop runs
+every 0.9, 1.8 or 2.5 ms, chosen from how long the loop itself takes.
+
+## A second force engine
+
+Messages `0a` to `0d` load up to 16 small programs, made of steps such as add, multiply, sine and compare, with a table of 1,024 values
+(EV-259). They are only passed on in Xbox mode (inferred). PS5 has the same engine in this chip, but not the copy in its main chip.
+
+## Start-up, interrupts, saved data
+
+- **Start:** pins, clocks to 144 MHz, 100 us tick, sensor, PWM, current converters, link to the main chip, half a second or so of waiting,
+  accessory ports, supply monitor.
+- **Interrupts** (number): tick (15), supply monitor (17), end of a DMA transfer (30), motor current (34), PWM (41), lights (46),
+  accessory ports (68, 69). Faults stop in an endless loop.
+- **Saved:** `0x0804e000` center, `0x0804f000` start angle, `0x0806f000` sensor correction. A mark at `0x08005000`, below the program,
+  selects a motor with 10 pole pairs instead of 5.
+- **Off:** nothing is saved or shut down here. The main chip sends a message with all force settings 0 and then drops the power.
 
 ## Still open
 

@@ -88,4 +88,5 @@ without editing the same lines.
 - [2026-12-31: firmware, the app recognises our firmware](2026-12-31-firmware-recognition.md)
 - [2026-12-31: firmware, drives, update faults and a faster virtual wheel](2026-12-31-firmware-drives.md)
 - [2026-12-31: ci, audit of our tests](2026-12-31-ci-test-audit.md)
+- [2026-12-31: native, every stock function listed](2026-12-31-native-stock-functions.md)
 - [2026-12-31: cli, media keys and spare buttons in the companion](2026-12-31-cli-companion-media-keys.md)

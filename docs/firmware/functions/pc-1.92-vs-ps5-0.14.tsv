@@ -1,0 +1,3744 @@
+program	address_pc	address_ps5	how	size_pc	size_ps5	name
+main	08010228	08010228	same	4	4	run_main
+main	08010238	08010238	same	40	40	flash_erase_options_wait
+main	08010268	08010268	changed 84%	244	242	wake_inputs_setup
+main	0801035c	0801035a	same	78	78	wake_check
+main	080103b2	080103a8	same	124	124	clock_setup
+main	0801042e	08010424	changed 59%	536	516	sleep_loop
+main	08010646	08010628	same	62	62	calendar_setup
+main	08010684	08010666	changed 98%	108	108	display_step
+main	080106a8	0801068a	changed 97%	44	46	display_job
+main	080106d4	0801072c	changed 68%	426	354	main
+main	080108f6	0801088e	changed 93%	76	76	display_first_pages
+main	08010942	080108da	same	8	8	usb_asleep_set
+main	0801094a	080108e2	same	8	8	usb_asleep_clear
+main	08010952	080108ea	same	34	34	pin7_interrupt
+main	08010974	0801090c	same	34	34	pin0_interrupt
+main	080109d8	080109a8	same	128	128	display_message_handler
+main	08010a68	08010a38	numbers	270	270	panel_buttons_handler
+main	08010b76	08010b46	same	50	50	panel_message_check
+main	08010bbc	08010b8c	same	70	70	dash_bar_left_cell
+main	08010c02	08010bd2	same	36	36	dash_bar_left
+main	08010c26	08010bf6	same	72	72	dash_bar_right_cell
+main	08010c6e	08010c3e	same	40	40	dash_bar_right
+main	08010c96	08010c66	same	40	40	dash_text_place
+main	08010cbe	08010c8e	changed 90%	1732	1736	dash_page_build
+main	08011418	080113ec	same	68	68	dash_page_step
+main	080114ac	08011480	changed 90%	266	220	dash_flag_show
+main	080115c0	08011564	same	322	322	dash_rev_lights
+main	08011704	080116a8	changed 99%	254	254	dash_tyres_a
+main	08011802	080118fa	changed 99%	702	704	telemetry_handler_a
+main	08011b1c	08011bba	changed 99%	652	650	telemetry_handler_b
+main	08011e40	080117a6	changed 99%	256	254	dash_tyres_b
+main	08011f88	0801a520	same	24	24	delay_init
+main	08011fa0		only PC	46		delay_ms
+main	08011fce	0801a566	same	46	46	delay_ms
+main	08012004	08012010	same	696	696	computer_command_handler
+main	080122d0	080122dc	same	42	42	position_filter_init
+main	080122fa	08012306	same	196	196	position_filter_step
+main	080123be	080123ca	same	80	80	biquad_step
+main	08012438	08012444	same	304	304	i2c_audio_read
+main	08012568	08012574	same	210	210	i2c_audio_write
+main	0801263a		only PC	198		i2c_read_bytes
+main	08012808		only PC	292		i2c_signin_read
+main	08012834		only PC	430		i2c_signin_write
+main	080129e2		only PC	586		i2c_signin_status
+main	08012c40		only PC	34		crc_step_8408
+main	08012c62		only PC	562		i2c_signin_read_block
+main	08012e94		only PC	78		i2c_signin_ack
+main	08012ee2	08012964	changed 76%	782	732	audio_chip_setup
+main	08013204	08012c40	changed 97%	122	120	i2c_setup
+main	0801327e	08012cb8	changed 86%	160	122	temperature_input_setup
+main	0801331e	08012d32	same	116	116	power_input_setup
+main	08013392	0802d7e6	changed 100%	306	304	dash_light_send
+main	080134c4	08012ddc	same	50	50	light_encode
+main	080134f6	08012e0e	changed 84%	404	402	audio_bus_setup
+main	080136b2	08012fd8	changed 62%	714	672	hardware_setup
+main	080139b8	08013278	numbers	36	36	steering_range_set
+main	080139dc	0801329c	same	4	4	RTC_GetCounter
+main	080139e0	080132a0	same	26	26	sum16
+main	080139fa	080132ba	changed 72%	258	304	dash_light2_send
+main	08013afc	0801341e	changed 61%	34	48	dash_lights_dim
+main	08013b1e	0801344e	changed 93%	34	34	power_off_note_send
+main	08013b40	08013470	changed 93%	194	196	power_off
+main	08013c02	0801356c	changed 70%	912	906	steering_report_step
+main	08013fd0		only PC	138		endstop_force
+main	0801405a	08013a14	changed 64%	200	198	motor_command_send
+main	08014122	08013d4a	changed 99%	410	410	hsv_to_rgb
+main	0801430a	08013eea	numbers	164	164	lights_random_colour
+main	080143ae	08013f8e	numbers	162	162	lights_cycle
+main	08014450	08014030	same	126	126	rgb_to_hsv
+main	080144ce	080140ae	changed 94%	246	242	lights_breathe
+main	080145c4	080141c4	changed 98%	460	460	lights_effect_step
+main	0801479e	08014390	changed 75%	1022	978	settings_change_step
+main	08014be4	0801478e	changed 52%	498	434	timer_job
+main	08014dd6	08014940	same	50	50	dma_light_interrupt
+main	08014e08	08014972	changed 92%	46	46	brightness_restore
+main	08014e36	080149a0	changed 98%	94	96	dash_colour_set
+main	08014e94	08013ada	changed 94%	102	102	restart_whole_wheel
+main	08014efa	08014a00	changed 99%	948	956	pedal_curves_build
+main	08015318	08014e30	numbers	564	564	pedal_range_learn
+main	0801558a	080150a2	same	24	24	restart
+main	080155b4	080150cc	changed 62%	930	626	menu_buttons_step
+main	08015966	0801534a	same	82	82	axis_scale_a
+main	080159d8	0801539c	same	90	90	axis_scale_limited
+main	08015a32		only PC	60		axis_scale_b
+main	08015a6e	08015432	changed 99%	248	250	clutch_scale_a
+main	08015b66	08015552	changed 97%	312	310	clutch_scale_b
+main	08015c9e	08015688	changed 100%	360	358	paddle_curve
+main	08015e16	080157ee	changed 77%	358	338	report_button_set
+main	08015f8e	0801596c	numbers	144	144	report_axis_paddle
+main	0801601e		only PC	2586		report_buttons_map
+main	08016ada		only PC	394		report_shifter
+main	08016c64	08015b9a	changed 71%	2480	2212	report_pc_build
+main	0801766c		only PC	96		ffb_status_get
+main	080176cc		only PC	108		ffb_slot_find_free
+main	08017738	08016532	changed 63%	88	60	ffb_effect_create
+main	080177de		only PC	44		ffb_effect_stop
+main	0801780a		only PC	28		ffb_effects_stop_all
+main	08017880	08016652	changed 90%	38	38	ffb_effects_clear
+main	080179ce	0801679e	changed 85%	32	30	ffb_reset
+main	080179f8	080167c8	changed 64%	300	230	ffb_report_handler
+main	08017ad2	0801685e	changed 97%	86	88	filter_second_order
+main	08017b28	080168b6	same	28	28	int_ratio
+main	08017b44	080168d2	same	226	226	condition_deadband
+main	08017c40	080169b4	same	18	18	scale_255
+main	08017c52		only PC	200		effect_envelope
+main	08017d1a	08016abc	changed 99%	140	142	effect_sawtooth_a
+main	08017da6	08016b4a	changed 99%	172	174	effect_sawtooth_b
+main	08017e52	08016bf8	changed 99%	178	180	effect_triangle
+main	08017f04		only PC	214		effect_envelope_sine
+main	08017fda	08016cac	changed 57%	126	154	effect_sine
+main	08018066	08016d46	changed 75%	70	68	effect_square
+main	080180ac	08016d8a	changed 86%	86	66	effect_ramp
+main	08018102	08016dcc	same	36	36	effect_constant
+main	08018126		only PC	2		
+main	08018128	08016df0	changed 56%	518	556	effect_compute
+main	0801833a	08017048	changed 90%	218	224	effects_sum
+main	08018448	08017128	numbers	108	108	effects_step
+main	08018dc0	08017aac	changed 100%	2300	2298	filter_design
+main	08018dee		only PC	62		filters_setup
+main	08018e2c	08017b14	numbers	34	34	filters_retune
+main	08018e7c	08017b6c	same	24	24	radio_retry_start
+main	08018e94		only PC	142		radio_header_ok
+main	08018f22		only PC	32		pairing_done_ok
+main	08018f42		only PC	26		radio_quiet_allowed
+main	08018f5c		only PC	72		radio_receive_restart
+main	08018fa4		only PC	42		radio_port_restart
+main	08018fce	08017b84	changed 93%	342	330	radio_port_setup
+main	08019150		only PC	246		radio_interrupt
+main	08019246	08017d38	same	24	24	radio_queue
+main	080192c0	08017d50	same	46	46	app_send_d3
+main	080192ee	08017d7e	changed 86%	88	64	radio_watch
+main	08019346	08017dbe	same	64	64	base_link_send
+main	08019386	08017dfe	same	226	226	rim_buttons_long_press
+main	08019468	08017ee0	same	66	66	app_send_slots
+main	080194aa	08017f22	same	66	66	app_send_slots
+main	080194ec	08017fd8	changed 99%	104	100	app_brightness_set
+main	08019554	0801803c	changed 64%	948	532	app_settings_write
+main	0801996e		only PC	630		app_settings_read
+main	08019c08	08018330	changed 87%	458	398	app_message_handler
+main	08019dd2	08018506	changed 79%	3018	2334	radio_message_handler
+main	0801ab3a	08018f30	numbers	40	40	rim_power_off_send
+main	0801aba8	08018fa4	changed 69%	288	296	motor_port_setup
+main	0801acc8	080190cc	changed 83%	178	182	motor_receive_poll
+main	0801ad7a		only PC	64		motor_send
+main	0801adba	080191ac	numbers	188	188	panel_buttons_long_press
+main	0801ae76	08019268	changed 55%	434	342	motor_message_handler
+main	0801b054	080193e6	changed 56%	106	148	motor_port_interrupt
+main	0801b0be	0801947a	same	40	40	motor_force_off
+main	0801b10c		only PC	74		xbox_ffb_reply_parameters
+main	0801b156		only PC	102		reply_program_info
+main	0801b1bc		only PC	62		reply_program_states
+main	0801b1fa		only PC	108		xbox_ffb_reply_motion
+main	0801b266		only PC	96		xbox_ffb_reply_engine
+main	0801b2c6		only PC	20		xbox_ffb_command
+main	0801b2dc		only PC	374		xbox_ffb_handler
+main	0801b478	08011f40	same	32	32	crc16_step
+main	0801b498	08011f60	numbers	36	36	crc16
+main	0801b4bc		only PC	24		xbox_send
+main	0801b4d4	0802e5f6	changed 77%	146	94	xbox_power_off_reply
+main	0801b566	0802e654	changed 83%	294	288	xbox_info_send
+main	0801b696	0802e77e	numbers	86	86	xbox_ack_send
+main	0801b6ec	0802e7d4	changed 95%	190	196	xbox_signin_last_piece
+main	0801b7aa	0802e898	changed 93%	34	32	xbox_signin_piece
+main	0801b7cc	0802e8b8	changed 97%	92	90	xbox_signin_first_piece
+main	0801b828	0802e912	changed 93%	180	180	xbox_signin_short
+main	0801b902	0802e9ee	changed 90%	166	162	xbox_signin_short_2
+main	0801b9a8	0802ea90	numbers	306	306	xbox_signin_reply_piece
+main	0801badc	0802ebc4	changed 90%	1996	1822	xbox_message_handler
+main	0801c2f0	0802f31e	changed 93%	646	628	signin_step
+main	0801c57c	0802f598	changed 89%	576	584	xbox_step
+main	0801c7e4		only PC	392		xbox_button_set
+main	0801c97e		only PC	128		xbox_axis_paddle
+main	0801c9fe		only PC	1424		xbox_buttons_map
+main	0801cfbc		only PC	290		xbox_shifter
+main	0801d12e		only PC	2600		report_xbox_build
+main	0801dbd4		only PC	100		xbox_range_reply
+main	0801dc38	08011f84	changed 86%	44	38	xbox_reset
+main	0801dc8e	0803024e	changed 95%	496	488	xbox_long_message_step
+main	0801deec	080194bc	changed 71%	352	354	wifi_port_setup
+main	0801e04c	0801961e	same	68	68	uart4_send
+main	0801e090	08019662	changed 89%	200	198	wifi_receive_poll
+main	0801e158	08019728	changed 98%	188	188	wifi_step
+main	0801e214	080197e4	same	24	24	restart_2
+main	0801e26c	0801a598	same	122	122	display_receive_dma
+main	0801e2e6	0801a612	same	96	96	display_send_dma
+main	0801e346	0801a672	numbers	162	162	display_port_setup
+main	0801e3e8	0801a714	same	98	98	display_interrupt
+main	0801e44a	0801a776	same	64	64	main_link_send
+main	0801e48a	0801a7b6	same	20	20	main_link_setup
+main	0801e49e	0801a7ca	same	6	6	display_callback_set
+main	0801e4a4	0801a7d0	same	120	120	display_poll
+main	0801e51c	0801a848	same	86	86	display_queue
+main	0801e572	0801a89e	changed 97%	84	84	display_receive_step
+main	0801e5c6	0801a8f2	same	74	74	display_queue_step
+main	0801e668	0801a994	same	4	4	flash_read_half
+main	0801e678	0801a9a4	same	24	24	restart_3
+main	0801e6de	0801aa0a	same	186	186	gains_from_profile
+main	0801e798		only PC	484		profile_buttons_to_screen
+main	0801e97c	0801ab54	changed 100%	384	382	profile_to_screen
+main	0801eb2c	0801acd2	changed 67%	752	722	screen_to_profile
+main	0801ee1c	0801afdc	same	2	2	screen_to_profile_entry
+main	0801ee1e	0801afde	changed 67%	10	12	console_settings_load
+main	0801ee28		only PC	452		profiles_defaults
+main	0801f020	0801b116	changed 83%	138	120	settings_load
+main	0801f0aa	0801b18e	changed 58%	350	272	settings_store_later
+main	0801f208		only PC	536		profile_reset
+main	0801f484		only PC	852		menu_hold_repeat
+main	0801f81c	0801b6bc	same	38	38	flash_write_halves
+main	0801f842	0801b6e2	same	24	24	flash_read_halves
+main	0801f85a	0801b6fa	same	200	200	flash_write
+main	0801f916	0801b7b6	same	12	12	flash_write_one
+main	0801f928	0801b7c8	same	124	124	timer4_job_start
+main	0801f9a4	0801b844	same	122	122	timer5_job_start
+main	0801fa1e	0801b8be	same	122	122	timer6_job_start
+main	0801fa98	0801b938	same	124	124	timer7_job_start
+main	0801fb14	0801b9b4	same	36	36	timer2_interrupt
+main	0801fb38	0801b9d8	same	36	36	timer4_interrupt
+main	0801fb5c	0801b9fc	same	36	36	timer5_interrupt
+main	0801fb80	0801ba20	same	36	36	timer6_interrupt
+main	0801fba4	0801ba44	same	36	36	timer7_interrupt
+main	0801fbc8	0801ba68	same	122	122	dial_timer2_setup
+main	0801fc42	0801bae2	same	118	118	dial_timer3_setup
+main	0801fcb8	0801bb58	same	120	120	dial_timer1_setup
+main	0801fd4c	0801bbec	same	30	30	Standard_GetConfiguration
+main	0801fd6a	0801bc0a	same	42	42	Standard_SetConfiguration
+main	0801fd94	0801bc34	same	30	30	Standard_GetInterface
+main	0801fdb2	0801bc52	same	60	60	Standard_SetInterface
+main	0801fdee	0801bc8e	same	130	130	Standard_GetStatus
+main	0801fe70	0801bd10	same	232	232	Standard_ClearFeature
+main	0801ff58	0801bdf8	same	118	118	Standard_SetEndPointFeature
+main	0801ffce	0801be6e	same	26	26	Standard_SetDeviceFeature
+main	0801ffe8	0801be88	same	24	24	Standard_GetDescriptorData
+main	08020000		only PC	158		DataStageIn
+main	0802009e		only PC	202		NoData_Setup0
+main	08020194	0801c0dc	changed 98%	380	380	Data_Setup0
+main	08020344	0801c28c	same	142	142	Setup0_Process
+main	0802039e	0801c2e6	same	60	60	SetDeviceAddress
+main	080203da	0801c322	same	78	78	In0_Process
+main	08020428	0803187c	same	60	60	Out0_Process
+main	08020464	0801c3b0	same	2	2	empty
+main	08020466	080313ac	changed 77%	140	174	DataStageOut
+main	08020520	08011fb8	same	22	22	USB_Init
+main	08020548	0801c3e0	same	362	362	CTR_LP
+main	080206b2	0801c54a	same	104	104	CTR_HP
+main	08020738	0801c5d0	same	36	36	UserToPMABufferCopy
+main	0802075c	0801c5f4	same	26	26	PMAToUserBufferCopy
+main	0802078a	0801c622	same	8	8	SetISTR
+main	080207b8	0801c650	same	12	12	SetBTABLE
+main	080207da	0801c672	same	14	14	GetENDPOINT
+main	080207e8	0801c680	same	24	24	SetEPType
+main	08020812	0801c6aa	same	44	44	SetEPTxStatus
+main	0802083e	0801c6d6	same	44	44	SetEPRxStatus
+main	0802086a	0801c702	same	40	40	SetDouBleBuffEPStall
+main	080208b6	0801c74e	same	32	32	SetEPTxValid
+main	080208d6	0801c76e	same	32	32	SetEPRxValid
+main	0802092e	0801c7c6	same	28	28	Clear_Status_Out
+main	08020966	0801c7fe	same	28	28	SetEPType_iso_stop
+main	08020a2e	0801c8c6	same	36	36	ClearDTOG_RX
+main	08020a52	0801c8ea	same	36	36	ClearDTOG_TX
+main	08020aa4	0801c93c	same	24	24	SetEPTxAddr
+main	08020abc	0801c954	same	26	26	SetEPRxAddr
+main	08020ad6	0801c96e	same	22	22	GetEPTxAddr
+main	08020aec	0801c984	same	24	24	GetEPRxAddr
+main	08020b04	0801c99c	same	22	22	SetEPTxCount
+main	08020b40	0801c9d8	same	58	58	SetEPRxCount
+main	08020b9e	0801ca36	same	24	24	GetEPRxCount
+main	08020bb6	0801ca4e	same	42	42	SetEPDblBuffAddr
+main	08020c38	0801cad0	same	156	156	SetEPDblBuffCount
+main	08020e10	0801cca8	same	10	10	ByteSwap
+main	08020e28	0801ccc0	same	24	24	USB_SIL_Init
+main	08020e40	0801ccd8	same	38	38	USB_SIL_Write
+main	08020e66	0801ccfe	same	36	36	USB_SIL_Read
+main	08020e94	0801cd2c	same	146	146	usb_setup
+main	08020f26	0801cdbe	same	48	48	usb_pins_setup
+main	08020f56	0801cdee	same	20	20	usb_clock_setup
+main	08020f7c	0801ce14	same	58	58	usb_interrupts_setup
+main	08020fb6	0801ce4e	same	10	10	usb_cable_stub
+main	08020fc0	0801ce58	same	68	68	usb_connect
+main	08021004	0801ce9c	same	156	156	usb_demo_joystick
+main	080210a0	0801cf38	same	54	54	number_to_text
+main	080210d6	0801cf6e	same	42	42	usb_serial_from_chip_id
+main	08021124	0801cfbc	same	20	20	usb_counter_next
+main	08021138	0801cfd0	same	8	8	usb_enter_low_power
+main	08021140		only PC	326		usb_audio_out
+main	08021286	0801d064	same	8	8	usb_sent
+main	0802128e	0801d06c	same	42	42	usb_send_pc
+main	080212b8	0801d096	changed 97%	164	160	usb_received
+main	0802135c	0801d136	changed 53%	278	206	tuner_status_send
+main	08021472	0801d204	same	122	122	tuner_slots_send
+main	08021baa		only PC	2298		tuner_message_handler
+main	08021e90		only PC	64		usb_message_step
+main	08021ed0	0801d8ca	changed 76%	224	180	usb_audio_in
+main	08022004	0801d97e	changed 99%	156	158	usb_audio_in_2
+main	080220a0	0801da1c	changed 62%	206	218	audio_in_dma_interrupt
+main	0802216e	0801daf6	changed 95%	296	300	audio_out_dma_interrupt
+main	080222c4	0801dc4c	same	310	310	usb_interrupt_work
+main	08022414	0801dd9c	same	28	28	usb_device_init
+main	08022430	0801ddb8	changed 80%	712	874	usb_device_reset
+main	08022708	0801e122	same	16	16	usb_set_configuration
+main	08022718	0801e134	same	34	34	usb_status_in
+main	0802273a	0801e156	numbers	50	50	usb_status_out
+main	0802276c		only PC	8		usb_set_address
+main	08022774		only PC	224		usb_class_data
+main	08022864		only PC	18		usb_hid_descriptor
+main	08022876		only PC	24		usb_class_data_buffer
+main	0802288e		only PC	168		usb_audio_get
+main	08022936	0801e526	changed 70%	20	20	usb_get_protocol
+main	0802294a	0801e55a	changed 67%	8	8	usb_report_descriptor
+main	08022952	0801e562	changed 67%	8	8	usb_descriptor_2
+main	0802295a	0801e56a	changed 57%	148	236	usb_data_setup
+main	080229fe		only PC	40		usb_nodata_setup
+main	08022a16	0801e6a2	changed 90%	22	22	usb_device_descriptor
+main	08022a2c	0801e6b8	changed 90%	22	22	usb_config_descriptor
+main	08022a42		only PC	126		usb_string_descriptor
+main	08022ac0		only PC	16		usb_get_interface
+main	08022ad0	08032de4	same	16	16	usb_ready
+main	08022afc	0801e868	same	44	44	usb_power_on
+main	08022b28	0801e894	same	26	26	usb_power_off
+main	08022b42	0801e8ae	same	108	108	usb_suspend
+main	08022bae	0801e91a	same	20	20	usb_resume_init
+main	08022bc2	0801e92e	same	130	130	usb_resume
+main	08022c68	0801e9d4	same	8	8	reset_handler
+main	08022c82		only PC	2		endless_loop
+main	08022d2c		only PC	210		SystemInit
+main	08022d5e	0801ead8	same	94	94	SystemCoreClockUpdate
+main	08022dd8		only PC	2		empty
+main	08022dda		only PC	2		endless_loop
+main	08022ddc		only PC	2		endless_loop
+main	08022dde		only PC	2		endless_loop
+main	08022de0		only PC	2		endless_loop
+main	08022de2		only PC	2		empty
+main	08022de4		only PC	2		empty
+main	08022de6		only PC	2		empty
+main	08022de8		only PC	2		empty
+main	08022dea		only PC	4		usb_interrupt
+main	08022dee	08011ff6	same	8	8	pin18_interrupt
+main	08022df8	0801eb58	same	56	56	ADC_DeInit
+main	08022e30	0801eb90	same	62	62	adc_init
+main	08022e80	0801ebe0	same	20	20	adc_enable
+main	08022eba	0801ec1a	same	10	10	ADC_ResetCalibration
+main	08022ec4	0801ec24	same	14	14	adc_calibration_busy
+main	08022ed2	0801ec32	same	10	10	adc_calibration_start
+main	08022edc	0801ec3c	same	14	14	adc_calibration_busy
+main	08022eea	0801ec4a	same	20	20	adc_software_start
+main	08022f30	0801ec90	same	116	116	ADC_RegularChannelConfig
+main	08022fb8	0801ed18	same	6	6	ADC_GetConversionValue
+main	08023030	0801ed90	same	74	74	ADC_InjectedChannelConfig
+main	0802308a	0801edea	same	10	10	ADC_SetInjectedOffset
+main	08023094	0801edf4	same	14	14	adc_injected_value
+main	080230c0	0801ee20	same	24	24	ADC_TempSensorVrefintCmd
+main	080230ec	0801ee4c	same	28	28	adc_interrupt_status
+main	08023128	0801ee88	same	218	218	DMA_DeInit
+main	08023202	0801ef62	same	58	58	dma_init
+main	08023256	0801efb6	same	22	22	dma_enable
+main	0802326c	0801efcc	same	16	16	DMA_ITConfig
+main	0802327c	0801efdc	same	4	4	dma_count_set
+main	08023280	0801efe0	same	6	6	dma_remaining
+main	080232a2	0801f002	same	20	20	DMA_ClearFlag
+main	080232b6	0801f016	same	28	28	DMA_GetFlagStatus
+main	080232d2	0801f032	same	20	20	DMA_ClearITPendingBit
+main	0802330c	0801f06c	same	108	108	exti_init
+main	080233ac	0801f10c	same	28	28	exti_flag_get
+main	080233c8	0801f128	same	8	8	exti_pending_clear
+main	080233da	0801f13a	same	150	150	GPIO_DeInit
+main	08023470	0801f1d0	same	22	22	GPIO_AFIODeInit
+main	08023486	0801f1e6	same	156	156	GPIO_Init
+main	08023522	0801f282	same	16	16	gpio_init_defaults
+main	08023532	0801f292	same	14	14	GPIO_ReadOutputOrInputBit
+main	0802355a	0801f2ba	same	4	4	GPIO_SetBits
+main	0802355e	0801f2be	same	4	4	GPIO_ResetBits
+main	08023580	0801f2e0	same	22	22	GPIO_EventOutputConfig
+main	0802359c	0801f2fc	same	82	82	GPIO_PinRemapConfig
+main	0802361c	0801f37c	same	34	34	GPIO_EXTILineConfig
+main	08023690	0801f3f0	same	38	38	I2C_DeInit
+main	080236b6	0801f416	same	178	178	I2C_Init
+main	08023784	0801f4e4	same	20	20	dma_enable
+main	080237c0	0801f520	same	20	20	spi_nss
+main	080237d4	0801f534	same	20	20	spi_nss
+main	080237e8	0801f548	same	20	20	spi_nss
+main	08023844	0801f5a4	same	4	4	I2C_SendData
+main	08023848	0801f5a8	same	6	6	I2C_ReceiveData
+main	0802384e	0801f5ae	same	16	16	I2C_Send7bitAddress
+main	0802385e	0801f5be	same	10	10	I2C_ReadRegister
+main	0802392a	0801f68a	same	24	24	I2C_CheckEvent
+main	08023950	0801f6b0	same	42	42	I2C_GetFlagStatus
+main	08023980	0801f6e0	same	36	36	I2C_GetITStatus
+main	080239b8	0801f718	same	6	6	IWDG_WriteAccessCmd
+main	080239be	0801f71e	same	6	6	IWDG_SetPrescaler
+main	080239c4	0801f724	same	6	6	IWDG_SetReload
+main	080239ca	0801f72a	same	10	10	watchdog_refresh
+main	080239d4	0801f734	same	10	10	IWDG_Enable
+main	080239f4	0801f754	same	24	24	PWR_DeInit
+main	08023a0c	0801f76c	same	6	6	PWR_BackupAccessCmd
+main	08023aa0	0801f800	same	50	50	RCC_DeInit
+main	08023ad2	0801f832	same	48	48	clock_crystal
+main	08023b02	0801f862	same	42	42	clock_flag_get
+main	08023b2c	0801f88c	same	44	44	clock_crystal_wait
+main	08023b68	0801f8c8	same	6	6	RCC_HSICmd
+main	08023b7e	0801f8de	same	6	6	clock_pll_enable
+main	08023b84	0801f8e4	same	14	14	clock_source
+main	08023b9c	0801f8fc	same	14	14	clock_ahb_divider
+main	08023baa	0801f90a	same	14	14	clock_apb1_divider
+main	08023bb8	0801f918	same	16	16	clock_apb2_divider
+main	08023bda	0801f93a	same	18	18	RCC_USBCLKConfig
+main	08023bec	0801f94c	same	14	14	RCC_ADCCLKConfig
+main	08023c16	0801f976	same	6	6	RCC_LSICmd
+main	08023c1c	0801f97c	same	10	10	RCC_RTCCLKConfig
+main	08023c26	0801f986	same	8	8	RCC_RTCCLKCmd
+main	08023c2e	0801f98e	same	148	148	RCC_GetClocksFreq
+main	08023cc2	0801fa22	same	18	18	clock_ahb_gate
+main	08023cd4	0801fa34	same	18	18	clock_apb2_gate
+main	08023ce6	0801fa46	same	18	18	clock_apb1_gate
+main	08023cf8	0801fa58	same	18	18	clock_apb2_reset
+main	08023d0a	0801fa6a	same	18	18	clock_apb1_reset
+main	08023d1c	0801fa7c	same	8	8	RCC_BackupResetCmd
+main	08023d3e	0801fa9e	same	12	12	clock_24_bit_enable
+main	08023d9a	0801fafa	same	14	14	RTC_EnterConfigMode
+main	08023db6	0801fb16	same	18	18	RTC_GetCounter
+main	08023dc8	0801fb28	same	40	40	RTC_SetCounter
+main	08023de2	0801fb42	same	28	28	RTC_SetPrescaler
+main	08023dfe	0801fb5e	same	26	26	RTC_SetAlarm
+main	08023e2c	0801fb8c	same	12	12	RTC_WaitForLastTask
+main	08023e38	0801fb98	same	20	20	RTC_WaitForSynchro
+main	08023e9a	0801fbfa	same	266	266	TIM_DeInit
+main	08023fa4	0801fd04	same	96	96	TIM_TimeBaseInit
+main	08024004	0801fd64	same	88	88	TIM_OC1Init
+main	0802405c	0801fdbc	same	120	120	TIM_OC2Init
+main	080240d4	0801fe34	same	116	116	TIM_OC3Init
+main	08024148	0801fea8	same	90	90	TIM_OC4Init
+main	080241ca	0801ff2a	same	24	24	TIM_SetIC2Prescaler
+main	080241e2	0801ff42	same	102	102	TI2_Config
+main	08024248	0801ffa8	same	16	16	TIM_SetIC1Prescaler
+main	08024258	0801ffb8	same	90	90	TI1_Config
+main	080242e6	08020046	same	310	310	TIM_ICInit
+main	080243f4	08020154	same	104	104	TIM_PWMIConfig
+main	0802445c	080201bc	same	34	34	TIM_BDTRConfig
+main	080244a4	08020204	same	16	16	TIM_ICStructInit
+main	080244c6	08020226	same	20	20	dma_enable
+main	080244da	0802023a	same	22	22	timer_outputs_enable
+main	080244f0	08020250	same	16	16	uart_dma_enable
+main	0802450c	0802026c	same	16	16	uart_dma_enable
+main	08024526	08020286	same	12	12	TIM_SelectInputTrigger
+main	08024532	08020292	same	18	18	TIM_ITRxExternalClockConfig
+main	08024544	080202a4	same	46	46	TIM_TIxExternalClockConfig
+main	08024572	080202d2	same	24	24	TIM_ETRConfig
+main	0802458a	080202ea	same	18	18	TIM_ETRClockMode1Config
+main	0802459c	080202fc	same	18	18	TIM_ETRClockMode2Config
+main	080245c0	08020320	same	50	50	TIM_EncoderInterfaceConfig
+main	08024632	08020392	same	20	20	spi_nss
+main	08024682	08034696	same	12	12	timer_output1_preload
+main	080246a2	08020402	same	12	12	timer_output3_preload
+main	080247d4	08020534	same	22	22	TIM_CCxCmd
+main	080247ea	0802054a	same	22	22	TIM_CCxNCmd
+main	08024800	08020560	same	70	70	TIM_SelectOCxM
+main	080248c2	08020622	same	4	4	TIM_SetCounter
+main	0802491a	0802067a	same	24	24	timer_interrupt_status
+main	08024932	08020692	same	6	6	TIM_ClearITPendingBit
+main	08024938	08020698	same	96	96	USART_DeInit
+main	08024998	080206f8	same	174	174	USART_Init
+main	08024a5c	080207bc	same	30	30	USART_ClockInit
+main	08024a86	080207e6	same	20	20	uart_enable
+main	08024a9a	080207fa	same	48	48	uart_interrupt_config
+main	08024aca	0802082a	same	16	16	uart_dma_enable
+main	08024b32	08020892	same	8	8	USART_SendData
+main	08024b3a		only PC	8		USART_ReceiveData
+main	08024bf4	08020954	same	14	14	USART_GetFlagStatus
+main	08024c02	08020962	same	6	6	uart_flag_clear
+main	08024c08	08020968	same	62	62	uart_interrupt_status
+main	08024c68	080209c8	same	10	10	nvic_priority_group
+main	08024c72	080209d2	same	94	94	nvic_init
+main	08024cd0	08020a30	same	14	14	NVIC_SetVectorTable
+main	08024cf2	08020a52	same	24	24	SysTick_CLKSourceConfig
+main	08024d18	08020a78	same	18	18	BKP_DeInit
+main	08024d5e	08020abe	same	12	12	BKP_WriteBackupRegister
+main	08024d6c	08020acc	same	12	12	BKP_ReadBackupRegister
+main	08024de2	08020b42	same	12	12	flash_unlock
+main	08024e12	08020b72	same	34	34	FLASH_GetBank1Status
+main	08024e34	08020b94	same	34	34	flash_wait
+main	08024e56	08020bb6	same	56	56	FLASH_ErasePage
+main	08024e8e	08020bee	same	52	52	FLASH_EraseAllPages
+main	08024ec2	08020c22	same	34	34	flash_wait
+main	08024ee4	08020c44	same	52	52	FLASH_EraseAllPages
+main	08024f18	08020c78	same	14	14	FLASH_GetReadOutProtectionStatus
+main	08024f26	08020c86	same	84	84	FLASH_EraseOptionBytes
+main	08024f7a	08020cda	same	72	72	FLASH_ProgramWord
+main	08024fc2	08020d22	same	48	48	FLASH_ProgramHalfWord
+main	08024ff2	08020d52	same	62	62	FLASH_ProgramOptionByteData
+main	08025030	08020d90	same	158	158	FLASH_EnableWriteProtection
+main	080250ce	08020e2e	same	126	126	FLASH_ReadOutProtection
+main	0802514c	08020eac	same	76	76	FLASH_UserOptionByteConfig
+main	08025220	08020f80	same	72	72	SPI_I2S_DeInit
+main	08025268	08020fc8	same	56	56	spi_init
+main	080252a0	08021000	same	150	150	I2S_Init
+main	08025374	080210d4	same	20	20	spi_nss
+main	080253a0	08021100	same	16	16	uart_dma_enable
+main	0802544c	080211ac	same	44	44	SPI_I2S_GetITStatus
+main	08025494	080212dc	changed 93%	34	34	display_page_show
+main	080254b6	080212fe	changed 88%	20	20	display_page_blank
+main	080254ca	08021312	same	30	30	page_next
+main	080254e8	08021330	same	30	30	page_previous
+main	08025506	0802134e	changed 89%	26	26	display_beep
+main	08025520	08021368	same	22	22	setting_next
+main	08025536	0802137e	same	22	22	setting_previous
+main	080255ba	08021402	changed 98%	112	112	setting_step
+main	080255f6	0802143e	changed 89%	26	26	display_brightness
+main	08025614	0802145c	changed 92%	32	32	menu_page_open
+main	08025634	0802147c	changed 97%	78	78	menu_start
+main	08025682	080214ca	changed 88%	20	20	display_restart
+main	080256de	08021526	changed 96%	58	58	dash_digits_send
+main	08025718	08021560	changed 74%	94	86	display_ready
+main	08025776	080215b6	same	82	82	text_place
+main	080257c8	08021608	changed 98%	102	102	number_place
+main	0802582e	0802166e	same	6	6	menu_callback_set
+main	08025834	08021674	same	12	12	menu_callback_run
+main	0802584e	0802168e	same	14	14	popup_close
+main	08025904	08021740	same	68	68	popup_step
+main	0802593a	08021776	changed 95%	58	58	quick_settings_show
+main	08025974	080217b0	changed 97%	106	106	tyres_a_send
+main	080259de	0802181a	changed 97%	106	106	tyres_b_send
+main	08025a48	08021884	same	8	8	menu_style_set
+main	08025a50	0802188c	changed 95%	50	50	marks_show
+main	08025b0c	08021948	changed 70%	170	136	menu_live_step
+main	08025bb6	080219d0	same	98	98	menu_live_values
+main	08025c18	08021a32	changed 93%	1616	1796	menu_up
+main	08025e66	08021c82	changed 93%	1894	1856	menu_down
+main	080260fe		only PC	2228		menu_select
+main	08026326	08022136	same	954	954	menu_side
+main	08026566	08022376	changed 85%	6916	6706	menu_page_draw
+main	08026790	080225a0	changed 97%	78	78	menu_list_cursor
+main	0802687c	0802268c	changed 77%	1226	1472	menu_status_icons
+main	08026e20	08022d28	changed 97%	82	82	menu_list_cursor_2
+main	08026f4c	08022e54	same	2	2	
+main	0802701a	08022f22	changed 93%	38	38	menu_text_send_a
+main	0802712e	08023036	changed 93%	38	38	menu_text_send_b
+main	080273c8	080232d0	changed 57%	174	204	clock_page_draw
+main	08027476		only PC	208		clock_page_step
+main	08027e12	08023cf2	changed 100%	736	736	pedal_curve_draw
+main	0802a40a		only PC	14		telemetry_history_index
+main	0802a418		only PC	10		telemetry_history_index_set
+main	0802a448		only PC	60		telemetry_history_step
+main	0802a49c		only PC	198		param_axis_update
+main	0802a562		only PC	16		telemetry_history_address
+main	0802a58c		only PC	12		param_effect_address
+main	0802a598		only PC	30		param_effect_active
+main	0802a5b6		only PC	54		param_effect_clear
+main	0802a5ec		only PC	280		param_effect_run_body
+main	0802a704		only PC	22		param_effect_run
+main	0802a71a		only PC	248		param_effect_resize
+main	0802a812		only PC	92		param_effect_write
+main	0802a86e		only PC	84		param_effect_start
+main	0802a8c2		only PC	48		param_effect_stop_keep
+main	0802a8f2		only PC	40		param_effect_pause
+main	0802a91a		only PC	40		param_effect_continue
+main	0802a942		only PC	60		param_effect_stop
+main	0802a97e		only PC	18		param_effects_stop_all
+main	0802a990		only PC	20		param_effect_length
+main	0802a9a4		only PC	20		param_effect_offset
+main	0802a9b8		only PC	14		param_effect_offset_set
+main	0802a9d2		only PC	54		param_effects_init
+main	0802a9f4		only PC	130		param_effects_end
+main	0802aa76		only PC	64		param_effects_begin
+main	0802aab6		only PC	28		param_effects_step
+main	0802aad2		only PC	460		query_collect
+main	0802aca8		only PC	128		program_operation
+main	0802ad28		only PC	60		program_operation_skip
+main	0802ad64		only PC	60		program_operand_skip
+main	0802adac		only PC	44		program_read_bytes
+main	0802add8		only PC	2		program_read_bytes
+main	0802adda		only PC	614		program_operand_read
+main	0802b0ae		only PC	480		program_result_write
+main	0802b378		only PC	24		op_add
+main	0802b390		only PC	24		op_subtract
+main	0802b3a8		only PC	24		op_multiply
+main	0802b3c0		only PC	24		op_divide
+main	0802b3d8		only PC	52		op_remainder
+main	0802b40c		only PC	26		op_square
+main	0802b426		only PC	34		op_cube
+main	0802b448		only PC	32		op_square_root
+main	0802b4aa		only PC	28		op_reciprocal
+main	0802b4c6		only PC	24		op_sine
+main	0802b4de		only PC	24		op_cosine
+main	0802b4f6		only PC	24		op_tangent
+main	0802b50e		only PC	26		op_times_pi
+main	0802b528		only PC	26		op_divide_pi
+main	0802b542		only PC	32		op_degrees_to_radians
+main	0802b562		only PC	32		op_radians_to_degrees
+main	0802b616		only PC	40		op_or
+main	0802b63e		only PC	30		op_not
+main	0802b65e		only PC	26		op_nor
+main	0802b678		only PC	34		op_compare_1
+main	0802b6ac		only PC	34		op_compare_2
+main	0802b6ce		only PC	34		op_compare_3
+main	0802b6f0		only PC	34		op_compare_4
+main	0802b74e		only PC	34		op_compare_5
+main	0802b826		only PC	38		op_bit_set
+main	0802b84c		only PC	38		op_bit_clear
+main	0802b882		only PC	32		op_table_read
+main	0802b8a2		only PC	42		op_table_read_wrapped
+main	0802b8cc		only PC	244		op_table_interpolate
+main	0802b9c0		only PC	52		op_range_test
+main	0802b9f4		only PC	74		op_range_scale_limited
+main	0802ba3e		only PC	44		op_range_scale
+main	0802ba6a		only PC	48		op_length
+main	0802baa4		only PC	32		op_scaled_cosine
+main	0802bac4		only PC	32		op_scaled_sine
+main	0802bae4		only PC	24		op_int_to_float
+main	0802bafc		only PC	24		op_float_to_int
+main	0802bb14		only PC	28		op_int_subtract
+main	0802bb44		only PC	34		op_int_remainder
+main	0802bb80		only PC	36		op_int_degrees_to_radians
+main	0802bba4		only PC	60		op_axis_to_radians
+main	0802bc0e		only PC	12		program_operation_find
+main	0802bc34		only PC	38		param_table_allocate
+main	0802bc5a		only PC	18		param_table_release
+main	0802bc6c		only PC	20		param_get_int
+main	0802bc80		only PC	16		param_set_int
+main	0802bc90		only PC	20		param_get_int
+main	0802bca4		only PC	16		param_set_int
+main	0802bcb4		only PC	12		program_memory_move
+main	0802bcc0		only PC	20		program_memory_fill
+main	0802bcd4		only PC	30		program_reader_open
+main	0802bcf2		only PC	4		heap_free_entry
+main	0802bcf6		only PC	16		program_reader_at_end
+main	0802bd06		only PC	28		program_reader_next
+main	0802bd22		only PC	4		program_reader_byte
+main	0802bd26		only PC	20		program_memory_write
+main	0802bd40		only PC	54		param_write_block
+main	0802bd76		only PC	52		param_read_block
+main	0802bdac	080261a8	same	236	236	clone_pll_setup
+main	0802bf5c	08026358	same	32	32	shift_right_64
+main	0802bf7c	08026378	same	20	20	rand
+main	0802bf90	0802638c	same	6	6	srand
+main	0802bfa0	0802639c	same	36	36	memcpy
+main	0802bfc4	080263c0	same	14	14	memset_core
+main	0802bfd2	080263ce	same	4	4	memclr
+main	0802bfd6	080263d2	same	18	18	memset
+main	0802bfe8	080263e4	same	26	26	memcmp_like
+main	0802c002	080263fe	same	164	164	float_add
+main	0802c0a6	080264a2	same	6	6	float_sub
+main	0802c0ac	080264a8	same	6	6	float_rsub
+main	0802c0b2	080264ae	same	100	100	float_mul
+main	0802c116	08026512	same	124	124	float_div
+main	0802c192	0802658e	same	24	24	float_scale
+main	0802c1aa	080265a6	changed 82%	218	322	double_add
+main	0802c284		only PC	34		
+main	0802c2ec	080266e8	same	6	6	double_sub
+main	0802c2f2	080266ee	same	6	6	double_rsub
+main	0802c2f8	080266f4	same	228	228	double_mul
+main	0802c3dc	080267d8	same	252	252	double_div
+main	0802c4ba	080268b6	same	18	18	int_to_float
+main	0802c4cc		only PC	35		uint_to_float
+main	0802c4d6	080268d2	same	49	50	float_to_int
+main	0802c508	08026904	same	40	40	float_to_uint
+main	0802c530	0802692c	same	38	38	float_to_double
+main	0802c556	08026952	same	56	56	double_to_float
+main	0802c590	0802698c	same	20	20	float_compare
+main	0802c5a4	080269a0	same	20	20	float_compare_reverse
+main	0802c5b8	080269b4	same	44	44	uint_div
+main	0802c5e4	080269e0	same	98	98	uint64_div
+main	0802c646	08026a42	same	30	30	shift_left_64
+main	0802c664	08026a60	same	36	36	shift_right_signed_64
+main	0802c688	08026a84	same	18	18	float_round
+main	0802c6b4		only PC	66		
+main	0802c6f6		only PC	94		float_sqrt
+main	0802c754	08026af2	same	60	60	float_round_to_int
+main	0802c7ae	08026b4c	changed 67%	82	156	double_round_pack
+main	0802c800		only PC	70		
+main	0802c84a	08026be8	same	46	46	double_scale
+main	0802c878	08026c16	same	162	162	double_sqrt
+main	0802c91a		only PC	134		double_remainder
+main	0802c9a0	08026cb8	same	34	34	int_to_double
+main	0802c9c2	08026cda	same	48	48	double_to_uint64
+main	0802c9f4	08026d0c	same	48	48	copysign_like
+main	0802ca24	08026d3c	changed 79%	36	36	startup_data_copy
+main	0802ca48	08026d60	same	26	26	uint_to_double
+main	0802ca62	08026d7a	same	62	62	double_to_int
+main	0802caa0	08026db8	same	86	86	startup_data_unpack
+main	0802caf8	08026e10	same	34	34	sprintf
+main	0802cb20	08026e38	same	40	40	double_classify
+main	0802cb48	08026e60	same	38	38	float_classify
+main	0802cb70	08026e88	numbers	826	826	angle_reduce_double
+main	0802cef8	08027210	numbers	230	230	cosine_kernel
+main	0802cff4	0802730c	same	170	170	polynomial
+main	0802d0a0	080273b8	numbers	224	224	sine_kernel
+main	0802d18c	080274a4	numbers	586	586	tangent_kernel
+main	0802d408	08027720	same	12	12	math_divide_by_zero
+main	0802d418	08027730	same	6	6	math_not_a_number
+main	0802d422	0802773a	same	12	12	math_invalid
+main	0802d42e	08027746	same	14	14	math_overflow
+main	0802d43c	08027754	same	10	10	math_underflow
+main	0802d45a	0802a70a	same	10	10	math_float_underflow
+main	0802d464	0802777c	numbers	344	344	angle_reduce_float
+main	0802d5ec	0802a89c	same	6	6	errno_set
+main	0802d5f8		only PC	114		printf_digits
+main	0802d66a	0802790c	changed 83%	252	366	printf_scale
+main	0802d77c	08027a90	changed 99%	1656	1656	printf_core
+main	0802de30	08028144	same	36	36	printf_pad_after
+main	0802de54	08028168	same	46	46	printf_pad_before
+main	0802de82	08028196	same	10	10	sprintf_putc
+main	0802de8c	080281a0	same	148	148	cos
+main	0802df28	08028cb4	changed 79%	340	350	cosine_float
+main	0802e0a4	0802b354	same	144	144	fmod_checked
+main	0802e138	0802b3e8	same	76	76	heap_release
+main	0802e188	0802b438	same	92	92	malloc
+main	0802e1f4	0802823c	numbers	2334	2334	pow
+main	0802ebcc	08028c14	same	150	150	sin
+main	0802ec6c	0802bf1c	same	336	336	sine_float
+main	0802edf4	08028e3c	same	76	76	sqrt
+main	0802ee40	0802c0f0	same	44	44	sqrt_float_checked
+main	0802ee6c	08028e88	same	90	90	tan
+main	0802eed0	0802b1d8	changed 70%	314	368	tan_float
+main	0802f034		only PC	4		
+main	0802f0b4	08028f58	same	14	14	
+main	0802fb70		only PC	64		
+main	0802fd48	08029eb8	same	10	10	
+main	08030204		only PC	32		
+main	08030488	08030488	same	46	46	delay_init
+main	080304e4	080304e4	same	46	46	delay_ms
+main	08030524	08030524	same	38	38	flash_write_halves
+main	0803054a	0803054a	same	24	24	flash_read_halves
+main	08030562	08030562	same	204	204	flash_write
+main	08030622	08030622	same	12	12	flash_write_one
+main	08030634	08030634	same	124	124	timer4_job_start
+main	080306b0	080306b0	same	122	122	timer5_job_start
+main	0803072a	0803072a	same	122	122	timer6_job_start
+main	080307a4	080307a4	same	124	124	timer7_job_start
+main	08030820	08030820	changed 97%	38	36	
+main	08030844	08030844	same	36	36	timer4_interrupt
+main	08030868	08030868	same	36	36	timer5_interrupt
+main	0803088c	0803088c	same	36	36	timer6_interrupt
+main	080308b0	080308b0	same	36	36	timer7_interrupt
+main	080308d4	080308d4	same	122	122	dial_timer2_setup
+main	0803094e	0803094e	same	118	118	dial_timer3_setup
+main	080309c4	080309c4	same	120	120	dial_timer1_setup
+main	08030a8e	08030a8e	same	104	104	
+main	08030af8	08030af8	same	126	126	
+main	08030b76	08030b76	same	180	180	
+main	08030dc8	08030dc8	same	202	202	
+main	08030ed2	08030ed2	same	486	486	
+main	080310f8	080310f8	same	30	30	Standard_GetConfiguration
+main	08031116	08031116	same	42	42	Standard_SetConfiguration
+main	08031140	08031140	same	30	30	Standard_GetInterface
+main	0803115e	0803115e	same	60	60	Standard_SetInterface
+main	0803119a	0803119a	same	130	130	Standard_GetStatus
+main	0803121c	0803121c	same	232	232	Standard_ClearFeature
+main	08031304	08031304	same	118	118	Standard_SetEndPointFeature
+main	0803137a	0803137a	same	26	26	Standard_SetDeviceFeature
+main	08031394	08031394	same	24	24	Standard_GetDescriptorData
+main	080313ac	0801bea0	same	174	174	DataStageOut
+main	0803145a	0801bf4e	same	158	158	DataStageIn
+main	08031524	0801c018	same	196	196	NoData_Setup0
+main	080315e8	080315e8	same	380	380	
+main	08031798	08031798	same	142	142	Setup0_Process
+main	080317f2	080317f2	same	60	60	SetDeviceAddress
+main	0803182e	0803182e	same	78	78	In0_Process
+main	0803187c	0801c370	changed 98%	60	64	Out0_Process
+main	08031910	08031910	same	362	362	CTR_LP
+main	08031a7a	08031a7a	same	104	104	CTR_HP
+main	08031b00	08031b00	same	36	36	UserToPMABufferCopy
+main	08031b24	08031b24	same	26	26	PMAToUserBufferCopy
+main	08031b52	08031b52	same	8	8	SetISTR
+main	08031b80	08031b80	same	12	12	SetBTABLE
+main	08031ba2	08031ba2	same	14	14	GetENDPOINT
+main	08031bb0	08031bb0	same	24	24	SetEPType
+main	08031bda	08031bda	same	44	44	SetEPTxStatus
+main	08031c06	08031c06	same	44	44	SetEPRxStatus
+main	08031c32	08031c32	same	40	40	SetDouBleBuffEPStall
+main	08031c7e	08031c7e	same	32	32	SetEPTxValid
+main	08031c9e	08031c9e	same	32	32	SetEPRxValid
+main	08031cf6	08031cf6	same	28	28	Clear_Status_Out
+main	08031d2e	08031d2e	same	28	28	SetEPType_iso_stop
+main	08031df6	08031df6	same	36	36	ClearDTOG_RX
+main	08031e1a	08031e1a	same	36	36	ClearDTOG_TX
+main	08031e6c	08031e6c	same	24	24	SetEPTxAddr
+main	08031e84	08031e84	same	26	26	SetEPRxAddr
+main	08031e9e	08031e9e	same	22	22	GetEPTxAddr
+main	08031eb4	08031eb4	same	24	24	GetEPRxAddr
+main	08031ecc	08031ecc	same	22	22	SetEPTxCount
+main	08031f08	08031f08	same	58	58	SetEPRxCount
+main	08031f66	08031f66	same	24	24	GetEPRxCount
+main	08031f7e	08031f7e	same	42	42	SetEPDblBuffAddr
+main	08032000	08032000	same	156	156	SetEPDblBuffCount
+main	080321d8	080321d8	same	10	10	ByteSwap
+main	080321f0	080321f0	same	24	24	USB_SIL_Init
+main	08032208	08032208	same	38	38	USB_SIL_Write
+main	0803222e	0803222e	same	36	36	USB_SIL_Read
+main	0803225c	0803225c	same	146	146	usb_setup
+main	080322ee	080322ee	same	48	48	usb_pins_setup
+main	0803231e	0803231e	same	20	20	usb_clock_setup
+main	08032344	08032344	same	58	58	usb_interrupts_setup
+main	0803237e	0803237e	same	10	10	usb_cable_stub
+main	08032388	08032388	same	68	68	usb_connect
+main	080323cc	080323cc	same	156	156	usb_demo_joystick
+main	08032468	08032468	same	54	54	number_to_text
+main	0803249e	0803249e	same	2	2	
+main	080324a0	080324a0	same	40	40	
+main	080324fe	080324fe	same	42	42	usb_send_pc
+main	08032528	08032528	same	174	174	
+main	080325e4	080325e4	same	92	92	
+main	0803266c	0803266c	same	310	310	usb_interrupt_work
+main	080327bc	080327bc	same	28	28	usb_device_init
+main	080327d8	080327d8	same	676	676	
+main	08032b7c	08032b7c	same	20	20	
+main	08032b90	08032b90	same	4	4	
+main	08032b94	08032b94	same	142	142	
+main	08032c4c	08032c4c	same	18	18	
+main	08032c5e	08032c5e	same	8	8	
+main	08032c66	08032c66	same	8	8	
+main	08032c6e	08032c6e	same	148	148	
+main	08032d56	08032d56	same	126	126	usb_string_descriptor
+main	08032e10	08032e10	same	44	44	usb_power_on
+main	08032e3c	08032e3c	same	26	26	usb_power_off
+main	08032e56	08032e56	same	108	108	usb_suspend
+main	08032ec2	08032ec2	same	20	20	usb_resume_init
+main	08032ed6	08032ed6	same	130	130	usb_resume
+main	08032fa0	0801e9f8	same	160	160	SetSysClockTo72
+main	08033042	08033042	same	62	62	
+main	08033082	08033082	same	92	92	
+main	08033216	08033216	same	58	58	dma_init
+main	08033320	08033320	same	108	108	exti_init
+main	080333dc	080333dc	same	8	8	exti_pending_clear
+main	080333ee	080333ee	same	150	150	GPIO_DeInit
+main	08033484	08033484	same	22	22	GPIO_AFIODeInit
+main	0803349a	0803349a	same	156	156	GPIO_Init
+main	08033536	08033536	same	16	16	gpio_init_defaults
+main	08033572	08033572	same	4	4	GPIO_ResetBits
+main	08033594	08033594	same	22	22	GPIO_EventOutputConfig
+main	080335b0	080335b0	same	82	82	GPIO_PinRemapConfig
+main	08033630	08033630	same	34	34	GPIO_EXTILineConfig
+main	080336a6	080336a6	same	36	36	
+main	080336ca	080336ca	same	178	178	I2C_Init
+main	08033872	08033872	same	10	10	I2C_ReadRegister
+main	08033964	08033964	same	42	42	I2C_GetFlagStatus
+main	08033994	08033994	same	36	36	I2C_GetITStatus
+main	08033a08	08033a08	same	24	24	PWR_DeInit
+main	08033b16	08033b16	same	42	42	clock_flag_get
+main	08033b40	08033b40	same	44	44	clock_crystal_wait
+main	08033bee	08033bee	same	18	18	RCC_USBCLKConfig
+main	08033c42	08033c42	same	148	148	RCC_GetClocksFreq
+main	08033ce8	08033ce8	same	18	18	clock_apb2_gate
+main	08033cfa	08033cfa	same	18	18	clock_apb1_gate
+main	08033d0c	08033d0c	same	18	18	clock_apb2_reset
+main	08033d1e	08033d1e	same	18	18	clock_apb1_reset
+main	08033d30	08033d30	same	8	8	RCC_BackupResetCmd
+main	08033dae	08033dae	same	14	14	RTC_EnterConfigMode
+main	08033ddc	08033ddc	same	40	40	RTC_SetCounter
+main	08033df6	08033df6	same	28	28	RTC_SetPrescaler
+main	08033e12	08033e12	same	26	26	RTC_SetAlarm
+main	08033eae	08033eae	same	266	266	TIM_DeInit
+main	08033fb8	08033fb8	same	96	96	TIM_TimeBaseInit
+main	08034018	08034018	same	88	88	TIM_OC1Init
+main	08034070	08034070	same	120	120	TIM_OC2Init
+main	080340e8	080340e8	same	116	116	TIM_OC3Init
+main	0803415c	0803415c	same	90	90	TIM_OC4Init
+main	080341de	080341de	same	24	24	TIM_SetIC2Prescaler
+main	080341f6	080341f6	same	102	102	TI2_Config
+main	0803425c	0803425c	same	16	16	TIM_SetIC1Prescaler
+main	0803426c	0803426c	same	90	90	TI1_Config
+main	080342fa	080342fa	same	310	310	TIM_ICInit
+main	08034408	08034408	same	104	104	TIM_PWMIConfig
+main	08034470	08034470	same	34	34	TIM_BDTRConfig
+main	080344b8	080344b8	same	16	16	TIM_ICStructInit
+main	080344da	080344da	same	20	20	dma_enable
+main	08034504	08034504	same	16	16	uart_dma_enable
+main	0803453a	0803453a	same	12	12	TIM_SelectInputTrigger
+main	08034546	08034546	same	18	18	TIM_ITRxExternalClockConfig
+main	08034558	08034558	same	46	46	TIM_TIxExternalClockConfig
+main	08034586	08034586	same	24	24	TIM_ETRConfig
+main	0803459e	0803459e	same	18	18	TIM_ETRClockMode1Config
+main	080345b0	080345b0	same	18	18	TIM_ETRClockMode2Config
+main	080345d4	080345d4	same	50	50	TIM_EncoderInterfaceConfig
+main	080347e8	080347e8	same	22	22	TIM_CCxCmd
+main	080347fe	080347fe	same	22	22	TIM_CCxNCmd
+main	08034814	08034814	same	70	70	TIM_SelectOCxM
+main	080348d6	080348d6	same	4	4	TIM_SetCounter
+main	0803492e	0803492e	same	24	24	timer_interrupt_status
+main	08034946	08034946	same	6	6	TIM_ClearITPendingBit
+main	0803494e	0803494e	same	94	94	
+main	080349ac	080349ac	same	174	174	USART_Init
+main	08034a70	08034a70	same	30	30	USART_ClockInit
+main	08034aae	08034aae	same	48	48	uart_interrupt_config
+main	08034c1c	08034c1c	same	62	62	uart_interrupt_status
+main	08034c7c	08034c7c	same	10	10	nvic_priority_group
+main	08034c86	08034c86	same	94	94	nvic_init
+main	08034d06	08034d06	same	24	24	SysTick_CLKSourceConfig
+main	08034d2c	08034d2c	same	18	18	BKP_DeInit
+main	08034d72	08034d72	same	12	12	BKP_WriteBackupRegister
+main	08034d80	08034d80	same	12	12	BKP_ReadBackupRegister
+main	08034df6	08034df6	same	12	12	flash_unlock
+main	08034e26	08034e26	same	34	34	FLASH_GetBank1Status
+main	08034e48	08034e48	same	34	34	flash_wait
+main	08034e6a	08034e6a	same	56	56	FLASH_ErasePage
+main	08034ea2	08034ea2	same	52	52	FLASH_EraseAllPages
+main	08034ed6	08034ed6	same	34	34	flash_wait
+main	08034ef8	08034ef8	same	52	52	FLASH_EraseAllPages
+main	08034f2c	08034f2c	same	14	14	FLASH_GetReadOutProtectionStatus
+main	08034f3a	08034f3a	same	84	84	FLASH_EraseOptionBytes
+main	08034f8e	08034f8e	same	72	72	FLASH_ProgramWord
+main	08034fd6	08034fd6	same	48	48	FLASH_ProgramHalfWord
+main	08035006	08035006	same	62	62	FLASH_ProgramOptionByteData
+main	08035044	08035044	same	158	158	FLASH_EnableWriteProtection
+main	080350e2	080350e2	same	126	126	FLASH_ReadOutProtection
+main	08035160	08035160	same	76	76	FLASH_UserOptionByteConfig
+main	08035236	08035234	changed 98%	70	72	
+main	0803527c	0803527c	same	56	56	spi_init
+main	080352b4	080352b4	same	150	150	I2S_Init
+main	08035460	08035460	same	44	44	SPI_I2S_GetITStatus
+main	080354a8	080354a8	same	236	236	clone_pll_setup
+main	08035658	08035658	same	32	32	shift_right_64
+main	08035678	08035678	same	36	36	memcpy
+main	0803569c	0803569c	same	14	14	memset_core
+main	080356aa	080356aa	same	4	4	
+main	080356ae	080356ae	same	18	18	memset
+main	080356c0	080356c0	same	26	26	memcmp_like
+main	0803578e		only PC	96		
+main	080358f8	080358f8	same	86	86	startup_data_unpack
+main	0803596c	0803596c	same	76	76	heap_release
+main	080359bc	080359bc	same	92	92	malloc
+main		0801092e	only PS5		30	
+main		0801094c	only PS5		22	
+main		08011fe0	only PS5		2	
+main		08011fe2	only PS5		2	
+main		08011fe4	only PS5		2	
+main		08011fe6	only PS5		2	
+main		08011fe8	only PS5		2	
+main		08011fea	only PS5		2	
+main		08011fec	only PS5		2	
+main		08011fee	only PS5		2	
+main		08011ff0	only PS5		2	
+main		08011ff2	only PS5		4	
+main		08012004	only PS5		10	
+main		08012646	only PS5		164	
+main		080126ea	only PS5		132	
+main		0801276e	only PS5		166	
+main		08012814	only PS5		152	
+main		080128c4	only PS5		160	
+main		08012da6	only PS5		54	
+main		08013534	only PS5		56	
+main		0801393a	only PS5		218	
+main		08013b40	only PS5		438	
+main		080153f6	only PS5		60	
+main		080159fc	only PS5		414	
+main		08016482	only PS5		118	
+main		080164f8	only PS5		58	
+main		08016580	only PS5		46	
+main		080165ae	only PS5		26	
+main		080169c6	only PS5		220	
+main		08017ada	only PS5		58	
+main		08017cce	only PS5		106	
+main		08018256	only PS5		218	
+main		08019182	only PS5		42	
+main		0801983c	only PS5		36	
+main		08019860	only PS5		332	
+main		080199be	only PS5		138	
+main		08019a48	only PS5		388	
+main		08019bcc	only PS5		2200	
+main		0801aac4	only PS5		144	
+main		0801afea	only PS5		300	
+main		0801b2ca	only PS5		350	
+main		0801b428	only PS5		576	
+main		0801cfd8	only PS5		140	
+main		0801d27e	only PS5		240	
+main		0801d55a	only PS5		572	
+main		0801d79a	only PS5		224	
+main		0801e1b4	only PS5		8	
+main		0801e1bc	only PS5		176	
+main		0801e288	only PS5		670	
+main		0801e53a	only PS5		8	
+main		0801e542	only PS5		8	
+main		0801e54a	only PS5		8	
+main		0801e552	only PS5		8	
+main		0801e682	only PS5		46	
+main		0801e6ce	only PS5		160	
+main		0801e76e	only PS5		16	
+main		0801e77e	only PS5		210	
+main		0801e83e	only PS5		16	
+main		0801e9ee	only PS5		2	
+main		0801ea98	only PS5		64	
+main		080209a6	only PS5		12	
+main		080210c0	only PS5		20	
+main		08021110	only PS5		4	
+main		08021114	only PS5		4	
+main		08021198	only PS5		14	
+main		080211f4	only PS5		36	
+main		0802127a	only PS5		24	
+main		080212a0	only PS5		44	
+main		08021f0e	only PS5		572	
+main		08022502	only PS5		76	
+main		08022620	only PS5		26	
+main		08023088	only PS5		46	
+main		08023168	only PS5		60	
+main		08023288	only PS5		26	
+main		080236be	only PS5		30	
+main		080237d0	only PS5		26	
+main		08023c44	only PS5		48	
+main		080240be	only PS5		108	
+main		080243d2	only PS5		44	
+main		0802446a	only PS5		24	
+main		08024908	only PS5		50	
+main		080249da	only PS5		42	
+main		08024ad8	only PS5		42	
+main		08024ee8	only PS5		38	
+main		08025214	only PS5		38	
+main		08025432	only PS5		36	
+main		08025580	only PS5		36	
+main		080256cc	only PS5		36	
+main		0802577e	only PS5		32	
+main		08025806	only PS5		32	
+main		0802588e	only PS5		32	
+main		080259c8	only PS5		54	
+main		08025ad6	only PS5		52	
+main		08025fe4	only PS5		66	
+main		0802607a	only PS5		2	
+main		080268c8	only PS5		102	
+main		08027772	only PS5		10	
+main		080278e4	only PS5		2	
+main		080278ec	only PS5		12	
+main		08027900	only PS5		6	
+main		08029054	only PS5		16	
+main		08029098	only PS5		16	
+main		08029110	only PS5		6	
+main		080291cc	only PS5		26	
+main		080292be	only PS5		32	
+main		080292f2	only PS5		50	
+main		08029362	only PS5		1	
+main		08029368	only PS5		6	
+main		0802936e	only PS5		4	
+main		0802944e	only PS5		24	
+main		08029466	only PS5		14	
+main		080295a8	only PS5		6	
+main		080295ae	only PS5		6	
+main		080295b4	only PS5		172	
+main		08029698	only PS5		164	
+main		08029788	only PS5		28	
+main		08029868	only PS5		44	
+main		08029894	only PS5		60	
+main		080299a6	only PS5		76	
+main		08029a04	only PS5		96	
+main		08029b28	only PS5		28	
+main		08029bca	only PS5		134	
+main		08029c50	only PS5		34	
+main		08029c72	only PS5		50	
+main		08029ca4	only PS5		8	
+main		08029dd0	only PS5		40	
+main		08029df8	only PS5		40	
+main		08029e20	only PS5		84	
+main		0802a0b8	only PS5		2	
+main		0802a0bc	only PS5		10	
+main		0802a0c4	only PS5		228	
+main		0802a1a8	only PS5		98	
+main		0802a210	only PS5		10	
+main		0802a21a	only PS5		10	
+main		0802a2a4	only PS5		110	
+main		0802a350	only PS5		18	
+main		0802a43c	only PS5		6	
+main		0802a6b8	only PS5		12	
+main		0802a6c8	only PS5		6	
+main		0802a6d2	only PS5		12	
+main		0802a6de	only PS5		14	
+main		0802a6ec	only PS5		10	
+main		0802a714	only PS5		344	
+main		0802a8a8	only PS5		366	
+main		0802aa2c	only PS5		1656	
+main		0802b0e0	only PS5		36	
+main		0802b104	only PS5		46	
+main		0802b13c	only PS5		148	
+main		0802b4a4	only PS5		2406	
+main		0802be7c	only PS5		150	
+main		0802c11c	only PS5		90	
+main		0802c180	only PS5		260	
+main		0802c284	only PS5		68	
+main		0802c2e4	only PS5		134	
+main		0802c4d4	only PS5		8	
+main		0802c4dc	only PS5		108	
+main		0802c6b4	only PS5		128	
+main		0802c800	only PS5		16	
+main		0802caa0	only PS5		38	
+main		0802cacc	only PS5		332	
+main		0802cc7a	only PS5		50	
+main		0802ced8	only PS5		34	
+main		0802cefa	only PS5		202	
+main		0802d008	only PS5		10	
+main		0802d12c	only PS5		18	
+main		0802d64e	only PS5		28	
+main		0802d66a	only PS5		4	
+main		0802d66e	only PS5		26	
+main		0802d68a	only PS5		302	
+main		0802d916	only PS5		50	
+main		0802d948	only PS5		34	
+main		0802d96a	only PS5		34	
+main		0802da3c	only PS5		172	
+main		0802dae8	only PS5		976	
+main		0802db1e	only PS5		72	
+main		0802db94	only PS5		412	
+main		0802dda4	only PS5		270	
+main		0802deb2	only PS5		282	
+main		0802dfcc	only PS5		64	
+main		0802e00c	only PS5		36	
+main		0802e084	only PS5		38	
+main		0802e0aa	only PS5		2	
+main		0802e0ac	only PS5		2	
+main		0802e0ae	only PS5		2	
+main		0802e0b0	only PS5		160	
+main		0802e1a8	only PS5		294	
+main		0802e2ce	only PS5		208	
+main		0802e39e	only PS5		66	
+main		0802e3e2	only PS5		34	
+main		0802e454	only PS5		18	
+main		0802e484	only PS5		212	
+main		0802e578	only PS5		32	
+main		0802e598	only PS5		36	
+main		0802e5bc	only PS5		58	
+main		0802f804	only PS5		650	
+main		0802faac	only PS5		286	
+main		0802fbdc	only PS5		94	
+main		08030000	only PS5		466	
+main		080301d4	only PS5		48	
+main		08030204	only PS5		34	
+main		08030438	only PS5		24	
+main		08030c2a	only PS5		258	
+main		0803145a	only PS5		158	
+main		08031524	only PS5		196	
+main		08032fa0	only PS5		160	
+main		0803313c	only PS5		218	
+main		0803326a	only PS5		22	
+main		08033280	only PS5		16	
+main		08033294	only PS5		6	
+main		0803356e	only PS5		4	
+main		08033cd6	only PS5		18	
+main		08033dca	only PS5		18	
+main		080344ee	only PS5		22	
+main		08034520	only PS5		16	
+main		08034646	only PS5		20	
+main		080346b6	only PS5		12	
+main		08034a9a	only PS5		20	
+main		08034ade	only PS5		16	
+main		08034c16	only PS5		6	
+main		08035388	only PS5		20	
+main		080353b4	only PS5		16	
+main		080356da	only PS5		164	
+main		0803578a	only PS5		100	
+main		080357ee	only PS5		18	
+main		08035800	only PS5		102	
+main		0803580a	only PS5		50	
+main		0803583c	only PS5		40	
+motor	080061a0	080061a0	same	4	4	enter_main
+motor	080061b0	080062dc	same	8	8	reset_handler
+motor	080061b8		only PC	2		fault_loop_nmi
+motor	080061ba		only PC	2		fault_loop_hard
+motor	080061bc		only PC	2		fault_loop_memory
+motor	080061be		only PC	2		fault_loop_bus
+motor	080061c0		only PC	2		fault_loop_usage
+motor	080061c2		only PC	2		fault_loop_svc
+motor	080061c4		only PC	2		fault_loop_debug
+motor	080061c6		only PC	2		fault_loop_pendsv
+motor	080061ca		only PC	2		unused_interrupt
+motor	080061d4	0800f132	same	108	108	current_loop_reset
+motor	08006240	0800f19e	same	260	260	current_loop_run
+motor	08006344	0800f2a4	same	72	72	motor_measurements_reset
+motor	0800638c	0800f2ec	same	32	32	supply_high_flag
+motor	080063ac	0800f30c	same	56	56	supply_measure
+motor	08006514	0800f474	same	336	336	phase_offsets_average
+motor	08006668	0800fad0	same	102	102	sine_table_read
+motor	080066ce	0800fb36	same	102	102	cosine_table_read
+motor	08006734	0800fb9c	same	76	76	isqrt32
+motor	08006780	0800fbe8	same	16	16	clamp
+motor	080067a4	0800fc0c	same	18	18	abs32
+motor	080067c6	0800fc2e	same	28	28	spin_wait
+motor	080067e2	0800fc4a	same	122	122	hdlc_escape
+motor	0800685c	0800fcc4	same	116	116	hdlc_unescape
+motor	080068d8	0800fd40	same	38	38	pwm_values_reset
+motor	080068fe	0800fd66	same	524	524	voltage_to_phase_duty_scaled
+motor	08006b14	08007fd0	same	36	36	memcpy
+motor	08006b38	0800ff7c	same	14	14	memset_core
+motor	08006b46	0800ff8a	same	4	4	memclr
+motor	08006b4a	0800ff8e	same	18	18	memset
+motor	08006b5c	08010080	same	322	322	double_add
+motor	08006c9e	080101c2	same	6	6	double_sub
+motor	08006ca4	080101c8	same	6	6	double_rsub
+motor	08006caa	080101ce	same	228	228	double_mul
+motor	08006d8e	080102b2	same	252	252	double_div
+motor	08006e6c	08010434	same	38	38	float_to_double
+motor	08006e92	0801045a	same	74	74	double_to_float
+motor	08006eca	08010492	same	30	30	shift_left_64
+motor	08006ee8	080104d0	same	36	36	shift_right_signed_64
+motor	08006f1e		only PC	92		float_round_pack
+motor	08006f98	08010580	same	156	156	double_round_pack
+motor	08007034	0801061c	same	46	46	double_scale
+motor	08007062	0801064a	same	162	162	double_sqrt
+motor	08007104	080106ec	same	134	134	double_remainder
+motor	0800718a	080103a2	same	34	34	int_to_double
+motor	080071ac	08010774	same	48	48	copysign_like
+motor	080071dc	080107a4	changed 87%	36	36	startup_data_copy
+motor	08007200	080104b0	same	32	32	shift_right_64
+motor	08007220	080107c8	same	26	26	uint_to_double
+motor	0800723a	080103f6	same	62	62	double_to_int
+motor	08007278	080107e2	same	86	86	startup_data_unpack
+motor	080072d0		only PC	124		current_interrupt
+motor	08007358	0800674e	changed 79%	828	816	current_interrupt_second_motor
+motor	080073d0	0800ad78	same	8	8	adc_flag_clear
+motor	080073d8	0800aca2	changed 62%	90	90	adc_injected_channel
+motor	08007432	0800acfc	same	16	16	adc_injected_length
+motor	08007442	0800ab00	same	18	18	adc_interrupt_enable
+motor	08007454	0800ab70	changed 83%	132	132	adc_regular_channel
+motor	080074d8	0800aa44	same	68	68	adc_reset
+motor	0800752c	0800aad8	same	20	20	adc_enable
+motor	08007540	0800aaec	same	20	20	adc_dma_enable
+motor	08007554	0800ac6c	same	20	20	adc_injected_external_trigger
+motor	08007568	0800ab2a	same	20	20	adc_software_start
+motor	0800757c	0800ad42	changed 52%	38	40	adc_temp_and_reference_enable
+motor	080075ac	0800ab1c	same	14	14	adc_calibration_busy
+motor	080075ba	0800ae60	same	14	14	adc_flag_get
+motor	080075c8	0800ad16	same	14	14	adc_injected_value
+motor	080075d6	0800ad80	same	28	28	adc_interrupt_status
+motor	080075f4	0800aa88	changed 69%	62	62	adc_init
+motor	0800763c	0800aac6	same	18	18	adc_init_defaults
+motor	0800764e	0800ab12	same	10	10	adc_calibration_start
+motor	08007658	08007110	changed 71%	268	278	current_adc_setup
+motor	080077c0		only PC	196		effect_envelope
+motor	08007888		only PC	22		scale_255
+motor	080078a4		only PC	70		telemetry_history_step
+motor	080078e4	0800d508	same	14	14	telemetry_history_index
+motor	08007928	0800d516	same	10	10	telemetry_history_index_set
+motor	08007984	08008c48	changed 71%	86	58	angle_state_reset
+motor	080079ec		only PC	256		current_loop_run_ramped
+motor	08007a30	08006ab6	same	120	120	touch_or_timer_block_setup
+motor	08007aa8	0800af9e	same	30	30	block2400_channel_enable
+motor	08007acc	0800aef2	same	172	172	block2400_channel_init
+motor	08007b7c	0800aff0	same	26	26	block2400_channel_field
+motor	08007b9c	0800b022	changed 96%	38	40	block2400_global
+motor	08007bc8	0800aeda	same	24	24	block2400_defaults
+motor	08007be0		only PC	212		condition_deadband
+motor	08007cc0		only PC	128		effect_constant
+motor	08007cf0		only PC	62		effect_slot_create
+motor	08007dfc	0800a3dc	same	58	58	phase_current_scale
+motor	08007e38	08007800	numbers	54	54	dma_channel1_interrupt
+motor	08007e7c	0800b0d4	same	282	282	dma_reset
+motor	08007fa0	0800b242	same	22	22	dma_enable
+motor	08007fb6	0800b26c	same	6	6	dma_remaining
+motor	08007fbc	0800b284	same	14	14	dma_flag_get
+motor	08007fca	0800b268	same	4	4	dma_count_set
+motor	08007fd0		only PC	22		reply_queue
+motor	08007ff0	0800b388	changed 86%	6	8	exti_pending_clear
+motor	08007ffc	0800a994	same	2	2	empty_1
+motor	08007ffe		only PC	2		empty_2
+motor	08008004	0800b1ee	changed 56%	58	58	dma_init
+motor	08008088	0800621a	same	40	40	power_monitor_setup
+motor	080080b0	0800b36c	same	28	28	exti_flag_get
+motor	080080d0		only PC	108		exti_init
+motor	080081a0		only PC	108		encoder_step
+motor	0800820c	0800a896	numbers	50	50	encoder_state_init
+motor	08008244	080064a0	changed 85%	34	34	pins_block_enable
+motor	0800826c	0800d6e2	changed 88%	80	78	param_effect_clear
+motor	080082c0	0800d6b8	same	12	12	param_effect_address
+motor	080082cc	0800d6c4	changed 80%	34	30	param_effect_active
+motor	08008414	08008dec	same	8	8	motor_faults_reset
+motor	0800841c		only PC	212		motor_overload_check
+motor	080084f0	0800b46e	same	10	10	flash_flags_clear
+motor	08008500	0800b478	same	62	62	flash_page_erase
+motor	08008544	0800b416	same	54	54	flash_status
+motor	08008580	0800b40a	same	12	12	flash_lock
+motor	08008590	0800b3ba	same	18	18	flash_prefetch
+motor	080085a8	0800b59a	same	68	68	flash_word_program
+motor	080085f0	0800b3ac	same	14	14	flash_wait_states
+motor	08008604	0800b3fe	same	12	12	flash_unlock
+motor	0800861c	0800b44c	same	34	34	flash_wait
+motor	08008640	0800b3d8	same	18	18	flash_option_80
+motor	08008658	0800db32	same	10	10	param_time_add
+motor	08008668	0800da86	changed 64%	64	60	param_effect_stop
+motor	080086d4	0800dc24	same	524	524	query_collect
+motor	080088e0	0800daf4	changed 86%	20	20	param_effect_offset
+motor	080088f4	0800dae0	changed 86%	20	20	param_effect_length
+motor	08008908	0800f0fe	changed 77%	54	52	param_read_block
+motor	080089c8	0800db3c	changed 56%	158	128	param_effects_step
+motor	080089e8	0800dbbc	changed 96%	76	76	param_effects_begin
+motor	08008a68	0800dac2	same	18	18	param_effects_stop_all
+motor	08008a7a	0800d848	changed 94%	306	302	param_effect_run
+motor	08008a94	0800d5b4	changed 58%	224	218	param_axis_update
+motor	08008b88	0800d956	same	92	92	param_effect_write
+motor	08008be4	0800db08	same	14	14	param_effect_offset_set
+motor	08008bf2	0800d85e	changed 53%	244	248	param_effect_resize
+motor	08008ce6	0800f0c8	changed 82%	54	54	param_write_block
+motor	08008d1c	0800db18	changed 98%	58	56	param_effects_init
+motor	08008d38	0800d9b2	changed 74%	86	84	param_effect_start
+motor	08008dc8	08009cee	same	28	28	current_loop_sums_clear
+motor	08008de4		only PC	78		encoders_init
+motor	08009098	0800bb0c	changed 98%	274	276	pin_remap
+motor	080091b4		only PC	162		gpio_init
+motor	08009256	0800ba8e	same	16	16	gpio_init_defaults
+motor	08009266	0800bad2	same	10	10	gpio_write
+motor	08009270	08006974	same	6	6	supply_voltage_get
+motor	0800927c	0800697a	same	10	10	motor_voltage_set
+motor	0800928c		only PC	114		effect_slot_find_free
+motor	08009308	08007330	same	6	6	ticks_get
+motor	08009314	08006b2e	same	450	450	pins_setup
+motor	080094f4	080088e0	changed 96%	62	60	reply_program_states
+motor	08009538		only PC	76		reply_parameters
+motor	08009584	0800887a	same	102	102	reply_program_info
+motor	080095ea	0800891c	changed 96%	110	108	reply_motion_totals
+motor	08009658	08008988	changed 96%	98	96	reply_engine_info
+motor	080096bc	08008a28	changed 96%	404	406	program_messages
+motor	08009860	0800bc8e	same	10	10	watchdog_refresh
+motor	08009870	08008ec8	changed 54%	140	86	currents_to_rotor_frame
+motor	080098fc	0800de3c	same	136	136	program_operation
+motor	08009986	0800dec4	changed 68%	60	60	program_operation_skip
+motor	080099c2		only PC	250		current_offsets_learn
+motor	08009abc		only PC	26		smooth_1000
+motor	08009ad8		only PC	84		force_loop_timer
+motor	08009cd4		only PC	268		motor_state_step
+motor	08009d1c		only PC	1162		force_loop
+motor	0800a038	08006242	same	38	38	sensor_interrupt_setup
+motor	0800a060		only PC	94		nvic_init
+motor	0800a0c4	0800a99c	same	10	10	nvic_priority_group
+motor	0800a0d8		only PC	22		int_ratio
+motor	0800a0f0	0800d448	same	26	26	opamp_enable
+motor	0800a110	0800d3fc	same	76	76	opamp_init
+motor	0800a160	0800d4ba	same	22	22	opamp_input_select
+motor	0800a17c	0800d4a4	same	22	22	opamp_input_select_2
+motor	0800a198	0800d3ec	same	16	16	opamp_defaults
+motor	0800a1a8	08006a7a	same	60	60	current_amplifiers_setup
+motor	0800a268	0800ebc6	changed 73%	34	34	op_table_read
+motor	0800a290	0800ebe8	changed 82%	44	44	op_table_read_wrapped
+motor	0800a2c0	0800ec14	changed 61%	270	272	op_table_interpolate
+motor	0800a560	0800e74e	same	28	28	op_cosine
+motor	0800a880	0800ede2	changed 71%	40	40	op_length
+motor	0800a8ac	0800e638	same	68	68	op_remainder
+motor	0800aa30		only PC	40		op_not
+motor	0800aa62		only PC	32		op_nor
+motor	0800abec	0800e76a	same	28	28	op_sine
+motor	0800ac7c	0800e6b0	same	40	40	op_square_root
+motor	0800ad1c	0800e786	same	28	28	op_tangent
+motor	0800ad74		only PC	64		op_or
+motor	0800adbc	0800ee0a	same	38	38	op_scaled_cosine
+motor	0800ade8	0800ee30	same	38	38	op_scaled_sine
+motor	0800ae14		only PC	36		open_loop_angle_step
+motor	0800ae38	0800df74	same	12	12	program_read_number
+motor	0800ae44	0800df48	same	44	44	program_read_bytes
+motor	0800ae70	0800df80	changed 60%	604	692	program_operand_read
+motor	0800b158	0800e2a6	changed 70%	522	558	program_result_write
+motor	0800b364	0800df00	changed 92%	58	60	program_operand_skip
+motor	0800b3ac	0800ef88	changed 73%	12	14	program_operation_find
+motor	0800b3ec	080061e8	same	50	50	supply_low_interrupt
+motor	0800b428	0800bcd6	same	6	6	supply_monitor_enable
+motor	0800b434	0800bcdc	same	14	14	supply_monitor_level
+motor	0800b448		only PC	38		pwm_duty_write
+motor	0800b478	08006e78	changed 97%	236	236	pwm_timer_setup
+motor	0800b568	0800bf78	same	14	14	clock_adc_divider
+motor	0800b57c	0800bede	same	14	14	clock_ahb_divider
+motor	0800b590	0800be12	same	48	48	clock_crystal
+motor	0800b5c4	0800beec	same	14	14	clock_apb1_divider
+motor	0800b5d8		only PC	16		clock_apb2_divider
+motor	0800b5ec	0800beae	same	18	18	clock_pll
+motor	0800b608	0800bec6	same	14	14	clock_source
+motor	0800b61c	0800bdd8	same	58	58	clock_reset
+motor	0800b668	0800c08e	same	18	18	clock_ahb_gate
+motor	0800b680	0800c0c4	same	18	18	clock_ahb_reset
+motor	0800b698	0800c0b2	same	18	18	clock_apb1_gate
+motor	0800b6b0	0800c0e8	same	18	18	clock_apb1_reset
+motor	0800b6c8	0800c0a0	same	18	18	clock_apb2_gate
+motor	0800b6e0	0800c0d6	same	18	18	clock_apb2_reset
+motor	0800b6f8	0800bec0	same	6	6	clock_pll_enable
+motor	0800b704		only PC	166		clock_speeds_get
+motor	0800b7c0	0800be42	changed 55%	44	42	clock_flag_get
+motor	0800b7f0	0800bed4	same	10	10	clock_source_get
+motor	0800b800	0800be6c	same	44	44	clock_crystal_wait
+motor	0800b82c	0800f05a	same	30	30	program_reader_open
+motor	0800b850	0800f0a8	same	4	4	program_reader_byte
+motor	0800b854	0800f078	same	4	4	heap_free
+motor	0800b858	0800f07c	same	16	16	program_reader_at_end
+motor	0800b868	0800f08c	same	28	28	program_reader_next
+motor	0800b884	0800f03a	same	12	12	program_memory_move
+motor	0800b894		only PC	16		program_memory_write
+motor	0800b8a8	0800efb0	same	38	38	param_table_allocate
+motor	0800b8d4	0800efe8	same	26	26	param_get_float
+motor	0800b8f4	0800f016	same	20	20	param_get_int
+motor	0800b90c	0800f002	changed 82%	22	20	param_set_float
+motor	0800b928	0800f02a	same	16	16	param_set_int
+motor	0800b93c		only PC	16		program_memory_fill
+motor	0800b950		only PC	64		effect_ramp
+motor	0800b990	0800c2d4	same	20	20	spi_nss
+motor	0800b9a4		only PC	4		spi_data_read
+motor	0800b9a8	0800cfd8	numbers	4	4	spi_data_write
+motor	0800b9ac	0800c1dc	same	56	56	spi_init
+motor	0800b9e4	0800c344	same	20	20	spi_select_output
+motor	0800b9f8		only PC	154		effect_sawtooth_a
+motor	0800ba98		only PC	122		effect_sawtooth_b
+motor	0800bb80		only PC	198		program_command
+motor	0800bbc8	080077dc	changed 62%	52	36	steering_range_set
+motor	0800bc1c		only PC	148		clock_start
+motor	0800bcc8		only PC	384		force_output_shape
+motor	0800be7c		only PC	124		effect_sine
+motor	0800bf04	0800a6f8	same	20	20	motor_sums_clear
+motor	0800bf18		only PC	62		effect_square
+motor	0800bf90		only PC	316		motor_state_machine
+motor	0800c064		only PC	26		effects_stop_all
+motor	0800c084		only PC	48		effect_stop
+motor	0800c0bc		only PC	200		voltage_to_phase_duty
+motor	0800c184		only PC	36		tick_interrupt
+motor	0800c1b0	080068cc	changed 99%	170	168	clocks_setup
+motor	0800c268	08006394	same	118	118	system_init
+motor	0800c2fc	0800652c	changed 92%	86	100	hardware_setup
+motor	0800c364	080075e6	same	30	30	pwm_timer_interrupt
+motor	0800c388	0800682e	same	42	42	light_timer_interrupt
+motor	0800c3bc	0800d078	same	8	8	timer_flag_clear
+motor	0800c3c4	0800ccec	same	20	20	timer_preload
+motor	0800c3d8	0800caa4	same	80	80	timer_break_config
+motor	0800c428	0800cd3c	same	12	12	timer_output1_preload
+motor	0800c434	0800cd48	same	20	20	timer_output2_preload
+motor	0800c448	0800cd5c	same	12	12	timer_output3_preload
+motor	0800c454		only PC	2		empty_3
+motor	0800c458	0800c408	same	170	170	timer_reset
+motor	0800c520	0800cb48	same	20	20	timer_enable
+motor	0800c534	0800cb5c	same	22	22	timer_outputs_enable
+motor	0800c54a	0800d02c	same	4	4	timer_count_get
+motor	0800c54e	0800d080	same	24	24	timer_interrupt_status
+motor	0800c568	0800c5e0	same	88	88	timer_output1_init
+motor	0800c5c8	0800c638	changed 70%	108	108	timer_output2_init
+motor	0800c63c	0800c6a4	same	100	100	timer_output3_init
+motor	0800c6a8	0800c708	changed 66%	84	84	timer_output4_init
+motor	0800c704	0800cb12	same	20	20	timer_output_defaults
+motor	0800c718	0800caf4	same	30	30	timer_base_defaults
+motor	0800c738	0800c4b2	changed 89%	302	302	timer_base_init
+motor	0800c884	0800cfe4	same	4	4	timer_compare2_set
+motor	0800c888		only PC	158		effect_triangle
+motor	0800c928	080081e4	changed 98%	100	104	uart4_idle_interrupt
+motor	0800c99c	0800824c	changed 97%	96	100	uart5_idle_interrupt
+motor	0800ca0c	08007f5c	changed 62%	92	96	main_link_idle_interrupt
+motor	0800ca78	08007968	same	68	68	main_link_send
+motor	0800cac8	0800d366	same	6	6	uart_flag_clear
+motor	0800cace	0800d226	same	48	48	uart_interrupt_config
+motor	0800cafe	0800d212	same	20	20	uart_enable
+motor	0800cb12	0800d256	same	16	16	uart_dma_enable
+motor	0800cb22	0800d36c	changed 64%	62	62	uart_interrupt_status
+motor	0800cb60	0800d140	same	146	146	uart_init
+motor	0800cc00	08007844	changed 96%	296	292	main_link_setup
+motor	0800cd3c	0800a06e	numbers	40	40	supply_limit_step
+motor	0800cd68		only PC	570		effect_report_store
+motor	0800ce10	080064c2	changed 57%	494	570	motor_defaults
+motor	0800ce84	08010838	same	48	48	double_classify
+motor	0800ceb4	08010868	same	38	38	float_classify
+motor	0800ceda	08006e42	same	32	32	interrupt_priority_set
+motor	0800cf00		only PC	180		cosine_double
+motor	0800cfc8	08010890	same	280	280	cosine_float
+motor	0800d118	080109e0	same	254	254	fmod
+motor	0800d220	08010ae8	numbers	2876	2876	pow
+motor	0800de70		only PC	180		sine_double
+motor	0800df38	08011738	changed 99%	344	350	sine_float
+motor	0800e0c8	080118c8	same	122	122	sqrt_double
+motor	0800e142	08011942	same	58	58	sqrt_float
+motor	0800e180	08011980	same	108	108	tan_double
+motor	0800e200	08011a00	changed 99%	338	332	tan_float
+motor	0800e354		only PC	16		
+motor	0800e380	08011b80	numbers	938	938	angle_reduce_double
+motor	0800e7b8		only PC	322		cosine_kernel
+motor	0800e928	08011fb8	same	248	248	polynomial
+motor	0800ea20		only PC	280		sine_kernel
+motor	0800eb50	080120b0	numbers	764	764	tangent_kernel
+motor	0800eea0	08012400	same	28	28	math_divide_by_zero
+motor	0800eed0	08012430	same	20	20	math_not_a_number
+motor	0800eef8	08012458	same	24	24	math_invalid
+motor	0800ef18	08012478	same	24	24	math_overflow
+motor	0800ef38	08012498	same	24	24	math_underflow
+motor	0800ef70	080124c8	same	10	10	math_float_underflow
+motor	0800ef80	080124d8	numbers	316	316	angle_reduce_float
+motor	0800f0f4	08012648	same	6	6	errno_set
+motor	0800f100		only PC	24		encoder_calibrated
+motor	0800f11c	0800d500	same	8	8	speed_store
+motor	0800f128	08007604	same	26	26	sum16
+motor	0800fb7c	080079ae	same	134	134	alignment_store
+motor	0800feec		only PC	739		main_message_handler
+motor	080101d2		only PC	216		leftover_accessory_handler
+motor	080102b6		only PC	134		
+motor	080103a6		only PC	12		
+motor	080103c0		only PC	520		axis_forces
+motor	08010634		only PC	26		uart5_send
+motor	0801064e		only PC	40		
+motor	08010684	08008366	same	68	68	uart4_send
+motor	080106d4	080082b0	same	116	116	accessory_ports_setup
+motor	08010750	08012654	same	24	24	double_abs
+motor	08010768		only PC	64		force_filters
+motor	080107b0		only PC	354		effects_sum
+motor	08010930	0801266c	same	76	76	heap_release
+motor	08010980		only PC	702		effect_compute
+motor	08010c70		only PC	108		effects_step
+motor	08010cf0		only PC	32		temperature_average
+motor	08010d14	08007226	same	210	210	temperature_input_setup
+motor	08010df8	08007542	changed 99%	162	164	sensor_and_outputs_setup
+motor	08010eb4	080080fe	changed 98%	232	230	uart4_setup
+motor	08010fac	08008004	same	250	250	uart5_setup
+motor	080110b8		only PC	202		sensor_bus_setup
+motor	08011194	08006268	changed 93%	94	94	main
+motor	08011200	080126bc	same	92	92	malloc
+motor	080112d4		only PC	126		force_curve
+motor	08011368	08007336	changed 88%	148	148	light_timer_setup
+motor	08011404		only PC	120		filter_second_order
+motor	08011480		only PC	276		position_read_step
+motor	080115b4		only PC	116		position_to_axis
+motor	0801162c		only PC	138		status_send
+motor	080116e0	0800993c	changed 59%	2626	2564	filter_design
+motor	08011724		only PC	104		filters_setup
+motor	0801179c		only PC	14		effect_create
+motor	080117ac	08006864	same	12	12	motor_fault_set
+motor	080117bc		only PC	202		filters_retune
+motor	08011890	08012728	same	110	110	sqrt_checked
+motor	080118fe	08006dac	same	50	50	tick_timer_setup
+motor	08011c28	08012ad0	same	10	10	
+motor	08011e18		only PC	86		
+motor	08011f7c		only PC	288		
+motor	08011fb8		only PC	14		
+motor	08012128		only PC	560		
+motor	08012404		only PC	24		
+motor	08012430		only PC	20		math_not_a_number
+motor	08012444		only PC	20		
+motor	0801245c		only PC	20		math_not_a_number
+motor	0801247c		only PC	20		math_not_a_number
+motor	0801249c		only PC	20		math_not_a_number
+motor	08012648		only PC	6		
+motor	0801266c		only PC	76		heap_release
+motor	080126bc		only PC	92		malloc
+motor	08012728		only PC	110		sqrt_checked
+motor	08012e12		only PC	14		
+motor		080061b0	only PS5		66	
+motor		080062e4	only PS5		2	
+motor		080062e6	only PS5		2	
+motor		080062e8	only PS5		2	
+motor		080062ea	only PS5		2	
+motor		080062ec	only PS5		2	
+motor		080062ee	only PS5		2	
+motor		080062f0	only PS5		2	
+motor		080062f2	only PS5		2	
+motor		080062f6	only PS5		2	
+motor		08006300	only PS5		148	
+motor		0800640a	only PS5		92	
+motor		08006590	only PS5		66	
+motor		080065d2	only PS5		20	
+motor		080065e6	only PS5		140	
+motor		08006672	only PS5		36	
+motor		08006696	only PS5		184	
+motor		080067b8	only PS5		38	
+motor		080067de	only PS5		70	
+motor		08006804	only PS5		42	
+motor		08006858	only PS5		12	
+motor		080068b4	only PS5		38	
+motor		08006984	only PS5		232	
+motor		08006d28	only PS5		122	
+motor		08006da2	only PS5		24	
+motor		08006dde	only PS5		44	
+motor		08006e06	only PS5		44	
+motor		08006f64	only PS5		236	
+motor		080072f8	only PS5		30	
+motor		080073cc	only PS5		374	
+motor		0800767e	only PS5		50	
+motor		080076b0	only PS5		120	
+motor		08007768	only PS5		116	
+motor		080079ac	only PS5		2	
+motor		08007a34	only PS5		1182	
+motor		08007f2e	only PS5		46	
+motor		08008324	only PS5		66	
+motor		080083aa	only PS5		406	
+motor		08008564	only PS5		664	
+motor		0800881c	only PS5		20	
+motor		08008830	only PS5		74	
+motor		080089e8	only PS5		186	
+motor		08008d78	only PS5		316	
+motor		08008df4	only PS5		212	
+motor		08008f20	only PS5		20	
+motor		08008f34	only PS5		20	
+motor		0800997c	only PS5		70	
+motor		080099c2	only PS5		44	
+motor		080099ee	only PS5		250	
+motor		08009d0a	only PS5		50	
+motor		08009d3c	only PS5		84	
+motor		08009d90	only PS5		676	
+motor		0800a096	only PS5		28	
+motor		0800a0b2	only PS5		886	
+motor		0800a2c8	only PS5		200	
+motor		0800a7a2	only PS5		328	
+motor		0800a878	only PS5		30	
+motor		0800a8c8	only PS5		72	
+motor		0800a910	only PS5		122	
+motor		0800a9a6	only PS5		94	
+motor		0800ad0c	only PS5		10	
+motor		0800ada6	only PS5		150	
+motor		0800ae8c	only PS5		38	
+motor		0800aeb4	only PS5		38	
+motor		0800afc0	only PS5		22	
+motor		0800afda	only PS5		22	
+motor		0800b07c	only PS5		34	
+motor		0800b258	only PS5		16	
+motor		0800b2cc	only PS5		108	
+motor		0800b4b6	only PS5		58	
+motor		0800b4f0	only PS5		14	
+motor		0800b4fe	only PS5		14	
+motor		0800b50c	only PS5		142	
+motor		0800b5de	only PS5		84	
+motor		0800b632	only PS5		158	
+motor		0800b6d0	only PS5		150	
+motor		0800b766	only PS5		172	
+motor		0800b828	only PS5		164	
+motor		0800b946	only PS5		150	
+motor		0800b9dc	only PS5		22	
+motor		0800b9f2	only PS5		156	
+motor		0800baac	only PS5		6	
+motor		0800baf0	only PS5		22	
+motor		0800bc20	only PS5		34	
+motor		0800bc7c	only PS5		6	
+motor		0800bc82	only PS5		6	
+motor		0800bc88	only PS5		6	
+motor		0800bcb8	only PS5		24	
+motor		0800befa	only PS5		16	
+motor		0800bf62	only PS5		22	
+motor		0800bfc8	only PS5		6	
+motor		0800bfe8	only PS5		166	
+motor		0800c196	only PS5		70	
+motor		0800c214	only PS5		150	
+motor		0800c314	only PS5		16	
+motor		0800c3c0	only PS5		44	
+motor		0800c75c	only PS5		80	
+motor		0800c7ac	only PS5		88	
+motor		0800c848	only PS5		24	
+motor		0800c860	only PS5		100	
+motor		0800c8c4	only PS5		16	
+motor		0800c8d4	only PS5		88	
+motor		0800c92c	only PS5		312	
+motor		0800ca3c	only PS5		104	
+motor		0800cb26	only PS5		16	
+motor		0800cb72	only PS5		16	
+motor		0800cba8	only PS5		12	
+motor		0800cbb4	only PS5		18	
+motor		0800cbc6	only PS5		46	
+motor		0800cbf4	only PS5		24	
+motor		0800cc0c	only PS5		18	
+motor		0800cc1e	only PS5		18	
+motor		0800cc42	only PS5		50	
+motor		0800ce68	only PS5		12	
+motor		0800cee2	only PS5		24	
+motor		0800cefa	only PS5		24	
+motor		0800cf12	only PS5		74	
+motor		0800d098	only PS5		8	
+motor		0800d0b4	only PS5		140	
+motor		0800d1e8	only PS5		30	
+motor		0800d2be	only PS5		8	
+motor		0800d358	only PS5		14	
+motor		0800d3d4	only PS5		24	
+motor		0800d464	only PS5		20	
+motor		0800d47a	only PS5		20	
+motor		0800d490	only PS5		20	
+motor		0800d548	only PS5		62	
+motor		0800d68e	only PS5		16	
+motor		0800dc08	only PS5		28	
+motor		0800e90a	only PS5		64	
+motor		0800e94a	only PS5		40	
+motor		0800e974	only PS5		26	
+motor		0800efd6	only PS5		18	
+motor		0800f046	only PS5		20	
+motor		0800f0ac	only PS5		20	
+motor		0800f5c8	only PS5		444	
+motor		0800f784	only PS5		84	
+motor		0800f7d8	only PS5		592	
+motor		0800fa42	only PS5		132	
+motor		0800fbf8	only PS5		20	
+motor		0800ffa0	only PS5		100	
+motor		08010004	only PS5		124	
+motor		08010390	only PS5		110	
+motor		080103c4	only PS5		50	
+motor		08011b54	only PS5		16	
+motor		08012e1a	only PS5		14	
+shifter	08010228		only PC	134		scatter_copy
+shifter	080102d4		only PC	4		rt_entry_pre
+shifter	080102d8		only PC	4		empty
+shifter	080102dc		only PC	32		rt_entry
+shifter	080102fc	08010238	same	40	40	flash_erase_options_wait
+shifter	0801032c	08010268	changed 93%	306	280	work_job
+shifter	0801045e	08010380	changed 96%	286	286	main
+shifter	080105b0		only PC	456		message_handler
+shifter	0801060a	0801052a	numbers	136	136	base_status_send
+shifter	080108cc	080106b8	same	46	46	usb_queue
+shifter	080108fa	080106e6	changed 55%	432	458	usb_reports_build
+shifter	08010aea	080108b0	same	16	16	usb_ready
+shifter	08010b0a	080108d0	changed 99%	88	86	usb_queue_step
+shifter	08010b78	08010958	same	62	62	button_pins_setup
+shifter	08010bb6	08010996	same	16	16	pin_low
+shifter	08010bc6	080109a6	same	60	60	mode_switch_read
+shifter	08010c02	080109e2	same	22	22	lights_toggle
+shifter	08010c18	080109f8	same	164	164	buttons_read
+shifter	08010cd8	08010ab8	same	96	96	base_link_receive_setup
+shifter	08010d90	08010b70	same	122	122	base_link_port_setup
+shifter	08010e0a	08010bea	same	66	66	base_link_send
+shifter	08010e4c	08010c2c	same	104	104	base_link_setup
+shifter	08010e5c	08010c3c	same	6	6	base_link_callback_set
+shifter	08010e62	08010c42	same	140	140	base_link_poll
+shifter	08010f16	08010cf6	same	64	64	base_link_queue_step
+shifter	08010f74	08010d54	same	46	46	delay_init
+shifter	08010fd0	08010db0	same	46	46	delay_ms
+shifter	08011034	08010e14	changed 80%	234	146	settings_store
+shifter	0801111e		only PC	640		settings_load
+shifter	0801139e	08010ff8	same	46	46	watchdog_start
+shifter	080113c8	08011022	same	62	62	calendar_setup
+shifter	08011448	08011060	same	118	118	clock_setup
+shifter	080114be	080110d6	same	80	80	sleep_enter
+shifter	080114e4	080110fc	same	26	26	sleep_leave
+shifter	08011510	0801114c	same	38	38	flash_write_halves
+shifter	08011536	08011172	same	24	24	flash_read_halves
+shifter	0801154e	0801118a	same	204	204	flash_write
+shifter	0801160e	0801124a	same	12	12	flash_write_one
+shifter	08011620	0801125c	same	124	124	timer4_job_start
+shifter	0801169c	080112d8	same	122	122	timer5_job_start
+shifter	08011716	08011352	same	122	122	timer6_job_start
+shifter	08011790	080113cc	changed 96%	124	122	timer7_job_start
+shifter	0801180c	08011446	same	36	36	timer2_interrupt
+shifter	08011830	0801146a	same	36	36	timer4_interrupt
+shifter	08011854	0801148e	same	36	36	timer5_interrupt
+shifter	08011878	080114b2	same	36	36	timer6_interrupt
+shifter	0801189c	080114d6	same	36	36	timer7_interrupt
+shifter	080118c0	080114fa	same	122	122	dial_timer2_setup
+shifter	0801193a	08011574	same	118	118	dial_timer3_setup
+shifter	080119b0	080115ea	changed 98%	120	120	dial_timer1_setup
+shifter	08011a44		only PC	90		handbrake_range_learn
+shifter	08011a9e		only PC	22		gear_position_store
+shifter	08011ab4		only PC	1126		calibration_step
+shifter	08011f54		only PC	60		calibration_wait_still
+shifter	08011f90	08011680	same	58	58	sensor_read_registers_a
+shifter	08011fca	080116ba	same	30	30	sensor_start_burst
+shifter	08011fe8	080116d8	same	58	58	sensor_read_registers_b
+shifter	08012022	08011712	same	60	60	sensor_write_register
+shifter	0801205e	0801174e	same	28	28	sensor_exit_mode
+shifter	0801207a	0801176a	changed 97%	94	92	sensor_setup
+shifter	080120d8	080117c6	same	30	30	sensor_start_wake
+shifter	080120f6	080117e4	same	30	30	sensor_start_single
+shifter	08012114	08011802	same	22	22	sensor_reset
+shifter	0801212a	08011818	same	86	86	sensor_off
+shifter	08012180	0801186e	same	68	68	sensor_read_measurement
+shifter	080121c4	080118b2	same	60	60	sensor_read_register
+shifter	0801224a		only PC	94		gear_test_8
+shifter	080122a8		only PC	94		gear_test_7
+shifter	08012308		only PC	84		gear_test_6
+shifter	08012392		only PC	84		gear_test_5
+shifter	080123e8		only PC	84		gear_test_4
+shifter	0801243e		only PC	84		gear_test_3
+shifter	08012494		only PC	84		gear_test_2
+shifter	080124ea		only PC	84		gear_test_1
+shifter	0801253e		only PC	54		outside_range
+shifter	08012574		only PC	1770		stick_read
+shifter	08012cfc	08012698	same	12	12	sensor_select
+shifter	08012d08	080126a4	same	12	12	sensor_clock
+shifter	08012d14	080126b0	same	12	12	sensor_data_out
+shifter	08012d20	080126bc	same	10	10	sensor_data_in
+shifter	08012d2a	080126c6	same	120	120	sensor_pins_setup
+shifter	08012da2	0801273e	same	4	4	sensor_begin
+shifter	08012da6	08012742	same	4	4	sensor_end
+shifter	08012daa	08012746	same	62	62	sensor_exchange
+shifter	08012de8	08012784	same	40	40	sensor_byte_out
+shifter	08012e10	080127ac	same	46	46	sensor_byte_in
+shifter	08012e48	080127e4	same	120	120	light_encode
+shifter	08012ec0	0801285c	same	256	256	lights_send
+shifter	08012fc0	0801295c	same	8	8	lights_clear
+shifter	08012fc8	08012964	same	76	76	lights_update
+shifter	08013030	080129cc	same	30	30	Standard_GetConfiguration
+shifter	0801304e	080129ea	same	42	42	Standard_SetConfiguration
+shifter	08013078	08012a14	same	30	30	Standard_GetInterface
+shifter	08013096	08012a32	same	60	60	Standard_SetInterface
+shifter	080130d2	08012a6e	same	130	130	Standard_GetStatus
+shifter	08013154	08012af0	same	232	232	Standard_ClearFeature
+shifter	0801323c	08012bd8	same	118	118	Standard_SetEndPointFeature
+shifter	080132b2	08012c4e	same	26	26	Standard_SetDeviceFeature
+shifter	080132e4	08012c80	same	174	174	DataStageOut
+shifter	08013392	08012d2e	same	158	158	DataStageIn
+shifter	0801345c	08012df8	same	196	196	NoData_Setup0
+shifter	08013520	08012ebc	changed 98%	380	380	Data_Setup0
+shifter	080136d0	0801306c	same	142	142	Setup0_Process
+shifter	0801372a	080130c6	same	60	60	SetDeviceAddress
+shifter	08013766	08013102	same	78	78	In0_Process
+shifter	080137b4	08013150	same	60	60	Out0_Process
+shifter	080137f0	0801318c	same	2	2	empty
+shifter	08013820	080131bc	same	22	22	USB_Init
+shifter	08013848	080131e4	same	362	362	CTR_LP
+shifter	080139b2	0801334e	same	104	104	CTR_HP
+shifter	08013a38	080133d4	same	36	36	UserToPMABufferCopy
+shifter	08013a5c	080133f8	same	26	26	PMAToUserBufferCopy
+shifter	08013a8a	08013426	same	8	8	SetISTR
+shifter	08013ab8	08013454	same	12	12	SetBTABLE
+shifter	08013ada	08013476	same	14	14	GetENDPOINT
+shifter	08013ae8	08013484	same	24	24	SetEPType
+shifter	08013b12	080134ae	same	44	44	SetEPTxStatus
+shifter	08013b3e	080134da	same	44	44	SetEPRxStatus
+shifter	08013b6a	08013506	same	40	40	SetDouBleBuffEPStall
+shifter	08013bb6	08013552	same	32	32	SetEPTxValid
+shifter	08013bd6	08013572	same	32	32	SetEPRxValid
+shifter	08013c2e	080135ca	same	28	28	Clear_Status_Out
+shifter	08013d2e	080136ca	same	36	36	ClearDTOG_RX
+shifter	08013d52	080136ee	same	36	36	ClearDTOG_TX
+shifter	08013da4	08013740	same	24	24	SetEPTxAddr
+shifter	08013dbc	08013758	same	26	26	SetEPRxAddr
+shifter	08013dd6	08013772	same	22	22	GetEPTxAddr
+shifter	08013dec	08013788	same	24	24	GetEPRxAddr
+shifter	08013e04	080137a0	same	22	22	SetEPTxCount
+shifter	08013e40	080137dc	same	58	58	SetEPRxCount
+shifter	08013e9e	0801383a	same	24	24	GetEPRxCount
+shifter	08013eb6	08013852	same	42	42	SetEPDblBuffAddr
+shifter	08013f38	080138d4	same	156	156	SetEPDblBuffCount
+shifter	08014110	08013aac	same	10	10	ByteSwap
+shifter	08014128	08013ac4	same	24	24	USB_SIL_Init
+shifter	08014140	08013adc	same	38	38	USB_SIL_Write
+shifter	08014166	08013b02	same	36	36	USB_SIL_Read
+shifter	08014194	08013b30	same	10	10	usb_leave_low_power
+shifter	0801419e	08013b3a	same	8	8	usb_enter_low_power
+shifter	080141a6	08013b42	changed 97%	148	150	usb_setup
+shifter	0801424c	08013bea	same	10	10	usb_cable_stub
+shifter	08014256	08013bf4	same	68	68	usb_connect
+shifter	0801429a	08013c38	same	2	2	empty
+shifter	080142c0	08013c60	same	32	32	usb_received
+shifter	080142e0	08013c80	same	28	28	usb_received_2
+shifter	08014304	08013ca4	same	310	310	usb_interrupt_work
+shifter	08014454	08013df4	same	8	8	usb_sent_flag_set
+shifter	0801445e	08013dfe	same	8	8	usb_sent_flag_clear
+shifter	08014466	08013e06	same	14	14	usb_flag_copy
+shifter	08014484	08013e24	same	28	28	usb_device_init
+shifter	080144a0	08013e40	same	156	156	usb_device_reset
+shifter	0801453c	08013edc	same	16	16	usb_set_configuration
+shifter	0801454c	08013eec	same	8	8	usb_set_address
+shifter	08014558	08013ef8	same	20	20	usb_get_protocol
+shifter	0801456c	08013f0c	same	32	32	usb_hid_descriptor
+shifter	08014574	08013f14	same	8	8	usb_report_descriptor
+shifter	0801457c	08013f1c	changed 94%	104	104	usb_data_setup
+shifter	080145f4	08013f94	same	40	40	usb_nodata_setup
+shifter	0801460c	08013fac	same	8	8	usb_device_descriptor
+shifter	08014614	08013fb4	same	8	8	usb_config_descriptor
+shifter	0801461c	08013fbc	same	26	26	usb_string_descriptor
+shifter	08014636	08013fd6	same	16	16	usb_get_interface
+shifter	08014664	08014004	same	44	44	usb_power_on
+shifter	08014690	08014030	same	26	26	usb_power_off
+shifter	080146aa	0801404a	same	108	108	usb_suspend
+shifter	08014716	080140b6	same	20	20	usb_resume_init
+shifter	0801472a	080140ca	same	130	130	usb_resume
+shifter	080147d0	08014170	same	8	8	reset_handler
+shifter	080147ea		only PC	2		endless_loop
+shifter	080147ec		only PC	10		user_stack_heap
+shifter	08014810	08014194	same	160	160	SetSysClockTo72
+shifter	080148b0	08014234	same	64	64	SystemInit
+shifter	080148f0	08014274	same	94	94	SystemCoreClockUpdate
+shifter	08014970		only PC	2		empty
+shifter	08014972		only PC	2		endless_loop
+shifter	08014974		only PC	2		endless_loop
+shifter	08014976		only PC	2		endless_loop
+shifter	08014978		only PC	2		endless_loop
+shifter	0801497a		only PC	2		empty
+shifter	0801497c		only PC	2		empty
+shifter	0801497e		only PC	2		empty
+shifter	08014980		only PC	2		empty
+shifter	08014982	08014306	same	4	4	usb_interrupt
+shifter	08014986	0801430a	same	8	8	pin18_interrupt
+shifter	08014990	08014314	same	218	218	DMA_DeInit
+shifter	08014a6a	080143ee	same	58	58	dma_init
+shifter	08014abe	08014442	same	22	22	dma_enable
+shifter	08014ae4	08014468	same	4	4	dma_count_set
+shifter	08014ae8	0801446c	same	6	6	dma_remaining
+shifter	08014b74	080144f8	same	108	108	exti_init
+shifter	08014c30	080145b4	same	8	8	exti_pending_clear
+shifter	08014c42	080145c6	same	150	150	GPIO_DeInit
+shifter	08014cd8	0801465c	same	22	22	GPIO_AFIODeInit
+shifter	08014cee	08014672	same	156	156	GPIO_Init
+shifter	08014d9a	0801471e	same	14	14	GPIO_ReadOutputOrInputBit
+shifter	08014dca	0801474e	same	10	10	gpio_write
+shifter	08014de8	0801476c	same	22	22	GPIO_EventOutputConfig
+shifter	08014e04	08014788	same	82	82	GPIO_PinRemapConfig
+shifter	08014e84	08014808	same	34	34	GPIO_EXTILineConfig
+shifter	08014ef8	0801487c	same	6	6	IWDG_WriteAccessCmd
+shifter	08014efe	08014882	same	6	6	IWDG_SetPrescaler
+shifter	08014f04	08014888	same	6	6	IWDG_SetReload
+shifter	08014f0a	0801488e	same	10	10	watchdog_refresh
+shifter	08014f34	080148b8	same	24	24	PWR_DeInit
+shifter	08014f4c	080148d0	same	6	6	PWR_BackupAccessCmd
+shifter	08014fe0	08014964	same	50	50	RCC_DeInit
+shifter	08015012	08014996	same	48	48	clock_crystal
+shifter	08015042	080149c6	same	42	42	clock_flag_get
+shifter	0801506c	080149f0	same	44	44	clock_crystal_wait
+shifter	080150a8	08014a2c	same	6	6	RCC_HSICmd
+shifter	080150be	08014a42	same	6	6	clock_pll_enable
+shifter	080150c4	08014a48	same	14	14	clock_source
+shifter	080150dc	08014a60	same	14	14	clock_ahb_divider
+shifter	080150ea	08014a6e	same	14	14	clock_apb1_divider
+shifter	080150f8	08014a7c	same	16	16	clock_apb2_divider
+shifter	0801511a	08014a9e	same	18	18	RCC_USBCLKConfig
+shifter	08015156	08014ada	same	6	6	RCC_LSICmd
+shifter	0801515c	08014ae0	same	10	10	RCC_RTCCLKConfig
+shifter	08015166	08014aea	same	8	8	RCC_RTCCLKCmd
+shifter	0801516e	08014af2	same	148	148	RCC_GetClocksFreq
+shifter	08015202	08014b86	same	18	18	clock_ahb_gate
+shifter	08015214	08014b98	same	18	18	clock_apb2_gate
+shifter	08015226	08014baa	same	18	18	clock_apb1_gate
+shifter	08015238	08014bbc	same	18	18	clock_apb2_reset
+shifter	0801524a	08014bce	same	18	18	clock_apb1_reset
+shifter	0801525c	08014be0	same	8	8	RCC_BackupResetCmd
+shifter	080152da	08014c5e	same	14	14	RTC_EnterConfigMode
+shifter	08015308	08014c8c	same	40	40	RTC_SetCounter
+shifter	08015322	08014ca6	same	28	28	RTC_SetPrescaler
+shifter	0801533e	08014cc2	same	26	26	RTC_SetAlarm
+shifter	0801536c	08014cf0	same	12	12	RTC_WaitForLastTask
+shifter	08015378	08014cfc	same	20	20	RTC_WaitForSynchro
+shifter	080153da	08014d5e	same	266	266	TIM_DeInit
+shifter	080154e4	08014e68	same	96	96	TIM_TimeBaseInit
+shifter	08015544	08014ec8	same	88	88	TIM_OC1Init
+shifter	0801559c	08014f20	same	120	120	TIM_OC2Init
+shifter	08015614	08014f98	same	116	116	TIM_OC3Init
+shifter	08015688	0801500c	same	90	90	TIM_OC4Init
+shifter	0801570a	0801508e	same	24	24	TIM_SetIC2Prescaler
+shifter	08015722	080150a6	same	102	102	TI2_Config
+shifter	08015788	0801510c	same	16	16	TIM_SetIC1Prescaler
+shifter	08015798	0801511c	same	90	90	TI1_Config
+shifter	08015826	080151aa	same	310	310	TIM_ICInit
+shifter	08015934	080152b8	same	104	104	TIM_PWMIConfig
+shifter	0801599c	08015320	same	34	34	TIM_BDTRConfig
+shifter	080159e4	08015368	same	16	16	TIM_ICStructInit
+shifter	08015a06	0801538a	same	20	20	dma_enable
+shifter	08015a1a	0801539e	same	22	22	timer_outputs_enable
+shifter	08015a30	080153b4	same	16	16	uart_dma_enable
+shifter	08015a4c	080153d0	same	16	16	uart_dma_enable
+shifter	08015a66	080153ea	same	12	12	TIM_SelectInputTrigger
+shifter	08015a72	080153f6	same	18	18	TIM_ITRxExternalClockConfig
+shifter	08015a84	08015408	same	46	46	TIM_TIxExternalClockConfig
+shifter	08015ab2	08015436	same	24	24	TIM_ETRConfig
+shifter	08015aca	0801544e	same	18	18	TIM_ETRClockMode1Config
+shifter	08015adc	08015460	same	18	18	TIM_ETRClockMode2Config
+shifter	08015b00	08015484	same	50	50	TIM_EncoderInterfaceConfig
+shifter	08015b72	080154f6	same	20	20	spi_nss
+shifter	08015be2	08015566	same	12	12	timer_output3_preload
+shifter	08015d14	08015698	same	22	22	TIM_CCxCmd
+shifter	08015d2a	080156ae	same	22	22	TIM_CCxNCmd
+shifter	08015d40	080156c4	same	70	70	TIM_SelectOCxM
+shifter	08015e02	08015786	same	4	4	TIM_SetCounter
+shifter	08015e5a	080157de	same	24	24	timer_interrupt_status
+shifter	08015e72	080157f6	same	6	6	TIM_ClearITPendingBit
+shifter	08015e78	080157fc	same	96	96	USART_DeInit
+shifter	08015ed8	0801585c	same	174	174	USART_Init
+shifter	08015f9c	08015920	same	30	30	USART_ClockInit
+shifter	08015fc6	0801594a	same	20	20	uart_enable
+shifter	08015fda	0801595e	same	48	48	uart_interrupt_config
+shifter	0801600a	0801598e	same	16	16	uart_dma_enable
+shifter	08016142	08015ac6	same	6	6	uart_flag_clear
+shifter	08016148	08015acc	same	62	62	uart_interrupt_status
+shifter	080161a8	08015b2c	same	10	10	nvic_priority_group
+shifter	080161b2	08015b36	same	94	94	nvic_init
+shifter	08016210	08015b94	same	14	14	NVIC_SetVectorTable
+shifter	08016232	08015bb6	same	24	24	SysTick_CLKSourceConfig
+shifter	08016258	08015bdc	same	18	18	BKP_DeInit
+shifter	0801629e	08015c22	same	12	12	BKP_WriteBackupRegister
+shifter	080162ac	08015c30	same	12	12	BKP_ReadBackupRegister
+shifter	08016322	08015ca6	same	12	12	flash_unlock
+shifter	08016352	08015cd6	same	34	34	FLASH_GetBank1Status
+shifter	08016374	08015cf8	same	34	34	flash_wait
+shifter	08016396	08015d1a	same	56	56	FLASH_ErasePage
+shifter	080163ce	08015d52	same	52	52	FLASH_EraseAllPages
+shifter	08016402	08015d86	same	34	34	flash_wait
+shifter	08016424	08015da8	same	52	52	FLASH_EraseAllBank1Pages
+shifter	08016458	08015ddc	same	14	14	FLASH_GetReadOutProtectionStatus
+shifter	08016466	08015dea	same	84	84	FLASH_EraseOptionBytes
+shifter	080164ba	08015e3e	same	72	72	FLASH_ProgramWord
+shifter	08016502	08015e86	same	48	48	FLASH_ProgramHalfWord
+shifter	08016532	08015eb6	same	62	62	FLASH_ProgramOptionByteData
+shifter	08016570	08015ef4	same	158	158	FLASH_EnableWriteProtection
+shifter	0801660e	08015f92	same	126	126	FLASH_ReadOutProtection
+shifter	0801668c	08016010	same	76	76	FLASH_UserOptionByteConfig
+shifter	08016760	080160e4	same	236	236	clone_pll_setup
+shifter	08016910		only PC	238		memcpy
+shifter	0801699a		only PC	68		memclr
+shifter	080169de		only PC	78		memclr
+shifter	08016a32		only PC	10		errno_get
+shifter	08016a3c		only PC	12		errno_set
+shifter	08016aac		only PC	4		errno_address
+shifter	08016ab4		only PC	4		libspace_address
+shifter	08016abc		only PC	74		stack_setup
+shifter	08016b06		only PC	18		rt_exit
+shifter	08016b18		only PC	8		sys_exit
+shifter	08016b26	08016b22	same	40	40	double_classify
+shifter	08016b50		only PC	826		angle_reduce_double
+shifter	08016ed8		only PC	230		cosine_kernel
+shifter	08016fd4	08016b4a	same	170	170	polynomial
+shifter	08017080		only PC	224		sine_kernel
+shifter	0801716c		only PC	12		math_divide_by_zero
+shifter	0801717c		only PC	6		math_underflow_or_nan
+shifter	08017186		only PC	12		math_invalid
+shifter	08017192		only PC	14		math_overflow
+shifter	080171a0		only PC	120		math_underflow
+shifter	080171b0	08016c3c	changed 99%	474	480	atan
+shifter	080173d0	08016e5c	numbers	378	378	atan2
+shifter	0801756c		only PC	148		cos
+shifter	08017608		only PC	2330		pow
+shifter	08017fe0		only PC	150		sin
+shifter	08018080		only PC	76		sqrt
+shifter	080180cc		only PC	88		double_to_float
+shifter	08018130		only PC	316		double_add
+shifter	080182a8		only PC	538		double_div
+shifter	08018504		only PC	76		
+shifter	08018558		only PC	144		double_compare
+shifter	080185d0		only PC	92		double_to_int
+shifter	08018630		only PC	88		double_to_uint
+shifter	0801868a		only PC	46		int_to_double
+shifter	080186b8		only PC	38		uint_to_double
+shifter	08018758		only PC	312		double_mul
+shifter	080188ac		only PC	152		double_special_values
+shifter	08018954		only PC	130		double_compare_reverse
+shifter	080189c0		only PC	22		double_rsub
+shifter	080189d8		only PC	406		double_sqrt
+shifter	08018ba4		only PC	464		double_sub
+shifter	08018d78		only PC	72		float_to_double
+shifter	08018dd0		only PC	192		float_add
+shifter	08018eb8		only PC	306		float_div
+shifter	0801903c		only PC	44		float_to_int
+shifter	08019074		only PC	56		float_to_uint
+shifter	080190b4		only PC	48		int_to_float
+shifter	080190e4		only PC	38		uint_to_float
+shifter	0801910c		only PC	128		float_compare
+shifter	08019174		only PC	234		float_mul
+shifter	08019276		only PC	136		float_special_values
+shifter	0801930c		only PC	98		float_compare_reverse
+shifter	0801936e		only PC	20		float_rsub
+shifter	08019384		only PC	234		float_sub
+shifter	080194d2		only PC	92		double_scale
+shifter	0801952e		only PC	130		float_scale
+shifter	08019710		only PC	10		
+shifter		08010228	only PS5		4	
+shifter		080104d0	only PS5		238	
+shifter		08010ea6	only PS5		338	
+shifter		080118ee	only PS5		36	
+shifter		08011912	only PS5		38	
+shifter		08011938	only PS5		52	
+shifter		0801196c	only PS5		1510	
+shifter		08011fb4	only PS5		1640	
+shifter		0801418a	only PS5		2	
+shifter		080142f4	only PS5		2	
+shifter		080142f6	only PS5		2	
+shifter		080142f8	only PS5		2	
+shifter		080142fa	only PS5		2	
+shifter		080142fc	only PS5		2	
+shifter		080142fe	only PS5		2	
+shifter		08014300	only PS5		2	
+shifter		08014302	only PS5		2	
+shifter		08014304	only PS5		2	
+shifter		08016294	only PS5		36	
+shifter		080162b8	only PS5		14	
+shifter		080162c6	only PS5		4	
+shifter		080162ca	only PS5		18	
+shifter		080162dc	only PS5		164	
+shifter		08016380	only PS5		6	
+shifter		08016386	only PS5		6	
+shifter		0801638c	only PS5		100	
+shifter		080163f0	only PS5		124	
+shifter		0801646c	only PS5		228	
+shifter		08016550	only PS5		18	
+shifter		08016562	only PS5		102	
+shifter		0801656c	only PS5		34	
+shifter		0801658e	only PS5		26	
+shifter		080165a8	only PS5		50	
+shifter		080165da	only PS5		40	
+shifter		08016602	only PS5		50	
+shifter		08016634	only PS5		74	
+shifter		0801666c	only PS5		20	
+shifter		08016680	only PS5		20	
+shifter		08016694	only PS5		32	
+shifter		08016740	only PS5		186	
+shifter		080167dc	only PS5		322	
+shifter		0801691e	only PS5		6	
+shifter		08016924	only PS5		6	
+shifter		0801692a	only PS5		222	
+shifter		08016a08	only PS5		48	
+shifter		08016a38	only PS5		36	
+shifter		08016a5c	only PS5		30	
+shifter		08016a7a	only PS5		36	
+shifter		08016a9e	only PS5		46	
+shifter		08016acc	only PS5		86	
+shifter		08016c00	only PS5		10	
+shifter		08016c30	only PS5		6	
+shifter		080171c0	only PS5		140	
+radio	00001000		only PC	4		startup
+radio	000010ca	000010ca	same	372	372	clock_select
+radio	0000123e	0000123e	same	62	62	sleep_shut
+radio	000012c4	000012c4	same	14	14	delay_us
+radio	000012d2	000012d2	same	40	40	delay_ms
+radio	00001c94	00001ba2	same	238	238	phone_app_task
+radio	00001d82		only PC	10		task_loop
+radio	00001d8e	00001d12	changed 91%	142	174	main
+radio	00001e1c	00001dc0	same	18	18	flash_command_start
+radio	00001e2e	00001dd2	same	14	14	flash_command_end
+radio	00001e3c	00001de0	same	14	14	flash_byte_in
+radio	00001e4a	00001dee	same	14	14	flash_byte_out
+radio	00001e58	00001dfc	same	72	72	flash_address_send
+radio	00001ea0	00001e44	same	56	56	flash_wait
+radio	00001ed8	00001e7c	same	874	874	flash_operation
+radio	00002242	000021e6	same	32	32	lib_copy_bytes
+radio	0000227a	0000221e	same	18	18	lib_set_bytes
+radio	000022a0	00002244	same	50	50	lib_copy_to_new_block
+radio	000022d2	00002276	same	46	46	lib_bytes_equal
+radio	0000233e	000022e2	numbers	330	330	lib_timers_step
+radio	00002488	0000242c	numbers	518	518	lib_task_system_loop
+radio	000026c0	00002664	same	24	24	clock_count_read_ram
+radio	00002802	000027a6	numbers	224	224	
+radio	000029ac	00002950	same	166	166	
+radio	00002cbc	00002c60	numbers	80	80	
+radio	00002d0c	00002cb0	numbers	480	480	
+radio	00002eec	00002e90	numbers	272	272	
+radio	00002ffc	00002fa0	same	74	74	radio_interrupt_a
+radio	00003046	00002fea	numbers	62	62	
+radio	00003126	000030ca	numbers	292	292	
+radio	0000324a	000031ee	numbers	472	472	
+radio	00003422	000033c6	numbers	498	498	
+radio	00003614	000035b8	same	74	74	radio_interrupt_b
+radio	0000365e	00003602	numbers	110	110	
+radio	000036cc	00003670	numbers	182	182	
+radio	00003782	00003726	numbers	154	154	
+radio	0000381c	000037c0	numbers	48	48	lib_radio_calibrate_wait
+radio	0000384c	000037f0	numbers	210	210	lib_heap_alloc
+radio	0000391e	000038c2	numbers	232	232	lib_heap_release
+radio	00003a06	000039aa	numbers	84	84	
+radio	00003a5a	000039fe	numbers	66	66	
+radio	00003a9c	00003a40	numbers	66	66	
+radio	00004004	00004004	numbers	178	178	startup_2
+radio	000040b6	000040b6	same	106	106	memset
+radio	0000415e	00004186	same	398	398	clock_date_set
+radio	000042ec	00004314	same	24	24	clock_count_read
+radio	00004304	0000432c	same	1230	1230	slow_clock_calibrate
+radio	000047d2	000047fa	numbers	166	166	port_a_mode_set
+radio	00004878		only PC	166		port_b_mode_set
+radio	0000491e		only PC	26		pin_function_move
+radio	00004938	000048a0	same	66	66	clock_speed_get
+radio	0000497a	000048e2	same	10	10	chip_time_get
+radio	00004984	000048ec	same	20	20	timer0_start
+radio	00004998		only PC	48		port0_speed_set
+radio	000049c8		only PC	50		port0_defaults
+radio	000049fa		only PC	26		port0_receive_level
+radio	00004a14		only PC	42		port0_interrupts
+radio	00004a3e		only PC	40		port0_send
+radio	00004a66	0000492a	same	48	48	port1_speed_set
+radio	00004a96	0000495a	same	52	52	port1_defaults
+radio	00004aca	0000498e	same	26	26	port1_receive_level
+radio	00004ae4	000049a8	same	42	42	port1_interrupts
+radio	00004b0e	000049d2	same	40	40	port1_send
+radio	00004b36		only PC	48		port2_speed_set
+radio	00004b66		only PC	50		port2_defaults
+radio	00004b98		only PC	26		port2_receive_level
+radio	00004bb2		only PC	42		port2_interrupts
+radio	00004bdc		only PC	40		port2_send
+radio	00004c04		only PC	48		port3_speed_set
+radio	00004c34		only PC	50		port3_defaults
+radio	00004c66		only PC	26		port3_receive_level
+radio	00004c80		only PC	42		port3_interrupts
+radio	00004caa		only PC	40		port3_send
+radio	00004cd2	00004a24	same	42	42	port3_receive
+radio	00004cfc	00005c6a	numbers	124	124	battery_level_work_out
+radio	00004d7c	00005cea	same	90	90	battery_write
+radio	00004ddc	00005d44	changed 76%	68	110	battery_read
+radio	00004e02		only PC	32		battery_read_entry
+radio	00004e44	00005db2	numbers	118	118	battery_notify
+radio	00004eba	00005e28	numbers	44	44	battery_service_add
+radio	00004ee6	00005e54	same	6	6	battery_callback_set
+radio	00004eec	00005e5a	numbers	58	58	battery_parameter_set
+radio	00004f26	00005e94	numbers	106	106	battery_parameter_get
+radio	00004f90	00005efe	same	62	62	battery_connection_changed
+radio	00004fce	00005f3c	numbers	406	406	device_info_read
+radio	00005164	000060d2	numbers	24	24	device_info_service_add
+radio	0000517c	000060ea	same	152	152	app_service_read
+radio	00005232	000061a0	same	228	228	app_service_write
+radio	0000531c	0000628a	same	62	62	app_service_connection_changed
+radio	0000535a	000062c8	numbers	76	76	app_service_add
+radio	000053a6	00006314	same	14	14	app_service_callback_set
+radio	000053b4	00006322	numbers	142	142	app_service_value_set
+radio	00005442	000063b0	numbers	96	96	app_service_value_get
+radio	000054a2	00006410	numbers	70	70	app_service_notify
+radio	000054ec	0000645a	same	48	48	hid_report_find
+radio	0000551c	0000648a	same	60	60	advertise_again
+radio	00005558	000064c6	same	40	40	hid_battery_event
+radio	00005580	000064ee	numbers	94	94	hid_task
+radio	00005604	00006572	same	52	52	hid_passcode
+radio	00005638	000065a6	same	292	292	connection_state_changed
+radio	0000575c	000066ca	changed 97%	106	108	hid_device_init
+radio	000057c6	00006736	same	10	10	hid_register_app
+radio	000057d0	00006740	same	10	10	hid_register_reports
+radio	000057da	0000674a	same	260	260	hid_read
+radio	000058de	0000684e	same	326	326	hid_write
+radio	00005a24	00006994	numbers	154	154	hid_keyboard_service_add
+radio	00005abe	00006a2e	same	40	40	hid_report_set
+radio	00005ae6	00006a56	same	40	40	hid_report_get
+radio	00005b0e		only PC	4		scan_refresh_read
+radio	00005b3e		only PC	36		scan_refresh_write
+radio	00005b78	00006ae8	numbers	44	44	scan_service_add
+radio	00005ba4	00006b14	same	6	6	scan_callback_set
+radio	00005baa	00006b1a	numbers	92	92	scan_refresh_notify
+radio	00005c06	00006b76	same	62	62	scan_connection_changed
+radio	00005c44	00006bba	same	28	28	library_flash_read
+radio	00005c60	00006bd6	same	64	64	library_flash_write
+radio	00005ca0	00006bb4	same	6	6	slow_clock_calibrate_run
+radio	00005ca6	00006c88	same	114	114	radio_support_task
+radio	00005d18	00006cfa	changed 96%	256	276	radio_library_setup
+radio	00005e18	00006e0e	numbers	52	52	radio_support_start
+radio	00005e4c	00006e42	same	98	98	slow_clock_setup
+radio	00005eae	00006ea4	numbers	244	244	rim_received
+radio	00005fa2	00006f98	numbers	474	474	rim_link_task
+radio	0000617c	00007172	changed 96%	210	214	rim_link_setup
+radio	0000624e		only PC	322		ports_setup
+radio	00006390	000072a4	same	72	72	ports_start
+radio	000063d8		only PC	86		accessory_update_start
+radio	0000642e		only PC	194		accessory_update_command
+radio	000064f0		only PC	124		accessory_update_data
+radio	0000656c		only PC	378		main_message_2103
+radio	000066e6		only PC	12		main_message_task_entry
+radio	000066ee		only PC	136		main_message_task
+radio	0000695e		only PC	78		main_message_task_start
+radio	000069ae	000076f2	same	178	178	pairing_received
+radio	00006a60	000077a4	same	32	32	hid_report_callback
+radio	00006a80	000077c4	numbers	374	374	phone_app_setup
+radio	00006bf6	0000793a	same	44	44	main_message_to_phone
+radio	00006c22	00007966	same	34	34	phone_message_to_main
+radio	00006c44	00007988	same	32	32	app_service_changed
+radio	00006c64	000079a8	same	30	30	lib_message_append
+radio	00006c82	000079c6	same	44	44	lib_message_free
+radio	00006cae	000079f2	same	70	70	lib_message_alloc
+radio	00006cf4	00007a38	numbers	114	114	lib_message_receive
+radio	00006d66	00007aaa	numbers	96	96	lib_message_send
+radio	00006dc6	00007b0a	numbers	10	10	lib_message_list_init
+radio	00006dd0	00007b14	numbers	36	36	lib_timer_find
+radio	00006df4	00007b38	numbers	134	134	lib_timed_callbacks_run
+radio	00006e7a	00007bbe	numbers	128	128	lib_timed_callbacks_task
+radio	00006efa	00007c3e	numbers	82	82	lib_random_next
+radio	00006f4c	00007c90	numbers	306	306	
+radio	0000707e	00007dc2	numbers	252	252	
+radio	0000717a	00007ebe	numbers	46	46	lib_event_set
+radio	000071a8	00007eec	numbers	50	50	lib_event_clear
+radio	000071da	00007f1e	numbers	194	194	
+radio	0000729c	00007fe0	numbers	16	16	lib_timer_start
+radio	000072ac	00007ff0	numbers	272	272	lib_timer_start_entry
+radio	000073bc	00008100	numbers	152	152	
+radio	00007454	00008198	numbers	86	86	
+radio	000074aa	000081ee	changed 97%	80	82	lib_timer_stop
+radio	000074fa	00008240	numbers	90	90	
+radio	00007554	0000829a	numbers	108	108	
+radio	000075c0	00008306	numbers	30	30	lib_clock_init
+radio	000075de	00008324	numbers	22	22	lib_state_function_set
+radio	000075f4	0000833a	numbers	302	302	lib_task_system_init
+radio	00007722	00008468	numbers	60	60	lib_task_register
+radio	0000775e	000084a4	changed 99%	370	372	lib_library_init
+radio	000078d0	00008618	numbers	112	112	lib_clock_convert
+radio	00007940	00008688	numbers	64	64	
+radio	00007980	000086c8	numbers	70	70	
+radio	000079c6	0000870e	same	36	36	lib_random_byte_range
+radio	000079ea	00008732	same	36	36	lib_random_word_range
+radio	00007a0e	00008756	same	32	32	lib_random_range
+radio	00007a2e	00008776	numbers	98	98	lib_temperature_check
+radio	00007a90	000087d8	numbers	202	202	
+radio	00007b5a	000088a2	numbers	192	192	lib_saved_items_init
+radio	00007c1a	00008962	numbers	178	178	
+radio	00007ccc	00008a14	numbers	658	658	lib_saved_item_read
+radio	00007f5e	00008ca6	numbers	90	90	lib_saved_items_release
+radio	00007fb8	00008d00	numbers	718	718	lib_saved_item_write
+radio	00008286	00008fce	same	4	4	scan_refresh_read
+radio	0000828a	00008fd2	same	34	34	
+radio	000082ac	00008ff4	numbers	352	352	
+radio	0000840c	00009154	same	88	88	
+radio	00008464	000091ac	same	6	6	
+radio	0000846a	000091b2	same	6	6	
+radio	00008470	000091b8	same	6	6	
+radio	00008476	000091be	same	6	6	
+radio	0000847c	000091c4	same	86	86	
+radio	000084d2	0000921a	numbers	54	54	
+radio	00008508	00009250	same	22	22	
+radio	0000851e	00009266	same	146	146	
+radio	000085b0	000092f8	numbers	170	170	
+radio	0000865a	000093a2	numbers	80	80	
+radio	000086aa	000093f2	same	72	72	
+radio	000086f2	0000943a	same	40	40	
+radio	0000871a	00009462	same	74	74	
+radio	00008764	000094ac	numbers	36	36	
+radio	00008788	000094d0	numbers	10	10	
+radio	00008792	000094da	numbers	12	12	
+radio	0000879e	000094e6	numbers	12	12	
+radio	000087aa	000094f2	numbers	14	14	
+radio	000087b8	00009500	numbers	40	40	
+radio	000087e0	00009528	same	72	72	
+radio	00008828	00009570	numbers	168	168	
+radio	000088d0	00009618	changed 99%	286	288	
+radio	000089ee	00009738	numbers	116	116	
+radio	00008a62	000097ac	numbers	150	150	
+radio	00008af8	00009842	same	104	104	
+radio	00008b60	000098aa	numbers	136	136	
+radio	00008be8	00009932	numbers	178	178	
+radio	00008c9a	000099e4	same	88	88	
+radio	00008cf2	00009a3c	same	188	188	
+radio	00008dae	00009af8	numbers	62	62	
+radio	00008dec	00009b36	numbers	182	182	
+radio	00008ea2	00009bec	numbers	222	222	
+radio	00008f80	00009cca	numbers	170	170	
+radio	0000902a	00009d74	numbers	32	32	
+radio	0000904a	00009d94	same	84	84	
+radio	0000909e	00009de8	numbers	10	10	
+radio	000090a8	00009df2	same	4	4	
+radio	000090ac	00009df6	same	396	396	
+radio	00009238	00009f82	numbers	142	142	
+radio	000092c6	0000a010	numbers	166	166	
+radio	0000936c	0000a0b6	same	32	32	
+radio	0000938c	0000a0d6	numbers	122	122	
+radio	00009406	0000a150	numbers	74	74	
+radio	00009450	0000a19a	numbers	106	106	
+radio	000094ba	0000a204	same	42	42	
+radio	000094e4	0000a22e	same	4	4	
+radio	000094e8	0000a232	same	142	142	
+radio	00009576	0000a2c0	numbers	108	108	
+radio	000095e2	0000a32c	numbers	72	72	
+radio	0000962a	0000a374	numbers	1636	1636	
+radio	00009c8e	0000a9d8	same	58	58	
+radio	00009cc8	0000aa12	numbers	360	360	
+radio	00009e30	0000ab7a	numbers	160	160	
+radio	00009ed0	0000ac1a	same	56	56	
+radio	00009f08	0000ac52	same	578	578	
+radio	0000a14a	0000ae94	same	608	608	
+radio	0000a3aa	0000b0f4	numbers	174	174	
+radio	0000a458	0000b1a2	numbers	86	86	
+radio	0000a4ae	0000b1f8	same	166	166	
+radio	0000a554	0000b29e	same	294	294	
+radio	0000a6d2	0000b41c	changed 98%	148	150	
+radio	0000a70e	0000b45a	same	272	272	
+radio	0000a81e	0000b56a	same	254	254	
+radio	0000a91c	0000b668	same	618	618	
+radio	0000ab86	0000b8d2	numbers	26	26	
+radio	0000aba0	0000b8ec	numbers	110	110	
+radio	0000ac0e	0000b95a	numbers	156	156	
+radio	0000acaa	0000b9f6	same	32	32	
+radio	0000acca	0000ba16	same	48	48	
+radio	0000acfa	0000ba46	same	84	84	
+radio	0000ad4e	0000ba9a	numbers	252	252	
+radio	0000ae4a	0000bb96	numbers	208	208	
+radio	0000af1a	0000bc66	same	136	136	
+radio	0000afa2	0000bcee	numbers	372	372	
+radio	0000b116	0000be62	numbers	102	102	
+radio	0000b17c	0000bec8	numbers	280	280	
+radio	0000b294	0000bfe0	numbers	38	38	
+radio	0000b2ba	0000c006	same	12	12	
+radio	0000b2c6	0000c012	numbers	26	26	
+radio	0000b2e0	0000c02c	same	12	12	
+radio	0000b2ec	0000c038	numbers	258	258	
+radio	0000b3ee	0000c13a	numbers	258	258	
+radio	0000b4f0	0000c23c	same	12	12	
+radio	0000b4fc	0000c248	numbers	186	186	
+radio	0000b5b6	0000c302	same	38	38	
+radio	0000b5dc	0000c328	same	52	52	
+radio	0000b610	0000c35c	same	52	52	
+radio	0000b644	0000c390	numbers	292	292	
+radio	0000b768	0000c4b4	numbers	46	46	
+radio	0000b796	0000c4e2	numbers	108	108	
+radio	0000b802	0000c54e	same	80	80	
+radio	0000b852	0000c59e	numbers	272	272	
+radio	0000b962	0000c6ae	same	58	58	
+radio	0000b99c	0000c6e8	same	58	58	
+radio	0000b9d6		only PC	4		
+radio	0000b9da	0000c722	changed 100%	480	484	
+radio	0000bbba	0000c906	numbers	46	46	
+radio	0000bbe8	0000c934	same	104	104	
+radio	0000bc50	0000c99c	same	342	342	
+radio	0000bda6	0000caf2	same	348	348	
+radio	0000bf02	0000cc4e	numbers	570	570	
+radio	0000c13c	0000ce88	numbers	226	226	
+radio	0000c21e	0000cf6a	numbers	44	44	
+radio	0000c24a	0000cf96	numbers	216	216	
+radio	0000c322	0000d06e	same	126	126	
+radio	0000c3a0	0000d0ec	same	132	132	
+radio	0000c424	0000d170	numbers	82	82	
+radio	0000c476	0000d1c2	same	12	12	
+radio	0000c482	0000d1ce	same	50	50	
+radio	0000c4b4	0000d200	same	48	48	
+radio	0000c4e4	0000d230	numbers	86	86	
+radio	0000c53a	0000d286	same	6	6	
+radio	0000c540	0000d28c	numbers	90	90	
+radio	0000c59a	0000d2e6	same	232	232	
+radio	0000c682	0000d3ce	numbers	148	148	
+radio	0000c716	0000d462	numbers	28	28	
+radio	0000c732	0000d47e	numbers	42	42	
+radio	0000c75c	0000d4a8	numbers	314	314	
+radio	0000c896		only PC	4		scan_refresh_read
+radio	0000c89a	0000d5e6	numbers	36	36	
+radio	0000c8be	0000d60a	same	60	60	
+radio	0000c8fa	0000d646	numbers	32	32	
+radio	0000c91a		only PC	4		scan_refresh_read
+radio	0000c91e	0000d66a	numbers	214	214	
+radio	0000c9f4	0000d740	same	24	24	
+radio	0000ca0c	0000d758	same	60	60	
+radio	0000ca48	0000d794	same	96	96	
+radio	0000caa8	0000d7f4	same	52	52	
+radio	0000cadc	0000d828	same	94	94	
+radio	0000cb3a	0000d886	same	54	54	
+radio	0000cb70	0000d8bc	same	80	80	
+radio	0000cbc0	0000d90c	numbers	48	48	
+radio	0000cbf0	0000d93c	same	24	24	
+radio	0000cc08	0000d954	same	22	22	
+radio	0000cc1e	0000d96a	same	234	234	
+radio	0000cd08	0000da54	same	28	28	
+radio	0000cd24	0000da70	same	24	24	
+radio	0000cd3c	0000da88	same	24	24	
+radio	0000cd54	0000daa0	same	46	46	
+radio	0000cd82	0000dace	same	28	28	
+radio	0000cd9e	0000daea	numbers	44	44	
+radio	0000cdca	0000db16	same	152	152	
+radio	0000ce62	0000dbae	numbers	448	448	
+radio	0000d022	0000dd6e	same	40	40	
+radio	0000d04a	0000dd96	same	74	74	
+radio	0000d094	0000dde0	same	168	168	
+radio	0000d13c	0000de88	same	256	256	
+radio	0000d23c	0000df88	same	30	30	
+radio	0000d25a	0000dfa6	same	270	270	
+radio	0000d368	0000e0b4	same	176	176	
+radio	0000d418	0000e164	same	164	164	
+radio	0000d4bc	0000e208	same	148	148	
+radio	0000d550	0000e29c	numbers	96	96	
+radio	0000d5b0	0000e2fc	same	52	52	
+radio	0000d5e4	0000e330	same	52	52	
+radio	0000d618	0000e364	same	426	426	
+radio	0000d7c2	0000e50e	same	112	112	
+radio	0000d832	0000e57e	same	106	106	
+radio	0000d89c	0000e5e8	same	54	54	
+radio	0000d8d2	0000e61e	same	86	86	
+radio	0000d928	0000e674	same	54	54	
+radio	0000d95e	0000e6aa	numbers	194	194	
+radio	0000da20	0000e76c	numbers	746	746	
+radio	0000dd0a	0000ea56	numbers	366	366	
+radio	0000de78	0000ebc4	numbers	416	416	
+radio	0000e018	0000ed64	same	104	104	
+radio	0000e080	0000edcc	same	174	174	
+radio	0000e12e	0000ee7a	same	48	48	
+radio	0000e15e	0000eeaa	numbers	540	540	
+radio	0000e37a	0000f0c6	numbers	430	430	
+radio	0000e528	0000f274	same	12	12	
+radio	0000e534	0000f280	numbers	244	244	
+radio	0000e628	0000f374	same	124	124	
+radio	0000e6a4	0000f3f0	numbers	44	44	
+radio	0000e6d0	0000f41c	same	6	6	
+radio	0000e6d6	0000f422	same	40	40	
+radio	0000e6fe	0000f44a	numbers	116	116	
+radio	0000e772	0000f4be	numbers	250	250	
+radio	0000e86c	0000f5b8	same	52	52	
+radio	0000e8a0		only PC	14		
+radio	0000e8aa	0000f5ec	changed 99%	860	874	
+radio	0000ec0a	0000f956	numbers	224	224	
+radio	0000ecea	0000fa36	same	44	44	
+radio	0000ed16	0000fa62	same	48	48	
+radio	0000ed46	0000fa92	numbers	48	48	
+radio	0000ed76	0000fac2	same	60	60	
+radio	0000edb2	0000fafe	same	78	78	
+radio	0000ee00	0000fb4c	same	40	40	
+radio	0000ee28	0000fb74	same	44	44	
+radio	0000ee54	0000fba0	numbers	88	88	
+radio	0000eeac	0000fbf8	numbers	134	134	
+radio	0000ef32	0000fc7e	numbers	72	72	
+radio	0000ef7a	0000fcc6	same	26	26	
+radio	0000ef94	0000fce0	same	30	30	
+radio	0000efb2	0000fcfe	same	220	220	
+radio	0000f08e	0000fdda	same	60	60	
+radio	0000f0ca	0000fe16	same	6	6	
+radio	0000f0d0	0000fe1c	same	6	6	
+radio	0000f0d6	0000fe22	same	40	40	
+radio	0000f0fe	0000fe4a	same	94	94	
+radio	0000f15c	0000fea8	same	46	46	
+radio	0000f18a	0000fed6	numbers	48	48	
+radio	0000f1ba	0000ff06	same	30	30	
+radio	0000f1d8	0000ff24	same	42	42	
+radio	0000f202	0000ff4e	numbers	280	280	
+radio	0000f31a	00010066	numbers	212	212	
+radio	0000f3ee	0001013a	same	94	94	
+radio	0000f44c	00010198	same	46	46	
+radio	0000f47a	000101c6	same	46	46	
+radio	0000f4a8	000101f4	same	78	78	
+radio	0000f4f6	00010242	same	30	30	
+radio	0000f514	00010260	same	252	252	
+radio	0000f610	0001035c	same	94	94	
+radio	0000f66e	000103ba	same	34	34	
+radio	0000f690	000103dc	same	140	140	
+radio	0000f71c	00010468	numbers	350	349	
+radio	0000f87a	000105c6	same	336	336	
+radio	0000f9ca	00010716	numbers	248	248	
+radio	0000fac2	0001080e	same	94	94	
+radio	0000fb20	0001086c	same	122	122	
+radio	0000fb9a	000108e6	numbers	164	164	
+radio	0000fc3e	0001098a	same	92	92	
+radio	0000fc9a	000109e6	same	62	62	
+radio	0000fcd8	00010a24	same	102	102	
+radio	0000fd3e	00010a8a	numbers	50	50	
+radio	0000fd70	00010abc	same	158	158	
+radio	0000fe0e	00010b5a	numbers	376	376	
+radio	0000ff86	00010cd2	numbers	240	240	
+radio	00010076	00010dc2	numbers	112	112	
+radio	000100e6	00010e32	same	264	264	
+radio	000101ee	00010f3a	same	180	180	
+radio	000102a2	00010fee	same	58	58	
+radio	000102dc	00011028	same	130	130	
+radio	0001035e	000110aa	same	138	138	
+radio	000103e8	00011134	numbers	200	200	
+radio	000104b0	000111fc	same	40	40	
+radio	000104d8	00011224	same	76	76	
+radio	00010524	00011270	same	22	22	
+radio	0001053a	00011286	same	94	94	
+radio	00010598	000112e4	same	98	98	
+radio	000105fa	00011346	same	40	40	
+radio	00010622	0001136e	numbers	170	170	
+radio	000106cc	00011418	same	18	18	
+radio	000106de	0001142a	same	42	42	
+radio	00010708	00011454	same	22	22	
+radio	0001071e	0001146a	same	18	18	
+radio	00010730	0001147c	numbers	62	62	
+radio	0001076e	000114ba	numbers	168	168	
+radio	00010816	00011562	numbers	52	52	
+radio	0001084a	00011596	same	92	92	
+radio	000108a6	000115f2	numbers	130	130	
+radio	00010928	00011674	numbers	64	64	
+radio	00010968	000116b4	same	24	24	
+radio	00010980	000116cc	numbers	54	54	
+radio	000109b6	00011702	numbers	10	10	
+radio	000109c0	0001170c	numbers	40	40	
+radio	000109e8	00011734	same	76	76	
+radio	00010a34	00011780	same	24	24	
+radio	00010a4c	00011798	same	48	48	
+radio	00010a7c	000117c8	same	40	40	
+radio	00010aa4	000117f0	numbers	90	90	
+radio	00010afe	0001184a	numbers	70	70	
+radio	00010b44	00011890	numbers	96	96	
+radio	00010ba4	000118f0	same	178	178	
+radio	00010c56	000119a2	numbers	58	58	
+radio	00010c90	000119dc	numbers	118	118	
+radio	00010d06	00011a52	numbers	76	76	
+radio	00010d52	00011a9e	numbers	58	58	
+radio	00010d8c	00011ad8	same	160	160	
+radio	00010e2c	00011b78	numbers	126	126	
+radio	00010eaa	00011bf6	numbers	96	96	
+radio	00010f0a	00011c56	same	52	52	
+radio	00010f3e	00011c8a	same	88	88	
+radio	00010f96	00011ce2	same	240	240	
+radio	00011086	00011dd2	same	92	92	
+radio	000110e2	00011e2e	same	56	56	
+radio	0001111a	00011e66	same	60	60	
+radio	00011156	00011ea2	numbers	60	60	
+radio	00011192	00011ede	same	22	22	
+radio	000111a8	00011ef4	numbers	62	62	
+radio	000111e6	00011f32	same	180	180	
+radio	0001129a	00011fe6	same	32	32	
+radio	000112ba	00012006	same	280	280	
+radio	000113d2	0001211e	same	42	42	
+radio	000113fc	00012148	same	52	52	
+radio	00011430	0001217c	same	42	42	
+radio	0001145a	000121a6	same	60	60	
+radio	00011496	000121e2	same	42	42	
+radio	000114c0	0001220c	same	28	28	
+radio	000114dc	00012228	same	42	42	
+radio	00011506	00012252	same	42	42	
+radio	00011530	0001227c	same	44	44	
+radio	0001155c	000122a8	same	42	42	
+radio	00011586	000122d2	numbers	252	252	
+radio	00011682	000123ce	same	356	356	
+radio	000117e6	00012532	same	84	84	
+radio	0001183a	00012586	same	230	230	
+radio	00011920	0001266c	same	230	230	
+radio	00011a06	00012752	same	94	94	
+radio	00011a64	000127b0	same	194	194	
+radio	00011b26	00012872	same	336	336	
+radio	00011c76	000129c2	numbers	180	180	
+radio	00011d2a	00012a76	numbers	90	90	
+radio	00011d84	00012ad0	numbers	30	30	
+radio	00011da2	00012aee	numbers	30	30	
+radio	00011dc0	00012b0c	numbers	42	42	
+radio	00011dea	00012b36	same	10	10	
+radio	00011df4	00012b40	numbers	612	612	
+radio	00012058	00012da4	numbers	616	616	
+radio	000122c0	0001300c	same	136	136	
+radio	00012348	00013094	numbers	1040	1040	
+radio	00012758	000134a4	same	198	198	
+radio	0001281e	0001356a	same	10	10	
+radio	00012828	00013574	same	10	10	
+radio	00012832	0001357e	same	48	48	
+radio	00012862	000135ae	same	48	48	
+radio	00012892	000135de	same	48	48	
+radio	000128c2	0001360e	same	68	68	
+radio	00012906	00013652	same	48	48	
+radio	00012936	00013682	same	58	58	
+radio	00012970	000136bc	same	48	48	
+radio	000129a0	000136ec	same	50	50	
+radio	000129d2	0001371e	same	48	48	
+radio	00012a02	0001374e	same	26	26	
+radio	00012a1c	00013768	same	26	26	
+radio	00012a36	00013782	same	48	48	
+radio	00012a66	000137b2	same	48	48	
+radio	00012a96	000137e2	same	52	52	
+radio	00012aca	00013816	same	52	52	
+radio	00012afe	0001384a	numbers	100	100	
+radio	00012b62	000138ae	numbers	592	592	
+radio	00012db2	00013afe	same	16	16	
+radio	00012dc2	00013b0e	same	56	56	
+radio	00012dfa	00013b46	same	16	16	
+radio	00012e0a	00013b56	same	56	56	
+radio	00012e42	00013b8e	same	16	16	
+radio	00012e52	00013b9e	numbers	746	746	
+radio	0001313c	00013e88	numbers	438	438	
+radio	000132f2	0001403e	numbers	1770	1770	
+radio	000139dc	00014728	same	40	40	
+radio	00013a04	00014750	same	46	46	
+radio	00013a32	0001477e	same	56	56	
+radio	00013a6a	000147b6	numbers	212	212	
+radio	00013b3e	0001488a	same	36	36	
+radio	00013b62	000148ae	same	144	144	
+radio	00013bf2	0001493e	same	324	324	
+radio	00013d36	00014a82	same	150	150	
+radio	00013dcc	00014b18	same	370	370	
+radio	00013f3e	00014c8a	numbers	202	202	
+radio	00014008	00014d54	numbers	96	96	
+radio	00014068	00014db4	numbers	102	102	
+radio	000140ce	00014e1a	numbers	100	100	
+radio	00014132	00014e7e	numbers	96	96	
+radio	00014192	00014ede	same	66	66	
+radio	000141d4	00014f20	numbers	96	96	
+radio	00014234	00014f80	numbers	296	296	
+radio	0001435c	000150a8	numbers	88	88	
+radio	000143b4	00015100	numbers	156	156	
+radio	00014450	0001519c	numbers	64	64	
+radio	00014490	000151dc	numbers	58	58	
+radio	000144ca	00015216	numbers	88	88	
+radio	00014522	0001526e	numbers	108	108	
+radio	0001458e	000152da	numbers	72	72	
+radio	000145d6	00015322	numbers	72	72	
+radio	0001461e	0001536a	numbers	80	80	
+radio	0001466e	000153ba	numbers	90	90	
+radio	000146c8	00015414	numbers	98	98	
+radio	0001472a	00015476	numbers	72	72	
+radio	00014772	000154be	numbers	62	62	
+radio	000147b0	000154fc	numbers	74	74	
+radio	000147fa	00015546	numbers	68	68	
+radio	0001483e	0001558a	numbers	518	518	
+radio	00014a44	00015790	same	4	4	
+radio	00014a48	00015794	same	4	4	
+radio	00014a4c	00015798	same	4	4	
+radio	00014a50	0001579c	same	4	4	
+radio	00014a54	000157a0	same	16	16	
+radio	00014a64	000157b0	same	4	4	
+radio	00014a68	000157b4	same	4	4	
+radio	00014a6c	000157b8	same	4	4	
+radio	00014a70	000157bc	same	4	4	
+radio	00014a74	000157c0	same	4	4	
+radio	00014a78	000157c4	same	4	4	
+radio	00014a7c	000157c8	same	4	4	
+radio	00014a80	000157cc	same	4	4	
+radio	00014a84	000157d0	same	4	4	
+radio	00014a88	000157d4	same	16	16	
+radio	00014a98	000157e4	same	4	4	
+radio	00014a9c	000157e8	same	4	4	
+radio	00014aa0	000157ec	same	4	4	
+radio	00014aa4	000157f0	same	4	4	
+radio	00014aa8	000157f4	same	4	4	
+radio	00014aac	000157f8	same	4	4	
+radio	00014ab0	000157fc	same	4	4	
+radio	00014ab4	00015800	same	4	4	
+radio	00014ab8	00015804	same	4	4	
+radio	00014abc	00015808	same	46	46	
+radio	00014aea	00015836	same	4	4	
+radio	00014aee	0001583a	same	4	4	
+radio	00014af2	0001583e	same	4	4	
+radio	00014af6	00015842	same	4	4	
+radio	00014afa	00015846	same	4	4	
+radio	00014afe	0001584a	same	4	4	
+radio	00014b02	0001584e	same	4	4	
+radio	00014b06	00015852	same	4	4	
+radio	00014b0a	00015856	same	4	4	
+radio	00014b0e	0001585a	same	4	4	
+radio	00014b12	0001585e	same	76	76	
+radio	00014b5e	000158aa	same	22	22	
+radio	00014b74	000158c0	numbers	10	10	
+radio	00014b7e	000158ca	numbers	32	32	
+radio	00014b9e	000158ea	same	86	86	
+radio	00014bf4	00015940	same	60	60	
+radio	00014c30	0001597c	same	60	60	
+radio	00014c6c	000159b8	numbers	192	192	
+radio	00014d2c	00015a78	same	90	90	
+radio	00014d86	00015ad2	same	338	338	
+radio	00014ed8	00015c2c	changed 98%	200	192	
+radio	00014fa0	00015cec	same	46	46	
+radio	00014fce	00015d1a	same	52	52	
+radio	00015002	00015d4e	same	12	12	
+radio	0001500e	00015d5a	same	40	40	
+radio	00015036	00015d82	same	40	40	
+radio	0001505e	00015daa	same	80	80	
+radio	000150ae	00015dfa	same	62	62	
+radio	000150ec	00015e38	numbers	34	34	
+radio	0001510e	00015e5a	numbers	194	194	
+radio	000151d0	00015f2a	changed 95%	174	158	
+radio	0001527e	00015fca	numbers	250	250	
+radio	00015378	000160c4	numbers	458	458	
+radio	00015542	0001629c	changed 98%	476	460	
+radio	0001571e	0001646a	numbers	482	482	
+radio	00015900	0001664c	same	34	34	
+radio	00015922	0001666e	numbers	238	238	
+radio	00015a10	0001675c	numbers	136	136	
+radio	00015a98	000167f0	changed 99%	934	918	
+radio	00015e3e	00016b8a	same	42	42	
+radio	00015e68	00016bb4	same	52	52	
+radio	00015e9c	00016be8	numbers	1994	1994	
+radio	00016666	000173c2	changed 99%	1318	1300	
+radio	00016b8c	000178d8	numbers	226	226	
+radio	00016c6e	000179ba	numbers	30	30	
+radio	00016c8c	000179d8	numbers	56	56	
+radio	00016cc4	00017a10	numbers	162	162	
+radio	00016d66	00017ab2	numbers	208	208	
+radio	00016e36	00017b82	numbers	50	50	
+radio	00016e68	00017bb4	numbers	144	144	
+radio	00016ef8	00017c44	numbers	20	20	
+radio	00016f0c	00017c58	same	610	610	
+radio	0001716e	00017eba	same	90	90	
+radio	000171c8	00017f14	same	84	84	
+radio	0001721c	00017f68	same	304	304	
+radio	0001734c	00018098	numbers	1372	1372	
+radio	000178a8	000185f4	numbers	2170	2170	
+radio	00018122	00018e6e	same	38	38	
+radio	00018148	00018e94	same	286	286	
+radio	00018266	00018fb2	numbers	216	216	
+radio	0001833e	0001908a	same	50	50	
+radio	00018370	000190bc	same	34	34	
+radio	00018392	000190de	same	34	34	
+radio	000183b4	00019100	same	38	38	
+radio	000183da	00019126	same	46	46	
+radio	00018408	00019154	same	34	34	
+radio	0001842a	00019176	numbers	134	134	
+radio	000184b0	000191fc	same	38	38	
+radio	000184d6	00019222	same	42	42	
+radio	00018500	0001924c	same	46	46	
+radio	0001852e	0001927a	same	26	26	
+radio	00018548	00019294	same	138	138	
+radio	000185d2	0001931e	same	146	146	
+radio	00018664	000193b0	same	170	170	
+radio	0001870e	0001945a	same	72	72	
+radio	00018756	000194a2	numbers	44	44	
+radio	00018782	000194ce	same	46	46	
+radio	000187b0	000194fc	numbers	132	132	
+radio	00018834	00019580	numbers	130	130	
+radio	000188b6	00019602	same	106	106	
+radio	00018920	0001966c	numbers	60	60	
+radio	0001895c	000196a8	same	102	102	
+radio	000189c2	0001970e	same	88	88	
+radio	00018a1a	00019766	same	80	80	
+radio	00018a6a	000197b6	same	80	80	
+radio	00018aba	00019806	same	80	80	
+radio	00018b0a	00019856	same	170	170	
+radio	00018bb4	00019900	same	158	158	
+radio	00018c52	0001999e	same	48	48	
+radio	00018c82	000199ce	same	248	248	
+radio	00018d7a	00019ac6	same	296	296	
+radio	00018ea2	00019bee	same	82	82	
+radio	00018ef4	00019c40	same	142	142	
+radio	00018f82	00019cce	same	214	214	
+radio	00019058	00019da4	same	36	36	
+radio	0001907c	00019dc8	same	160	160	
+radio	0001911c	00019e68	same	46	46	
+radio	0001914a	00019e96	same	68	68	
+radio	0001918e	00019eda	same	300	300	
+radio	000192ba	0001a006	same	44	44	
+radio	000192e6	0001a032	same	114	114	
+radio	00019358	0001a0a4	same	166	166	
+radio	000193fe	0001a14a	same	178	178	
+radio	000194b0	0001a1fc	same	84	84	
+radio	00019504	0001a250	same	50	50	
+radio	00019536	0001a282	numbers	420	420	
+radio	000196da	0001a426	same	340	340	
+radio	0001982e	0001a57a	same	138	138	
+radio	000198b8	0001a604	same	44	44	
+radio	000198e4	0001a630	numbers	150	150	
+radio	0001997a	0001a6c6	same	62	62	
+radio	000199b8	0001a704	same	74	74	
+radio	00019a02	0001a74e	numbers	222	222	
+radio	00019ae0	0001a82c	numbers	172	172	
+radio	00019b8c	0001a8d8	same	174	174	
+radio	00019c3a	0001a986	same	210	210	
+radio	00019d0c	0001aa58	same	194	194	
+radio	00019dce	0001ab1a	same	58	58	
+radio	00019e08	0001ab54	same	242	242	
+radio	00019efa	0001ac46	same	236	236	
+radio	00019fe6	0001ad32	same	144	144	
+radio	0001a076	0001adc2	same	144	144	
+radio	0001a106	0001ae52	same	136	136	
+radio	0001a18e	0001aeda	same	98	98	
+radio	0001a1f0	0001af3c	same	364	364	
+radio	0001a35c	0001b0a8	same	324	324	
+radio	0001a4a0	0001b1ec	same	104	104	
+radio	0001a508	0001b254	same	86	86	
+radio	0001a55e		only PC	4		
+radio	0001a562		only PC	4		
+radio	0001a566		only PC	4		
+radio	0001a56a		only PC	4		
+radio	0001a56e		only PC	4		
+radio	0001a572		only PC	4		
+radio	0001a576		only PC	4		
+radio	0001a57a		only PC	4		
+radio	0001a57e	0001b2ca	same	28	28	
+radio	0001a59a		only PC	4		scan_refresh_read
+radio	0001a59e	0001b2ea	same	20	20	
+radio	0001a5b6	0001b302	same	46	46	
+radio	0001a5e4	0001b330	numbers	148	148	
+radio	0001a678	0001b3c4	same	138	138	
+radio	0001a702	0001b44e	same	106	106	
+radio	0001a76c	0001b4b8	same	34	34	
+radio	0001a78e	0001b4da	same	56	56	
+radio	0001a7c6	0001b512	same	16	16	
+radio	0001a7d6	0001b522	numbers	46	46	
+radio	0001a804	0001b550	numbers	36	36	
+radio	0001a828	0001b574	same	64	64	
+radio	0001a868	0001b5b4	numbers	390	390	
+radio	0001a9ee	0001b73a	same	46	46	
+radio	0001aa1c	0001b768	same	64	64	
+radio	0001aa5c	0001b7a8	same	46	46	
+radio	0001aa8a	0001b7d6	same	48	48	
+radio	0001aaba	0001b806	same	56	56	
+radio	0001aaf2	0001b83e	numbers	102	102	
+radio	0001ab58	0001b8a4	numbers	98	98	
+radio	0001abba		only PC	4		scan_refresh_read
+radio	0001abbe		only PC	4		scan_refresh_read
+radio	0001abc2		only PC	4		scan_refresh_read
+radio	0001abc6		only PC	4		scan_refresh_read
+radio	0001abca		only PC	4		scan_refresh_read
+radio	0001abce		only PC	4		scan_refresh_read
+radio	0001abd2		only PC	4		scan_refresh_read
+radio	0001abd6		only PC	4		scan_refresh_read
+radio	0001abda		only PC	4		scan_refresh_read
+radio	0001abde		only PC	4		scan_refresh_read
+radio	0001abe2		only PC	4		scan_refresh_read
+radio	0001abe6		only PC	4		scan_refresh_read
+radio	0001abea		only PC	4		scan_refresh_read
+radio	0001abee		only PC	4		scan_refresh_read
+radio	0001abf2		only PC	4		scan_refresh_read
+radio	0001abf6		only PC	4		scan_refresh_read
+radio	0001abfa	0001b946	numbers	412	412	
+radio	0001ad96	0001bae2	numbers	66	66	
+radio	0001add8	0001bb24	same	142	142	
+radio	0001ae66	0001bbb2	numbers	352	352	
+radio	0001afc6	0001bd12	numbers	200	200	
+radio	0001b08e	0001bdda	numbers	334	334	
+radio	0001b1dc	0001bf28	numbers	334	334	
+radio	0001b32a	0001c076	same	28	28	
+radio	0001b346	0001c092	numbers	1520	1520	
+radio	0001b936	0001c682	numbers	2684	2684	
+radio	0001c3b2	0001d0fe	numbers	46	46	
+radio	0001c3e0	0001d12c	numbers	188	188	
+radio	0001c49c	0001d1e8	numbers	32	32	
+radio	0001c4bc	0001d208	numbers	44	44	
+radio	0001c4e8	0001d234	numbers	18	18	
+radio	0001c4fa	0001d246	same	20	20	
+radio	0001c50e	0001d25a	numbers	134	134	
+radio	0001c594	0001d2e0	numbers	146	146	
+radio	0001c626	0001d372	numbers	180	180	
+radio	0001c6da	0001d426	same	108	108	
+radio	0001c746	0001d492	same	102	102	
+radio	0001c7ac	0001d4f8	numbers	214	214	
+radio	0001c882	0001d5ce	numbers	306	306	
+radio	0001c9b4	0001d700	numbers	280	280	
+radio	0001cacc	0001d818	numbers	86	86	
+radio	0001cb22	0001d86e	numbers	52	52	lib_state_change
+radio	0001cb56	0001d8a2	numbers	166	166	
+radio	0001cbfc	0001d948	numbers	140	140	
+radio	0001cc88	0001d9d4	numbers	348	348	
+radio	0001cde4	0001db30	same	216	216	lib_access_address_make
+radio	0001cebc	0001dc08	numbers	220	220	
+radio	0001cf98	0001dce4	numbers	134	134	
+radio	0001d01e	0001dd6a	numbers	88	88	
+radio	0001d076	0001ddc2	numbers	312	312	lib_channel_set
+radio	0001d1ae	0001defa	numbers	32	32	lib_radio_shut
+radio	0001d1ce	0001df1a	numbers	418	418	
+radio	0001d370	0001e0bc	numbers	286	286	
+radio	0001d48e	0001e1da	numbers	712	712	
+radio	0001d756	0001e4a2	numbers	40	40	lib_link_receive_start
+radio	0001d77e	0001e4ca	numbers	476	476	
+radio	0001d95a	0001e6a6	numbers	1428	1428	
+radio	0001deee	0001ec3a	numbers	144	144	
+radio	0001df7e	0001ecca	numbers	134	134	
+radio	0001e004	0001ed50	numbers	340	340	
+radio	0001e158	0001eea4	numbers	248	248	lib_link_pair_task
+radio	0001e250	0001ef9c	numbers	1014	1014	
+radio	0001e646	0001f392	numbers	986	986	
+radio	0001ea20	0001f76c	numbers	82	82	
+radio	0001ea72	0001f7be	numbers	52	52	lib_radio_analog_reset
+radio	0001eaa6	0001f7f2	numbers	374	374	lib_radio_analog_setup
+radio	0001ec1c	0001f968	numbers	128	128	lib_radio_calibrate_a
+radio	0001ec9c	0001f9e8	numbers	58	58	lib_radio_calibrate_b
+radio	0001ecd6	0001fa22	numbers	3372	3372	
+radio	0001fa02	0002074e	numbers	20	20	lib_radio_calibrate_end
+radio	0001fa16	00020762	same	22	22	
+radio	0001fa2c		only PC	4		
+radio	0001fa30	0002077c	same	52	52	
+radio	0001fa64	000207b0	numbers	42	42	
+radio	0001fa8e	000207da	same	36	36	
+radio	0001fab2	000207fe	same	36	36	
+radio	0001fad6	00020822	same	34	34	
+radio	0001faf8	00020844	same	36	36	
+radio	0001fb1c	00020868	same	34	34	
+radio	0001fb3e	0002088a	same	36	36	
+radio	0001fb62	000208ae	same	36	36	
+radio	0001fb86	000208d2	same	30	30	
+radio	0001fba4	000208f0	same	36	36	
+radio	0001fbc8	00020914	same	24	24	
+radio	0001fbe0	0002092c	same	48	48	
+radio	0001fc10	0002095c	same	48	48	
+radio	0001fc40	0002098c	same	48	48	
+radio	0001fc70	000209bc	same	50	50	
+radio	0001fca2	000209ee	same	38	38	
+radio	0001fcc8	00020a14	same	38	38	
+radio	0001fcee	00020a3a	same	38	38	
+radio	0001fd14	00020a60	same	38	38	
+radio	0001fd3a	00020a86	same	38	38	
+radio	0001fd60	00020aac	same	84	84	
+radio	0001fdb4	00020b00	same	38	38	
+radio	0001fdda	00020b26	same	38	38	
+radio	0001fe00	00020b4c	same	38	38	
+radio	0001fe26	00020b72	same	38	38	
+radio	0001fe4c	00020b98	same	38	38	
+radio	0001fe72	00020bbe	same	38	38	
+radio	0001fe98	00020be4	same	38	38	
+radio	0001febe	00020c0a	numbers	12	12	
+radio	0001feca	00020c16	same	38	38	
+radio	0001fef0	00020c3c	same	38	38	
+radio	0001ff16	00020c62	numbers	82	82	
+radio	0001ff68	00020cb4	numbers	90	90	
+radio	0001ffc2	00020d0e	numbers	296	296	
+radio	000200ea	00020e36	same	92	92	
+radio	00020146	00020e92	same	40	40	
+radio	0002016e	00020eba	numbers	36	36	
+radio	00020192	00020ede	numbers	38	38	
+radio	000201b8	00020f04	numbers	176	176	
+radio	00020268	00020fb4	numbers	250	250	
+radio	00020362	000210ae	numbers	40	40	
+radio	0002038a	000210d6	numbers	320	320	
+radio	000204ca	00021216	same	64	64	
+radio	0002050a	00021256	numbers	102	102	
+radio	00020570	000212bc	same	38	38	
+radio	00020596	000212e2	numbers	370	370	
+radio	00020708	00021454	numbers	84	84	
+radio	0002075c	000214a8	same	54	54	
+radio	00020792	000214de	same	338	338	
+radio	000208e4	00021630	same	300	300	
+radio	00020a10	0002175c	same	76	76	
+radio	00020a5c	000217a8	numbers	180	180	
+radio	00020b10	0002185c	numbers	76	76	
+radio	00020b5c	000218a8	numbers	96	96	
+radio	00020bbc	00021908	numbers	78	78	
+radio	00020c0a	00021956	numbers	72	72	
+radio	00020c52	0002199e	numbers	730	730	
+radio	00020f2c	00021c78	numbers	340	340	
+radio	00021080	00021dcc	numbers	398	398	
+radio	0002120e	00021f5a	numbers	424	424	
+radio	000213b6	00022102	numbers	46	46	
+radio	000213e4	00022130	same	198	198	
+radio	000214aa	000221f6	numbers	356	356	
+radio	0002160e	0002235a	numbers	274	274	
+radio	00021720	0002246c	numbers	170	170	
+radio	000217ca	00022516	numbers	148	148	
+radio	0002185e	000225aa	same	52	52	
+radio	00021892	000225de	numbers	168	168	
+radio	0002193a	00022686	same	4	4	
+radio	0002193e	0002268a	same	4	4	
+radio	00021942	0002268e	same	4	4	
+radio	00021946	00022692	same	4	4	
+radio	0002194a	00022696	same	4	4	
+radio	0002194e	0002269a	same	4	4	
+radio	00021952	0002269e	same	4	4	
+radio	00021956	000226a2	same	4	4	
+radio	0002195a	000226a6	same	2	2	
+radio	0002195c	000226a8	same	4	4	
+radio	00021960	000226ac	same	10	10	
+radio	0002196a	000226b6	same	4	4	
+radio	0002196e	000226ba	same	4	4	
+radio	00021972	000226be	same	4	4	
+radio	00021976	000226c2	same	4	4	
+radio	0002197a	000226c6	same	4	4	
+radio	0002197e	000226ca	same	4	4	
+radio	00021982	000226ce	same	22	22	
+radio	00021998	000226e4	same	4	4	
+radio	0002199c	000226e8	same	4	4	
+radio	000219a0	000226ec	same	4	4	
+radio	000219a4	000226f0	same	4	4	
+radio	000219a8	000226f4	same	4	4	
+radio	000219ac	000226f8	same	4	4	
+radio	000219b0	000226fc	same	4	4	
+radio	000219b4	00022700	same	2	2	
+radio	000219b6	00022702	same	2	2	
+radio	000219b8	00022704	same	36	36	
+radio	000219dc	00022728	same	42	42	
+radio	00021a06	00022752	same	80	80	
+radio	00021a56	000227a2	same	52	52	
+radio	00021a8a	000227d6	same	310	310	
+radio	00021bc0	0002290c	same	42	42	
+radio	00021bea	00022936	same	80	80	
+radio	00021c3a	00022986	same	152	152	
+radio	00021cd2	00022a1e	same	40	40	
+radio	00021cfa	00022a46	numbers	188	188	
+radio	00021db6	00022b02	same	12	12	
+radio	00021dc2	00022b0e	same	116	116	
+radio	00021e36	00022b82	numbers	350	350	
+radio	00021f94	00022ce0	same	74	74	
+radio	00021fde	00022d2a	same	420	420	
+radio	00022182	00022ece	same	74	74	
+radio	000221cc	00022f18	same	72	72	
+radio	00022214	00022f60	same	120	120	
+radio	0002228c	00022fd8	same	234	234	
+radio	00022376	000230c2	numbers	354	354	
+radio	000224d8	00023224	same	114	114	
+radio	0002254a	00023296	numbers	266	266	
+radio	00022654	000233a0	same	154	154	
+radio	000226ee	0002343a	same	228	228	
+radio	000227d2	0002351e	same	122	122	
+radio	0002284c	00023598	same	136	136	
+radio	000228d4	00023620	same	118	118	
+radio	0002294a	00023696	same	38	38	
+radio	00022970	000236bc	same	62	62	
+radio	000229ae	000236fa	same	24	24	
+radio	000229c6	00023712	same	326	326	
+radio	00022b0c	00023858	same	24	24	
+radio	00022b24	00023870	same	196	196	
+radio	00022be8	00023934	numbers	1366	1366	
+radio	0002313e	00023e8a	numbers	762	762	
+radio	00023438	00024184	numbers	432	432	
+radio	000235e8	00024334	numbers	788	788	
+radio	000238fc	00024648	same	96	96	
+radio	0002395c	000246a8	numbers	588	588	
+radio	00023ba8	000248f4	same	106	106	
+radio	00023c12	0002495e	numbers	94	94	
+radio	00023c70	000249bc	numbers	26	26	
+radio	00023c8a	000249d6	numbers	242	242	
+radio	00023d7c	00024ac8	numbers	122	122	
+radio	00023df6	00024b42	numbers	308	308	
+radio	00023f2a	00024c76	numbers	782	782	
+radio	00024238	00024f84	numbers	112	112	
+radio	000242a8	00024ff4	numbers	44	44	
+radio	000242d4	00025020	numbers	122	122	
+radio	0002434e	0002509a	numbers	48	48	
+radio	0002437e	000250ca	numbers	60	60	
+radio	000243ba	00025106	same	38	38	
+radio	000243e0	0002512c	same	10	10	
+radio	000243ea	00025136	numbers	70	70	
+radio	00024430	0002517c	same	106	106	
+radio	0002449a	000251e6	same	6	6	
+radio	000244a0	000251ec	same	148	148	
+radio	00024534	00025280	same	60	60	
+radio	00024570	000252bc	same	30	30	
+radio	0002458e	000252da	same	184	184	
+radio	00024646	00025392	same	72	72	
+radio	0002468e	000253da	same	18	18	
+radio	000246a0	000253ec	same	22	22	
+radio	000246b6	00025402	same	36	36	
+radio	000246da	00025426	same	12	12	
+radio	000246e6	00025432	same	28	28	
+radio	00024702		only PC	6		
+radio	00024708		only PC	6		
+radio	0002470e		only PC	6		
+radio	00024714	00025460	same	28	28	
+radio	00024730	0002547c	same	48	48	
+radio	00024760	000254ac	same	30	30	
+radio	0002477e	000254ca	same	28	28	
+radio	0002479a	000254e6	same	32	32	
+radio	000247ba	00025506	same	42	42	
+radio	000247e4	00025530	same	82	82	
+radio	00024836	00025582	same	120	120	
+radio	000248ae	000255fa	same	66	66	
+radio	000248f0	0002563c	same	90	90	
+radio	0002494a	00025696	same	66	66	
+radio	0002498c	000256d8	same	28	28	
+radio	000249a8	000256f4	same	50	50	
+radio	000249da	00025726	same	42	42	
+radio	00024a04	00025750	same	48	48	
+radio	00024a34	00025780	same	26	26	
+radio	00024a4e	0002579a	same	56	56	
+radio	00024a86	000257d2	same	66	66	
+radio	00024ac8	00025814	same	62	62	
+radio	00024b06	00025852	same	12	12	
+radio	00024b12	0002585e	same	66	66	
+radio	00024b54	000258a0	same	48	48	
+radio	00024b84	000258d0	same	20	20	
+radio	00024b98	000258e4	same	12	12	
+radio	00024ba4	000258f0	same	50	50	
+radio	00024bd6	00025922	same	50	50	
+radio	00024c08	00025954	numbers	60	60	
+radio	00024c44	00025990	numbers	288	288	
+radio	00024d64	00025ab0	numbers	604	604	
+radio	00024fc0	00025d0c	numbers	230	230	
+radio	000250a6	00025df2	numbers	1026	1026	
+radio	000254a8	000261f4	numbers	536	536	
+radio	000256c0	0002640c	numbers	572	572	
+radio	000258fc	00026648	numbers	90	90	
+radio	00025956	000266a2	same	124	124	
+radio	000259d2	0002671e	numbers	470	470	
+radio	00025ba8	000268f4	numbers	330	330	
+radio	00025cf2	00026a3e	numbers	74	74	
+radio	00025d3c	00026a88	numbers	68	68	
+radio	00025d80	00026acc	numbers	664	664	
+radio	00026018	00026d64	numbers	350	350	
+radio	00026176	00026ec2	numbers	524	524	
+radio	00026382	000270ce	numbers	2388	2388	
+radio	00026cd6	00027a22	numbers	1466	1466	
+radio	00027290	00027fdc	numbers	62	62	
+radio	000272ce	0002801a	numbers	28	28	
+radio	000272ea	00028036	numbers	542	542	
+radio	00027508	00028254	numbers	88	88	
+radio	00027560	000282ac	numbers	270	270	
+radio	0002766e	000283ba	numbers	1222	1222	
+radio	00027b34	00028880	numbers	594	594	
+radio	00027d86	00028ad2	numbers	152	152	
+radio	00027e1e	00028b6a	numbers	10	10	
+radio	00027e28	00028b74	numbers	100	100	
+radio	00027e8c	00028bd8	numbers	360	360	
+radio	00027ff4	00028d40	numbers	66	66	
+radio	00028036	00028d82	numbers	140	140	
+radio	000280c2	00028e0e	same	108	108	
+radio	0002812e	00028e7a	numbers	76	76	
+radio	0002817a	00028ec6	same	18	18	
+radio	0002818c	00028ed8	numbers	90	90	
+radio	000281e6	00028f32	numbers	344	344	
+radio	0002833e	0002908a	numbers	84	84	
+radio	00028392	000290de	numbers	18	18	
+radio	000283a4	000290f0	same	156	156	
+radio	00028440	0002918c	numbers	302	302	
+radio	0002856e	000292ba	same	44	44	uint64_shift_left
+radio	0002859a	000292e6	same	44	44	uint64_shift_right
+radio	000285c6	00029312	numbers	920	920	uint64_div
+radio	0002895e	000296aa	same	182	182	memcpy
+radio	00028a24		only PC	4		
+radio	00028a38		only PC	4		
+radio	00028acc		only PC	4		
+radio	00028ae0		only PC	4		
+radio	00028b68		only PC	4		
+radio	00028b90		only PC	4		
+radio	00028cc0		only PC	4		
+radio	00028dac		only PC	4		
+radio	00028e44	00029b7c	same	20	20	
+radio	0002910e	00029e46	same	2	2	
+radio	00029158	00029e90	same	64	64	
+radio	20000090		only PC	2		vectors_unused
+radio	20000094		only PC	2		endless_loop
+radio	20000096		only PC	2		endless_loop
+radio	20000098		only PC	2		endless_loop
+radio	2000009a		only PC	2		endless_loop
+radio	2000009c		only PC	2		endless_loop
+radio	200000a0		only PC	2		endless_loop
+radio	200000a2		only PC	2		endless_loop
+radio	200000a4		only PC	2		endless_loop
+radio	200000a6		only PC	2		endless_loop
+radio	200000a8		only PC	2		endless_loop
+radio	200000aa		only PC	2		endless_loop
+radio	200000ac		only PC	2		endless_loop
+radio	200000ae		only PC	2		endless_loop
+radio	200000b0		only PC	2		endless_loop
+radio	200000b8		only PC	2		endless_loop
+radio	200000ba		only PC	2		endless_loop
+radio	200000bc		only PC	2		endless_loop
+radio	200000be		only PC	2		endless_loop
+radio	200000c4		only PC	2		endless_loop
+radio	200000c6	200000c6	same	372	372	clock_select
+radio	2000023a	2000023a	same	62	62	sleep_shut
+radio	20000278	20000278	same	72	72	restart
+radio	200002c0	200002c0	same	14	14	delay_us
+radio	200002ce	200002ce	same	40	40	delay_ms
+radio	200002f6	200002f6	same	22	22	slow_clock_interrupt
+radio	2000030c	2000030c	same	48	48	timer0_interrupt
+radio	2000033c	00001340	same	34	34	byte_sum
+radio	2000035e		only PC	846		port1_interrupt
+radio	200006ac	2000060c	changed 57%	598	352	port0_interrupt
+radio	20000902		only PC	602		port2_interrupt
+radio	20000b5c	2000076c	changed 98%	258	254	port3_interrupt
+radio	20000c90	20000b9e	same	238	238	phone_app_task
+radio	20000d7e		only PC	10		task_loop
+radio	20000d8a	20000d0e	changed 91%	142	174	main
+radio	20000e18	20000dbc	same	18	18	flash_command_start
+radio	20000e2a	20000dce	same	14	14	flash_command_end
+radio	20000e38	20000ddc	same	14	14	flash_byte_in
+radio	20000e46	20000dea	same	14	14	flash_byte_out
+radio	20000e54	20000df8	same	72	72	flash_address_send
+radio	20000e9c	20000e40	same	56	56	flash_wait
+radio	20000ed4	20000e78	same	874	874	flash_operation
+radio	2000123e	200011e2	same	32	32	lib_copy_bytes
+radio	2000125e	20001202	same	24	24	lib_copy_bytes_2
+radio	20001276	2000121a	same	18	18	lib_set_bytes
+radio	20001288	2000122c	same	20	20	lib_text_length
+radio	2000129c	20001240	same	50	50	lib_copy_to_new_block
+radio	200012ce	20001272	same	46	46	lib_bytes_equal
+radio	200012fc	200012a0	same	28	28	lib_copy_reversed
+radio	20001318	200012bc	same	34	34	lib_bytes_all_same
+radio	2000133a	200012de	numbers	330	330	lib_timers_step
+radio	20001484	20001428	numbers	518	518	lib_task_system_loop
+radio	2000168a	2000162e	numbers	50	50	lib_clock_read_hardware
+radio	200016bc	20001660	same	24	24	clock_count_read_ram
+radio	200016d6	2000167a	numbers	296	296	
+radio	200017fe	200017a2	numbers	224	224	
+radio	200018de	20001882	numbers	202	202	
+radio	200019a8	2000194c	same	166	166	
+radio	20001a4e	200019f2	same	618	618	
+radio	20001cb8	20001c5c	numbers	80	80	
+radio	20001d08	20001cac	numbers	480	480	
+radio	20001ee8	20001e8c	numbers	272	272	
+radio	20001ff8	20001f9c	same	74	74	radio_interrupt_a
+radio	20002042	20001fe6	numbers	62	62	
+radio	20002080	20002024	numbers	162	162	
+radio	20002122	200020c6	numbers	292	292	
+radio	20002246	200021ea	numbers	472	472	
+radio	2000241e	200023c2	numbers	498	498	
+radio	20002610	200025b4	same	74	74	radio_interrupt_b
+radio	2000265a	200025fe	numbers	110	110	
+radio	200026c8	2000266c	numbers	182	182	
+radio	2000277e	20002722	numbers	154	154	
+radio	20002818	200027bc	numbers	48	48	lib_radio_calibrate_wait
+radio	20002848	200027ec	numbers	210	210	lib_heap_alloc
+radio	2000291a	200028be	numbers	232	232	lib_heap_release
+radio	20002a02	200029a6	numbers	84	84	
+radio	20002a56	200029fa	numbers	66	66	
+radio	20002a98	20002a3c	numbers	66	66	
+radio		00001000	only PS5		4	
+radio		00001a02	only PS5		416	
+radio		00001c90	only PS5		128	
+radio		0000415e	only PS5		40	
+radio		00004900	only PS5		42	
+radio		000049fa	only PS5		42	
+radio		00004a4e	only PS5		30	
+radio		00004a6c	only PS5		6	
+radio		00004a72	only PS5		76	
+radio		00004abe	only PS5		24	
+radio		00004ad6	only PS5		22	
+radio		00004aec	only PS5		98	
+radio		00004b4e	only PS5		82	
+radio		00004ba0	only PS5		102	
+radio		00004c06	only PS5		336	
+radio		00004d56	only PS5		460	
+radio		00004f22	only PS5		32	
+radio		00004f42	only PS5		68	
+radio		00004f86	only PS5		96	
+radio		00004fe6	only PS5		70	
+radio		0000502c	only PS5		44	
+radio		00005058	only PS5		100	
+radio		000050bc	only PS5		260	
+radio		000051c0	only PS5		196	
+radio		00005284	only PS5		98	
+radio		000052e6	only PS5		50	
+radio		00005318	only PS5		78	
+radio		00005366	only PS5		50	
+radio		00005398	only PS5		472	
+radio		00005570	only PS5		52	
+radio		000055a4	only PS5		990	
+radio		00005982	only PS5		694	
+radio		00005c38	only PS5		50	
+radio		00006a7e	only PS5		4	
+radio		00006aae	only PS5		6	
+radio		00006c16	only PS5		114	
+radio		00007248	only PS5		8	
+radio		00007250	only PS5		84	
+radio		000072ec	only PS5		52	
+radio		00007320	only PS5		356	
+radio		00007484	only PS5		230	
+radio		0000756a	only PS5		124	
+radio		000075e6	only PS5		234	
+radio		000076d0	only PS5		32	
+radio		0000d5e2	only PS5		4	
+radio		0000d666	only PS5		4	
+radio		00015c24	only PS5		8	
+radio		00015f1c	only PS5		16	
+radio		0001628e	only PS5		16	
+radio		000167e4	only PS5		16	
+radio		000173b2	only PS5		18	
+radio		0001b2aa	only PS5		4	
+radio		0001b2ae	only PS5		4	
+radio		0001b2b2	only PS5		4	
+radio		0001b2b6	only PS5		4	
+radio		0001b2ba	only PS5		4	
+radio		0001b2be	only PS5		4	
+radio		0001b2c2	only PS5		4	
+radio		0001b2c6	only PS5		4	
+radio		0001b2e6	only PS5		4	
+radio		0001b906	only PS5		4	
+radio		0001b90a	only PS5		4	
+radio		0001b90e	only PS5		4	
+radio		0001b912	only PS5		4	
+radio		0001b916	only PS5		4	
+radio		0001b91a	only PS5		4	
+radio		0001b91e	only PS5		4	
+radio		0001b922	only PS5		4	
+radio		0001b926	only PS5		4	
+radio		0001b92a	only PS5		4	
+radio		0001b92e	only PS5		4	
+radio		0001b932	only PS5		4	
+radio		0001b936	only PS5		4	
+radio		0001b93a	only PS5		4	
+radio		0001b93e	only PS5		4	
+radio		0001b942	only PS5		4	
+radio		00020778	only PS5		4	
+radio		0002544e	only PS5		6	
+radio		00025454	only PS5		6	
+radio		0002545a	only PS5		6	
+radio		00029770	only PS5		4	
+radio		00029804	only PS5		4	
+radio		00029818	only PS5		4	
+radio		000298a0	only PS5		4	
+radio		000298c8	only PS5		4	
+radio		000299f8	only PS5		4	
+radio		00029ae4	only PS5		4	
+radio		20000090	only PS5		2	
+radio		20000094	only PS5		2	
+radio		20000096	only PS5		2	
+radio		20000098	only PS5		2	
+radio		2000009a	only PS5		2	
+radio		2000009c	only PS5		2	
+radio		200000a0	only PS5		2	
+radio		200000a2	only PS5		2	
+radio		200000a4	only PS5		2	
+radio		200000a6	only PS5		2	
+radio		200000a8	only PS5		2	
+radio		200000aa	only PS5		2	
+radio		200000ac	only PS5		2	
+radio		200000ae	only PS5		2	
+radio		200000b0	only PS5		2	
+radio		200000b8	only PS5		2	
+radio		200000ba	only PS5		2	
+radio		200000bc	only PS5		2	
+radio		200000be	only PS5		2	
+radio		200000c4	only PS5		2	
+radio		2000033c	only PS5		34	
+radio		2000035e	only PS5		330	
+radio		200004a8	only PS5		356	
+radio		2000086a	only PS5		404	
+radio		200009fe	only PS5		416	
+radio		20000c8c	only PS5		128	
+rim	00008000	00008000	same	4	4	startup
+rim	0000a004	0000a004	same	8	8	save_registers_a
+rim	0000a00c	0000a00c	same	14	14	save_registers_b
+rim	0000a01a	0000a01a	same	26	26	save_registers_c
+rim	0000a034	0000a034	same	12	12	save_registers_d
+rim	0000a040		only PC	36		restore_registers
+rim	0000a064	0000a064	same	106	106	memset
+rim	0000a10c	0000a10c	same	32	32	usb_in_data_stage
+rim	0000a12c	0000a12c	same	32	32	usb_out_data_stage
+rim	0000a14c	0000a14c	same	142	142	usb_standard_get_status
+rim	0000a1da	0000a1da	same	174	174	usb_data_in
+rim	0000a288	0000a288	same	44	44	usb_standard_set_configuration
+rim	0000a2b4	0000a2b4	same	72	72	usb_standard_set_interface
+rim	0000a2fc	0000a2fc	same	282	282	usb_standard_clear_feature
+rim	0000a416	0000a416	same	186	186	usb_standard_set_endpoint_feature
+rim	0000a4d0	0000a4d0	same	28	28	usb_standard_set_device_feature
+rim	0000a4ec	0000a4ec	same	24	24	usb_descriptor_part
+rim	0000a504	0000a504	same	50	50	usb_post0
+rim	0000a536	0000a536	same	752	752	usb_setup0
+rim	0000a826	0000a826	same	202	202	usb_out0
+rim	0000a8f0	0000a8f0	same	74	74	usb_set_device_address
+rim	0000a93a	0000a93a	same	90	90	usb_in0
+rim	0000a996		only PC	50		usb_init
+rim	0000a9c8	0000a9c8	same	952	952	usb_transfer_interrupt
+rim	0000ad80	0000ad80	same	36	36	usb_buffer_write
+rim	0000ada4	0000ada4	same	30	30	usb_buffer_read
+rim	0000adc2	0000adc2	same	16	16	usb_table_address_set
+rim	0000add2	0000add2	same	32	32	usb_endpoint_type_set
+rim	0000adf2	0000adf2	same	72	72	usb_endpoint_tx_status_set
+rim	0000ae3a	0000ae3a	same	86	86	usb_endpoint_rx_status_set
+rim	0000ae90	0000ae90	same	66	66	usb_endpoint_rx_valid
+rim	0000aed2	0000aed2	same	38	38	usb_endpoint_kind_clear
+rim	0000aef8	0000aef8	same	10	10	usb_status_out_clear
+rim	0000af02	0000af02	same	52	52	usb_rx_toggle_clear
+rim	0000af36	0000af36	same	48	48	usb_tx_toggle_clear
+rim	0000af66	0000af66	same	32	32	usb_tx_address_set
+rim	0000af86	0000af86	same	34	34	usb_rx_address_set
+rim	0000afa8	0000afa8	same	28	28	usb_tx_address_get
+rim	0000afc4	0000afc4	same	30	30	usb_rx_address_get
+rim	0000afe2	0000afe2	same	30	30	usb_tx_count_set
+rim	0000b000	0000b000	same	72	72	usb_rx_count_set
+rim	0000b048	0000b048	same	34	34	usb_rx_count_get
+rim	0000b06a	0000b06a	same	14	14	swap_bytes
+rim	0000b078	0000b078	same	32	32	usb_power_on_registers
+rim	0000b0c0	0000b0c0	same	34	34	usb_read_endpoint
+rim	0000b0e2	0000b0e2	same	12	12	usb_wake_interrupt
+rim	0000b0ee	0000b0ee	same	6	6	usb_interrupt
+rim	0000b0f4		only PC	24		usb_clock_setup
+rim	0000b10c	0000b10c	same	8	8	usb_state_suspended
+rim	0000b114	0000b114	same	18	18	usb_state_resumed
+rim	0000b126	0000b12a	changed 98%	72	68	usb_interrupts_setup
+rim	0000b16e	0000b16e	same	178	178	usb_pullup_switch
+rim	0000b220	0000b220	same	148	148	usb_received
+rim	0000b2b4		only PC	6		usb_endpoint1_sent
+rim	0000b2ba		only PC	6		usb_endpoint2_sent
+rim	0000b2ee	0000b2ee	same	456	456	usb_interrupt_handler
+rim	0000b4b6	0000b4b6	same	14	14	usb_state_configured
+rim	0000b4c4	0000b4c4	same	8	8	usb_state_addressed
+rim	0000b4ce	0000b4ce	same	16	16	usb_interface_check
+rim	0000b4de	0000b4de	same	174	174	usb_class_data_setup
+rim	0000b58c	0000b58c	same	72	72	usb_class_request
+rim	0000b5d4		only PC	4		usb_empty_callback
+rim	0000b5d8	0000b5d8	same	22	22	usb_idle_get
+rim	0000b5ee	0000b5ee	same	22	22	usb_protocol_get
+rim	0000b604	0000b604	same	92	92	usb_device_init
+rim	0000b660	0000b660	numbers	488	488	usb_reset
+rim	0000b848	0000b848	same	16	16	usb_device_descriptor
+rim	0000b858	0000b858	same	20	20	usb_config_descriptor
+rim	0000b86c	0000b86c	same	40	40	usb_string_descriptor
+rim	0000b894	0000b894	same	40	40	usb_report_descriptor
+rim	0000b8bc	0000b8bc	same	40	40	usb_hid_descriptor
+rim	0000b8e4		only PC	4		usb_empty_callback_2
+rim	0000b8ee	0000b8ee	same	42	42	usb_registers_reset
+rim	0000b918	0000b918	same	186	186	usb_suspend
+rim	0000b9d2	0000b9d2	same	44	44	usb_resume_start
+rim	0000b9fe	0000b9fe	numbers	182	182	usb_resume_step
+rim	0000bab4		only PC	70		main
+rim	0000bafa	0000bafa	same	4	4	nmi_interrupt
+rim	0000bafe		only PC	2		endless_loop
+rim	0000bb00	0000bb00	same	8	8	radio_interrupt_a
+rim	0000bb08	0000bb08	same	8	8	radio_interrupt_b
+rim	0000bb10		only PC	32		byte_sum
+rim	0000bb30	0000bb34	changed 100%	326	322	dial_and_light_timers_setup
+rim	0000bc76	0000bc7a	changed 98%	280	272	lights_send
+rim	0000bd8e	0000bd8e	changed 99%	96	92	paddle_dma_setup
+rim	0000bdee	0000bdee	changed 99%	300	296	paddle_inputs_setup
+rim	0000bf5e	0000bf5a	same	260	260	dials_read
+rim	0000c062		only PC	114		light_encode
+rim	0000c0d4		only PC	170		buttons_and_outputs_setup
+rim	0000c17e		only PC	16		usb_report_build
+rim	0000c39e		only PC	32		input_task_start
+rim	0000c3be		only PC	52		lights_all_grey
+rim	0000c3f2	0000c3f0	changed 94%	48	50	lights_all_off
+rim	0000c422		only PC	144		pairing_light_step
+rim	0000c4b2	0000c4e2	same	234	234	clock_reset
+rim	0000c59c	0000c5cc	same	18	18	dial_timer_interrupt
+rim	0000c5ae	0000c5de	same	6	6	input_pass_count
+rim	0000c5b8		only PC	2		endless_loop
+rim	0000c5ba		only PC	2		endless_loop
+rim	0000c5bc		only PC	2		endless_loop
+rim	0000c5be		only PC	2		endless_loop
+rim	0000c5c0		only PC	2		endless_loop
+rim	0000c5c2		only PC	2		endless_loop
+rim	0000c5c4		only PC	2		endless_loop
+rim	0000c5c6		only PC	2		endless_loop
+rim	0000c5c8		only PC	2		endless_loop
+rim	0000c5ca		only PC	2		endless_loop
+rim	0000c5cc		only PC	2		endless_loop
+rim	0000c5ce		only PC	2		endless_loop
+rim	0000c5d0		only PC	2		endless_loop
+rim	0000c5d2		only PC	2		endless_loop
+rim	0000c5d4		only PC	2		endless_loop
+rim	0000c5d6		only PC	2		endless_loop
+rim	0000c5d8		only PC	2		endless_loop
+rim	0000c5da		only PC	2		endless_loop
+rim	0000c5dc		only PC	2		endless_loop
+rim	0000c5de		only PC	2		endless_loop
+rim	0000c5e0		only PC	2		endless_loop
+rim	0000c5e2		only PC	2		endless_loop
+rim	0000c5e4		only PC	2		endless_loop
+rim	0000c5e6		only PC	2		endless_loop
+rim	0000c5e8		only PC	2		endless_loop
+rim	0000c5ec		only PC	2		endless_loop
+rim	0000c5ee		only PC	2		endless_loop
+rim	0000c5f0		only PC	2		endless_loop
+rim	0000c5f2		only PC	2		endless_loop
+rim	0000c5f4		only PC	2		endless_loop
+rim	0000c5f6		only PC	2		endless_loop
+rim	0000c5f8		only PC	2		endless_loop
+rim	0000c5fa		only PC	2		endless_loop
+rim	0000c5fe		only PC	2		endless_loop
+rim	0000c600		only PC	2		endless_loop
+rim	0000c602		only PC	2		endless_loop
+rim	0000c604		only PC	2		endless_loop
+rim	0000c606		only PC	2		endless_loop
+rim	0000c608		only PC	2		endless_loop
+rim	0000c60a		only PC	2		endless_loop
+rim	0000c60c		only PC	2		endless_loop
+rim	0000c60e		only PC	2		endless_loop
+rim	0000c610		only PC	2		endless_loop
+rim	0000c612		only PC	2		endless_loop
+rim	0000c618		only PC	2		endless_loop
+rim	0000c61a		only PC	2		endless_loop
+rim	0000c61c		only PC	2		endless_loop
+rim	0000c61e		only PC	2		endless_loop
+rim	0000c624		only PC	2		endless_loop
+rim	0000c626		only PC	2		endless_loop
+rim	0000c628		only PC	2		endless_loop
+rim	0000c62a		only PC	2		endless_loop
+rim	0000c62c		only PC	2		endless_loop
+rim	0000c62e	0000c65e	numbers	138	138	reset_entry
+rim	0000c6b8	0000c6e8	same	64	64	ADC_DeInit
+rim	0000c6f8	0000c728	same	86	86	ADC_Init
+rim	0000c74e	0000c77e	same	16	16	ADC_Cmd
+rim	0000c75e	0000c78e	same	18	18	ADC_DMACmd
+rim	0000c770	0000c7a0	same	10	10	ADC_ResetCalibration
+rim	0000c77a	0000c7aa	same	8	8	ADC_GetResetCalibrationStatus
+rim	0000c782	0000c7b2	same	10	10	ADC_StartCalibration
+rim	0000c78c	0000c7bc	same	8	8	ADC_GetCalibrationStatus
+rim	0000c794	0000c7c4	same	24	24	ADC_SoftwareStartConvCmd
+rim	0000c7ac	0000c7dc	same	184	184	ADC_RegularChannelConfig
+rim	0000c864	0000c894	same	24	24	ADC_BufferCmd
+rim	0000c87c	0000c8ac	same	308	308	ADC_CalibrationValue
+rim	0000c9b0	0000c9e0	same	156	156	DMA_DeInit
+rim	0000ca4c	0000ca7c	same	56	56	DMA_Init
+rim	0000ca84	0000cab4	same	20	20	DMA_Cmd
+rim	0000ca98	0000cac8	same	106	106	EXTI_Init
+rim	0000cb02	0000cb32	same	10	10	EXTI_ClearITPendingBit
+rim	0000cb0c	0000cb3c	same	14	14	flash_lock_bit
+rim	0000cb1a	0000cb4a	same	30	30	FLASH_Unlock_Fast
+rim	0000cb38	0000cb68	same	10	10	FLASH_Lock_Fast
+rim	0000cb42	0000cb72	same	46	46	FLASH_ErasePage_Fast
+rim	0000cb70	0000cba0	same	100	100	FLASH_ProgramPage_Fast
+rim	0000cbd4		only PC	38		chip_id_read
+rim	0000cbfa	0000cc2a	same	192	192	GPIO_Init
+rim	0000ccba	0000ccea	same	14	14	GPIO_StructInit
+rim	0000ccc8		only PC	10		GPIO_ReadInputDataBit
+rim	0000ccd2	0000cd02	same	10	10	GPIO_WriteBit
+rim	0000ccdc		only PC	6		NVIC_PriorityGroupConfig
+rim	0000cce2	0000cd12	same	166	166	NVIC_Init
+rim	0000cd88		only PC	22		PWR_BackupAccessCmd
+rim	0000cd9e		only PC	26		RCC_USBCLKConfig
+rim	0000cdb8	0000cde8	same	18	18	RCC_ADCCLKConfig
+rim	0000cdca		only PC	40		RCC_LSEConfig
+rim	0000cdf2		only PC	20		RCC_LSICmd
+rim	0000ce06		only PC	12		RCC_RTCCLKConfig
+rim	0000ce12		only PC	32		RCC_RTCCLKCmd
+rim	0000ce32	0000ce62	same	30	30	RCC_AHBPeriphClockCmd
+rim	0000ce50	0000ce80	same	30	30	RCC_APB2PeriphClockCmd
+rim	0000ce6e	0000ce9e	same	30	30	RCC_APB1PeriphClockCmd
+rim	0000ce8c	0000cebc	same	30	30	RCC_APB2PeriphResetCmd
+rim	0000ceaa	0000ceda	same	30	30	RCC_APB1PeriphResetCmd
+rim	0000cec8	0000cef8	same	18	18	RTC_EnterConfigMode
+rim	0000ceda	0000cf0a	same	24	24	RTC_ExitConfigMode
+rim	0000cef2	0000cf22	same	54	54	RTC_GetCounter
+rim	0000cf28	0000cf5c	changed 96%	40	36	RTC_SetCounter
+rim	0000cf50	0000cf84	changed 97%	42	38	RTC_SetPrescaler
+rim	0000cf7a	0000cfaa	same	16	16	RTC_WaitForLastTask
+rim	0000cf8a	0000cfba	same	20	20	rtc_flag_clear
+rim	0000cf9e	0000cfce	same	10	10	RTC_ClearITPendingBit
+rim	0000cfa8	0000d00a	changed 98%	998	948	slow_clock_calibrate
+rim	0000d38e	0000d3be	same	106	106	timer_input1_setup
+rim	0000d3f8	0000d428	same	130	130	timer_input2_setup
+rim	0000d47a	0000d4aa	same	138	138	TIM_DeInit
+rim	0000d504	0000d534	same	106	106	TIM_TimeBaseInit
+rim	0000d56e	0000d59e	same	108	108	TIM_OC4Init
+rim	0000d5da	0000d60a	same	22	22	TIM_ICStructInit
+rim	0000d5f0	0000d620	same	22	22	TIM_TimeBaseStructInit
+rim	0000d606	0000d636	same	24	24	TIM_Cmd
+rim	0000d61e	0000d64e	same	22	22	TIM_CtrlPWMOutputs
+rim	0000d634	0000d664	same	18	18	timer_interrupt_bits
+rim	0000d646	0000d676	same	10	10	TIM_ITConfig
+rim	0000d650	0000d680	same	60	60	TIM_EncoderInterfaceConfig
+rim	0000d68c	0000d6bc	same	26	26	TIM_ARRPreloadConfig
+rim	0000d6a6	0000d6d6	same	22	22	TIM_OC4PreloadConfig
+rim	0000d6bc	0000d6ec	same	4	4	TIM_SetCounter
+rim	0000d6c0	0000d6f0	same	22	22	TIM_SetIC1Prescaler
+rim	0000d6d6	0000d706	same	26	26	TIM_SetIC2Prescaler
+rim	0000d6f0	0000d720	same	22	22	TIM_SetIC3Prescaler
+rim	0000d706	0000d736	same	26	26	TIM_SetIC4Prescaler
+rim	0000d720	0000d750	same	360	360	TIM_ICInit
+rim	0000d888	0000d8b8	same	4	4	TIM_GetCounter
+rim	0000d88c	0000d8bc	same	12	12	TIM_ClearITPendingBit
+rim	0000d898		only PC	50		example_key_poll
+rim	0000d8ca	0000d8fa	same	122	122	example_led_blink
+rim	0000d944	0000d974	same	80	80	example_led_write
+rim	0000d994	0000d9c4	same	70	70	example_led_set
+rim	0000d9da	0000da0a	same	42	42	example_led_flash
+rim	0000da04		only PC	30		example_led_command
+rim	0000da1e	0000da4e	same	18	18	example_led_mode_a
+rim	0000da30	0000da60	same	12	12	example_led_mode_b
+rim	0000da3c	0000da6c	same	6	6	example_led_mode_c
+rim	0000da46		only PC	280		example_led_update
+rim	0000db5e	0000db8e	same	42	42	temperature_average
+rim	0000db88	0000dbb8	same	14	14	slow_clock_calibrate_run
+rim	0000db96	0000dbc6	same	24	24	radio_store_read
+rim	0000dbae	0000dbde	same	4	4	radio_store_write_entry
+rim	0000dbb2	0000dbe2	same	42	42	radio_store_write
+rim	0000dbdc		only PC	138		radio_support_task
+rim	0000dc66	0000dca0	changed 98%	250	240	radio_library_setup
+rim	0000dd60		only PC	40		radio_support_start
+rim	0000dd88		only PC	94		slow_clock_setup
+rim	0000dde6	0000de16	same	32	32	rtc_alarm_interrupt
+rim	0000de06		only PC	38		delay_init
+rim	0000de2c	0000de5c	same	54	54	delay_us
+rim	0000de62	0000de92	same	54	54	delay_ms
+rim	0000de98		only PC	2		debug_port_setup_empty
+rim	0000de9a	0000deca	same	40	40	lib_message_free
+rim	0000dec2	0000def2	numbers	10	10	lib_message_list_init
+rim	0000decc	0000defc	numbers	134	134	lib_timed_callbacks_run
+rim	0000df52	0000df82	numbers	132	132	lib_timed_callbacks_task
+rim	0000dfd6	0000e006	numbers	82	82	lib_random_next
+rim	0000e028	0000e058	numbers	50	50	lib_clock_now
+rim	0000e05a	0000e08a	numbers	42	42	lib_event_set
+rim	0000e084	0000e0b4	numbers	46	46	lib_event_clear
+rim	0000e0b2	0000e0f2	changed 97%	262	246	lib_timer_start
+rim	0000e1b8	0000e1e8	numbers	82	82	lib_timer_stop
+rim	0000e20a	0000e23a	numbers	30	30	lib_clock_init
+rim	0000e228	0000e258	numbers	22	22	lib_state_function_set
+rim	0000e23e	0000e26e	numbers	286	286	lib_task_system_init
+rim	0000e35c	0000e38c	numbers	60	60	lib_task_register
+rim	0000e398	0000e3c8	numbers	330	330	lib_library_init
+rim	0000e4e2	0000e512	numbers	116	116	lib_clock_convert
+rim	0000e556	0000e586	same	36	36	lib_random_byte_range
+rim	0000e57a	0000e5aa	same	36	36	lib_random_word_range
+rim	0000e59e	0000e5ce	numbers	98	98	lib_temperature_check
+rim	0000e600	0000e630	numbers	138	138	lib_library_clock_init
+rim	0000e68a	0000e6ba	numbers	180	180	lib_saved_items_init
+rim	0000e73e	0000e76e	numbers	612	612	lib_saved_item_read
+rim	0000e9a2	0000e9d2	numbers	86	86	lib_saved_items_release
+rim	0000e9f8	0000ea28	numbers	684	684	lib_saved_item_write
+rim	0000eca4	0000ecd4	numbers	362	362	lib_next_wake_time
+rim	0000ee0e	0000ee3e	same	80	80	lib_channel_count
+rim	0000ee5e	0000ee8e	numbers	346	346	lib_test_receive
+rim	0000efb8	0000efe8	numbers	150	150	lib_radio_base_setup
+rim	0000f04e	0000f07e	same	100	100	lib_power_level
+rim	0000f0b2	0000f0e2	numbers	306	306	lib_radio_transmit_setup
+rim	0000f1e4	0000f214	numbers	246	246	lib_radio_receive_setup
+rim	0000f2da	0000f30a	numbers	52	52	lib_state_change
+rim	0000f30e	0000f33e	numbers	160	160	lib_state_step
+rim	0000f3ae	0000f3de	numbers	138	138	lib_radio_stop
+rim	0000f438	0000f468	same	216	216	lib_access_address_make
+rim	0000f510	0000f540	numbers	198	198	lib_radio_calibrate
+rim	0000f5d6	0000f606	numbers	94	94	lib_radio_memory_setup
+rim	0000f634	0000f664	numbers	64	64	lib_radio_timing_setup
+rim	0000f674	0000f6a4	numbers	312	312	lib_channel_set
+rim	0000f7ac	0000f7dc	numbers	32	32	lib_radio_shut
+rim	0000f7cc	0000f7fc	numbers	398	398	lib_link_simple_step
+rim	0000f95a	0000f98a	numbers	264	264	lib_link_config
+rim	0000fa62	0000fa92	numbers	660	660	lib_link_send_start
+rim	0000fcf6	0000fd4e	changed 95%	500	460	lib_link_receive_start
+rim	0000feea	0000ff1a	numbers	1224	1224	lib_link_auto_step
+rim	000103b2	000103e2	numbers	140	140	lib_link_end
+rim	0001043e	0001046e	numbers	132	132	lib_link_pair_end
+rim	000104c2	000104f2	numbers	332	332	lib_link_pair_send
+rim	0001060e	0001063e	numbers	248	248	lib_link_pair_task
+rim	00010706	00010736	numbers	910	910	lib_link_pair_start_host
+rim	00010a94	00010ac4	numbers	888	888	lib_link_pair_start_device
+rim	00010e0c	00010e3c	numbers	76	76	lib_link_role_init
+rim	00010e58	00010e88	numbers	52	52	lib_radio_analog_reset
+rim	00010e8c	00010ebc	numbers	374	374	lib_radio_analog_setup
+rim	00011002	00011032	numbers	128	128	lib_radio_calibrate_a
+rim	00011082	000110b2	numbers	58	58	lib_radio_calibrate_b
+rim	000110bc	000110ec	numbers	3360	3360	lib_radio_calibrate_channels
+rim	00011ddc	00011e0c	numbers	20	20	lib_radio_calibrate_end
+rim	00011df0	00011e20	numbers	40	40	lib_heap_free_size
+rim	00011e18	00011e48	numbers	118	118	lib_heap_init
+rim	00011e8e	00011ebe	numbers	356	356	lib_test_transmit
+rim	00011ff2	00012022	same	914	914	uint64_div
+rim	00012384	000123b4	same	36	36	memcmp
+rim	000123a8	000123d8	same	178	178	memcpy
+rim	000124b8	000124e8	same	8	8	
+rim	000125bc	000125ec	same	1	1	
+rim	000127fe	0001282e	same	2	2	
+rim	00012b48	00012b78	same	64	64	
+rim	00012c48		only PC	10		radio_library_loop
+rim	00012c52	00012c82	same	40	40	radio_received_entry
+rim	00012c5c	00012c8c	numbers	432	432	radio_received
+rim	00012e2a	00012e5a	same	368	368	radio_task
+rim	00012f9a	00012fce	changed 92%	144	144	radio_link_setup
+rim	0001302a		only PC	32		lights_send_if_changed
+rim	0001304a		only PC	4		buttons_read
+rim	0001304e	00013082	same	10	10	buttons_read_entry
+rim	0001331e	00013352	numbers	334	334	paddles_and_dials_read
+rim	0001346c	000134a0	same	6	6	dial_position_1
+rim	00013472	000134a6	same	4	4	dial_position_2
+rim	00013476	000134aa	same	4	4	dial_position_3
+rim	0001347a	000134ae	same	4	4	dial_position_4
+rim	0001347e	000134b2	same	4	4	dial_position_5
+rim	00013482	000134b6	same	4	4	dial_position_6
+rim	00013486	000134ba	same	4	4	dial_position_7
+rim	0001348a	000134be	same	48	48	dial_position_8
+rim	000134d2	00013506	same	104	104	update_request_check
+rim	0001353c		only PC	84		input_task
+rim	000135aa	000135dc	numbers	116	116	lib_message_receive
+rim	0001361e	00013650	numbers	32	32	lib_timer_find
+rim	0001363e	00013670	numbers	182	182	lib_sleep_check
+rim	000136f4	00013726	same	28	28	lib_copy_bytes
+rim	00013728	0001375a	same	18	18	lib_set_bytes
+rim	0001374e	00013780	same	50	50	lib_copy_to_new_block
+rim	00013780	000137b2	same	42	42	lib_bytes_equal
+rim	000137c4	000137f6	same	34	34	lib_bytes_all_same
+rim	000137e6	00013818	numbers	234	234	lib_timers_step
+rim	000138d0	00013902	numbers	470	470	lib_task_system_loop
+rim	00013aa6	00013ad8	numbers	50	50	lib_clock_read_hardware
+rim	00013ad8	00013b0a	same	2	2	lib_sleep_hook_empty
+rim	00013ada	00013b0c	numbers	226	226	lib_radio_interrupt_step
+rim	00013bbc	00013bee	numbers	56	56	lib_radio_wait_finish
+rim	00013bf4	00013c26	numbers	132	132	lib_radio_receive_result
+rim	00013c78	00013caa	numbers	256	256	lib_radio_start
+rim	00013d78	00013daa	numbers	482	482	lib_radio_noise_read
+rim	00013f5a	00013f8c	numbers	492	492	lib_radio_timer_interrupt
+rim	00014146	00014178	numbers	128	128	lib_channel_hop
+rim	000141c6	000141f8	numbers	114	114	lib_channel_hop_wait
+rim	00014238	0001426a	numbers	118	118	lib_channel_hop_step
+rim	000142ae	000142e0	numbers	48	48	lib_radio_calibrate_wait
+rim	000142de	00014310	numbers	200	200	lib_heap_alloc
+rim	000143a6	000143d8	numbers	210	210	lib_heap_release
+rim		0000a040	only PS5		4	
+rim		0000a044	only PS5		32	
+rim		0000b2b4	only PS5		6	
+rim		0000b2ba	only PS5		6	
+rim		0000b5d4	only PS5		4	
+rim		0000b8e4	only PS5		4	
+rim		0000bafe	only PS5		2	
+rim		0000bd8a	only PS5		4	
+rim		0000c05e	only PS5		170	
+rim		0000c10c	only PS5		36	
+rim		0000c5e8	only PS5		2	
+rim		0000c5ea	only PS5		2	
+rim		0000c5ec	only PS5		2	
+rim		0000c5ee	only PS5		2	
+rim		0000c5f0	only PS5		2	
+rim		0000c5f2	only PS5		2	
+rim		0000c5f4	only PS5		2	
+rim		0000c5f6	only PS5		2	
+rim		0000c5f8	only PS5		2	
+rim		0000c5fa	only PS5		2	
+rim		0000c5fc	only PS5		2	
+rim		0000c5fe	only PS5		2	
+rim		0000c600	only PS5		2	
+rim		0000c602	only PS5		2	
+rim		0000c604	only PS5		2	
+rim		0000c606	only PS5		2	
+rim		0000c608	only PS5		2	
+rim		0000c60a	only PS5		2	
+rim		0000c60c	only PS5		2	
+rim		0000c60e	only PS5		2	
+rim		0000c610	only PS5		2	
+rim		0000c612	only PS5		2	
+rim		0000c614	only PS5		2	
+rim		0000c616	only PS5		2	
+rim		0000c618	only PS5		2	
+rim		0000c61c	only PS5		2	
+rim		0000c61e	only PS5		2	
+rim		0000c620	only PS5		2	
+rim		0000c622	only PS5		2	
+rim		0000c624	only PS5		2	
+rim		0000c626	only PS5		2	
+rim		0000c628	only PS5		2	
+rim		0000c62a	only PS5		2	
+rim		0000c62e	only PS5		2	
+rim		0000c630	only PS5		2	
+rim		0000c632	only PS5		2	
+rim		0000c634	only PS5		2	
+rim		0000c636	only PS5		2	
+rim		0000c638	only PS5		2	
+rim		0000c63a	only PS5		2	
+rim		0000c63c	only PS5		2	
+rim		0000c63e	only PS5		2	
+rim		0000c640	only PS5		2	
+rim		0000c642	only PS5		2	
+rim		0000c648	only PS5		2	
+rim		0000c64a	only PS5		2	
+rim		0000c64c	only PS5		2	
+rim		0000c64e	only PS5		2	
+rim		0000c654	only PS5		2	
+rim		0000c656	only PS5		2	
+rim		0000c658	only PS5		2	
+rim		0000c65a	only PS5		2	
+rim		0000c65c	only PS5		2	
+rim		0000cfd8	only PS5		50	
+rim		0000e0e2	only PS5		16	
+rim		0000fd26	only PS5		40	

@@ -1,0 +1,359 @@
+address	size	name	role	confidence	args	returns	callers	callees	registers
+00008000	4	startup	fills RAM, sets the clock, then main	read	0	no			
+0000a004	8	save_registers_a	compiler helper	library	0	no	cfa8		
+0000a00c	14	save_registers_b	compiler helper	library	0	no	a9c8,c17e,da46		
+0000a01a	26	save_registers_c	compiler helper	library	0	no	a1da,a826,d8ca,d994,12c52,1304a		
+0000a034	12	save_registers_d	compiler helper	library	0	no	a10c,a12c,a14c,a288,a2b4,a2fc,a416,a4d0,a504,a536,a93a,a996,aef8,b0c0,b0f4,b126,b16e,b220,b2ee,b4de,b604,b660,b848,b858,b86c,b894,b8bc,b918,b9d2,b9fe,bab4,bb30,bc76,bd8e,bdee,bf5e,c0d4,c39e,c3be,c3f2,c422,c6b8,c87c,cb38,cf28,cf50,cf9e,d47a,d646,d720,d898,d944,d9da,da04,db88,db96,dbae,dbdc,dc66,dd60,dd88,12c48,12e2a,12f9a,1302a,1353c		
+0000a040	36	restore_registers	compiler helper	library	0	no	cfa8		
+0000a064	106	memset	compiler library	library	3	no	b220,bc76,bd8e,bdee,134d2		
+0000a10c	32	usb_in_data_stage	USB library	library	0	yes	a536	a034	
+0000a12c	32	usb_out_data_stage	USB library	library	0	yes	a536	a034	
+0000a14c	142	usb_standard_get_status	USB library	library	1	yes	a536	a034	40005c00
+0000a1da	174	usb_data_in	USB library	library	0	no	a536,a93a	a01a,ad80,afa8,afe2	40005c00
+0000a288	44	usb_standard_set_configuration	USB library	library	0	yes	a536	a034	
+0000a2b4	72	usb_standard_set_interface	USB library	library	0	yes	a536	a034	
+0000a2fc	282	usb_standard_clear_feature	USB library	library	0	yes	a536	a034,adf2,af02,af36,b000	40005c00
+0000a416	186	usb_standard_set_endpoint_feature	USB library	library	0	yes	a536	a034	40005c00
+0000a4d0	28	usb_standard_set_device_feature	USB library	library	0	yes	a536	a034	
+0000a4ec	24	usb_descriptor_part	USB library	library	2	yes	b848,b858,b86c,b894,b8bc		
+0000a504	50	usb_post0	USB library	library	0	yes	a536,a826,a93a	a034,b000	
+0000a536	752	usb_setup0	USB library	library	0	no	a9c8	a034,a10c,a12c,a14c,a1da,a288,a2b4,a2fc,a416,a4d0,a504,b06a	40005c00,40006000
+0000a826	202	usb_out0	USB library	library	0	no	a9c8	a01a,a504,ada4,afc4,afe2	40005c00
+0000a8f0	74	usb_set_device_address	USB library	library	1	no	a93a,b660		40005c00
+0000a93a	90	usb_in0	USB library	library	0	no	a9c8	a034,a1da,a504,a8f0	
+0000a996	50	usb_init	USB library	library	0	no	bab4	a034,b604	
+0000a9c8	952	usb_transfer_interrupt	USB library	library	0	no	b2ee	a00c,a536,a826,a93a	40005c00
+0000ad80	36	usb_buffer_write	USB library	library	3	no	a1da		
+0000ada4	30	usb_buffer_read	USB library	library	3	no	a826,b0c0		
+0000adc2	16	usb_table_address_set	USB library	library	1	no	b660		40005c00
+0000add2	32	usb_endpoint_type_set	USB library	library	2	no	b660		40005c00
+0000adf2	72	usb_endpoint_tx_status_set	USB library	library	2	no	a2fc,b660		40005c00
+0000ae3a	86	usb_endpoint_rx_status_set	USB library	library	2	no	b660		40005c00
+0000ae90	66	usb_endpoint_rx_valid	USB library	library	1	no	b220,b660		40005c00
+0000aed2	38	usb_endpoint_kind_clear	USB library	library	1	no	aef8		40005c00
+0000aef8	10	usb_status_out_clear	USB library	library	0	no	b660	a034,aed2	
+0000af02	52	usb_rx_toggle_clear	USB library	library	1	no	a2fc		40005c00
+0000af36	48	usb_tx_toggle_clear	USB library	library	1	no	a2fc		40005c00
+0000af66	32	usb_tx_address_set	USB library	library	2	no	b660		40005c00
+0000af86	34	usb_rx_address_set	USB library	library	2	no	b660		40005c00
+0000afa8	28	usb_tx_address_get	USB library	library	1	yes	a1da		40005c00
+0000afc4	30	usb_rx_address_get	USB library	library	1	yes	a826,b0c0		40005c00
+0000afe2	30	usb_tx_count_set	USB library	library	2	no	a1da,a826,b660		40005c00
+0000b000	72	usb_rx_count_set	USB library	library	2	no	a2fc,a504,b660		40005c00
+0000b048	34	usb_rx_count_get	USB library	library	1	yes	b0c0		40005c00
+0000b06a	14	swap_bytes	USB library	library	1	yes	a536		
+0000b078	32	usb_power_on_registers	USB start values	library	0	yes	b604		40005c00
+0000b0c0	34	usb_read_endpoint	USB library	library	0	yes	b220	a034,ada4,afc4,b048	
+0000b0e2	12	usb_wake_interrupt	clears the wake line	read	0	no		cb02	
+0000b0ee	6	usb_interrupt	hands over to the USB handler	read	0	no		b2ee	
+0000b0f4	24	usb_clock_setup	USB clock from the PLL	read	0	no	bab4	a034,cd9e,ce6e	
+0000b10c	8	usb_state_suspended	notes the state	read	0	no	b918		
+0000b114	18	usb_state_resumed	configured or only attached	read	0	no	b9d2		
+0000b126	72	usb_interrupts_setup	wake line and priorities	read	0	no	bab4	a034,ca98,cb02,cce2	
+0000b16e	178	usb_pullup_switch	connects or disconnects PA11 and PA12	read	0	no	b604	a034,ce50	40005c00,40010800,40023800
+0000b220	148	usb_received	64 fe 01 writes the update mark and restarts into the loader	read	0	no		a034,a064,ae90,b0c0,cb1a,cb38,cb42,cb70,de62	e000e000
+0000b2b4	6	usb_endpoint1_sent	marks a free pipe	read	0	no			
+0000b2ba	6	usb_endpoint2_sent	marks a free pipe	read	0	no			
+0000b2ee	456	usb_interrupt_handler	reset, suspend, wake and transfers	read	0	no	b0ee	a034,a9c8,b660,b918,b9fe	40005c00
+0000b4b6	14	usb_state_configured	notes the state	read	0	no			
+0000b4c4	8	usb_state_addressed	notes the state	read	0	no			
+0000b4ce	16	usb_interface_check	USB callback	read	2	yes			
+0000b4de	174	usb_class_data_setup	report descriptor and class requests	read	1	yes		a034	
+0000b58c	72	usb_class_request	idle and protocol	read	0	yes			
+0000b5d4	4	usb_empty_callback	does nothing	read	0	yes			
+0000b5d8	22	usb_idle_get	USB callback	read	0	yes			
+0000b5ee	22	usb_protocol_get	USB callback	read	0	yes			
+0000b604	92	usb_device_init	disconnect 20 ms, connect	read	0	no	a996	a034,b078,b16e,b8ee,de62	40005c00
+0000b660	488	usb_reset	sets up the pipes	read	0	no	b2ee	a034,a8f0,adc2,add2,adf2,ae3a,ae90,aef8,af66,af86,afe2,b000	40005c00
+0000b848	16	usb_device_descriptor	USB callback	read	0	no		a034,a4ec	
+0000b858	20	usb_config_descriptor	USB callback	read	0	no		a034,a4ec	
+0000b86c	40	usb_string_descriptor	USB callback	read	0	yes		a034,a4ec	
+0000b894	40	usb_report_descriptor	USB callback	read	0	yes		a034,a4ec	
+0000b8bc	40	usb_hid_descriptor	USB callback	read	0	yes		a034,a4ec	
+0000b8e4	4	usb_empty_callback_2	does nothing	read	0	yes			
+0000b8ee	42	usb_registers_reset	USB registers to start values	read	0	yes	b604		40005c00
+0000b918	186	usb_suspend	USB to low power	read	0	no	b2ee	a034,b10c	40005c00
+0000b9d2	44	usb_resume_start	USB back from low power	read	0	no	b9fe	a034,b114	40005c00
+0000b9fe	182	usb_resume_step	resume steps	read	0	no	b2ee	a034,b9d2	40005c00
+0000bab4	70	main	start-up order, then the radio library loop	read	0	no		a034,a996,b0f4,b126,c0d4,c39e,cbd4,ccdc,dc66,dd60,de06,de98,10e0c,12c48,12f9a	
+0000bafa	4	nmi_interrupt	empty	read	0	no			
+0000bafe	2	endless_loop	endless loop	read	0	no			
+0000bb00	8	radio_interrupt_a	hands over to the radio library	read	0	no		13ada	
+0000bb08	8	radio_interrupt_b	hands over to the radio library	read	0	no		13f5a	
+0000bb10	32	byte_sum	check sum of a message	read	2	yes	1353c		
+0000bb30	326	dial_and_light_timers_setup	timers 3 and 4 as dial counters	read	0	no	c0d4	a034,cbfa,ccba,ce50,ce6e,d47a,d504,d5da,d5f0,d606,d650,d68c,d6bc,d720	40000400,40000800,40010800,40010c00
+0000bc76	280	lights_send	light data on PA3, timer 2 and DMA	read	0	no	c0d4,1302a	a034,a064,c9b0,ca4c,ca84,cbfa,ce32,ce6e,d504,d56e,d606,d61e,d646,d6a6	40000000,40010800,40020000
+0000bd8e	96	paddle_dma_setup	DMA for converter 1	read	0	no	bdee	a034,a064,c9b0,ca4c,ce32	
+0000bdee	300	paddle_inputs_setup	converter 1 channels 9 and 12, self-calibration	read	0	no	c0d4	a034,a064,bd8e,c6b8,c6f8,c74e,c75e,c770,c77a,c782,c78c,c794,c7ac,c864,c87c,ca84,cbfa,cdb8,ce50	40010c00,40011000,40012400,40020000
+0000bf5e	260	dials_read	dial steps from timers 3 and 4	read	0	no	1331e	a034,d888	40000400,40000800
+0000c062	114	light_encode	one light colour into pulse lengths	read	5	no	c0d4,c3be,c3f2,12c5c		
+0000c0d4	170	buttons_and_outputs_setup	button pins, lights, dials, paddles	read	0	no	bab4	a034,bb30,bc76,bdee,c062,cbfa,ccba,ce50	40010800,40010c00,40011000,40011400
+0000c17e	16	usb_report_build	20-byte report over the rim's own USB	read	0	no	1353c	a00c	
+0000c39e	32	input_task_start	starts the input task every 6 ticks	read	0	no	bab4	a034,e0b2,e35c	
+0000c3be	52	lights_all_grey	all lights to 0x96, 0x96, 0	read	0	no	c422,12c5c	a034,c062	
+0000c3f2	48	lights_all_off	all lights off	read	0	no	c422	a034,c062	
+0000c422	144	pairing_light_step	blinks while not connected	read	0	no	1353c	a034,c3be,c3f2	
+0000c4b2	234	clock_reset	chip library start code	library	0	no	c62e		40021000
+0000c59c	18	dial_timer_interrupt	clears the flag of timer 3	read	0	no		d88c	40000400
+0000c5ae	6	input_pass_count	number of input passes	read	0	yes	1302a,1304e,1331e		
+0000c5b8	2	endless_loop	endless loop	read	0	no			
+0000c5ba	2	endless_loop	endless loop	read	0	no			
+0000c5bc	2	endless_loop	endless loop	read	0	no			
+0000c5be	2	endless_loop	endless loop	read	0	no			
+0000c5c0	2	endless_loop	endless loop	read	0	no			
+0000c5c2	2	endless_loop	endless loop	read	0	no			
+0000c5c4	2	endless_loop	endless loop	read	0	no			
+0000c5c6	2	endless_loop	endless loop	read	0	no			
+0000c5c8	2	endless_loop	endless loop	read	0	no			
+0000c5ca	2	endless_loop	endless loop	read	0	no			
+0000c5cc	2	endless_loop	endless loop	read	0	no			
+0000c5ce	2	endless_loop	endless loop	read	0	no			
+0000c5d0	2	endless_loop	endless loop	read	0	no			
+0000c5d2	2	endless_loop	endless loop	read	0	no			
+0000c5d4	2	endless_loop	endless loop	read	0	no			
+0000c5d6	2	endless_loop	endless loop	read	0	no			
+0000c5d8	2	endless_loop	endless loop	read	0	no			
+0000c5da	2	endless_loop	endless loop	read	0	no			
+0000c5dc	2	endless_loop	endless loop	read	0	no			
+0000c5de	2	endless_loop	endless loop	read	0	no			
+0000c5e0	2	endless_loop	endless loop	read	0	no			
+0000c5e2	2	endless_loop	endless loop	read	0	no			
+0000c5e4	2	endless_loop	endless loop	read	0	no			
+0000c5e6	2	endless_loop	endless loop	read	0	no			
+0000c5e8	2	endless_loop	endless loop	read	0	no			
+0000c5ec	2	endless_loop	endless loop	read	0	no			
+0000c5ee	2	endless_loop	endless loop	read	0	no			
+0000c5f0	2	endless_loop	endless loop	read	0	no			
+0000c5f2	2	endless_loop	endless loop	read	0	no			
+0000c5f4	2	endless_loop	endless loop	read	0	no			
+0000c5f6	2	endless_loop	endless loop	read	0	no			
+0000c5f8	2	endless_loop	endless loop	read	0	no			
+0000c5fa	2	endless_loop	endless loop	read	0	no			
+0000c5fe	2	endless_loop	endless loop	read	0	no			
+0000c600	2	endless_loop	endless loop	read	0	no			
+0000c602	2	endless_loop	endless loop	read	0	no			
+0000c604	2	endless_loop	endless loop	read	0	no			
+0000c606	2	endless_loop	endless loop	read	0	no			
+0000c608	2	endless_loop	endless loop	read	0	no			
+0000c60a	2	endless_loop	endless loop	read	0	no			
+0000c60c	2	endless_loop	endless loop	read	0	no			
+0000c60e	2	endless_loop	endless loop	read	0	no			
+0000c610	2	endless_loop	endless loop	read	0	no			
+0000c612	2	endless_loop	endless loop	read	0	no			
+0000c618	2	endless_loop	endless loop	read	0	no			
+0000c61a	2	endless_loop	endless loop	read	0	no			
+0000c61c	2	endless_loop	endless loop	read	0	no			
+0000c61e	2	endless_loop	endless loop	read	0	no			
+0000c624	2	endless_loop	endless loop	read	0	no			
+0000c626	2	endless_loop	endless loop	read	0	no			
+0000c628	2	endless_loop	endless loop	read	0	no			
+0000c62a	2	endless_loop	endless loop	read	0	no			
+0000c62c	2	endless_loop	endless loop	read	0	no			
+0000c62e	138	reset_entry	fills RAM, sets the clock, then main	read	0	no		c4b2	
+0000c6b8	64	ADC_DeInit	chip library	library	0	no	bdee	a034,ce8c	40012400,40012800
+0000c6f8	86	ADC_Init	chip library	library	2	no	bdee		
+0000c74e	16	ADC_Cmd	chip library	library	2	no	bdee		
+0000c75e	18	ADC_DMACmd	chip library	library	2	no	bdee		
+0000c770	10	ADC_ResetCalibration	chip library	library	1	no	bdee		
+0000c77a	8	ADC_GetResetCalibrationStatus	chip library	library	1	yes	bdee,c87c		
+0000c782	10	ADC_StartCalibration	chip library	library	1	no	bdee		
+0000c78c	8	ADC_GetCalibrationStatus	chip library	library	1	yes	bdee,c87c		
+0000c794	24	ADC_SoftwareStartConvCmd	chip library	library	2	no	bdee		
+0000c7ac	184	ADC_RegularChannelConfig	chip library	library	4	no	bdee		
+0000c864	24	ADC_BufferCmd	chip library	library	2	no	bdee		
+0000c87c	308	ADC_CalibrationValue	ten calibrations, middle ones averaged	library	0	yes	bdee	a034,c77a,c78c	
+0000c9b0	156	DMA_DeInit	chip library	library	1	no	bc76,bd8e		40020000
+0000ca4c	56	DMA_Init	chip library	library	2	no	bc76,bd8e		
+0000ca84	20	DMA_Cmd	chip library	library	2	no	bc76,bdee		
+0000ca98	106	EXTI_Init	chip library	library	1	no	b126		40010400
+0000cb02	10	EXTI_ClearITPendingBit	chip library	library	1	no	b0e2,b126,dde6		40010400
+0000cb0c	14	flash_lock_bit	chip library	library	0	no	cb38		40022000
+0000cb1a	30	FLASH_Unlock_Fast	chip library	library	0	no	b220,dbb2,134d2		40022000
+0000cb38	10	FLASH_Lock_Fast	chip library	library	0	no	b220,dbb2,134d2	a034,cb0c	
+0000cb42	46	FLASH_ErasePage_Fast	chip library	library	1	no	b220,dbb2,134d2		40022000
+0000cb70	100	FLASH_ProgramPage_Fast	chip library	library	2	no	b220,dbb2,134d2		40022000
+0000cbd4	38	chip_id_read	six bytes of the chip number, used as the radio address	read	1	no	bab4		
+0000cbfa	192	GPIO_Init	chip library	library	2	no	bb30,bc76,bdee,c0d4		
+0000ccba	14	GPIO_StructInit	chip library	library	1	no	bb30,c0d4		
+0000ccc8	10	GPIO_ReadInputDataBit	chip library	library	2	yes	d898		
+0000ccd2	10	GPIO_WriteBit	chip library	library	3	no	d944		
+0000ccdc	6	NVIC_PriorityGroupConfig	chip library	library	1	no	bab4		
+0000cce2	166	NVIC_Init	chip library	library	1	no	b126		e000e400
+0000cd88	22	PWR_BackupAccessCmd	chip library	library	1	no	dd88		40007000
+0000cd9e	26	RCC_USBCLKConfig	chip library	library	1	no	b0f4		40021000
+0000cdb8	18	RCC_ADCCLKConfig	chip library	library	1	no	bdee		40021000
+0000cdca	40	RCC_LSEConfig	chip library	library	1	no	dd88		40021000
+0000cdf2	20	RCC_LSICmd	chip library	library	1	no	dd88		40021000
+0000ce06	12	RCC_RTCCLKConfig	chip library	library	1	no	dd88		
+0000ce12	32	RCC_RTCCLKCmd	chip library	library	1	no	dd88		
+0000ce32	30	RCC_AHBPeriphClockCmd	chip library	library	2	no	bc76,bd8e,dc66		40021000
+0000ce50	30	RCC_APB2PeriphClockCmd	chip library	library	2	no	b16e,bb30,bdee,c0d4		40021000
+0000ce6e	30	RCC_APB1PeriphClockCmd	chip library	library	2	no	b0f4,bb30,bc76,dd88		40021000
+0000ce8c	30	RCC_APB2PeriphResetCmd	chip library	library	2	no	c6b8,d47a		40021000
+0000ceaa	30	RCC_APB1PeriphResetCmd	chip library	library	2	no	d47a		40021000
+0000cec8	18	RTC_EnterConfigMode	chip library	library	0	no	cf28,cf50		40002800
+0000ceda	24	RTC_ExitConfigMode	chip library	library	0	no	cf28,cf50		40002800
+0000cef2	54	RTC_GetCounter	chip library	library	0	yes	cfa8		40002800
+0000cf28	40	RTC_SetCounter	chip library	library	0	no	dd88	a034,cec8,ceda	40002800
+0000cf50	42	RTC_SetPrescaler	chip library	library	0	no	dd88	a034,cec8,ceda	40002800
+0000cf7a	16	RTC_WaitForLastTask	chip library	library	0	no	dd88,dde6		40002800
+0000cf8a	20	rtc_flag_clear	chip library	library	1	no	cf9e		40002800
+0000cf9e	10	RTC_ClearITPendingBit	chip library	library	0	no	dde6	a034,cf8a	
+0000cfa8	998	slow_clock_calibrate	measures the slow clock against the crystal	library	0	no	db88	a004,a040,cef2	40022000
+0000d38e	106	timer_input1_setup	chip library	library	4	no	d720		40000000,40000400,40000800,40000c00,40012c00
+0000d3f8	130	timer_input2_setup	chip library	library	4	no	d720		40000000,40000400,40000800,40000c00,40012c00
+0000d47a	138	TIM_DeInit	chip library	library	0	no	bb30	a034,ce8c,ceaa	40000000,40000400,40000800,40000c00,40012c00
+0000d504	106	TIM_TimeBaseInit	chip library	library	2	no	bb30,bc76		40000000,40000400,40000800,40000c00,40012c00
+0000d56e	108	TIM_OC4Init	chip library	library	2	no	bc76		40012c00
+0000d5da	22	TIM_ICStructInit	chip library	library	1	no	bb30		
+0000d5f0	22	TIM_TimeBaseStructInit	chip library	library	1	no	bb30		
+0000d606	24	TIM_Cmd	chip library	library	2	no	bb30,bc76		
+0000d61e	22	TIM_CtrlPWMOutputs	chip library	library	2	no	bc76		
+0000d634	18	timer_interrupt_bits	chip library	library	3	no	d646		
+0000d646	10	TIM_ITConfig	chip library	library	0	no	bc76	a034,d634	
+0000d650	60	TIM_EncoderInterfaceConfig	chip library	library	4	no	bb30		
+0000d68c	26	TIM_ARRPreloadConfig	chip library	library	2	no	bb30		
+0000d6a6	22	TIM_OC4PreloadConfig	chip library	library	2	no	bc76		
+0000d6bc	4	TIM_SetCounter	chip library	library	2	no	bb30		
+0000d6c0	22	TIM_SetIC1Prescaler	chip library	library	2	no	d720		
+0000d6d6	26	TIM_SetIC2Prescaler	chip library	library	2	no	d720		
+0000d6f0	22	TIM_SetIC3Prescaler	chip library	library	2	no	d720		
+0000d706	26	TIM_SetIC4Prescaler	chip library	library	2	no	d720		
+0000d720	360	TIM_ICInit	chip library	library	0	no	bb30	a034,d38e,d3f8,d6c0,d6d6,d6f0,d706	40000000,40000400,40000800,40000c00,40012c00
+0000d888	4	TIM_GetCounter	chip library	library	1	yes	bf5e		
+0000d88c	12	TIM_ClearITPendingBit	chip library	library	2	no	c59c		
+0000d898	50	example_key_poll	maker's radio example	library	0	no	dbdc	a034,ccc8	40010c00
+0000d8ca	122	example_led_blink	maker's radio example	library	0	no	d9da	a01a,e028,e0b2	
+0000d944	80	example_led_write	maker's radio example	library	0	no	d994,da46	a034,ccd2	40010c00
+0000d994	70	example_led_set	maker's radio example	library	0	no	d9da,da3c	a01a,d944	
+0000d9da	42	example_led_flash	maker's radio example	library	0	no	da1e	a034,d8ca,d994	
+0000da04	30	example_led_command	maker's radio example	library	2	yes	da46	a034	
+0000da1e	18	example_led_mode_a	maker's radio example	library	1	yes		d9da	
+0000da30	12	example_led_mode_b	maker's radio example	library	1	yes			
+0000da3c	6	example_led_mode_c	maker's radio example	library	0	yes		d994	
+0000da46	280	example_led_update	maker's radio example	library	0	no	dbdc	a00c,d944,da04,e028,e0b2	
+0000db5e	42	temperature_average	average of 30 converter readings for the radio library	read	0	yes			
+0000db88	14	slow_clock_calibrate_run	calibration with level 3	library	0	no	dbdc,dd88	a034,cfa8	
+0000db96	24	radio_store_read	reads the library's saved data	library	0	yes		a034,136f4	
+0000dbae	4	radio_store_write_entry	entry of the same code	library	0	yes		a034	
+0000dbb2	42	radio_store_write	writes the library's saved data in flash	library	3	yes		cb1a,cb38,cb42,cb70,de2c	
+0000dbdc	138	radio_support_task	calibration every two minutes, maker's example	library	0	yes		a034,d898,da46,db88,de9a,e0b2,f510,135aa	
+0000dc66	250	radio_library_setup	checks the library version text, gives it memory	read	0	no	bab4	a034,ce32,e398,13728,13780	40022000,e000e000
+0000dd60	40	radio_support_start	starts the support task	library	0	no	bab4	a034,dd88,e0b2,e35c	
+0000dd88	94	slow_clock_setup	real-time clock from the internal slow clock	read	0	no	dd60	a034,cd88,cdca,cdf2,ce06,ce12,ce6e,cf28,cf50,cf7a,db88,e600	
+0000dde6	32	rtc_alarm_interrupt	wake-up time reached	read	0	no		cb02,cf7a,cf9e,13ad8	
+0000de06	38	delay_init	delay scale from the clock speed	read	0	no	bab4		
+0000de2c	54	delay_us	waits with the tick timer	library	0	no	dbb2		
+0000de62	54	delay_ms	waits with the tick timer	library	0	no	b220,b604		
+0000de98	2	debug_port_setup_empty	empty: the maker's debug port is left out	read	0	no	bab4		
+0000de9a	40	lib_message_free	task system; maker's closed library, role from what it touches	guess	1	yes	dbdc,df52,12e2a	143a6	
+0000dec2	10	lib_message_list_init	task system; maker's closed library, role from what it touches	guess	0	no	e23e		
+0000decc	134	lib_timed_callbacks_run	task system; maker's closed library, role from what it touches	guess	2	yes			
+0000df52	132	lib_timed_callbacks_task	task system; maker's closed library, role from what it touches	guess	2	yes		de9a,135aa	
+0000dfd6	82	lib_random_next	random numbers; maker's closed library, role from what it touches	guess	0	no	e556,e57a		
+0000e028	50	lib_clock_now	task system clock; maker's closed library, role from what it touches	guess	0	yes	d8ca,da46		
+0000e05a	42	lib_event_set	task system; maker's closed library, role from what it touches	guess	2	yes	f7cc,feea,104c2,10706,10a94,12c5c,12f9a,135aa,137e6		
+0000e084	46	lib_event_clear	task system; maker's closed library, role from what it touches	guess	2	yes	e1b8		
+0000e0b2	262	lib_timer_start	task system; maker's closed library, role from what it touches	guess	3	yes	c39e,d8ca,da46,dbdc,dd60,fcf6,1060e,12e2a,1353c	11ff2,1361e,142de	
+0000e1b8	82	lib_timer_stop	task system; maker's closed library, role from what it touches	guess	2	yes	103b2,1043e,135aa	e084,1361e	
+0000e20a	30	lib_clock_init	task system clock; maker's closed library, role from what it touches	guess	1	yes	e600		
+0000e228	22	lib_state_function_set	radio library; maker's closed library, role from what it touches	guess	2	no	f7ac,fa62,103b2,10e0c		
+0000e23e	286	lib_task_system_init	task system; maker's closed library, role from what it touches	guess	0	no	e398	dec2,e68a,11e18,13728,142de	
+0000e35c	60	lib_task_register	task system; maker's closed library, role from what it touches	guess	1	yes	c39e,dd60,10e0c,12f9a		
+0000e398	330	lib_library_init	radio library; maker's closed library, role from what it touches	guess	1	yes	dc66	e23e,136f4,13728,137c4	
+0000e4e2	116	lib_clock_convert	task system clock; maker's closed library, role from what it touches	guess	0	yes		11ff2	
+0000e556	36	lib_random_byte_range	random numbers; maker's closed library, role from what it touches	guess	2	yes	f438	dfd6	
+0000e57a	36	lib_random_word_range	random numbers; maker's closed library, role from what it touches	guess	2	yes	f438	dfd6	
+0000e59e	98	lib_temperature_check	asks for a new calibration after a temperature change; maker's closed library, role from what it touches	guess	0	no	f7cc,1060e,10706,10a94	f510	
+0000e600	138	lib_library_clock_init	task system clock; maker's closed library, role from what it touches	guess	1	yes	dd88	e20a	40024000
+0000e68a	180	lib_saved_items_init	saved items; maker's closed library, role from what it touches	guess	0	yes	e23e	13728,142de,143a6	
+0000e73e	612	lib_saved_item_read	saved items; maker's closed library, role from what it touches	guess	3	yes	10a94	136f4,142de,143a6	
+0000e9a2	86	lib_saved_items_release	saved items; maker's closed library, role from what it touches	guess	1	no	10a94	143a6	
+0000e9f8	684	lib_saved_item_write	saved items; maker's closed library, role from what it touches	guess	3	yes	10a94	136f4,142de	
+0000eca4	362	lib_next_wake_time	radio library; maker's closed library, role from what it touches	guess	1	yes	1363e	11ff2	
+0000ee0e	80	lib_channel_count	radio library; maker's closed library, role from what it touches	guess	1	yes	10706		
+0000ee5e	346	lib_test_receive	direct test mode; maker's closed library	guess	0	no	f30e	f1e4	
+0000efb8	150	lib_radio_base_setup	radio registers; maker's closed library	guess	0	no	f510,1363e		40001000
+0000f04e	100	lib_power_level	transmit power table; maker's closed library	guess	1	yes	10706,10a94		
+0000f0b2	306	lib_radio_transmit_setup	radio registers; maker's closed library, role from what it touches	guess	2	no	feea,10706,10a94,13c78		
+0000f1e4	246	lib_radio_receive_setup	radio registers; maker's closed library, role from what it touches	guess	3	no	ee5e,f7cc,fcf6,104c2,10a94,11e8e		
+0000f2da	52	lib_state_change	radio library; maker's closed library, role from what it touches	guess	0	no	f510,fa62,fcf6,feea,13d78		
+0000f30e	160	lib_state_step	radio library state; maker's closed library	guess	0	no	138d0	ee5e,fcf6,11e8e	
+0000f3ae	138	lib_radio_stop	radio registers; maker's closed library, role from what it touches	guess	0	no	f7ac,feea,103b2,10706,10a94,13d78		
+0000f438	216	lib_access_address_make	random radio address with the Bluetooth rules; maker's closed library, role from what it touches	guess	0	yes	10706	e556,e57a	
+0000f510	198	lib_radio_calibrate	radio registers; maker's closed library, role from what it touches	guess	0	no	dbdc,e59e,f5d6	efb8,f2da,f634,10e8c,11002,11082,110bc,11ddc	40024000
+0000f5d6	94	lib_radio_memory_setup	radio registers; maker's closed library, role from what it touches	guess	0	no	10e0c	f510	40024000,40025000
+0000f634	64	lib_radio_timing_setup	radio registers; maker's closed library, role from what it touches	guess	0	no	f510,1363e		
+0000f674	312	lib_channel_set	radio registers; maker's closed library, role from what it touches	guess	2	no	fa62,fcf6,14238		
+0000f7ac	32	lib_radio_shut	radio library, private 2.4 GHz mode; maker's closed library, role from what it touches	guess	0	yes	f7cc,feea,104c2	e228,f3ae	
+0000f7cc	398	lib_link_simple_step	radio library, private 2.4 GHz mode; maker's closed library, role from what it touches	guess	0	no		e05a,e59e,f1e4,f7ac,13bf4,13c78	
+0000f95a	264	lib_link_config	radio library, private 2.4 GHz mode; maker's closed library, role from what it touches	guess	1	yes	12c5c,12f9a,1331e	136f4,13728,142de,143a6	
+0000fa62	660	lib_link_send_start	radio library, private 2.4 GHz mode; maker's closed library, role from what it touches	guess	4	yes	104c2,10a94,12e2a	e228,f2da,f674,136f4,13c78,141c6	
+0000fcf6	500	lib_link_receive_start	radio library, private 2.4 GHz mode; maker's closed library, role from what it touches	guess	4	yes	f30e,feea,10706,12e2a	e0b2,f1e4,f2da,f674,136f4,142de	
+0000feea	1224	lib_link_auto_step	radio library, private 2.4 GHz mode with answers; maker's closed library, role from what it touches	guess	0	no		e05a,f0b2,f2da,f3ae,f7ac,fcf6,13bbc,13bf4,13c78	
+000103b2	140	lib_link_end	radio library, private 2.4 GHz mode; maker's closed library, role from what it touches	guess	0	yes	1043e,10706,10a94,12c5c,12e2a,1331e	e1b8,e228,f3ae,143a6	
+0001043e	132	lib_link_pair_end	radio library, pairing; maker's closed library, role from what it touches	guess	0	no	104c2,1060e	e1b8,103b2	
+000104c2	332	lib_link_pair_send	radio library, pairing; maker's closed library, role from what it touches	guess	0	no	1060e	e05a,f1e4,f7ac,fa62,1043e,13c78	
+0001060e	248	lib_link_pair_task	radio library, pairing; maker's closed library, role from what it touches	guess	2	yes		e0b2,e59e,1043e,104c2	
+00010706	910	lib_link_pair_start_host	radio library, pairing; maker's closed library, role from what it touches	guess	1	yes	12e2a	e05a,e59e,ee0e,f04e,f0b2,f3ae,f438,fcf6,103b2,136f4,13780,13bbc,13bf4,13d78	
+00010a94	888	lib_link_pair_start_device	radio library, pairing; maker's closed library, role from what it touches	guess	1	yes	12e2a	e05a,e59e,e73e,e9a2,e9f8,f04e,f0b2,f1e4,f3ae,fa62,103b2,136f4,13780,137c4,13bf4,13c78	
+00010e0c	76	lib_link_role_init	radio library; maker's closed library, role from what it touches	guess	0	yes	bab4	e228,e35c,f5d6,13728	
+00010e58	52	lib_radio_analog_reset	radio registers; maker's closed library, role from what it touches	guess	0	no	10e8c		
+00010e8c	374	lib_radio_analog_setup	radio registers; maker's closed library, role from what it touches	guess	0	no	f510	10e58	40000000
+00011002	128	lib_radio_calibrate_a	radio registers; maker's closed library, role from what it touches	guess	0	no	f510		
+00011082	58	lib_radio_calibrate_b	radio registers; maker's closed library, role from what it touches	guess	0	no	f510		
+000110bc	3360	lib_radio_calibrate_channels	radio registers, long table work; maker's closed library, role from what it touches	guess	0	no	f510	142ae	
+00011ddc	20	lib_radio_calibrate_end	radio registers; maker's closed library, role from what it touches	guess	0	no	f510		
+00011df0	40	lib_heap_free_size	memory; maker's closed library, role from what it touches	guess	0	yes	11e18		
+00011e18	118	lib_heap_init	memory; maker's closed library, role from what it touches	guess	0	no	e23e	11df0	
+00011e8e	356	lib_test_transmit	direct test mode; maker's closed library	guess	0	no	f30e	f1e4	
+00011ff2	914	uint64_div	compiler library	library	4	yes	e0b2,e4e2,eca4		
+00012384	36	memcmp	compiler library	library	3	yes	12c5c		
+000123a8	178	memcpy	compiler library	library	3	no	12c5c		
+000124b8	8			not read	0	no		125bc	
+000125bc	1			not read	0	no	124b8		
+000127fe	2			not read	0	no			
+00012b48	64			not read	0	no			
+00012c48	10	radio_library_loop	runs the task system for ever	read	0	no	bab4	a034,138d0	
+00012c52	40	radio_received_entry	counts failed answers, then the same code	read	1	no		a01a	
+00012c5c	432	radio_received	lights, power-off and pairing messages from the base	read	6	no		c062,c3be,e05a,f95a,103b2,12384,123a8,13728	
+00012e2a	368	radio_task	sends the 16-byte input message or the pairing message	read	0	yes		a034,de9a,e0b2,fa62,fcf6,103b2,10706,10a94,135aa,136f4	
+00012f9a	144	radio_link_setup	address from the chip number, channel = address mod 24	read	0	no	bab4	a034,e05a,e35c,f95a,13728	
+0001302a	32	lights_send_if_changed	sends the lights when something changed	read	0	no	1353c	a034,bc76,c5ae	
+0001304a	4	buttons_read	all button pins into two words	read	0	no	1353c	a01a	40010800,40010c00,40011000,40011400
+0001304e	10	buttons_read_entry	entry of the same code	read	0	no		c5ae	40010800,40010c00,40011000,40011400
+0001331e	334	paddles_and_dials_read	paddle averages, dial position 0	read	0	no		bf5e,c5ae,f95a,103b2,13728	
+0001346c	6	dial_position_1	entry of the same code	read	0	no			
+00013472	4	dial_position_2	entry of the same code	read	0	no			
+00013476	4	dial_position_3	entry of the same code	read	0	no			
+0001347a	4	dial_position_4	entry of the same code	read	0	no			
+0001347e	4	dial_position_5	entry of the same code	read	0	no			
+00013482	4	dial_position_6	entry of the same code	read	0	no			
+00013486	4	dial_position_7	entry of the same code	read	0	no			
+0001348a	48	dial_position_8	entry of the same code	read	0	no			
+000134d2	104	update_request_check	buttons that ask for the loader: writes the mark, restarts	read	0	no		a064,cb1a,cb38,cb42,cb70	e000e000
+0001353c	84	input_task	buttons, paddles, dials, lights and check sum, every 6 ticks	read	2	yes		a034,bb10,c17e,c422,e0b2,1302a,1304a	
+000135aa	116	lib_message_receive	task system; maker's closed library, role from what it touches	guess	1	yes	dbdc,df52,12e2a	e05a,e1b8	
+0001361e	32	lib_timer_find	task system; maker's closed library, role from what it touches	guess	2	yes	e0b2,e1b8		
+0001363e	182	lib_sleep_check	radio library; maker's closed library, role from what it touches	guess	0	no	138d0	eca4,efb8,f634	
+000136f4	28	lib_copy_bytes	memory; maker's closed library, role from what it touches	guess	3	no	db96,e398,e73e,e9f8,f95a,fa62,fcf6,10706,10a94,12e2a,1374e		
+00013728	18	lib_set_bytes	memory; maker's closed library, role from what it touches	guess	3	no	dc66,e23e,e398,e68a,f95a,10e0c,12c5c,12f9a,1331e,13d78		
+0001374e	50	lib_copy_to_new_block	memory; maker's closed library, role from what it touches	guess	2	yes		136f4,142de	
+00013780	42	lib_bytes_equal	memory; maker's closed library, role from what it touches	guess	3	yes	dc66,10706,10a94		
+000137c4	34	lib_bytes_all_same	memory; maker's closed library, role from what it touches	guess	3	yes	e398,10a94		
+000137e6	234	lib_timers_step	task system; maker's closed library, role from what it touches	guess	0	no	138d0	e05a,143a6	
+000138d0	470	lib_task_system_loop	task system: one round of all tasks; maker's closed library, role from what it touches	guess	0	no	12c48	f30e,1363e,137e6,13bbc,14238	
+00013aa6	50	lib_clock_read_hardware	task system clock; maker's closed library, role from what it touches	guess	0	yes			40024000
+00013ad8	2	lib_sleep_hook_empty	does nothing; maker's closed library, role from what it touches	guess	0	no	dde6		
+00013ada	226	lib_radio_interrupt_step	radio registers; maker's closed library, role from what it touches	guess	0	no	bb00		
+00013bbc	56	lib_radio_wait_finish	radio registers; maker's closed library, role from what it touches	guess	0	no	feea,10706,138d0		
+00013bf4	132	lib_radio_receive_result	radio registers; maker's closed library, role from what it touches	guess	4	yes	f7cc,feea,10706,10a94		
+00013c78	256	lib_radio_start	radio registers; maker's closed library, role from what it touches	guess	3	no	f7cc,fa62,feea,104c2,10a94	f0b2	
+00013d78	482	lib_radio_noise_read	radio registers; maker's closed library, role from what it touches	guess	2	no	10706	f2da,f3ae,13728	
+00013f5a	492	lib_radio_timer_interrupt	radio registers; maker's closed library, role from what it touches	guess	0	no	bb08		
+00014146	128	lib_channel_hop	radio library; maker's closed library, role from what it touches	guess	0	no	141c6,14238		
+000141c6	114	lib_channel_hop_wait	radio library; maker's closed library, role from what it touches	guess	0	yes	fa62	14146	
+00014238	118	lib_channel_hop_step	radio library; maker's closed library, role from what it touches	guess	0	no	138d0	f674,14146	
+000142ae	48	lib_radio_calibrate_wait	radio registers; maker's closed library, role from what it touches	guess	0	no	110bc		
+000142de	200	lib_heap_alloc	memory; maker's closed library, role from what it touches	guess	2	yes	e0b2,e23e,e68a,e73e,e9f8,f95a,fcf6,1374e		
+000143a6	210	lib_heap_release	memory; maker's closed library, role from what it touches	guess	1	no	de9a,e68a,e73e,e9a2,f95a,103b2,137e6		

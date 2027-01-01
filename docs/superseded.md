@@ -16,6 +16,12 @@ Evidence rows are never edited: a new row corrects the old one.
 | 2026-12-31 | Wi-Fi is on UART4 | Its port is unknown; the address given is the display's | EV-170; C-05 |
 | 2026-12-31 | The board with the BOOT pad is "RP2040-class", so files can be dragged onto it | Unknown chip, no such route | C-06 |
 | 2026-12-31 | Two of our tests agreeing on one interpreter proves equal behavior | Now also checked against another emulator | EV-201; C-03 |
+| 2026-12-31 | Wi-Fi's port is unknown | UART4 after all, on PC10 and PC11 | EV-254 |
+| 2026-12-31 | The radio only "likely" sends the 55-byte frames; its messages are 64 bytes | It builds and sends them. The 64-byte ones are accessory updates | EV-250, EV-255 |
+| 2026-12-31 | The motor's outputs are on timer 8 | Timer 1; the timer 8 code is an unused copy | EV-257 |
+| 2026-12-31 | The motor force loop runs every 2 ms | Every 0.9, 1.8 or 2.5 ms | EV-257 |
+| 2026-12-31 | The rim is linked by Bluetooth | By the chip maker's own 2.4 GHz mode; Bluetooth is for the phone app | EV-251, EV-252 |
+| 2026-12-31 | The image inside the base file may be a loader | An older pedals program | EV-265 |
 | 2026-12-31 | Settings format 1, 44 bytes | Format 2, 112 bytes | Decision 0007 |
 | 2026-12-31 | Holding POWER cuts all force after 0.3 s | Works as in stock, no cut | Owner's choice, v1 target |
 

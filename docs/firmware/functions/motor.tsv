@@ -1,0 +1,377 @@
+address	size	name	role	confidence	args	returns	callers	callees	registers
+080061a0	4	enter_main	calls the main routine	read	0	no	80071dc	8011194	
+080061b0	8	reset_handler	chip set-up, then copies start-up data and enters main	read	0	no		800c268	
+080061b8	2	fault_loop_nmi	endless loop	read	0	no			
+080061ba	2	fault_loop_hard	endless loop	read	0	no			
+080061bc	2	fault_loop_memory	endless loop	read	0	no			
+080061be	2	fault_loop_bus	endless loop	read	0	no			
+080061c0	2	fault_loop_usage	endless loop	read	0	no			
+080061c2	2	fault_loop_svc	endless loop	read	0	no			
+080061c4	2	fault_loop_debug	endless loop	read	0	no			
+080061c6	2	fault_loop_pendsv	endless loop	read	0	no			
+080061ca	2	unused_interrupt	endless loop for every interrupt not used	read	0	no			
+080061d4	108	current_loop_reset	clears the controller's sums and outputs for one motor	read	1	no	8007358,800ce10		
+08006240	260	current_loop_run	two proportional-integral steps with limits, second limit follows from the first (d and q current)	read	1	no		8006734,8006780	
+08006344	72	motor_measurements_reset	clears measured currents and limits flags for one motor	read	1	no	8007358,800ce10		
+0800638c	32	supply_high_flag	sets a status flag when the measured supply exceeds its limit	read	1	no	8009cd4		
+080063ac	56	supply_measure	turns the supply reading into volts units and sets the voltage circle limit	read	3	no			
+08006514	336	phase_offsets_average	averages three phase currents and learns an offset per position; no caller found	guess	2	no			
+08006668	102	sine_table_read	quarter-wave table lookup	read	1	yes	8009870		
+080066ce	102	cosine_table_read	quarter-wave table lookup	read	1	yes	8009870		
+08006734	76	isqrt32	integer square root	read	1	yes	8006240,80079ec		
+08006780	16	clamp	limits a value between two others	read	3	yes	8006240,80079ec		
+080067a4	18	abs32	absolute value	read	1	yes	8009cd4		
+080067c6	28	spin_wait	empty counting loop	read	2	no			
+080067e2	122	hdlc_escape	wraps bytes between 0x7e marks with 0x7d escapes; no caller found	read	2	yes		8006b14	
+0800685c	116	hdlc_unescape	undoes that escaping; no caller found	read	2	yes		8006b14	
+080068d8	38	pwm_values_reset	puts the three phase outputs at the middle	read	2	no	8007358,800ce10		
+080068fe	524	voltage_to_phase_duty_scaled	another version of the step from controller voltages to three duty values; no caller found	guess	4	no			
+08006b14	36	memcpy	compiler library	library	3	no	80067e2,800685c,8007fd0,800b884,800b894,800c928,800c99c,800ca0c,800ca78,80102b6,8010634,8010684,80107b0		
+08006b38	14	memset_core	compiler library	library	3	no	8006b46,8006b4a,800b93c		
+08006b46	4	memclr	compiler library	library	2	no	8007cf0,800820c,8008d1c,8009d1c,800b8a8,800cc00,800cd68,800fb7c,800feec,80102b6,8010eb4,8010fac	8006b38	
+08006b4a	18	memset	compiler library	library	3	yes		8006b38	
+08006b5c	322	double_add	compiler library	library	4	yes	8006c9e,8006ca4,800d220,800e380,800e928,800ea20,800eb50,800eed0,80112d4,80116e0	8006eca,8006ee8,8006f98	
+08006c9e	6	double_sub	compiler library	library	0	no	800d220,800e380,800e7b8,800ea20,800eb50,80112d4,80116e0	8006b5c	
+08006ca4	6	double_rsub	compiler library	library	2	no	800d118,800d220,800e380,800e7b8,800ea20,800eb50,80116e0	8006b5c	
+08006caa	228	double_mul	compiler library	library	4	no	800d220,800e380,800e7b8,800e928,800ea20,800eb50,800ef18,800ef38,80112d4,80116e0	8006f98	
+08006d8e	252	double_div	compiler library	library	4	yes	800d220,800eb50,800eea0,800eef8,80116e0		
+08006e6c	38	float_to_double	compiler library	library	1	yes	800a8ac,800ac7c,8010980,80112d4,80116e0		
+08006e92	74	double_to_float	compiler library	library	2	yes	800a8ac,800ac7c,8010980,80112d4,80116e0		
+08006eca	30	shift_left_64	compiler library	library	3	yes	8006b5c,8006f98		
+08006ee8	36	shift_right_signed_64	compiler library	library	3	yes	8006b5c		
+08006f1e	92	float_round_pack	compiler library	library	4	yes			
+08006f98	156	double_round_pack	compiler library	library	7	yes	8006b5c,8006caa,8007104,800718a,8007220	8006eca,8007200	
+08007034	46	double_scale	compiler library	library	3	yes	800d220		
+08007062	162	double_sqrt	compiler library	library	2	yes	800e0c8,8011890	8007200	
+08007104	134	double_remainder	compiler library	library	4	yes	800d118	8006f98	
+0800718a	34	int_to_double	compiler library	library	1	no	800d220,800e380,800eb50	8006f98	
+080071ac	48	copysign_like	compiler library	library	2	yes	800d220		
+080071dc	36	startup_data_copy	walks the table that fills RAM, then enters main	library	0	yes		80061a0,8007278	
+08007200	32	shift_right_64	compiler library	library	3	yes	8006f98,8007062,800723a		
+08007220	26	uint_to_double	compiler library	library	1	no	800e380	8006f98	
+0800723a	62	double_to_int	compiler library	library	2	yes	800e380,800e7b8,800eb50	8007200	
+08007278	86	startup_data_unpack	unpacks compressed start-up data	library	3	yes	80071dc		
+080072d0	124	current_interrupt	every current sample: main-chip messages, status, position, start-up alignment, controllers, PWM on timer 1	read	0	no		80073d0,80075c8,80075d6	40000800,40012c00,40020800,40020c00
+08007358	828	current_interrupt_second_motor	the same step for a second motor on timer 8, whose converter is never set up here	read	0	no		80061d4,8006344,80068d8,80073d0,80075c8,80075d6,8007984,80079ec,8007dfc,80081a0,800820c,8008500,8008580,80085a8,8008604,8008dc8,8009270,800927c,8009870,800ae14,800b448,800bf04,800c0bc,800c884,800feec,8011480,801162c	40000800,40012c00,40021800,40021c00
+080073d0	8	adc_flag_clear	chip library	library	2	no	80072d0,8007358		
+080073d8	90	adc_injected_channel	chip library	library	4	no	8007658		
+08007432	16	adc_injected_length	chip library	library	2	no	8007658		
+08007442	18	adc_interrupt_enable	chip library	library	3	no	8007658		
+08007454	132	adc_regular_channel	chip library	library	4	no	8010d14		
+080074d8	68	adc_reset	chip library	library	1	no	8007658	800b680	40020800,40020c00,40021800,40021c00
+0800752c	20	adc_enable	chip library	library	2	no	8007658,8010d14		
+08007540	20	adc_dma_enable	chip library	library	2	no	8010d14		
+08007554	20	adc_injected_external_trigger	chip library	library	2	no	8007658		
+08007568	20	adc_software_start	chip library	library	2	no	8010d14		
+0800757c	38	adc_temp_and_reference_enable	chip library	library	1	no	8007658		40001800,40020800
+080075ac	14	adc_calibration_busy	chip library	library	1	yes	8007658,8010d14		
+080075ba	14	adc_flag_get	chip library	library	2	yes	8007658,8010d14		
+080075c8	14	adc_injected_value	chip library	library	2	yes	80072d0,8007358		
+080075d6	28	adc_interrupt_status	chip library	library	2	yes	80072d0,8007358		
+080075f4	62	adc_init	chip library	library	2	no	8007658,8010d14		
+0800763c	18	adc_init_defaults	chip library	library	1	no	8007658		
+0800764e	10	adc_calibration_start	chip library	library	1	no	8007658,8010d14		
+08007658	268	current_adc_setup	sets up both converters for the phase currents, triggered by the PWM timer	read	0	no	800c2fc	80073d8,8007432,8007442,80074d8,800752c,8007554,800757c,80075ac,80075ba,80075f4,800763c,800764e,800a060,800a0c4	40020800,40020c00
+080077c0	196	effect_envelope	attack and fade scaling of an effect	read	3	yes	800b9f8,800ba98,800be7c,800bf18,800c888	8007888	
+08007888	22	scale_255	a*b/255	read	2	yes	80077c0		
+080078a4	70	telemetry_history_step	steps through a ring of six stored values	guess	1	no	80086d4,800ae70,800b158	800b8d4,800b8f4	
+080078e4	14	telemetry_history_index	reads the ring index	guess	0	yes	80086d4	800b8f4	
+08007928	10	telemetry_history_index_set	writes the ring index	guess	1	no	80086d4	800b928	
+08007984	86	angle_state_reset	clears angle state and loads the encoder calibration from flash if its mark is there	read	1	no	8007358,800ce10		
+080079ec	256	current_loop_run_ramped	current controllers with a limit on how fast the target may move	read	4	no	8007358	8006734,8006780	
+08007a30	120	touch_or_timer_block_setup	sets up the peripheral at 0x40002400 with two channels (not identified)	guess	0	no	8009314	8007aa8,8007acc,8007b7c,8007b9c,8007bc8	
+08007aa8	30	block2400_channel_enable	enables one channel of that peripheral	guess	2	no	8007a30		40002000,40002400
+08007acc	172	block2400_channel_init	sets up one channel of that peripheral	guess	2	no	8007a30		40002400
+08007b7c	26	block2400_channel_field	sets one field of that peripheral	guess	2	no	8007a30		40002000,40002400
+08007b9c	38	block2400_global	writes that peripheral's shared register	guess	4	no	8007a30		40002400
+08007bc8	24	block2400_defaults	fills its settings with defaults	guess	1	no	8007a30		
+08007be0	212	condition_deadband	is the metric inside an effect's dead band	read	3	yes	8010980		
+08007cc0	128	effect_constant	constant force from level and gain, with a boosted lower half	read	1	yes	8010980		
+08007cf0	62	effect_slot_create	takes a free effect slot, clears it and stores the answer for the main chip	read	1	no	801179c	8006b46,800928c	
+08007dfc	58	phase_current_scale	turns two raw samples into three phase currents	read	2	no	8007358		
+08007e38	54	dma_channel1_interrupt	light data sent: ends the transfer	read	0	no		8007fbc,8009266	40011800,40020000
+08007e7c	282	dma_reset	chip library	library	1	no	800cc00,8010d14,8010eb4,8010fac		40020000,40020400
+08007fa0	22	dma_enable	chip library	library	2	no	800c928,800c99c,800ca0c,800ca78,800cc00,801064e,8010684,8010d14,8010eb4,8010fac		
+08007fb6	6	dma_remaining	chip library	library	1	yes	800c928,800c99c,800ca0c		
+08007fbc	14	dma_flag_get	chip library	library	2	yes	8007e38		
+08007fca	4	dma_count_set	chip library	library	2	no	800c928,800c99c,800ca0c		
+08007fd0	22	reply_queue	stores a reply for the main chip	read	2	no	80094f4,8009538,8009584,80095ea,8009658	8006b14	
+08007ff0	6	exti_pending_clear	chip library	library	1	no	8008088,800b3ec		40010400
+08007ffc	2	empty_1	returns at once	read	0	no	800c388		
+08007ffe	2	empty_2	returns at once	read	0	no	800c2fc		
+08008004	58	dma_init	chip library	library	2	no	800cc00,8010d14,8010eb4,8010fac		
+08008088	40	power_monitor_setup	supply monitor interrupt on line 16	read	4	no	8011194	8007ff0,80080d0	
+080080b0	28	exti_flag_get	chip library	library	1	yes	800b3ec		40010400
+080080d0	108	exti_init	chip library	library	1	no	8008088		40010400
+080081a0	108	encoder_step	new position sample to total angle and turns, handles wrap-around	read	2	yes	8007358		
+0800820c	50	encoder_state_init	clears the position state and its scale	read	1	no	8007358,8008de4	8006b46	
+08008244	34	pins_block_enable	sets one bit in the register at 0x4000700c	read	0	no	800c2fc	800b698	40007000
+0800826c	80	param_effect_clear	clears four stored values of one numbered table entry	read	1	no	8008668,8008a7a,8008b88,8008d38,800bb80	800b90c	
+080082c0	12	param_effect_address	address of a table entry	read	1	yes	80086d4,80094f4,8009584		
+080082cc	34	param_effect_active	is a table entry playing	read	1	yes	8008a7a	800b8f4	
+08008414	8	motor_faults_reset	clears fault flags	read	1	no	800ce10		
+0800841c	212	motor_overload_check	sets fault flags when currents stay above their limits for long enough	read	1	no	8009cd4		
+080084f0	10	flash_flags_clear	chip library	library	1	no	8008500,80085a8		40022000
+08008500	62	flash_page_erase	chip library	library	1	no	8007358,800fb7c	80084f0,800861c	40022000
+08008544	54	flash_status	chip library	library	0	yes	800861c		40022000
+08008580	12	flash_lock	chip library	library	0	no	8007358		40022000
+08008590	18	flash_prefetch	chip library	library	1	no	800c1b0		40022000
+080085a8	68	flash_word_program	chip library	library	2	yes	8007358,800fb7c	80084f0,800861c	40022000
+080085f0	14	flash_wait_states	chip library	library	1	no	800c1b0		40022000
+08008604	12	flash_unlock	chip library	library	0	no	8007358,800fb7c		40022000
+0800861c	34	flash_wait	chip library	library	0	yes	8008500,80085a8	8008544	
+08008640	18	flash_option_80	chip library	library	1	no	800c1b0		40022000
+08008658	10	param_time_add	adds to the parameter table's own clock	read	1	no	8009d1c		
+08008668	64	param_effect_stop	stops and frees one table entry	read	1	no	8008a68,800bb80	800826c,8008bf2,800b8f4,800b928	
+080086d4	524	query_collect	collects values for the four kinds of answers	read	2	no	8009584,80095ea,8009658,8009d1c	80078a4,80078e4,8007928,80082c0,800b8d4,800b8f4	
+080088e0	20	param_effect_offset	reads one entry's data start	read	1	yes	8008b88,8008bf2	800b8f4	
+080088f4	20	param_effect_length	reads one entry's data length	read	1	yes	8008b88,8008bf2	800b8f4	
+08008908	54	param_read_block	copies a run of parameters out	read	3	no	8009538	800b8f4	
+080089c8	158	param_effects_step	runs all 16 table entries and keeps timing averages	read	0	no	8009d1c	80089e8,8008a7a,8009308,800b8d4,800b8f4,800b90c,800b928	
+080089e8	76	param_effects_begin	clears the pass totals	read	0	no	80089c8	8009308,800b8d4,800b90c,800b928	
+08008a68	18	param_effects_stop_all	stops all table entries	read	0	no	800feec	8008668	
+08008a7a	306	param_effect_run	runs one table entry	read	1	no	80089c8	800826c,80082cc,8009308,80098fc,8009986,800b82c,800b854,800b858,800b8d4,800b8f4,800b90c,800b928	
+08008a94	224	param_axis_update	speed and acceleration of the axis for the table effects	read	2	no	8009d1c	800b8d4,800b8f4,800b90c,800b928,800f11c	
+08008b88	92	param_effect_write	writes data into one entry's area	read	4	yes	80096bc	800826c,80088e0,80088f4,8008bf2,800b894,800b928	
+08008be4	14	param_effect_offset_set	stores a data start	read	1	no	8008bf2	800b928	
+08008bf2	244	param_effect_resize	moves the areas so an entry gets the asked length	read	2	yes	8008668,8008b88	80088e0,80088f4,8008be4,800b884,800b928,800b93c	
+08008ce6	54	param_write_block	copies a run of parameters in	read	3	no	80096bc	800b928	
+08008d1c	58	param_effects_init	clears the table and builds the index of effect kinds	read	0	no	8011194	8006b46,800b8a8	
+08008d38	86	param_effect_start	marks an entry as playing	read	1	no	800bb80	800826c,800b8f4,800b928	
+08008dc8	28	current_loop_sums_clear	clears controller sums	read	1	no	8007358		
+08008de4	78	encoders_init	settings for two position sensors	read	2	no	800ce10	800820c	
+08009098	274	pin_remap	chip library	library	2	no	8009314,800c1b0,80110b8		40010000
+080091b4	162	gpio_init	chip library	library	2	no	8009314,800cc00,80106d4,8010d14,8010df8,80110b8,8011368		
+08009256	16	gpio_init_defaults	chip library	library	1	no	8009314,8010d14,8010df8,80110b8,8011368		
+08009266	10	gpio_write	chip library	library	3	no	8007e38,8009d1c,80110b8,8011480		
+08009270	6	supply_voltage_get	returns the stored supply reading	guess	0	yes	8007358,800fb7c		
+0800927c	10	motor_voltage_set	stores one value in a motor's structure	read	2	no	8007358		
+0800928c	114	effect_slot_find_free	finds a free effect slot, or reuses the last of the same kind	read	1	yes	8007cf0		
+08009308	6	ticks_get	the 100 us counter	read	0	yes	80089c8,80089e8,8008a7a,8009d1c,800bcc8,800cd68,800feec,80101d2,8010980,8010c70,8011194		
+08009314	450	pins_setup	all pins, the remaps and two analog blocks	read	0	no	800c2fc	8007a30,8009098,80091b4,8009256,800a160,800a17c,800a1a8	40010800,40010c00,40011000,40011400
+080094f4	62	reply_program_states	answer 25/06: state of all 16 small programs	read	1	no	80096bc	8007fd0,80082c0,800b8f4	
+08009538	76	reply_parameters	answer 25/04: ten parameters from an asked place	read	1	no	80096bc	8007fd0,8008908	
+08009584	102	reply_program_info	answer 25/05: one small program's state and values	read	1	no	80096bc	8007fd0,80082c0,80086d4,800b8f4	
+080095ea	110	reply_motion_totals	answer 25/07: motion values	read	1	no	80096bc	8007fd0,80086d4	
+08009658	98	reply_engine_info	answer 25/08: engine sizes and timing	read	1	no	80096bc	8007fd0,80086d4	
+080096bc	404	program_messages	handles messages 0a to 0d: queries, parameter writes, start and stop, program upload	read	1	yes	800feec	8008b88,8008ce6,80094f4,8009538,8009584,80095ea,8009658,800bb80,800bbc8	
+08009860	10	watchdog_refresh	chip library	library	0	no	800fb7c,8011194		40003000
+08009870	140	currents_to_rotor_frame	three phase currents to torque and field parts, smoothed	read	1	no	8007358	8006668,80066ce,8009abc	
+080098fc	136	program_operation	collects operands, runs one operation, stores the results	read	4	yes	8008a7a	800ae70,800b158,800b3ac,800b850,800b868	
+08009986	60	program_operation_skip	steps over an operation without running it	read	1	no	8008a7a	800b364,800b3ac,800b850,800b868	
+080099c2	250	current_offsets_learn	averages the current sensors at rest over a sliding window	read	2	no	8009cd4		
+08009abc	26	smooth_1000	first-order smoothing in thousandths	read	3	no	8009870		
+08009ad8	84	force_loop_timer	calls the force loop and picks its period from how long it takes	read	0	no	800c184	8009d1c,800c3bc	40000400
+08009cd4	268	motor_state_step	per motor every 200 us: limits, state machine, overload check, offsets	read	2	no	800c184	800638c,80067a4,800841c,80099c2,800bf90,800cd3c	
+08009d1c	1162	force_loop	reads effects, adds spring, damping and friction, asks for current; also the supply dump output	read	0	no	8009ad8	8006b46,8008658,80086d4,80089c8,8008a94,8009266,8009308,800bcc8,800c884,800f128,80103c0,8010768,8010c70,8010cf0,8010eb4,8010fac,80112d4,80115b4,80117ac	40000000,40000800,40010800
+0800a038	38	sensor_interrupt_setup	interrupt priority group and one interrupt on	read	0	no	8011194	800a060,800a0c4	
+0800a060	94	nvic_init	chip library	library	1	no	8007658,800a038,800cc00,8010eb4,8010fac		e000e400,e000ec00
+0800a0c4	10	nvic_priority_group	chip library	library	1	no	8007658,800a038		e000ec00
+0800a0d8	22	int_ratio	a/b as a fraction	read	2	yes	8010980		
+0800a0f0	26	opamp_enable	chip library	library	2	no	800a1a8		40002000
+0800a110	76	opamp_init	chip library	library	2	no	800a1a8		40002000
+0800a160	22	opamp_input_select	chip library	library	2	no	8009314		40002000
+0800a17c	22	opamp_input_select_2	chip library	library	2	no	8009314		40002000
+0800a198	16	opamp_defaults	chip library	library	1	no	800a1a8		
+0800a1a8	60	current_amplifiers_setup	switches on the two amplifiers for the current sensors	read	0	no	8009314	800a0f0,800a110,800a198	
+0800a268	34	op_table_read	small-program operation: read a table entry	read	2	yes		800b8d4	
+0800a290	44	op_table_read_wrapped	small-program operation: read a table entry, wrapping round	read	2	yes		800b8d4	
+0800a2c0	270	op_table_interpolate	small-program operation: look up between table points	read	2	yes		800b8d4	
+0800a560	28	op_cosine	small-program operation	guess	2	yes		800cfc8	
+0800a880	40	op_length	small-program operation: length of a two-part value	read	2	yes		800e142	
+0800a8ac	68	op_remainder	small-program operation	read	4	yes		8006e6c,8006e92,800d118	
+0800aa30	40	op_not	small-program operation	read	2	yes	800aa62		
+0800aa62	32	op_nor	small-program operation: not (a or b)	read	3	yes		800aa30,800ad74	
+0800abec	28	op_sine	small-program operation	guess	2	yes		800df38	
+0800ac7c	40	op_square_root	small-program operation	read	2	yes		8006e6c,8006e92,800e0c8	
+0800ad1c	28	op_tangent	small-program operation	guess	2	yes		800e200	
+0800ad74	64	op_or	small-program operation	read	2	yes	800aa62		
+0800adbc	38	op_scaled_cosine	small-program operation	guess	2	yes		800cfc8	
+0800ade8	38	op_scaled_sine	small-program operation	guess	2	yes		800df38	
+0800ae14	36	open_loop_angle_step	moves the forced angle for sensor calibration	read	1	yes	8007358		
+0800ae38	12	program_read_number	reads a number of 1 to 4 bytes	read	0	yes	800ae70	800ae44	
+0800ae44	44	program_read_bytes	reads up to n bytes, high byte first	read	2	yes	800ae38,800ae70,800b158	800b850,800b868	
+0800ae70	604	program_operand_read	decodes one operand: constant, number or parameter	read	2	yes	80098fc	80078a4,800ae38,800ae44,800b850,800b868,800b8d4,800b8f4	
+0800b158	522	program_result_write	stores a result into a parameter	read	3	no	80098fc	80078a4,800ae44,800b850,800b868,800b8f4,800b90c	
+0800b364	58	program_operand_skip	steps over one operand	read	1	no	8009986	800b850,800b868	
+0800b3ac	12	program_operation_find	operation number to table entry	read	1	yes	80098fc,8009986		
+0800b3ec	50	supply_low_interrupt	chip supply too low: restarts the chip	read	0	no		8007ff0,80080b0	e000ec00
+0800b428	6	supply_monitor_enable	chip library	library	1	no	8011194		
+0800b434	14	supply_monitor_level	chip library	library	1	no	8011194		40007000
+0800b448	38	pwm_duty_write	writes three phase duties of timer 1 or 8	read	4	no	8007358		40012c00,40013400
+0800b478	236	pwm_timer_setup	timer 1: centred, period 4000, dead time, brake input	read	0	no	800c2fc	800c3d8,800c428,800c434,800c448,800c458,800c520,800c534,800c568,800c5c8,800c63c,800c6a8,800c704,800c718,800c738	40012c00
+0800b568	14	clock_adc_divider	chip library	library	1	no	800c1b0		40021000
+0800b57c	14	clock_ahb_divider	chip library	library	1	no	800c1b0		40021000
+0800b590	48	clock_crystal	chip library	library	1	no	800c1b0		40021000
+0800b5c4	14	clock_apb1_divider	chip library	library	1	no	800c1b0		40021000
+0800b5d8	16	clock_apb2_divider	chip library	library	1	no	800c1b0,8010df8		40021000
+0800b5ec	18	clock_pll	chip library	library	2	no	800c1b0		40021000
+0800b608	14	clock_source	chip library	library	1	no	800c1b0		40021000
+0800b61c	58	clock_reset	chip library	library	0	no	800c1b0		40021000
+0800b668	18	clock_ahb_gate	chip library	library	2	no	800c1b0,800cc00,8010d14,8010eb4,8010fac		40021000
+0800b680	18	clock_ahb_reset	chip library	library	2	no	80074d8		40021000
+0800b698	18	clock_apb1_gate	chip library	library	2	no	8008244,800c1b0,80106d4,8010df8,80110b8,8011194,8011368		40021000
+0800b6b0	18	clock_apb1_reset	chip library	library	2	no	800c458		40021000
+0800b6c8	18	clock_apb2_gate	chip library	library	2	no	800c1b0,800cc00,80106d4,8010df8		40021000
+0800b6e0	18	clock_apb2_reset	chip library	library	2	no	800c458		40021000
+0800b6f8	6	clock_pll_enable	chip library	library	1	no	800c1b0		
+0800b704	166	clock_speeds_get	chip library	library	1	no	800cb60		40021000
+0800b7c0	44	clock_flag_get	chip library	library	1	yes	800b800,800c1b0		40021000
+0800b7f0	10	clock_source_get	chip library	library	0	yes	800c1b0		40021000
+0800b800	44	clock_crystal_wait	chip library	library	0	yes	800c1b0	800b7c0	
+0800b82c	30	program_reader_open	makes a reader for a program's bytes	read	2	no	8008a7a	8011200	
+0800b850	4	program_reader_byte	the byte last read	read	1	yes	80098fc,8009986,800ae44,800ae70,800b158,800b364		
+0800b854	4	heap_free	compiler library	library	1	no	8008a7a		
+0800b858	16	program_reader_at_end	is everything read	read	1	yes	8008a7a		
+0800b868	28	program_reader_next	takes the next byte	read	1	yes	80098fc,8009986,800ae44,800ae70,800b158,800b364		
+0800b884	12	program_memory_move	copies inside the program memory	read	2	no	8008bf2	8006b14	
+0800b894	16	program_memory_write	copies message data into the program memory	read	3	no	8008b88	8006b14	
+0800b8a8	38	param_table_allocate	reserves and clears the table	read	1	no	8008d1c	8006b46,8010930,8011200	
+0800b8d4	26	param_get_float	bounds-checked read	read	1	yes	80078a4,80086d4,80089c8,80089e8,8008a7a,8008a94,800a268,800a290,800a2c0,800ae70		
+0800b8f4	20	param_get_int	bounds-checked read	read	1	yes	80078a4,80078e4,80082cc,8008668,80086d4,80088e0,80088f4,8008908,80089c8,8008a7a,8008a94,8008d38,80094f4,8009584,800ae70,800b158,800bb80		
+0800b90c	22	param_set_float	bounds-checked write	read	2	no	800826c,80089c8,80089e8,8008a7a,8008a94,800b158		
+0800b928	16	param_set_int	bounds-checked write	read	2	no	8007928,8008668,80089c8,80089e8,8008a7a,8008a94,8008b88,8008be4,8008bf2,8008ce6,8008d38,800bb80		
+0800b93c	16	program_memory_fill	fills part of the program memory	read	3	no	8008bf2	8006b38	
+0800b950	64	effect_ramp	ramp force from start to end level	read	1	yes	8010980		
+0800b990	20	spi_nss	chip library	library	2	no	80110b8		
+0800b9a4	4	spi_data_read	chip library	library	1	yes	8011480		
+0800b9a8	4	spi_data_write	chip library	library	2	no	8011480		
+0800b9ac	56	spi_init	chip library	library	2	no	80110b8		
+0800b9e4	20	spi_select_output	chip library	library	2	no	80110b8		
+0800b9f8	154	effect_sawtooth_a	saw-tooth force, one direction	read	1	no	8010980	80077c0	
+0800ba98	122	effect_sawtooth_b	saw-tooth force, other direction	read	1	no	8010980	80077c0	
+0800bb80	198	program_command	start, stop, pause or continue one small program	read	2	no	80096bc	800826c,8008668,8008d38,800b8f4,800b928	
+0800bbc8	52	steering_range_set	stores the range in degrees and the two end stops	read	1	no	80096bc,800feec		
+0800bc1c	148	clock_start	first clock set-up at reset	read	0	no	800c268		40021000,40022000
+0800bcc8	384	force_output_shape	gain, soft start, end-stop limits, own centring, relax when still, final limit	read	1	no	8009d1c	8009308	
+0800be7c	124	effect_sine	sine force	read	1	no	8010980	80077c0,800df38,8011404	
+0800bf04	20	motor_sums_clear	clears four sums	read	2	no	8007358,800ce10		
+0800bf18	62	effect_square	square-wave force	read	1	no	8010980	80077c0	
+0800bf90	316	motor_state_machine	off, starting, running and fault states	read	2	no	8009cd4		40012c00,40013400
+0800c064	26	effects_stop_all	stops every effect slot	read	0	no	800cd68	800c084	
+0800c084	48	effect_stop	stops one effect slot	read	1	no	800c064,800cd68		
+0800c0bc	200	voltage_to_phase_duty	voltages in the rotating frame to three phase duties (space vector)	read	4	no	8007358		
+0800c184	36	tick_interrupt	100 us interrupt: counts ticks, runs the force loop and the motor state step in turn	read	0	no		8009ad8,8009cd4	
+0800c1b0	170	clocks_setup	crystal to 144 MHz, switches the needed blocks on	read	0	no	800c2fc	8008590,80085f0,8008640,8009098,800b568,800b57c,800b590,800b5c4,800b5d8,800b5ec,800b608,800b61c,800b668,800b698,800b6c8,800b6f8,800b7c0,800b7f0,800b800	
+0800c268	118	system_init	reset state of the clocks, then first clock set-up	library	0	no	80061b0	800bc1c	40007000,40021000,40022000,e000ec00
+0800c2fc	86	hardware_setup	clocks, tick timer, pins, sensor bus, PWM, converters, link to main, start values	read	0	no	8011194	8007658,8007ffe,8008244,8009314,800b478,800c1b0,800cc00,800ce10,8010df8,80118fe	
+0800c364	30	pwm_timer_interrupt	only clears its flag	read	0	no		800c3bc,800c54e	40012c00
+0800c388	42	light_timer_interrupt	only clears its flag	read	0	no		8007ffc,800c3bc,800c54a,800c54e	40000800
+0800c3bc	8	timer_flag_clear	chip library	library	2	no	8009ad8,800c364,800c388		
+0800c3c4	20	timer_preload	chip library	library	2	no	8011368		
+0800c3d8	80	timer_break_config	chip library	library	2	no	800b478		
+0800c428	12	timer_output1_preload	chip library	library	2	no	800b478		
+0800c434	20	timer_output2_preload	chip library	library	2	no	800b478,8011368		
+0800c448	12	timer_output3_preload	chip library	library	2	no	800b478		
+0800c454	2	empty_3	returns at once	read	0	no	8011194		
+0800c458	170	timer_reset	chip library	library	1	no	800b478	800b6b0,800b6e0	40000000,40000400,40000800,40000c00,40001000,40001400,40012c00,40013400
+0800c520	20	timer_enable	chip library	library	2	no	800b478,8011368		
+0800c534	22	timer_outputs_enable	chip library	library	2	no	800b478,8011368		
+0800c54a	4	timer_count_get	chip library	library	1	yes	800c388		
+0800c54e	24	timer_interrupt_status	chip library	library	2	yes	800c364,800c388		
+0800c568	88	timer_output1_init	chip library	library	2	no	800b478		40012c00,40013400
+0800c5c8	108	timer_output2_init	chip library	library	2	no	800b478,8011368		40012c00,40013400
+0800c63c	100	timer_output3_init	chip library	library	2	no	800b478		40012c00,40013400
+0800c6a8	84	timer_output4_init	chip library	library	2	no	800b478		40012c00,40013400
+0800c704	20	timer_output_defaults	chip library	library	1	no	800b478		
+0800c718	30	timer_base_defaults	chip library	library	1	no	800b478		
+0800c738	302	timer_base_init	chip library	library	2	no	800b478,8011368		40000000,40000400,40000800,40000c00,40001000,40001400,40012c00,40013400
+0800c884	4	timer_compare2_set	chip library	library	2	no	8007358,8009d1c,8011194		
+0800c888	158	effect_triangle	triangle-wave force	read	1	no	8010980	80077c0	
+0800c928	100	uart4_idle_interrupt	accessory port 4: copies what arrived and flags it	read	0	no		8006b14,8007fa0,8007fb6,8007fca,800cb22	40004c00,40020400
+0800c99c	96	uart5_idle_interrupt	accessory port 5: copies what arrived and flags it	read	0	no		8006b14,8007fa0,8007fb6,8007fca,800cb22	40005000,40020000
+0800ca0c	92	main_link_idle_interrupt	main chip's message: copies up to 128 bytes and flags it; stores no time	read	0	no		8006b14,8007fa0,8007fb6,8007fca,800cb22	40015000,40020400
+0800ca78	68	main_link_send	sends a buffer to the main chip	read	2	no	801162c	8006b14,8007fa0,800cac8,800cb12	40015000,40020400
+0800cac8	6	uart_flag_clear	chip library	library	2	no	800ca78,8010634,8010684		
+0800cace	48	uart_interrupt_config	chip library	library	3	no	800cc00,8010eb4,8010fac		
+0800cafe	20	uart_enable	chip library	library	2	no	800cc00,8010fac		
+0800cb12	16	uart_dma_enable	chip library	library	3	no	800ca78,800cc00,801064e,8010684,8010eb4,8010fac		
+0800cb22	62	uart_interrupt_status	chip library	library	2	yes	800c928,800c99c,800ca0c		
+0800cb60	146	uart_init	chip library	library	2	no	800cc00,8010eb4,8010fac	800b704	40013800,40015000,40015400
+0800cc00	296	main_link_setup	port 6 at 4,000,000 with DMA in both directions	read	0	no	800c2fc,8011194	8006b46,8007e7c,8007fa0,8008004,80091b4,800a060,800b668,800b6c8,800cace,800cafe,800cb12,800cb60	40011800,40015000,40020400
+0800cd3c	40	supply_limit_step	supply reading and the voltage limit for the controllers	read	3	no	8009cd4		
+0800cd68	570	effect_report_store	the game's effect messages: create data, strength, condition, start, stop, pause, gain	read	3	no	80103a6	8006b46,8009308,800c064,800c084	
+0800ce10	494	motor_defaults	limits, controller gains and start states for two motors (one is used)	read	0	no	800c2fc	80061d4,8006344,80068d8,8007984,8008414,8008de4,800bf04	40012c00,40013400
+0800ce84	48	double_classify	compiler library	library	2	yes	800d220,800ea20,800eb50		
+0800ceb4	38	float_classify	compiler library	library	1	yes	800df38,800e200		
+0800ceda	32	interrupt_priority_set	chip library	library	2	no	80118fe		e000e400,e000ec00
+0800cf00	180	cosine_double	compiler library	library	0	yes	8010980	800e380,800e7b8,800ea20,800eed0,800eef8,800f0f4	
+0800cfc8	280	cosine_float	compiler library	library	1	yes	800a560,800adbc	800ef80,800f0f4	
+0800d118	254	fmod	compiler library	library	0	yes	800a8ac	8006ca4,8007104,800eef8,800f0f4	
+0800d220	2876	pow	compiler library	library	0	yes	80116e0	8006b5c,8006c9e,8006ca4,8006caa,8006d8e,8007034,800718a,80071ac,800ce84,800e928,800eea0,800eef8,800ef18,800ef38,800f0f4,8010750,8011890	40000000
+0800de70	180	sine_double	compiler library	library	0	yes	8010980	800e380,800e7b8,800ea20,800eed0,800eef8,800f0f4	
+0800df38	344	sine_float	compiler library	library	1	yes	800abec,800ade8,800be7c	800ceb4,800ef70,800ef80,800f0f4	
+0800e0c8	122	sqrt_double	compiler library	library	2	yes	800ac7c,80116e0	8007062,800f0f4	
+0800e142	58	sqrt_float	compiler library	library	1	yes	800a880	800f0f4	
+0800e180	108	tan_double	compiler library	library	0	no	80116e0	800e380,800eb50,800eed0,800eef8,800f0f4	
+0800e200	338	tan_float	compiler library	library	1	yes	800ad1c	800ceb4,800ef70,800ef80,800f0f4	
+0800e354	16			not read	0	no			
+0800e380	938	angle_reduce_double	compiler library	library	1	yes	800cf00,800de70,800e180	8006b5c,8006c9e,8006ca4,8006caa,800718a,8007220,800723a,8010750	4002d800
+0800e7b8	322	cosine_kernel	compiler library	library	0	yes	800cf00,800de70	8006c9e,8006ca4,8006caa,800723a,800e928	
+0800e928	248	polynomial	compiler library	library	2	yes	800d220,800e7b8,800ea20,800eb50	8006b5c,8006caa	
+0800ea20	280	sine_kernel	compiler library	library	1	yes	800cf00,800de70	8006b5c,8006c9e,8006ca4,8006caa,800ce84,800e928,800ef38	
+0800eb50	764	tangent_kernel	compiler library	library	1	yes	800e180	8006b5c,8006c9e,8006ca4,8006caa,8006d8e,800718a,800723a,800ce84,800e928,800ef38,8010750	40000000
+0800eea0	28	math_divide_by_zero	compiler library	library	0	yes	800d220	8006d8e	
+0800eed0	20	math_not_a_number	compiler library	library	0	yes	800cf00,800de70,800e180	8006b5c	
+0800eef8	24	math_invalid	compiler library	library	0	yes	800cf00,800d118,800d220,800de70,800e180	8006d8e	
+0800ef18	24	math_overflow	compiler library	library	0	yes	800d220	8006caa	
+0800ef38	24	math_underflow	compiler library	library	0	yes	800d220,800ea20,800eb50	8006caa	
+0800ef70	10	math_float_underflow	compiler library	library	0	yes	800df38,800e200		
+0800ef80	316	angle_reduce_float	compiler library	library	3	yes	800cfc8,800df38,800e200		
+0800f0f4	6	errno_set	compiler library	library	1	no	800cf00,800cfc8,800d118,800d220,800de70,800df38,800e0c8,800e142,800e180,800e200,8011890		
+0800f100	24	encoder_calibrated	applies the stored sensor calibration line	read	1	yes	8011480		
+0800f11c	8	speed_store	stores the speed	read	1	no	8008a94		
+0800f128	26	sum16	adds up bytes: the checksum of the wheel's own links	read	2	yes	8009d1c,800feec,80101d2,80102b6,801162c		
+0800fb7c	134	alignment_store	erases and writes the centre position (0x0804e000) and clears the alignment (0x0804f000), then restarts the chip	read	1	no	800feec	8006b46,8008500,80085a8,8008604,8009270,8009860	e000ec00
+0800feec	739	main_message_handler	checks and handles every message from the main chip	read	0	no	8007358	8006b46,8008a68,8009308,80096bc,800bbc8,800f128,800fb7c,8010634,8010684,80117bc	
+080101d2	216	leftover_accessory_handler	part of the accessory code; reached only from leftover code	guess	0	no	8012128,801247c,801249c	8009308,800f128,8010634,8010684	
+080102b6	134			not read	0	no	8012128,8012404,801245c	8006b14,8006b46,800f128,8010634,8010684	
+080103a6	12			not read	0	no	8012128	800cd68	
+080103c0	520	axis_forces	end-stop force, spring, damping, friction and accessory time-outs	read	0	no	8009d1c		
+08010634	26	uart5_send	sends to the accessory on port 5	read	2	no	800feec,80101d2,80102b6	8006b14,800cac8	40005000,40020000
+0801064e	40			not read	0	no	8012728	8007fa0,800cb12	40020000
+08010684	68	uart4_send	sends to the accessory on port 4	read	2	no	800feec,80101d2,80102b6	8006b14,8007fa0,800cac8,800cb12	40004c00,40020400
+080106d4	116	accessory_ports_setup	pins and both accessory ports	read	0	no	8011194	80091b4,800b698,800b6c8,8010eb4,8010fac	40011000,40011400
+08010750	24	double_abs	compiler library	library	2	yes	800d220,800e380,800eb50		
+08010768	64	force_filters	runs the force through its filter stages	read	0	yes	8009d1c	8011404	
+080107b0	354	effects_sum	adds up all playing effects whose time is not over	read	0	no	8010c70	8006b14,8010980,8011404	40000000
+08010930	76	heap_release	compiler library	library	1	no	800b8a8		
+08010980	702	effect_compute	one effect's force: constant, ramp, five waves, spring, damper, inertia, friction	read	4	yes	80107b0	8006e6c,8006e92,8007be0,8007cc0,8009308,800a0d8,800b950,800b9f8,800ba98,800be7c,800bf18,800c888,800cf00,800de70	
+08010c70	108	effects_step	prepares the inputs, sums the effects, counts passes without one	read	0	no	8009d1c	8009308,80107b0	
+08010cf0	32	temperature_average	average of 20 readings	guess	0	yes	8009d1c		
+08010d14	210	temperature_input_setup	converter 4 channel 6 with DMA	read	0	no	8011194	8007454,800752c,8007540,8007568,80075ac,80075ba,80075f4,800764e,8007e7c,8007fa0,8008004,80091b4,8009256,800b668	40011800,40020400,40021c00
+08010df8	162	sensor_and_outputs_setup	pins, saved centre position, sensor bus, light timer	read	0	no	800c2fc	80091b4,8009256,800b5d8,800b698,800b6c8,80110b8,8011368	40011000,40011400,40011800
+08010eb4	232	uart4_setup	921,600, DMA both ways	read	0	no	8009d1c,80106d4	8006b46,8007e7c,8007fa0,8008004,800a060,800b668,800cace,800cb12,800cb60	40004c00,40020400
+08010fac	250	uart5_setup	921,600, DMA both ways	read	0	no	8009d1c,80106d4	8006b46,8007e7c,8007fa0,8008004,800a060,800b668,800cace,800cafe,800cb12,800cb60	40005000,40020000
+080110b8	202	sensor_bus_setup	SPI2 for the position sensor	read	0	no	8010df8	8009098,80091b4,8009256,8009266,800b698,800b990,800b9ac,800b9e4	40003800,40011000,40011800
+08011194	94	main	set-up, 0.6 s wait, then only refreshes the watchdog; all work is in interrupts	read	0	no	80061a0	8008088,8008d1c,8009308,8009860,800a038,800b428,800b434,800b698,800c2fc,800c454,800c884,800cc00,80106d4,8010d14,8011724	40000800,e000ec00
+08011200	92	malloc	compiler library	library	1	yes	800b82c,800b8a8		
+080112d4	126	force_curve	boosts small forces, eases large ones	read	1	yes	8009d1c	8006b5c,8006c9e,8006caa,8006e6c,8006e92	
+08011368	148	light_timer_setup	timer 4 output on PB7	read	0	no	8010df8	80091b4,8009256,800b698,800c3c4,800c434,800c520,800c534,800c5c8,800c738	40000800,40010c00
+08011404	120	filter_second_order	one filter stage	read	2	no	800be7c,8010768,80107b0		
+08011480	276	position_read_step	asks the sensor for its angle in steps and works out position and speed	read	0	no	8007358	8009266,800b9a4,800b9a8,800f100	40003800,40011800
+080115b4	116	position_to_axis	position within the steering range to 0..65535	read	0	no	8009d1c		
+0801162c	138	status_send	status 25 01 at most every 1 ms, plus short answers	read	0	no	8007358	800ca78,800f128	
+080116e0	2626	filter_design	works out filter settings for a frequency	read	3	no	8011724,80117bc	8006b5c,8006c9e,8006ca4,8006caa,8006d8e,8006e6c,8006e92,800d220,800e0c8,800e180	
+08011724	104	filters_setup	designs the start-up filters	read	0	no	8011194	80116e0	
+0801179c	14	effect_create	entry for a new effect message	read	1	no		8007cf0	
+080117ac	12	motor_fault_set	raises the motor fault flag	read	1	no	8009d1c		
+080117bc	202	filters_retune	redesigns filters when a setting changes	read	0	no	800feec	80116e0	
+08011890	110	sqrt_checked	compiler library	library	2	yes	800d220	8007062,800f0f4	
+080118fe	50	tick_timer_setup	14,400 clocks per tick at 144 MHz: 100 us	read	0	no	800c2fc	800ceda	e000e000
+08011c28	10			not read	5	yes			
+08011e18	86		leftover of another build, never reached	leftover	1	yes			40000000
+08011f7c	288		leftover of another build, never reached	leftover	3	no			
+08011fb8	14		leftover of another build, never reached	leftover	4	no	8012128		
+08012128	560		leftover of another build, never reached	leftover	2	yes		80101d2,80102b6,80103a6,8011fb8	40000000
+08012404	24		leftover of another build, never reached	leftover	0	yes		80102b6	
+08012430	20	math_not_a_number	leftover of another build, never reached	leftover	0	yes			
+08012444	20		leftover of another build, never reached	leftover	0	yes			
+0801245c	20	math_not_a_number	leftover of another build, never reached	leftover	0	yes		80102b6	
+0801247c	20	math_not_a_number	leftover of another build, never reached	leftover	0	yes		80101d2	
+0801249c	20	math_not_a_number	leftover of another build, never reached	leftover	0	yes		80101d2	
+08012648	6		leftover of another build, never reached	leftover	1	no	8012728		
+0801266c	76	heap_release	leftover of another build, never reached	leftover	1	no			
+080126bc	92	malloc	leftover of another build, never reached	leftover	1	yes			
+08012728	110	sqrt_checked	leftover of another build, never reached	leftover	2	yes		801064e,8012648	
+08012e12	14		leftover of another build, never reached	leftover	0	no			

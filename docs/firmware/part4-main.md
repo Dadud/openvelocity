@@ -20,7 +20,7 @@ the link. The chip is the same family as the [panel's](part3-panel.md): STM32F10
 | PB14 | High during start-up, then low. Likely radio reset (inferred) |
 | PB1 | Something plugged in (stock waits 2.5 s) |
 | PB6, PB7 | USART1 to the motor chip, 4,000,000 baud |
-| PB10, PB11 | USART3, 921,600 baud, receives the 55-byte frames. Sender likely the radio (inferred, A-04) |
+| PB10, PB11 | USART3, 921,600 baud, to the radio, which sends the 55-byte frames (EV-250) |
 | PB8, PB9 | I2C to the headphone audio chip and the console authentication chip. We leave both alone |
 | PA11, PA12 | USB |
 
@@ -90,8 +90,8 @@ Linux's `hid-pidff` and from Wine's driver, which was written by testing Windows
 
 ## Messages: the 55-byte frame
 
-Who sends it is not proven. The radio is the likely one, although the only messages found in its program are 64 bytes
-long (EV-141, EV-142). The layout is read from this chip's side.
+The [radio](part1-radio.md#the-55-byte-message) builds it and sends it by itself, at least every 6.25 ms (EV-250; the time is
+inferred). The first ones come before the main chip has finished starting. Stock restarts its receiver after 15 ms of silence.
 
 One 55-byte frame, each part with its own check:
 
@@ -102,7 +102,18 @@ One 55-byte frame, each part with its own check:
 | 33–42 | Panel, `80 36`, as in [part 3](part3-panel.md) |
 | 45–54 | Two accessories of 4 bytes, then their types. Type 2 is a shifter or handbrake |
 
-We haven't seen stock ask for this, so it probably arrives on its own (inferred).
+### To the radio
+
+| Bytes | Effect |
+|---|---|
+| `24 01 01 01` …, 12 bytes | Switch the rim off |
+| `24 0f` …, 20 bytes | Rim light colors |
+| `24 0a` …, 68 bytes | Passed on to the rim |
+| `24 0e` | Start pairing |
+| `23 01 02 02` | To the pedals |
+| `d0` to `d3` | Answers for the phone app |
+
+None of these is needed before the radio sends (EV-250).
 
 ## Getting back to the loader
 
@@ -127,6 +138,36 @@ Pages and variables are in the [VP map](../display/vp-map.md). Saved data lives 
 `0x0803C000`. We found no use of `0x0803E000` to `0x0803EFFF`; our settings go there (EV-173).
 The part of the base loader we have doesn't use them either (EV-177).
 
+## Wi-Fi
+
+**UART4, 115,200 baud, on PC10 and PC11** (EV-254), with PD2 and PC12 as control pins. The program stays silent until the module says
+`ready`, asks its version with `AT+GMR`, and waits for `WIFI CONNECTED`. If an exchange stalls for 3 s, **the main chip restarts
+itself**. The program does nothing more with Wi-Fi than that. We leave the port alone.
+
+## Start-up, switch-off, interrupts, saved data
+
+**Start** (EV-261):
+
+1. 520 ms wait, clocks to 216 MHz, pins, all power pins low, 500 ms wait.
+2. **"Off" is this step.** It looks once per millisecond and goes on after PA7 has been low 51 times in a row, or PA5 below 30 for 31
+   times. After a watchdog restart it goes on without a button. The power light on PA10 blinks meanwhile.
+3. Motor link at 4,000,000 baud, then radio link.
+4. PA8 high, PB14 low, 300 ms wait.
+5. Headphone audio chip and console chip, 100 ms wait, Wi-Fi port, display port, PA4 high.
+6. Settings from flash, then USB, then the endless loop.
+
+**Switch-off:** sound off, lights off, three times `45 f0 01` (stock's motor program ignores it), "off" to the rim and a motor message with every force setting
+0, then PA8, PA4 and PA10 low. It waits until PA5 and PA7 are let go and restarts itself, which ends in step 2. A computer that
+sleeps for 1 s has the same effect, but then the computer can also wake the wheel.
+
+**Restart** (center calibration, some settings, the console): the same without telling the others, through a watchdog of about 0.15 s.
+
+**Interrupts** (number): pins (22, 39), headphone sound (30, 73), USB (36, 58), motor link (53), display (54), radio (55), lights (72),
+timers (44, 46, 66, 70, 71). Only timer 7 runs jobs. A program fault stops in an endless loop.
+
+**Saved:** `0x08039000`, 120 bytes with the update mark first; `0x0803c000`, ten profiles of 150 bytes behind a mark.
+Both are written 3 s after the last change, so a change is lost if the power goes before that.
+
 ## Toggle switches
 
 The panel reports where T1 to T5 sit in every message, and the motor chip or the radio passes that on
@@ -143,6 +184,5 @@ binds and the screen.
 
 ## Still open
 
-- PC7, PA9, PB2 and the Wi-Fi link.
+- PC7, PA9 and PB2.
 - What PA0, PA1 and PA7 are printed as on the wheel.
-- Whether the radio needs any message before it sends.
