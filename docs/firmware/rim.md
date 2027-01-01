@@ -36,10 +36,9 @@ four parts of up to 33 bytes.
 
 ## USB
 
-**Open question: the socket.** The Tuner has a drawing that shows a cable going into a USB-C socket at the back of the rim, behind the lower-left knob (EV-375).
-The owner never saw one (EV-366) and has been asked to look there. The FCC photos show only pads `USB5V`, `D+` and `BOOT0` on the board inside (EV-322), which a cable to a socket could go to.
+**The socket** is at the back of the rim, behind the lower-left knob: in the Tuner's drawing (EV-375), and the owner found it (EV-380).
 The program has a USB part that makes either rim a USB device of its own: a 20-byte report. `64 fe 01` writes `0x12345678` to `0x0801f800` and
-restarts into the rim's loader (also seen in simulation, EV-364). By the drawing, that is how the maker updates a sold rim. A second routine does the same when three bytes in memory
+restarts into the rim's loader (also seen in simulation, EV-364). By the drawing, that is how the maker updates a sold rim. What its loader then shows on USB has not been seen. A second routine does the same when three bytes in memory
 read `d1 38 07`. No button puts anything there in simulation, so what does isn't known.
 
 ## Start-up, interrupts, saved data

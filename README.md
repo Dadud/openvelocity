@@ -41,10 +41,11 @@ All of this happened on the owner's own wheel. Everything else on this page is t
 | ✅ | **There is a way back** | With our program installed, holding View while plugging in USB opened update mode, and the original went back on |
 | ✅ | **The app reads the wheel** | Steering, pedals, paddles and most buttons, live on Windows |
 | ✅ | **Windows sees the wheel with our program** (0.1.3) | The app names it and reads its settings. 0.1.0 had no USB; the fix works |
+| ✅ | **The wheel's buttons, with our program** | They reach Windows. Steering, pedals and force are being tested |
 | ✅ | **Installing from the app** | The owner put 0.1.3 on with the app's Firmware page |
 | ⬜ | **Controls, settings changes, menus, force feedback and the new screen design with our program** | Not reported from the wheel yet |
 
-The wheel runs 0.1.3 now. The details are in the [evidence register](docs/evidence.tsv), EV-324 to EV-349 and EV-378.
+The wheel runs 0.1.3 now. The details are in the [evidence register](docs/evidence.tsv), EV-324 to EV-349, EV-378 and EV-379.
 
 ## What works today
 

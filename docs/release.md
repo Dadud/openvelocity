@@ -6,7 +6,7 @@ The release is [v1](v1-target.md). Nothing is released until every row here is d
 
 | What | State |
 |---|---|
-| A way into the rim | The Tuner has a drawing of a USB-C socket at its back (EV-375). The owner is asked to look. If it is there: rehearse installing and going back, which the rim's missing loader limits |
+| The rim's loader | The rim has a USB socket (EV-380), so the way in is there. Its loader is in no file we have. Work out from the Tuner how it takes a program, then rehearse installing and going back |
 | The motor's [safety gate](safety.md#path-out-of-these-prohibitions-roadmap-gates) | Can't be met at a desk. [What the review needs](motor-review.md) is written down, for whoever does it |
 
 **Before that, a test release for the owner's wheel** ([decision 0016](decisions/0016-test-release-and-the-app.md)): the app, updates from the app, and our main program. Built with
