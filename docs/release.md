@@ -2,8 +2,14 @@
 
 The release is [v1](v1-target.md). Nothing is released until every row here is done.
 
-**Waiting for the owner:** whether v1 needs a program of ours on every chip ([decision 0014](decisions/0014-every-chip-ours.md)) or only on the main chip, with stock's on the others.
-With every chip, it also waits for a way into the rim (EV-366) and the motor's [safety gate](safety.md#path-out-of-these-prohibitions-roadmap-gates), and neither can be met at a desk. The rows below are for the main chip.
+**Decided by the owner on 2027-01-01:** no release until every chip runs our program ([decision 0014](decisions/0014-every-chip-ours.md)). That leaves two things in the way:
+
+| What | State |
+|---|---|
+| A way into the rim | The Tuner has a drawing of a USB-C socket at its back (EV-375). The owner is asked to look. If it is there: rehearse installing and going back, which the rim's missing loader limits |
+| The motor's [safety gate](safety.md#path-out-of-these-prohibitions-roadmap-gates) | Can't be met at a desk. [What the review needs](motor-review.md) is written down, for whoever does it |
+
+The rows below are needed as well, and are written for the main chip.
 
 ## Claude can do these
 

@@ -17,7 +17,7 @@ python -m openvelocity.vwheel generated/openfw own-motor-compare --stock FILE   
   friction, the sliders and the end stop. The other three differ on purpose, see below (EV-371).
 - **With our main and panel programs** it finds the center, passes on the panel's buttons and gives the force the stand-in for stock's gives (EV-372).
 - **With our programs on all six chips**, nobody else's code, the wheel starts, finds its center, and the rim, pedals, panel and force work (EV-372).
-- **In trouble it lets go.** Eight kinds: main chip silent, supply at 11.5 V, at 51 V once and ten times, a sensor that jumps or goes silent, 40 A measured, and the chip's
+- **In trouble it lets go.** Nine kinds: its own program stopping (the watchdog needs 0.2 s for that one, EV-376), main chip silent, supply at 11.5 V, at 51 V once and ten times, a sensor that jumps or goes silent, 40 A measured, and the chip's
   own comparators cutting the stage off (EV-373).
 - The very first start finds where the magnets point, saves it where stock does, and uses it.
 - `openfw/check.py` proves from the compiled code that nothing writes below `0x08006000`, where the loader is, that only the two pages of saved angles are erased, and that only

@@ -8,6 +8,7 @@ Start with the group that fits you. Front page: [README](../README.md). Question
 |---|---|
 | [Status](STATUS.md) | Where the project stands |
 | [Every chip](every-chip.md) | Which parts of the wheel have a program of ours |
+| [Motor review](motor-review.md) | What a qualified reviewer needs before our motor program may drive a real motor |
 | [v1 target](v1-target.md) | What the first release will do |
 | [Using the tools](using-the-tools.md) | What you can run today |
 | [Getting back to the original firmware](recovery.md) | What is known to work, and what isn't |

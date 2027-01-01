@@ -1,6 +1,6 @@
 # Decision 0015: an installer that other people may use
 
-Date: 2027-01-01 · Status: **proposed.** It permits nothing by itself. It needs the owner's yes, and a first release that contains firmware ([release page](../release.md)).
+Date: 2027-01-01 · Status: **proposed.** It permits nothing by itself. It needs the owner's yes, and a release, which waits for every chip ([release page](../release.md)).
 
 ## Context
 
