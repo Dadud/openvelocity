@@ -2,7 +2,7 @@
 
 Made on 2026-12-31 from every open row in [assumptions](assumptions.md), the [v1 target](v1-target.md#open-questions) and the
 [stand-ins](simulation/fidelity.md) of the simulation. Only what touches the **first flash of our main program** is here. The list says
-what is open. It is not a go-ahead: every flash needs the owner's yes.
+what is open. The steps are in the [install guide](install-guide.md). It is not a go-ahead: every flash needs the owner's yes.
 
 Not on the way: reading the chips with our own firmware. That work was stopped and is not to be continued.
 
