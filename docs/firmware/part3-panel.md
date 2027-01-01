@@ -59,11 +59,12 @@ D+ pull-up (inferred). Nothing checks for a cable or for the base first.
 | VID:PID, release | `FCF5:FFFF`, 1.01 |
 | Names | "MEGAHUNTMicro", "MH32 Keybord" (their spelling) |
 | Power | 100 mA, self-powered, can wake the computer |
-| Interface | One HID, no boot protocol, one input endpoint `0x81`, 8 bytes every 32 ms |
+| Interface | One HID, marked as a boot keyboard (subclass 1, protocol 1), one input endpoint `0x81`, 8 bytes every 32 ms |
 | Report `0x01`, input, 19 bytes after the ID | X, Y, Z, Rx, Ry, Rz and slider at 16 bits, hat at 8 bits, 32 buttons |
 | Report `0x64`, vendor | 62 bytes out, 8 bytes in |
 
-This describes a generic joystick, not this panel's 9 switches and 3 dials, so it is probably the chip maker's
+The interface says keyboard, as does the name, but the reports describe a generic joystick. Neither matches this
+panel's 9 switches and 3 dials, so it is probably the chip maker's
 example left in place (inferred). Whether the program ever fills report `0x01` has not been checked.
 
 **On a computer** (EV-300): with the panel's plug in a PC's USB-C port by a C-to-C cable, Windows 11 showed no device,
