@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import threading
@@ -83,7 +84,9 @@ class Updates:
     def __init__(self, firmware: Path | None, notes: Path, look: Callable[[], installer.Seen], places: list[Path],
                  window: Callable[[list[str]], Window] = open_window, recorder: Callable[[], bool] = cable.RECORDER.exists,
                  look_pedals: Callable[[], installer.Seen] = lambda: installer.Seen(installer.GONE),
-                 look_rim: Callable[[], installer.Seen] = lambda: installer.Seen(installer.GONE)):
+                 look_rim: Callable[[], installer.Seen] = lambda: installer.Seen(installer.GONE),
+                 way: tuple[str, ...] = (str(WINDOW),)):
+        self.way = way   # how the update window is started
         self.looks = {"pedals": look_pedals, "rim": look_rim}
         self.firmware, self.notes, self.look, self.places = firmware, notes, look, places
         self._open, self._recorder = window, recorder
@@ -140,6 +143,20 @@ class Updates:
         found["pedals"]["problems"] = [problem] if (problem := find_stock(self.places, "pedals")[1]) else []
         return {**found, "problems": problems}
 
+    def add_stock(self, path: Path) -> str:
+        """Keep a copy of the owner's stock file where the app looks for it. Only the exact files are taken."""
+        for name, load in ((installer.STOCK_FILE, installer.load_stock_file), (installer.PEDALS_FILE, installer.load_pedals_file)):
+            try:
+                load(path)
+            except installer.InstallError:
+                continue
+            place = self.places[-1].with_name(name)
+            place.parent.mkdir(parents=True, exist_ok=True)
+            if path.resolve() != place.resolve():
+                shutil.copyfile(path, place)
+            return f"{name} is in place."
+        raise UpdateProblem(f"{path.name} isn't one of the stock files this app knows.")
+
     def start(self, goal: str, part: str = "wheel") -> None:
         if goal not in GOALS or part not in PARTS:
             raise UpdateProblem("The app can install OpenVelocity or put stock back, nothing else.")
@@ -154,5 +171,5 @@ class Updates:
                 raise UpdateProblem("USBPcap isn't installed. Nothing was started.")
             assert self.firmware
             self.notes.mkdir(parents=True, exist_ok=True)
-            self._window = self._open([str(WINDOW), goal, str(self.firmware.resolve()), "--stock", str(stock.resolve()),
+            self._window = self._open([*self.way, goal, str(self.firmware.resolve()), "--stock", str(stock.resolve()),
                                        "--write", "--notes", str(self.notes.resolve()), "--part", part])

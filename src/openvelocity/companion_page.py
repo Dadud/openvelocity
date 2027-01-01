@@ -75,7 +75,8 @@ FIRMWARE_HTML = """<!doctype html>
 """ + _NAV + """
 <h1 id="wheel" role="status">Looking for the wheel…</h1>
 <ul class="problems" id="problems"></ul>
-<section class="warn"><h2>Before you start</h2>
+<p id="stockfile" hidden><button id="choose">Choose the stock firmware files…</button> <span id="chosen" role="status"></span></p>
+<section class="warn"><h2>Wheel: before you start</h2>
  <p>This erases the wheel's main program and writes another. <strong>It can cost the wheel.</strong> There is no backup of its chips, and nobody has tried the rescue on a wheel whose program doesn't start.</p>
  <ul><li>Rim on, hands off, nothing within its reach.</li><li>Adapter firmly in. USB cable straight into the PC, no hub.</li><li>Close the stock Tuner, also in the tray, and games and Steam.</li></ul>
  <label><input type="checkbox" id="read"> I've read this.</label>
@@ -125,6 +126,7 @@ function show(s){
   w.state==='update mode'?'The wheel is in update mode':w.state==='problem'?w.problem:'No wheel found. Connect it and switch it on';
  $('problems').replaceChildren(...s.problems.map(p=>{const l=document.createElement('li');l.textContent=p;return l}));
  $('panelwork').hidden=s.busy||!panelok(s);
+ $('stockfile').hidden=!window.chooseStock||![...s.problems,...s.pedals.problems].some(t=>/stock/i.test(t));
  const p=s.pedals,there=p.state==='running'||p.state==='update mode';
  $('pedals').textContent=s.busy?'Follow the other window':p.state==='running'?'The pedals run '+(p.build||(p.program==='stock'?'stock '+p.version:p.program)):p.state==='update mode'?'The pedals are in update mode':
   p.state==='problem'?p.problem:'To update the pedals, plug their USB cable into this computer instead of the wheel.';
@@ -147,6 +149,7 @@ async function start(goal,part='wheel'){
   $('message').className=r.ok?'':'bad';$('message').textContent=r.ok?'The update window is open. Follow it.':b.error;
  }catch(e){$('message').className='bad';$('message').textContent='The app does not answer.'}
  asking=false;buttons()}
+$('choose').onclick=async()=>{$('chosen').textContent=await chooseStock()};
 $('read').onchange=buttons;$('ours').onclick=()=>start('ours');$('stock').onclick=()=>start('stock');
 $('readpanel').onchange=buttons;$('panelours').onclick=()=>start('ours','panel');$('panelstock').onclick=()=>start('stock','panel');
 $('readpedals').onchange=buttons;$('pedalsours').onclick=()=>start('ours','pedals');$('pedalsstock').onclick=()=>start('stock','pedals');
@@ -176,7 +179,8 @@ SETTINGS_HTML = """<!doctype html>
  .bind select{min-width:0;width:100%} details{margin-top:.6rem} summary{cursor:pointer}
  @media(max-width:36rem){.bind{grid-template-columns:1fr 1fr}}
  .note{color:#aab0bd;font-size:.9rem;margin:.6rem 0 0}
- #message{min-height:1.4rem;margin:.6rem 0 0} .bad{color:#f0a0a0}
+ #keep{position:sticky;bottom:0;box-shadow:0 -6px 16px #12141a;margin-bottom:0}
+ #message{margin:.6rem 0 0} #message:empty{display:none} .bad{color:#f0a0a0}
  #where{background:#4a3c14;border-radius:5px;padding:.5rem .8rem;margin-bottom:1rem}
 """ + _NAV_STYLE + """</style></head><body><main>
 """ + _NAV + """
@@ -203,7 +207,7 @@ SETTINGS_HTML = """<!doctype html>
  <div class="row"><label for="power">Tap</label><select id="power"></select></div>
  <p class="note">Works like stock unless you give the tap a job. Holding it for 3 seconds always switches the wheel off.</p>
 </section>
-<section>
+<section id="keep">
  <div class="bar"><button id="save">Save to wheel</button><button id="undo">Undo changes</button>
  <button id="defaults">Defaults</button><button id="export">Export file</button>
  <button id="import">Import file</button><input type="file" id="file" accept=".json" hidden></div>
@@ -288,7 +292,7 @@ function drawBinds(){
  $('room').textContent=draft.binds.length+' of '+choices.binds+' used';
  $('add').disabled=draft.binds.length>=choices.binds}
 function buttons(){
- const d=dirty();$('save').disabled=!d||busy||!connected;$('undo').disabled=!d||busy;$('defaults').disabled=busy;
+ const d=dirty();if(window.unsaved)unsaved(d);$('save').disabled=!d||busy||!connected;$('undo').disabled=!d||busy;$('defaults').disabled=busy;
  for(const b of $('tabs').querySelectorAll('[data-n]'))b.setAttribute('aria-pressed',+b.dataset.n===shown);
  $('using').textContent=draft.active===shown?'The wheel uses this profile.':'The wheel uses profile '+(draft.active+1)+'.';
  $('use').disabled=draft.active===shown}
@@ -337,8 +341,9 @@ $('add').onclick=()=>{
 $('undo').onclick=()=>{draft=copy(wheel);draw();say('')};
 $('defaults').onclick=()=>{draft=copy(first);draw();say('Defaults filled in. They count once you save.')};
 $('export').onclick=()=>{
+ const file='openvelocity-settings.json';if(window.saveFile)return saveFile(file,JSON.stringify({format:KIND,settings:draft},null,1)).then(t=>say(t,/^Not/.test(t)));
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({format:KIND,settings:draft},null,1)],{type:'application/json'}));
- a.download='openvelocity-settings.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+ a.download=file;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 $('import').onclick=()=>$('file').click();
 $('file').onchange=async()=>{
  const f=$('file').files[0];$('file').value='';if(!f)return;

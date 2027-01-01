@@ -579,18 +579,18 @@ def tuner_is_open(listing: str | None = None) -> bool:
     if listing is None:
         try:
             listing = subprocess.run(["tasklist", "/FO", "CSV", "/NH"], capture_output=True, text=True, errors="replace",
-                                     timeout=30, check=True).stdout
+                                     timeout=30, check=True, creationflags=cable.NO_WINDOW).stdout
         except (OSError, subprocess.SubprocessError) as exc:
             raise InstallError("Can't tell whether the stock Tuner is open, so nothing was started.") from exc
     return "velocityone" in listing.lower()
 
 
-def told(path: Path) -> Callable[[str], None]:
+def told(path: Path, show: Callable[[str], None] = lambda text: print(text, flush=True)) -> Callable[[str], None]:
     """Says things here, and keeps them in a file so that the app's page can show them too."""
     path.write_text("", encoding="utf-8")
 
     def say(text: str) -> None:
-        print(text, flush=True)
+        show(text)
         if not text.startswith("{"):  # the long list from `inspect`
             try:
                 with open(path, "a", encoding="utf-8") as fh:
@@ -667,7 +667,8 @@ def listen(bus: WindowsBus, seconds: float = 10.0) -> dict:
             "hears the wheel": bool(lengths)}
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, person=None) -> int:
+    """`person` is the window of `desktop.py`, where somebody reads and types. Without one it is the command window."""
     parser = argparse.ArgumentParser(prog="python -m openvelocity.real_link", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--part", choices=("wheel", "panel", "pedals"), default="wheel",
@@ -685,9 +686,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.part != "wheel" and args.action in ("listen", "marked"):
         parser.error("that one is for the wheel only")
     bus: WindowsBus | None = None
-    say: Callable[[str], None] = lambda text: print(text, file=sys.stderr)
+    say: Callable[[str], None] = person._say if person else lambda text: print(text, file=sys.stderr)
     try:
-        if args.write and not (sys.stdin.isatty() and sys.stdout.isatty()):
+        if args.write and not person and not (sys.stdin.isatty() and sys.stdout.isatty()):
             raise InstallError("--write needs a person at the keyboard.")
         if args.action == "listen":
             bus = WindowsBus()
@@ -695,7 +696,7 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(heard, indent=1) + "\nNothing was sent.")
             return 0 if heard["hears the wheel"] else 1
         args.notes.mkdir(parents=True, exist_ok=True)
-        say = told(args.notes / PROGRESS)
+        say = told(args.notes / PROGRESS, *([person._say] if person else []))
         if pedals:
             stock: object = installer.load_pedals_file(args.stock or Path(config.resolve_archive(args.archive)) /
                                                        inventory.FIRMWARE_DIRNAME / installer.PEDALS_FILE)
@@ -707,12 +708,14 @@ def main(argv: list[str] | None = None) -> int:
         panel = package.panel_program(args.program) if args.part == "panel" else None
         bus = WindowsBus(part="pedals" if pedals else "wheel")
         link = (PedalsLink if pedals else RealLink)(bus, args.write, say)
+        if person:
+            person._watch(link)
         if args.write and tuner_is_open():
             raise InstallError("The stock Tuner is open. Close it, also in the tray, and start again.")
         if args.write:
             bus.listen(PEDAL_SETS if pedals else WHEELS)
         note = args.notes / ("pedals.json" if pedals else "update.json")
-        return run(link, args.action, program, stock, note, input, say, panel)
+        return run(link, args.action, program, stock, note, person._ask if person else input, say, panel)
     except (InstallError, package.PackageError, OSError) as exc:
         say(f"STOPPED: {exc}")
         return 1

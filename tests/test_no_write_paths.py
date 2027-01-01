@@ -47,7 +47,7 @@ def test_only_one_file_may_write():
     assert WRITE_PATH_ALLOWLIST == {"src/openvelocity/real_link.py"}
     users = [p.relative_to(ROOT).as_posix() for folder in ("src", "tools") for p in (ROOT / folder).rglob("*.py")
              if "real_link" in p.read_text(encoding="utf-8")]
-    assert sorted(users) == ["src/openvelocity/cli.py", "src/openvelocity/installer.py", "src/openvelocity/open_wheel.py",
+    assert sorted(users) == ["src/openvelocity/cli.py", "src/openvelocity/desktop.py", "src/openvelocity/installer.py", "src/openvelocity/open_wheel.py",
                               "src/openvelocity/real_link.py",
                              "src/openvelocity/update_window.py", "src/openvelocity/updates.py",
                              "src/openvelocity/vwheel/install.py", "src/openvelocity/vwheel/pedals_install.py"]

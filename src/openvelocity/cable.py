@@ -19,6 +19,7 @@ from .identity import PEDALS_ID, STOCK_VENDOR, USB_IDS
 from .usb_capture import LINKTYPE_USBPCAP, MAX_PACKET, parse_usbpcap
 
 RECORDER = Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "USBPcap" / "USBPcapCMD.exe"
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)   # or a black window flashes up
 KEPT = 256      # messages per wheel. Only the newest matter
 Name = tuple[int, int]   # vendor and product number
 
@@ -114,7 +115,7 @@ class Recorder:
     def __init__(self, hub: str, program: Path = RECORDER):
         self.ear = Ear()
         self.process = subprocess.Popen([str(program), "-d", hub, "-A", "--inject-descriptors", "-b", "67108864", "-o", "-"],
-                                        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+                                        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, creationflags=NO_WINDOW)
         threading.Thread(target=self._listen, daemon=True).start()
 
     def _listen(self) -> None:
@@ -133,7 +134,8 @@ class Recorder:
 
 
 def hubs(program: Path = RECORDER) -> list[str]:
-    listing = subprocess.run([str(program), "--extcap-interfaces"], capture_output=True, text=True, errors="replace", timeout=30).stdout
+    listing = subprocess.run([str(program), "--extcap-interfaces"], capture_output=True, text=True, errors="replace", timeout=30,
+                             creationflags=NO_WINDOW).stdout
     return sorted(set(re.findall(r"\\\\\.\\USBPcap\d+", listing)))
 
 

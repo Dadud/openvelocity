@@ -260,8 +260,12 @@ def test_it_lets_go_of_the_wheel_during_an_update(monkeypatch):
 @pytest.fixture
 def folder(page):
     sys.path.insert(0, str(updates.WINDOW.parents[2] / "tools"))
+    import build_app
     import make_release
-    for name, data in make_release.files((page[2] / "x.ovfw").read_bytes()).items():
+    app = page[2] / "built"
+    build_app.ours(app / "app")
+    (app / "OpenVelocity.exe").write_bytes(b"MZ")
+    for name, data in make_release.files((page[2] / "x.ovfw").read_bytes(), app).items():
         path = page[2] / "out" / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
@@ -270,33 +274,11 @@ def folder(page):
 
 def test_the_folder_holds_what_the_app_needs_and_nothing_of_the_makers(folder):
     names = {p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file()}
-    assert {"OpenVelocity.cmd", "Read me first.txt", "LICENSE", "firmware/openvelocity-0.1.3.ovfw", "app/openvelocity/cli.py"} <= names
+    assert {"OpenVelocity.exe", "Read me first.txt", "LICENSE", "firmware/openvelocity-0.1.3.ovfw", "app/openvelocity/cli.py"} <= names
     assert not any(n.endswith(".bin") or "vwheel" in n for n in names)
-    code = ("import sys; sys.path.insert(0, sys.argv[1]); from openvelocity import cli, companion, updates, real_link, health, wheel_info; "
+    code = ("import sys; sys.path.insert(0, sys.argv[1]); from openvelocity import cli, companion, desktop, updates, real_link, health, wheel_info; "
             "assert sys.argv[1] in cli.__file__")
     subprocess.run([sys.executable, "-I", "-c", code, str(folder / "app")], check=True, timeout=60)
-
-
-@pytest.mark.skipif(sys.platform != "win32", reason="needs Windows")
-def test_a_double_click_starts_the_app(folder):
-    import time
-    import urllib.request
-    running = subprocess.Popen(["cmd", "/c", str(folder / "OpenVelocity.cmd")], stdin=subprocess.DEVNULL)
-    try:
-        for _ in range(60):
-            try:
-                told = json.load(urllib.request.urlopen("http://127.0.0.1:8765/api/firmware", timeout=20))
-                break
-            except OSError:
-                time.sleep(0.5)
-        assert told["wheel"]["state"] == GONE and any("USBPcap" in p for p in told["problems"])
-        try:
-            urllib.request.urlopen("http://127.0.0.1:8765/api/settings", timeout=20)
-            pytest.fail("there is no wheel")
-        except urllib.error.HTTPError as exc:
-            assert exc.code == 503 and "No wheel found" in json.load(exc)["error"]
-    finally:
-        subprocess.run(["taskkill", "/T", "/F", "/PID", str(running.pid)], check=False)
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="needs Windows")

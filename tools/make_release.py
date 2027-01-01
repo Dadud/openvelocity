@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Put the app and the firmware into one folder that starts with a double click. Offline: no device writes.
 
-    python tools/make_release.py FIRMWARE.ovfw OUT.zip
+    python tools/build_app.py generated/app
+    python tools/make_release.py FIRMWARE.ovfw generated/app OUT.zip
 
 The zip holds only our own work. The stock firmware, the way back, stays on the owner's computer.
 """
@@ -18,37 +19,20 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from openvelocity import installer, package  # noqa: E402
 
-START = r"""@echo off
-rem Starts the OpenVelocity app. Keep this window open while you use it.
-cd /d "%~dp0"
-set PYTHONPATH=%~dp0app
-set PYTHONDONTWRITEBYTECODE=1
-set PY=
-py -3 -c "import sys; sys.exit(sys.version_info < (3, 10))" >nul 2>nul && set PY=py -3
-if not defined PY python -c "import sys; sys.exit(sys.version_info < (3, 10))" >nul 2>nul && set PY=python
-if not defined PY (
-  echo This needs Python 3.10 or newer. Get it from python.org, then start this again.
-  pause
-  exit /b 1
-)
-echo OpenVelocity opens in your browser. Close this window to stop it.
-%PY% -m openvelocity companion --open --home "%~dp0."
-if errorlevel 1 pause
-"""
-
 README = """{version}, a private test release
 
 It can cost the wheel. There is no backup of its chips, and nobody has tried the rescue on a wheel
 whose program doesn't start. Don't pass this on: its USB number is for private tests only.
 
-1. Unpack the whole folder. Double-click OpenVelocity.cmd. The app opens in your browser.
+1. Unpack the whole folder, then start OpenVelocity.exe. Nothing has to be installed.
+   Windows may warn that it doesn't know the program, because it isn't signed. "More info" shows the button that runs it.
 2. Live shows your controls. It works with stock too, and sends nothing.
 3. Firmware installs OpenVelocity on the main chip and puts stock back.
    It needs USBPcap, and your own copy of the stock firmware {stock}:
-   D:\\Projects\\velocityone-firmware is found by itself. Otherwise put {file} into the folder "stock" here.
+   D:\\Projects\\velocityone-firmware is found by itself. Otherwise choose {file} on the Firmware page.
    The pedals have a part of their own there. Plug their USB cable into the computer, not the wheel.
-   Our pedals program has never run on real pedals. The way back needs {pedals} in the same folder.
-   Do the wheel first, and the pedals on another day, so you know which one a problem comes from.
+   Our pedals and panel programs have never run on the real parts. The pedals' way back needs {pedals}.
+   Do the wheel first, and the panel and the pedals one at a time, so you know which one a problem comes from.
 4. Settings works once OpenVelocity runs on the wheel.
 
 After the install, hands off first, and stop at the first surprise:
@@ -59,8 +43,8 @@ After the install, hands off first, and stop at the first surprise:
   e. Settings: change the brightness, save, and see the dash change.
   f. One game at 25% force, both hands on the rim.
 
-What runs on the wheel: our program on the main chip, and on the pedals if you install it there. The control
-panel, radio, rim and motor keep stock. Our programs for them are in the firmware file. The motor's is locked until someone qualified has
+What runs on the wheel: our program on the main chip, and on the control panel and the pedals if you install it
+there. The radio, rim and motor keep stock. Our programs for them are in the firmware file. The motor's is locked until someone qualified has
 checked it on a test rig.
 
 If the wheel turns hard or doesn't stop, pull the adapter. Don't hold the rim.
@@ -68,31 +52,37 @@ Everything else that can go wrong is on the Firmware page.
 """
 
 
-def files(firmware: bytes) -> dict[str, bytes]:
+def files(firmware: bytes, app: Path) -> dict[str, bytes]:
     whole = package.read(firmware)
     if (installer.fingerprint(whole.main) != installer.APPROVED["ours"]
-            or installer.fingerprint(whole.parts["pedals.bin"]) != installer.PEDALS_APPROVED["ours"]):
+            or installer.fingerprint(whole.parts["pedals.bin"]) != installer.PEDALS_APPROVED["ours"]
+            or installer.fingerprint(whole.parts["panel.bin"]) != installer.PANEL_APPROVED):
         raise SystemExit("error: this isn't the approved build (installer.APPROVED)")
     number = whole.version.split()[1]
     readme = README.format(version=whole.version, stock=installer.STOCK_VERSION, file=installer.STOCK_FILE,
                            pedals=installer.PEDALS_FILE)
-    found = {"OpenVelocity.cmd": START, "Read me first.txt": readme,
+    found = {"Read me first.txt": readme,
              "stock/Put the stock file here.txt": f"{installer.STOCK_FILE}, version {installer.STOCK_VERSION}\n"}
     out = {name: text.replace("\n", "\r\n").encode("ascii") for name, text in found.items()}
     out[f"firmware/openvelocity-{number}.ovfw"] = firmware
     out["LICENSE"] = (ROOT / "LICENSE").read_bytes()
-    source = ROOT / "src" / "openvelocity"   # without the virtual wheel, which the app doesn't use
-    out.update({f"app/openvelocity/{p.name}": p.read_bytes() for p in sorted(source.glob("*.py"))})
+    if not (app / "OpenVelocity.exe").is_file():
+        raise SystemExit("error: build the program first (tools/build_app.py)")
+    for path in sorted((ROOT / "src" / "openvelocity").glob("*.py")):
+        if (app / "app" / "openvelocity" / path.name).read_bytes() != path.read_bytes():
+            raise SystemExit("error: the program is older than the source. Build it again")
+    out.update({p.relative_to(app).as_posix(): p.read_bytes() for p in sorted(app.rglob("*")) if p.is_file()})
     return out
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("firmware", type=Path)
+    parser.add_argument("app", type=Path, help="the folder from build_app.py")
     parser.add_argument("out", type=Path)
     args = parser.parse_args(argv)
     with zipfile.ZipFile(args.out, "w", zipfile.ZIP_DEFLATED) as z:
-        for name, data in files(args.firmware.read_bytes()).items():
+        for name, data in files(args.firmware.read_bytes(), args.app).items():
             entry = zipfile.ZipInfo(f"{args.out.stem}/{name}", (2027, 1, 1, 0, 0, 0))
             entry.compress_type = zipfile.ZIP_DEFLATED
             z.writestr(entry, data)

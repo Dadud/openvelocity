@@ -66,29 +66,37 @@ def cmd_doctor(args) -> int:
     return 0 if report["ok"] else 1
 
 
-def cmd_companion(args) -> int:
+def connect(home, firmware=None, dash=None, simulate=False, **how):
+    """The app behind its pages, and the thread that listens to the wheel. Same for the browser and for the window."""
     from . import companion, health, updates, wheel_info
     from .open_wheel import SettingsStore, SimulatedWheel
+    from pathlib import Path
+
+    latest = companion.Latest()
+    store = SettingsStore(SimulatedWheel()) if simulate else None
+    changes = None
+    if not simulate and sys.platform == "win32":
+        from .real_link import PedalsLink, RealLink, WheelSettings, WindowsBus, look_at_rim
+
+        bus = WindowsBus(awake=False)
+        store = SettingsStore(WheelSettings(bus))
+        file = Path(firmware) if firmware else max((home / "firmware").glob("*.ovfw"), default=None)
+        changes = updates.Updates(file, home / "notes", RealLink(bus, patience=0).look, updates.usual_places(home),
+                                  look_pedals=PedalsLink(WindowsBus(awake=False, part="pedals"), patience=0).look,
+                                  look_rim=lambda rim=WindowsBus(awake=False, part="rim"): look_at_rim(rim), **how)
+    app = companion.Companion(latest, info_fn=wheel_info.collect, health_fn=health.run,
+                              dash_png=Path(dash) if dash else None, settings=store, updates=changes)
+    return app, companion.Follower(latest, lambda: bool(changes and changes.busy))
+
+
+def cmd_companion(args) -> int:
+    from . import companion
     from pathlib import Path
     import threading
     import webbrowser
 
     url = f"http://127.0.0.1:{args.port}/"
-    latest = companion.Latest()
-    store = SettingsStore(SimulatedWheel()) if args.simulate else None
-    firmware = None
-    if not args.simulate and sys.platform == "win32":
-        from .real_link import PedalsLink, RealLink, WheelSettings, WindowsBus, look_at_rim
-
-        bus = WindowsBus(awake=False)
-        store = SettingsStore(WheelSettings(bus))
-        home = Path(args.home)
-        file = Path(args.firmware) if args.firmware else max((home / "firmware").glob("*.ovfw"), default=None)
-        firmware = updates.Updates(file, home / "notes", RealLink(bus, patience=0).look, updates.usual_places(home),
-                                   look_pedals=PedalsLink(WindowsBus(awake=False, part="pedals"), patience=0).look,
-                                   look_rim=lambda rim=WindowsBus(awake=False, part="rim"): look_at_rim(rim))
-    app = companion.Companion(latest, info_fn=wheel_info.collect, health_fn=health.run,
-                              dash_png=Path(args.dash) if args.dash else None, settings=store, updates=firmware)
+    app, follower = connect(Path(args.home), args.firmware, args.dash, args.simulate)
     try:
         server = companion.make_server(app, "127.0.0.1", args.port)
     except OSError:
@@ -96,7 +104,6 @@ def cmd_companion(args) -> int:
             webbrowser.open(url)
             return 0
         return _fail(f"port {args.port} is in use. Is the companion already running?")
-    follower = companion.Follower(latest, lambda: bool(firmware and firmware.busy))
     follower.start()
     print(f"companion on {url} (Ctrl+C stops)", file=sys.stderr)
     if args.open:

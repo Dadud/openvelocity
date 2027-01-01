@@ -28,6 +28,23 @@ jobs:
       - run: python -m pip install -e '.[dev]'
       - run: python -m pytest
       - run: python -m openvelocity capture replay fixtures/synthetic-race-input.jsonl
+  # The program people start: built here, unpacked, marked as downloaded, and both of its windows looked at.
+  program:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - run: python -m pip install "Pillow>=10.1,<14"
+      - run: python tools/build_app.py generated/app
+      - run: |
+          New-Item -ItemType Directory generated/app/firmware, generated/app/stock | Out-Null
+          Set-Content generated/app/firmware/none.ovfw none
+          ./tools/desktop/check.ps1 (Resolve-Path generated/app).Path
   # Our compiled firmware on simulated chips. Slow, and Python's version makes no difference to it,
   # so it runs once. The four parts together are the whole suite.
   firmware:
