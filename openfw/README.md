@@ -1,13 +1,15 @@
 # Open firmware
 
 Firmware for the VelocityOne Race written from scratch, under the project's MIT licence. No
-vendor code. **None of it has run on a wheel, and nothing here can flash one.**
+vendor code. **An early main program has started on the owner's wheel, without USB (EV-347); the rest has only run in simulation.** Nothing in this folder can flash a wheel.
 See [the plan](../docs/open-firmware-plan.md).
 
 | Folder | Chip | State |
 |---|---|---|
 | `panel/` | Control panel: buttons, three dials, 18 lights | Complete in simulation |
 | `radio/` | Radio: collects rim, pedals and panel, and the link to the rim ([page](../docs/firmware/own-radio.md)) | Matches stock in simulation. `check.py` doesn't read RISC-V code yet |
+| `rim/` | The standard rim: buttons, dials, color lights, its end of the radio link ([page](../docs/firmware/own-rim.md)) | Matches stock in simulation |
+| `air/` | The radio driver base and rim share | |
 | `pedals/` | The pedals: three readings, curves, settings, their own USB ([page](../docs/firmware/own-pedals.md)) | Matches stock in simulation |
 | `plug/` | The small USB device the rim and pedals programs share | |
 | `main/` | Main chip: USB, links to the other chips, power | Controls, binds, force feedback, end stops, menus and saved settings work in simulation |

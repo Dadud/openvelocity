@@ -4,8 +4,7 @@ OpenVelocity talks to a wheel base with a high-torque motor. Report these privat
 than in a public issue:
 
 - code, a pull request or a release that could send data to the device, flash firmware,
-  or change protection, torque or calibration (the project is read-only, see
-  [safety](docs/safety.md))
+  or change protection, torque or calibration (only one file may, under [strict rules](docs/safety.md))
 - vendor binaries, decompiled vendor source, device serials or raw captures that were
   committed or attached somewhere public
 - anything that bypasses authentication or signature checks

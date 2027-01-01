@@ -2,7 +2,7 @@
 
 OpenVelocity is set up so several people and coding agents can work at once. This page
 covers setup, how to pick up work without overlapping someone else, and how to land it.
-Agents should also read [AGENTS.md](AGENTS.md), which holds the hard rules.
+Questions are welcome on [Discord](https://discord.gg/HzmYvY5Q6f). Agents should also read [AGENTS.md](AGENTS.md), which holds the hard rules.
 
 Before anything else, read [STATUS](docs/STATUS.md) (where the project stands), the
 [roadmap](ROADMAP.md), [which document holds what](docs/README.md), the [safety boundaries](docs/safety.md) and the
@@ -22,7 +22,7 @@ python -m openvelocity capture replay fixtures/synthetic-race-input.jsonl
 
 Install `'.[dotnet]'` for `netmeta`. Commands that read the private archive need
 `--archive PATH`, `OPENVELOCITY_ARCHIVE`, or a `config.local.toml` copied from
-[`config.example.toml`](config.example.toml). `devices` and `info` need Windows.
+[`config.example.toml`](config.example.toml). `devices` and `info` run on Windows and Linux.
 
 ## Picking up work
 

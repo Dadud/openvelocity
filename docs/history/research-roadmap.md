@@ -1,11 +1,11 @@
 # OpenVelocity — VelocityOne Race firmware overhaul
 
 > **History, except the gates in section 4, which still apply.** Our own firmware is a main goal, not a stretch one (decisions 0005 and
-> 0006), and section 7 is replaced by the [backlog](backlog.md).
+> 0006), and section 7 is replaced by the [backlog](../backlog.md).
 **Development roadmap • 2026-12-29 • Working project name**
 
 > This is the research roadmap: its phases and gates decide what is **safe** to do. What ships
-> in which release is decided by [ROADMAP.md](../ROADMAP.md) ([decision 0002](decisions/0002-staged-releases.md)).
+> in which release is decided by [ROADMAP.md](../../ROADMAP.md) ([decision 0002](../decisions/0002-staged-releases.md)).
 > Sections 2 and 3 describe the owner's original private archive and launch layout; paths
 > there are the owner's machine, not requirements. Configure your own archive with
 > `--archive`, `OPENVELOCITY_ARCHIVE` or `config.local.toml`.
@@ -242,6 +242,6 @@ Links are starting points, not compatibility guarantees.
 
 Each session: read `docs/STATUS.md`, inspect git status, select the next highest-priority unblocked task, work on one coherent change, run applicable tests, document new evidence and unresolved issues, and update STATUS.md with the next action. Never mark untested hardware behavior as working. Preserve user changes and avoid sweeping rewrites.
 
-Release milestones are in [ROADMAP.md](../ROADMAP.md). The list that stood here (v0.0.1 to v0.4+) is superseded by [decision 0002](decisions/0002-staged-releases.md).
+Release milestones are in [ROADMAP.md](../../ROADMAP.md). The list that stood here (v0.0.1 to v0.4+) is superseded by [decision 0002](../decisions/0002-staged-releases.md).
 
 These are deliverable milestones, not calendar commitments. Later stages depend on hardware access and verified recovery. All unproven or unapproved physical tests remain blocked, not completed by assumption.

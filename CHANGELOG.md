@@ -32,7 +32,7 @@ Add one line per change under **Unreleased**, in the section for your area (see
 - The simulated flash forgot to clear its start bit, so a second erase could hit the page before (RM0008).
 - Our own program for the standard rim's chip, in simulation only (`openfw/rim/`), compared with stock's (`vwheel/rim_runs.py`). Base and rim share one radio driver (`openfw/air/`), and the simulated rim has a USB plug.
 - Our own program for the radio chip, in simulation only (`openfw/radio/`), compared with stock's message by message (`vwheel/radio_runs.py`). The simulated chip's ports 2 and 3 had wrong interrupt numbers; fixed.
-- The install tool can reach a real wheel (`real_link`, decision 0012): main chip only, approved files only, dry run unless the owner types a sentence. It has put stock over stock on the owner's wheel (EV-344); our own program has not been on a wheel yet. It writes at the stock Tuner's pace. It can also put on stock with V9.92 on the dash, one byte changed, to see whether the wheel takes a changed program (EV-345).
+- The install tool can reach a real wheel (`real_link`, decision 0012): main chip only, approved files only, dry run unless the owner types a sentence. It has put stock over stock on the owner's wheel (EV-344), then our 0.1.0, then stock again (EV-347, EV-349). It writes at the stock Tuner's pace. It can also put on stock with V9.92 on the dash, one byte changed, to see whether the wheel takes a changed program (EV-345).
 - The checker for a recorded update and the simulated loader follow what the wheel's loader answers, a second time after an erase (EV-341). The install tool waits for that, and hears the wheel through the USB recorder (`cable.py`).
 - Our main program lets go of the wheel before it enters update mode. Stock keeps its force until the chip restarts.
 - The dash shows the right wheel rotation. It would have read 983400 instead of 900 (EV-247).
@@ -119,6 +119,7 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 ### docs
 
+- New front page with the Discord link, a start page for the docs grouped by reader, a [tools guide](docs/using-the-tools.md), and closed plans moved to `docs/history/`.
 - One task list, an assumption register, a list of superseded beliefs and an audit of contradictions; agent and contributor rules rewritten.
 - The next release needs both custom firmware and a companion app (decision 0005); roadmap and priorities now put firmware groundwork first.
 - Proposed design for a single allowlisted write path (decision 0003), a CI tripwire for device write APIs, and `SECURITY.md` for private safety reports.

@@ -8,7 +8,7 @@ Source lives in [`openfw/`](../openfw/README.md).
 | 1 | Control panel | Buttons, dials, lights | Clean button presses, lights we control, proof that the whole route works | **Written; passes against stock in simulation** |
 | 2 | Main | USB, menus, profiles, link to everything else | SELECT latch, bindable controls, open settings | **Controls, force feedback, end stops, menus and settings written; work in simulation** |
 | 3 | Motor controller | Turns the motor **and computes every force effect** | Finer position, smoother damping, tunable filters | Facts partly known |
-| 4 | Radio and rim | Wireless link to the rim | A wheel that runs our code only | [Radio](firmware/own-radio.md) and [rim](firmware/own-rim.md) written, in simulation |
+| 4 | Radio, rim and pedals | Wireless link to the rim; pedal readings | A wheel that runs our code only | [Radio](firmware/own-radio.md), [rim](firmware/own-rim.md) and [pedals](firmware/own-pedals.md) written, in simulation |
 
 ## What stands in the way
 
@@ -19,7 +19,7 @@ Source lives in [`openfw/`](../openfw/README.md).
   covers that mode ([our radio program](firmware/own-radio.md)). Bluetooth for the phone app would need more.
 - **The display** runs its maker's own system. We can author its pages, not replace its kernel.
 - **Recovery.** The loaders are never replaced. Each program of ours must keep the command that
-  returns to them, and that has to be proven on a spare wheel.
+  returns to them, and there is no spare wheel to prove it on ([decision 0010](decisions/0010-no-spare-wheel.md)).
 
 ## Motor controller
 

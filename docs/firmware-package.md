@@ -16,7 +16,7 @@ python -m openvelocity.package generated\openvelocity-0.1.2.ovfw --archive D:\Pr
 | `screen-pages.json` | Screen, inside the owner's own page file | As the pictures |
 | `panel.bin` | Panel chip | In simulation only. The wheel works with stock's panel program, so it isn't needed (EV-199) |
 
-**Not in it:** programs for the motor, radio, rim and pedals. Ours don't exist, and our main program is made to work with stock's. The maker's own screen
+**Not in it:** programs for the motor, radio, rim and pedals. Three of them are [written](every-chip.md) but have only run in simulation, and our main program is made to work with stock's. The maker's own screen
 pages aren't either: our pages are put into the owner's copy on the owner's computer.
 
 **Is it all ours?** Yes. Compared with the stock files in runs of 12 bytes or more, what matches is the list of force effects our program gives Windows, which

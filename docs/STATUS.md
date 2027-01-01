@@ -21,7 +21,7 @@ so parallel branches don't edit the same lines.
 | Gate 1 | Open. Passive Tuner recording by the owner ([capture plan](protocol/capture-plan.md)) |
 | Gate 2 | Open. Decision 0003 (the rules for settings writes) is accepted. A stock wheel still waits for a recording, and every kind of write for the owner's yes |
 | Hardware posture | Read-only, but for the first install under [decision 0012](decisions/0012-first-install.md): the owner runs it, with a yes for each step. Stock, stock with one changed figure and our 0.1.0 were written on 2027-01-01. **The wheel runs stock 1.92 again** (EV-349, [safety](safety.md)) |
-| Last verified | All 854 tests pass on GitHub, which skips those that need the private archive; evidence register up to EV-365 |
+| Last verified | All 854 tests pass on GitHub, which skips those that need the private archive; evidence register up to EV-370 |
 | Full history | [Checkpoint index](checkpoints/README.md) |
 
 ## Open blockers
