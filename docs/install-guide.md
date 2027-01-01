@@ -1,5 +1,7 @@
 # First install, step by step
 
+**On hold:** the owner decided on 2027-01-01 to install nothing until every chip runs our program ([decision 0014](decisions/0014-every-chip-ours.md)).
+
 For the owner's wheel: VelocityOne Race for PC/Xbox, stock 1.92, Windows. **Nothing here is a go-ahead.** Every step marked **GO** needs
 the owner's yes on that day. Why this order: [decision 0012](decisions/0012-first-install.md).
 

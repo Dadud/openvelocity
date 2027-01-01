@@ -14,14 +14,14 @@ so parallel branches don't edit the same lines.
 |---|---|
 | Goal | [Mission and milestones](../ROADMAP.md); the release is the approved [v1 target](v1-target.md) |
 | Stock programs | Every function [listed](firmware/functions/README.md), read in outline; the radio maker's library is not read |
-| Our firmware | Main and panel programs written from scratch; both run in simulation. Main 0.1.0 started on the owner's wheel, without USB (EV-347). 0.1.2 fixes that in simulation (EV-348) and waits for the owner's go |
+| Our firmware | Main and panel programs written from scratch; both run in simulation. Main 0.1.0 started on the owner's wheel, without USB (EV-347). 0.1.2 fixes that in simulation (EV-348). **No install until every chip runs our program** ([decision 0014](decisions/0014-every-chip-ours.md)). The radio program is written and matches stock in simulation (EV-359); rim, pedals and motor follow ([state](every-chip.md)) |
 | Virtual wheel | Both programs run together with timed links, USB, motor and supply ([how faithful](simulation/fidelity.md)). Updates run in it too, with a stand-in loader. All four of stock's programs in the base run on it too, the motor and radio ones each next to ours (EV-224, EV-225, EV-234, EV-240) |
 | Companion app | Reads a real wheel on Windows. Recognises our firmware and changes its settings on a simulated wheel only ([decision 0009](decisions/0009-recognising-our-firmware.md)) |
 | Install and return | Simulated for each guess about the loader (EV-195, EV-198, EV-207), and from and to the real stock programs (EV-230). The connection for a real wheel is built and rehearsed the same way (EV-331), and has worked on the owner's wheel each time (EV-344, EV-346, EV-347, EV-349) |
 | Gate 1 | Open. Passive Tuner recording by the owner ([capture plan](protocol/capture-plan.md)) |
 | Gate 2 | Open. Decision 0003 (the rules for settings writes) is accepted. A stock wheel still waits for a recording, and every kind of write for the owner's yes |
 | Hardware posture | Read-only, but for the first install under [decision 0012](decisions/0012-first-install.md): the owner runs it, with a yes for each step. Stock, stock with one changed figure and our 0.1.0 were written on 2027-01-01. **The wheel runs stock 1.92 again** (EV-349, [safety](safety.md)) |
-| Last verified | All 854 tests pass on GitHub, which skips those that need the private archive; evidence register up to EV-357 |
+| Last verified | All 854 tests pass on GitHub, which skips those that need the private archive; evidence register up to EV-361 |
 | Full history | [Checkpoint index](checkpoints/README.md) |
 
 ## Open blockers

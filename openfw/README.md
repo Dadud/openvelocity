@@ -7,6 +7,7 @@ See [the plan](../docs/open-firmware-plan.md).
 | Folder | Chip | State |
 |---|---|---|
 | `panel/` | Control panel: buttons, three dials, 18 lights | Complete in simulation |
+| `radio/` | Radio: collects rim, pedals and panel, and the link to the rim ([page](../docs/firmware/own-radio.md)) | Matches stock in simulation. `check.py` doesn't read RISC-V code yet |
 | `main/` | Main chip: USB, links to the other chips, power | Controls, binds, force feedback, end stops, menus and saved settings work in simulation |
 | `common/` | Start-up code both use | |
 

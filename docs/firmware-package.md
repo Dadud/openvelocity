@@ -1,5 +1,7 @@
 # One file with everything
 
+**On hold:** nothing is installed until every chip runs our program ([decision 0014](decisions/0014-every-chip-ours.md)). Radio, rim, pedals and motor aren't in this file.
+
 `openvelocity-0.1.2.ovfw` holds all we make for the wheel. It is an ordinary zip with a list that names each part's place, size and SHA-256.
 2,944,347 bytes, SHA-256 `4f31af5fa01bc2390f022b85f9651b991c32c9ef5799c5486f259196b8fc70d2`.
 

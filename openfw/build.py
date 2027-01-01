@@ -1,4 +1,5 @@
 """Build our firmware. Needs arm-none-eabi-gcc (Ubuntu: gcc-arm-none-eabi; Windows: MSYS2 UCRT64).
+The radio program, for simulation only, also needs riscv64-unknown-elf-gcc (Ubuntu: gcc-riscv64-unknown-elf).
 
     python openfw/build.py OUTPUT_DIR
 """
@@ -11,9 +12,12 @@ import subprocess
 import sys
 
 HERE = Path(__file__).resolve().parent
-FLAGS = ["-mcpu=cortex-m3", "-mthumb", "-mno-unaligned-access", "-Os", "-std=gnu11", "-ffreestanding", "-nostdlib",
-         "-fno-tree-loop-distribute-patterns", "-ffunction-sections", "-Wl,--gc-sections",
-         "-Wl,--build-id=none", "-Wall", "-Wextra", "-Werror"]
+SHARED = ["-Os", "-std=gnu11", "-ffreestanding", "-nostdlib",
+          "-fno-tree-loop-distribute-patterns", "-ffunction-sections", "-Wl,--gc-sections",
+          "-Wl,--build-id=none", "-Wall", "-Wextra", "-Werror"]
+FLAGS = ["-mcpu=cortex-m3", "-mthumb", "-mno-unaligned-access", *SHARED]
+RISCV_FLAGS = ["-march=rv32imac_zicsr", "-mabi=ilp32", "-mno-relax", *SHARED]
+RISCV = "riscv64-unknown-elf"
 
 
 def find_tool(name: str) -> str | None:
@@ -47,9 +51,27 @@ def build(target: str, out: Path) -> Path:
     return image
 
 
+def build_radio(out: Path) -> Path:
+    """Compile the program for the radio chip, a RISC-V with its own start-up."""
+    gcc, objcopy = find_tool(f"{RISCV}-gcc"), find_tool(f"{RISCV}-objcopy")
+    if not gcc or not objcopy:
+        raise FileNotFoundError(f"{RISCV}-gcc not found")
+    source, elf, image = HERE / "radio", out / "radio.elf", out / "radio.bin"
+    out.mkdir(parents=True, exist_ok=True)
+    subprocess.run([gcc, *RISCV_FLAGS, "-T", str(source / "radio.ld"),
+                    *map(str, sorted([*source.glob("*.S"), *source.glob("*.c")])), "-o", str(elf)], check=True)
+    subprocess.run([objcopy, "-O", "binary", str(elf), str(image)], check=True)
+    return image
+
+
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         raise SystemExit(__doc__)
     for name in ("panel", "main"):
         made = build(name, Path(sys.argv[1]))
         print(f"{made}: {made.stat().st_size} bytes")
+    if find_tool(f"{RISCV}-gcc"):
+        made = build_radio(Path(sys.argv[1]))
+        print(f"{made}: {made.stat().st_size} bytes, simulation only")
+    else:
+        print(f"radio: left out, {RISCV}-gcc not found")

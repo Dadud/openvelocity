@@ -32,10 +32,10 @@ class Wheel:
                  plant: Plant | None = None, hands: Hands | None = None, forget_after: int | None = None,
                  link: dict | None = None, loader: Loader = Loader(), aligns_in: int = 1500 * MS, console_chip: bool = False,
                  motor_program: bytes | None = None, calibrated: bool = True,
-                 radio_program: bytes | None = None, rim_program: bytes | None = None, **chip):
+                 radio_program: bytes | None = None, own_radio: bool = False, rim_program: bytes | None = None, **chip):
         self.world = w = World(seed, quantum, strict)
         self.panel, self.main = Chip(w, "panel", panel, **chip), Chip(w, "main", main, **chip)
-        self.radio: Radio | StockRadio = StockRadio(w, radio_program) if radio_program else Radio(w)
+        self.radio: Radio | StockRadio = StockRadio(w, radio_program, own_radio) if radio_program else Radio(w)
         self.rim = StockRim(w, rim_program, self.radio) if rim_program and isinstance(self.radio, StockRadio) else None
         self.screen = Screen(w)
         self.plant, self.hands = plant or (ThreePhase() if motor_program else Plant()), hands or Hands()

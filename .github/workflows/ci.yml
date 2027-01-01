@@ -60,7 +60,7 @@ jobs:
       - if: steps.changed.outputs.needed == 'yes'
         run: |
           python -m pip install -e '.[dev]'
-          sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends gcc-arm-none-eabi
+          sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends gcc-arm-none-eabi gcc-riscv64-unknown-elf
       - if: steps.changed.outputs.needed == 'yes'
         env:
           PART: ${{ matrix.part }}

@@ -17,8 +17,8 @@ companion app, and anyone can put stock back.
 | Companion app | Shows live controls; changes our firmware's settings | Live controls work. Every setting above can be changed, on a simulated wheel only |
 | Install and return | One clear way to install ours and to put stock back | Built and rehearsed in simulation, from and to the real stock programs (EV-230), also with the connection for a real wheel (EV-331). Not yet run on one. [What it still needs](protocol/firmware-update.md#our-install-and-return-tool) |
 
-The motor, radio, rim and display keep their stock programs. So does the panel, unless ours turns
-out to be needed.
+**Changed by the owner on 2027-01-01:** every chip gets a program of ours, and nothing is installed before that
+([decision 0014](decisions/0014-every-chip-ours.md), [state](every-chip.md)). The display keeps its maker's system.
 
 Screen mode: while it is on, its controls go to the wheel's screen and not to the game. A button
 still held when it ends reaches the game only after it is released and pressed again. It stays on
@@ -35,7 +35,7 @@ On the screen, a change works at once. A keeps it; B undoes it, or leaves when t
 
 ## Not in v1
 
-- Our own motor firmware. It stays in simulation (the safety gate is unchanged).
+- Our own motor firmware **on a wheel**, until the safety gate is met. It is written and simulated now.
 - Xbox and PS5. Going back to stock brings Xbox back.
 - F1-style rim, headphone jack, remaining panel lights, screen skins.
 - Full macros: several steps, delays or repeats from one press. The bind format leaves room for them.

@@ -51,3 +51,5 @@ Evidence rows are never edited: a new row corrects the old one.
 | A first flash that reads the wheel's memory out | Dropped by the owner |
 | The Tuner's Part Two writes two screen files, 14 and 22 (EV-020) | It writes four: 14, 16, 22 and 23 (EV-356) |
 | A spare wheel proves recovery before the first flash | No spare wheel; a read-only backup comes first (decision 0010) |
+| The radio chip's ports 2 and 3 interrupt as 34 and 35 | 33 and 34 (EV-358). Our simulated chip had it wrong too, so stock's radio hung there on any message on port 2 |
+| A fully open radio needs a whole other Bluetooth program; keep stock | Not for the rim: a public driver covers that link ([our radio program](firmware/own-radio.md)) |

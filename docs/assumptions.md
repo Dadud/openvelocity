@@ -53,6 +53,7 @@ Only *observed* says anything about the real wheel.
 
 | A-52 | The motor chip's comparators and amplifiers never trip | none: the model leaves them quiet and doesn't act on them | Board tracing | none | `vwheel/n32.py` |
 | A-54 | The radio maker's closed library does what its public examples say | inferred: names and roles of 20 or so calls | A wheel | part1-radio, rim | `vwheel/ch58.py`, `vwheel/ch32.py` |
+| A-55 | The CH58x radio registers do what the public iSLER project found | inferred: their code works on chips of this family; nobody shows the automatic answer our driver relies on | A development board or a wheel | own-radio | `openfw/radio/link.c`, `vwheel/air.py` |
 | A-53 | The motor chip's converters read 41.2 A and 69 V at their end | inferred: the program's own factors 412 and 69 (EV-181, EV-234) | Measuring current | part2-motor | `vwheel/n32.py` |
 
 ## Behavior nobody can explain yet
