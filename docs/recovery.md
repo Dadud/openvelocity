@@ -1,14 +1,24 @@
 # Getting back to stock
 
-**Nothing here has been tried on a wheel.** Until a route is shown to work on spare hardware, no
-program of ours may be installed on that kind of hardware.
+**Nothing here has been tried on a wheel.** There will be no spare wheel
+([decision 0010](decisions/0010-no-spare-wheel.md)), so a [read-only backup](backup-plan.md) comes before any flash.
 
 | Route | Rests on | Where |
 |---|---|---|
 | Reinstall with the stock Tuner while the wheel is in update mode | The vendor offers a reinstall. The wheel must still reach update mode | [Update sequence](protocol/firmware-update.md) |
 | Our own install and return tool | Works on a simulated wheel only | [Same page](protocol/firmware-update.md#our-install-and-return-tool) |
 | Menu and View at power-on | A guess about the missing loader part (EV-200) | [Same page](protocol/firmware-update.md#when-an-update-goes-wrong) |
-| Programming a chip through its pads | Pads on the main board not found yet; the chips may be locked | [Hardware recovery](hardware-recovery.md) |
+| Programming a chip through its pads | A backup of that chip. Pads on the main board not found yet; the chips may be locked | [Hardware recovery](hardware-recovery.md), [backup plan](backup-plan.md) |
+
+## Without a spare wheel
+
+**A backup lowers the risk of a first flash. It does not remove it.** Even with a perfect copy of every chip:
+
+- Putting a copy back means writing through the pads, which nobody has tried on this wheel. Trying it is itself a write.
+- The first real test of any route above happens on the only wheel. If every route fails, the wheel is lost.
+- A chip that turns out to be locked has no backup. If that is the main chip, the missing loader part stays a guess.
+
+So the first flash still needs the owner's yes for that step, after seeing what the backup holds and what it lacks.
 
 ## How far "restored" goes
 
@@ -17,7 +27,7 @@ program of ours may be installed on that kind of hardware.
 | 1. Starts | The stock programs run again | Simulated, if the loader keeps its note or a button combination works |
 | 2. Same programs | Every program is byte for byte stock | Simulated for the main chip, the only one our tool writes |
 | 3. Same data | Calibration, center, profiles, identity and console pairing are as before | **Unknown.** These aren't in update files. Our tool writes only the main program's slot; the loader note in the settings page changes |
-| 4. Same as factory | A full read-out of every chip matches one taken before | **Not possible today.** No read-out exists |
+| 4. Same as factory | A full read-out of every chip matches one taken before | **Not possible today.** No read-out exists; the [backup plan](backup-plan.md) is how we would get one |
 
 Say which level you mean. Only a test on a wheel makes a level more than simulated.
 
@@ -28,4 +38,4 @@ Say which level you mean. Only a test on a wheel makes a level more than simulat
 3. We don't know whether the chips can be read out. **Never unlock a locked chip:** it erases it.
 4. An MD5 file next to a download shows the download is whole, not that the wheel would accept it.
 
-The checks for a spare wheel are listed in the [v1 target](v1-target.md#open-questions).
+What is still unanswered is listed in the [v1 target](v1-target.md#open-questions).

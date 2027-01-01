@@ -29,8 +29,9 @@ These block a first flash, not offline work.
 
 - **The part of the base loader that decides what starts is missing** from all our files (EV-176). So we don't
   know what happens after a power cut in update mode, whether Menu and View open it, or whether it checks images.
-- **No spare wheel**, so no recovery route has been tried.
-- **No recording of the stock Tuner.** USBPcap needs one restart of the owner's PC.
+- **No spare wheel, and none is coming** ([decision 0010](decisions/0010-no-spare-wheel.md)), so no recovery route has been
+  tried. A read-only backup comes first ([plan](backup-plan.md)).
+- **No recording of the stock Tuner.** USBPcap is installed and its driver runs; the owner still has to record.
 - **Motor and supply numbers are guesses**, so the shut-offs under strong force can't be explained yet.
 
 ## Next priorities

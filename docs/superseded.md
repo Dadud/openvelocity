@@ -27,3 +27,4 @@ Evidence rows are never edited: a new row corrects the old one.
 | Task lists in STATUS, ROADMAP and the research roadmap | [Backlog](backlog.md) |
 | Motor work only in a last phase | Offline analysis and simulation any time; nothing energized (unchanged) |
 | A first flash that reads the wheel's memory out | Dropped by the owner |
+| A spare wheel proves recovery before the first flash | No spare wheel; a read-only backup comes first (decision 0010) |
