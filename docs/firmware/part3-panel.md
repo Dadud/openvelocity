@@ -45,10 +45,37 @@ Received, ending with a short silence on the line:
 
 A watchdog restarts the chip after about 1.6 seconds without a sign of life.
 
+## USB
+
+The program holds a complete USB joystick and always starts it, but we have not seen it on a computer.
+
+**Start-up** (EV-301): it holds PA11 and PA12 (D- and D+) low for 700 ms, switches on the USB clock and
+interrupt, and ends with a write of 1 to `0x40005c54`. An STM32F103 has no such register; on a clone it may be the
+D+ pull-up (inferred). Nothing checks for a cable or for the base first.
+
+**What it would say it is** (EV-301):
+
+| Item | Value |
+|---|---|
+| VID:PID, release | `FCF5:FFFF`, 1.01 |
+| Names | "MEGAHUNTMicro", "MH32 Keybord" (their spelling) |
+| Power | 100 mA, self-powered, can wake the computer |
+| Interface | One HID, marked as a boot keyboard (subclass 1, protocol 1), one input endpoint `0x81`, 8 bytes every 32 ms |
+| Report `0x01`, input, 19 bytes after the ID | X, Y, Z, Rx, Ry, Rz and slider at 16 bits, hat at 8 bits, 32 buttons |
+| Report `0x64`, vendor | 62 bytes out, 8 bytes in |
+
+The interface says keyboard, as does the name, but the reports describe a generic joystick. Neither matches this
+panel's 9 switches and 3 dials, so it is probably the chip maker's example left in place (inferred). Whether the program ever fills report `0x01` has not been checked.
+
+**On a computer** (EV-300): with the panel's plug in a PC's USB-C port by a C-to-C cable, Windows 11 showed no device,
+no failed device and nothing connected on any port. That does not show that the plug lacks USB. A USB-C port gives
+power only to a device that asks for it, so the panel may have been off. Still to do: the same cable and port with a
+known device, and the panel's plug turned over.
+
 ## Start-up, interrupts, saved data
 
 - **Start** (EV-261): clocks, link to the base, a 5 ms job, inputs, lights off, 700 ms with USB unplugged, USB, watchdog. The USB part is
-  the chip maker's keyboard example and does nothing for the wheel.
+  probably the chip maker's example (see [USB](#usb)).
 - **Interrupts** (number): pins (22 to 26, 39, 56), USB (36, 58), timers 2, 4, 5, 6 and 7 (44, 46, 66, 70, 71). Only timer 7 is used.
 - **Saved:** nothing in use. A 100-byte store at `0x08009000` is there but nothing calls it.
 - **Off:** nothing to do. The main chip drops the power.

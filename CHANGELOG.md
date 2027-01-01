@@ -46,6 +46,7 @@ Add one line per change under **Unreleased**, in the section for your area (see
 - Force feedback and end stops in the open main-chip firmware. In simulation the stock motor program ends up with the same effects as with stock.
 - Open main-chip firmware written from scratch, controls only (`openfw/main`). A USB game controller for PCs; in simulation its buttons and steering match stock.
 - Open control-panel firmware written from scratch (`openfw/panel`). In simulation its reports match stock.
+- The panel plugged straight into a PC did not show up, though its stock program always starts a USB joystick (EV-300, EV-301).
 - Plan for open firmware on every chip, motor controller included, with the safety rules unchanged (decision 0006).
 - First custom patch, the SELECT latch: SELECT on the main dash hands the D-pad to the wheel's screen. Tested in simulation only (`tools/firmware-patch`).
 - Patch tool that only accepts the exact stock file, never touches the motor controller or radio, and proves nothing else changed (`fwpatch`).

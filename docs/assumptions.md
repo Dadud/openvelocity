@@ -11,7 +11,7 @@ Only *observed* says anything about the real wheel.
 
 | ID | We assume | Basis | What would settle it | Rests on it: docs | Rests on it: code and tests |
 |---|---|---|---|---|---|
-| A-01 | The panel and main chips behave like an STM32F103 | read (EV-156, EV-160); marking unread. Stock runs its timers at 216 MHz, which no STM32F103 does. Clock code and leftover texts point to the MH32F103 / Air32F103 family (EV-260) | Photo of the chip markings | part3-panel, part4-main, open-firmware-plan | All of `openfw/`, every board model |
+| A-01 | The panel and main chips behave like an STM32F103 | read (EV-156, EV-160); marking unread. Stock runs its timers at 216 MHz, which no STM32F103 does. Clock code and leftover texts point to the MH32F103 / Air32F103 family (EV-260, EV-301) | Photo of the chip markings | part3-panel, part4-main, open-firmware-plan | All of `openfw/`, every board model |
 | A-02 | Our documented 72 MHz set-up works on that chip, after the stock loader has run | none | First run on spare hardware | openfw/README | `openfw/common/start.c`; both programs |
 | A-03 | The motor chip is a Nations N32G455 | inferred (EV-158) | Chip marking; register check against its manual | part2-motor | `motor_bench` runs only its CPU code, so little |
 | A-04 | The 55-byte frames on the main chip's USART3 come from the radio | **read** in the radio program (EV-250). It builds and sends exactly these 55 bytes | Listening to the line on an opened wheel | part1-radio, part4-main, architecture | `openfw/main` radio link; `radio_frame` in tests |
