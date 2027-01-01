@@ -36,5 +36,5 @@ python -m openvelocity.vwheel generated/openfw own-pedals-compare own-pedals-ins
 ## What no simulation can settle
 
 - What the sensors really give, and whether a slower converter reads them as steadily.
-- Whether these pedals have a USB plug for a computer, which a first install and the way back need. The rim's program has USB code too, and no socket (EV-366).
+- Whether the real pedals take an update the way their loader does in simulation. The way in exists: they have a USB plug and work on a computer by themselves (EV-370).
 - Which chip it is. The program uses only what an STM32F103 has, at 72 MHz.

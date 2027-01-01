@@ -13,5 +13,5 @@ wrong about a cable (EV-366).
 
 **Written from.** The pedals page, filled in from reading and running stock's program: pins, steps, limits and messages. No code is copied.
 
-**Open.** It has never run on a chip. Whether the pedals have a USB plug for a computer is unknown. Without opening it, we know no way to put a program on the rim.
+**Open.** It has never run on a chip. The pedals do have a USB plug that works on a computer, the owner says (EV-370). Without opening it, we know no way to put a program on the rim.
 Next: the motor (B-12), simulation only.
