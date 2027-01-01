@@ -30,6 +30,7 @@ FLASH_CONTROL = range(0x40022000, 0x40022400)
 FLASH_SPEED = 0x40022000  # wait states only
 OPTIONS = (*range(0x1FFFF800, 0x1FFFF810), 0x40022008)
 LOADER = range(0x08000000, 0x08010000)
+CENTER_PAGE, START_PAGE = 0x0804E000, 0x0804F000  # the motor chip's two saved angles
 SAVED, LOG = 0x08039000, (0x0803E000, 0x0803E800)
 
 
@@ -58,6 +59,8 @@ class Rules:
     pointer_erasers: frozenset[str] = frozenset()  # erase a page they work out while running
     must_see: frozenset[int] = frozenset({0xE000ED08, 0xE000ED0C, 0x40003000})
     loader: range = LOADER                         # flash it must never write
+    interrupts: tuple[str, ...] = ("fault_handler",)  # can come on top of each other, at the deepest moment
+    saved_by_chip: int = 32                        # what the chip itself puts on the stack for each: 104 with its float registers
 
 
 # The compiler merges these differently from version to version.
@@ -79,7 +82,23 @@ RULES = {
                   | _block(0x40022000, 4, 16, 20)),
         16 * 1024, frozenset({"flash_open", "update", "settings_save", "check_program", "main"}), frozenset({0x0800A000, 0x0800D000}),
         loader=range(0x08000000, 0x0800A000), must_see=frozenset({0xE000ED08, 0xE000ED0C, 0x40003000, 0x40022010, 0x40022014})),
+    "motor": Rules(
+        frozenset(CORE | {0xE000E100, 0xE000ED88, 0x40010004, 0x40010020, 0x40010024, 0x40007000, 0x4002102C, 0x40021030}
+                  | _block(0x40010800, *GPIO) | _block(0x40010C00, *GPIO) | _block(0x40011000, *GPIO) | _block(0x40011400, *GPIO)
+                  | _block(0x40011800, *GPIO) | _block(0x40012C00, *TIMER) | _block(0x40000800, *TIMER)
+                  | _block(0x40001800, 0x20) | _block(0x40002000, 0, 0x10) | _block(0x40002400, 0x10, 0x14, 0x18, 0x70, 0x74, 0x78, 0x94)
+                  | _block(0x40003800, 0, 4, 12, 16, 0x1C) | _block(0x40005000, *UART) | _block(0x40015000, *UART)
+                  | {0x40020000 + b + 20 * n + r for b in (0, 0x400) for n in range(8) for r in (4, 8, 12, 16, 20, 24)} | {0x40020094, 0x40020098, 0x4002009C, 0x400200A0}
+                  | {a + r for a in (0x40020800, 0x40020C00, 0x40021C00) for r in (0, 4, 8, 16, 0x34, 0x38)}
+                  | _block(0x40022000, 4, 16, 20)),
+        16 * 1024, frozenset({"flash_open", "flash_close", "erase", "put", "start_save", "center_save", "step", "main"}), frozenset({CENTER_PAGE, START_PAGE}),
+        must_see=frozenset({0xE000ED08, 0xE000ED0C, 0x40003000, 0x40012C20, 0x40012C44, 0x40022010, 0x40022014}),
+        loader=range(0x08000000, 0x08006000), interrupts=("current_interrupt", "fault_handler"), saved_by_chip=104),
 }
+
+# The power stage's timer may only be written by the functions named here: start-up, the fast loop, and what switches it off.
+STAGE = range(0x40012C00, 0x40012C48)
+STAGE_WRITERS = frozenset({"timers", "main", "reset_handler", "stage", "stage_off", "current_interrupt", "fault_handler"})
 
 
 @dataclass
@@ -136,7 +155,7 @@ def _target(rest: str) -> int | None:
 
 CONDITION = "(?:eq|ne|cs|cc|mi|pl|vs|vc|hi|ls|ge|lt|gt|le)?"
 JUMP = re.compile(r"b(?:eq|ne|cs|cc|mi|pl|vs|vc|hi|ls|ge|lt|gt|le)?$|cbn?z$")
-STORE = re.compile(rf"str(b|h|d)?{CONDITION}$")
+STORE = re.compile(rf"v?str(b|h|d)?{CONDITION}$")
 
 
 REGISTER = r"(?:r\d+|ip|lr|sl|fp|r9|sb)"
@@ -205,7 +224,7 @@ def _after(f: Function, at: int, what: str, rest: str, before: Known, overwrites
         word = (at + 4 & ~3) + int(m[1])
         if all(word + i in f.words for i in range(4)):
             out = sum(f.words[word + i] << 8 * i for i in range(4))
-    for name in _names(rest if what.startswith(("ldm", "pop", "ldrd", "umull", "smull", "umlal", "smlal")) else to):
+    for name in _names(rest if what.startswith(("ldm", "pop", "ldrd", "vmov", "umull", "smull", "umlal", "smlal")) else to):
         r.pop(name, None)
     if what.startswith("ldr") and ("!" in rest or not args[-1].startswith("[")):  # the base moves too
         r.pop(re.search(r"\[(\w+)", rest)[1], None)
@@ -273,6 +292,11 @@ def _frame(f: Function) -> int:
                 ends = re.findall(r"r(\d+)", part) if "-" in part else []
                 registers += int(ends[1]) - int(ends[0]) + 1 if ends else 1
         size += 4 * registers
+        if what == "vpush" or what.startswith("vstmdb") and rest.startswith("sp!"):
+            wide = 8 if "d" in rest.split("{")[1] else 4
+            for part in re.search(r"\{(.*)\}", rest)[1].split(","):
+                ends = [int(n) for n in re.findall(r"[sd](\d+)", part)]
+                size += wide * (ends[-1] - ends[0] + 1)
         if what in ("sub", "subw") and rest.startswith("sp") and (n := _number(rest.split(",")[-1])):
             size += n
         if m := re.search(r"\[sp, #-(\d+)\]!", rest):
@@ -307,6 +331,8 @@ def check(elf: Path, target: str) -> Result:
                 problems.append(f"{name} {at:#x}: must not touch the flash controller")
             elif where >= 0x40000000 and where not in rules.registers:
                 problems.append(f"{name} {at:#x}: writes register {where:#x}, which isn't on the list")
+            if target == "motor" and where in STAGE and name not in STAGE_WRITERS:
+                problems.append(f"{name} {at:#x}: must not touch the power stage")
             if where == 0x40022014 and value not in rules.pages and not (
                     value is None and name in rules.pointer_erasers):
                 problems.append(f"{name} {at:#x}: may erase a page that isn't ours")
@@ -338,7 +364,7 @@ def check(elf: Path, target: str) -> Result:
     stack, path = deepest("reset_handler")
     ends = {n.split()[2]: int(n.split()[0], 16) for n in _tool("nm", str(elf)).splitlines() if len(n.split()) == 3}
     static_ram = ends["_bss_end"] - 0x20000000
-    fault = deepest("fault_handler")[0] + 32  # the chip saves eight registers itself
+    fault = sum(deepest(name)[0] + rules.saved_by_chip for name in rules.interrupts)
     if static_ram + stack + fault > rules.ram:
         problems.append(f"needs {stack + fault} bytes of stack, but only {rules.ram - static_ram} are left")
     return Result(list(dict.fromkeys(problems)), len(seen), unknown, stack + fault, path, static_ram)

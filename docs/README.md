@@ -41,7 +41,7 @@ Start with the group that fits you. Front page: [README](../README.md). Question
 | Page | What it tells you |
 |---|---|
 | [Plan](open-firmware-plan.md) and [rules](../openfw/RULES.md) | What ours replaces, and what it must always do |
-| Our programs | [Radio](firmware/own-radio.md), [rim](firmware/own-rim.md), [pedals](firmware/own-pedals.md); main and panel in the [source folder](../openfw/README.md) |
+| Our programs | [Radio](firmware/own-radio.md), [rim](firmware/own-rim.md), [pedals](firmware/own-pedals.md), [motor](firmware/own-motor.md) (simulation only); main and panel in the [source folder](../openfw/README.md) |
 | [Firmware package](firmware-package.md) | What is in our one file |
 | [Fidelity](simulation/fidelity.md) | How close the virtual wheel is to the real one |
 | [Methods](methods.md) and [build notes](firmware-build.md) | How we work things out and build |

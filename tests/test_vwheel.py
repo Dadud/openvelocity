@@ -493,7 +493,7 @@ def test_the_motor_heats_up_to_where_losses_balance():
     assert plant.temperature - 25 == pytest.approx(cold / (1 - 0.0039 * cold), rel=0.02)
 
 
-@pytest.mark.parametrize("volts, fault", [(11.5, "supply too low"), (46.0, "supply too high"), (13.0, None), (44.0, None)])
+@pytest.mark.parametrize("volts, fault", [(11.5, "supply too low"), (13.0, None), (46.0, None)])
 def test_a_bad_supply_counts_only_after_101_readings(volts, fault):
     plant = physics.Plant({**quiet(), "supply_volts": volts, "brake_resistance": 1e9, "other_load": 0.0})
     plant.step(1e-5, 0.0)
@@ -510,11 +510,11 @@ def test_a_bad_supply_counts_only_after_101_readings(volts, fault):
 def test_the_brake_burns_what_a_pushed_motor_feeds_back():
     n = {**quiet(), "supply_volts": 24.0, "brake_resistance": 4.0}
     plant = physics.Plant(n)
-    plant.volts = 40.0  # as if just fed back
+    plant.volts = 60.0  # as if just fed back
     for _ in range(1000):
         plant.step(1e-5, 0.0)
-    assert plant.volts == pytest.approx(physics.BRAKE_ABOVE + 1.5, abs=0.2)
-    assert plant.brake_joules == pytest.approx(0.5 * n["capacitance"] * (40.0 ** 2 - 25.5 ** 2), rel=0.03)
+    assert plant.volts == pytest.approx(48, abs=0.2)
+    assert plant.brake_joules == pytest.approx(0.5 * n["capacitance"] * (60.0 ** 2 - 48 ** 2), rel=0.05)
 
 
 def test_every_number_has_a_range_and_a_source():

@@ -49,11 +49,12 @@ def main(argv: list[str] | None = None) -> int:
         if not path.is_file():
             parser.error(f"{path} is missing; build it with openfw/build.py")
         images[name] = path.read_bytes()
-    radio, own_rim, own_pedals = ((args.folder / f"{name}.bin") for name in ("radio", "rim", "pedals"))
+    radio, own_rim, own_pedals, own_motor = ((args.folder / f"{name}.bin") for name in ("radio", "rim", "pedals", "motor"))
     lab = Lab(images["panel"], images["main"], args.seed, stock=args.stock.read_bytes() if args.stock else None,
               rim=args.rim.read_bytes() if args.rim else None, radio=radio.read_bytes() if radio.is_file() else None,
               own_rim=own_rim.read_bytes() if own_rim.is_file() else None,
               pedals=args.pedals.read_bytes() if args.pedals else None, own_pedals=own_pedals.read_bytes() if own_pedals.is_file() else None,
+              own_motor=own_motor.read_bytes() if own_motor.is_file() else None,
               ran={} if args.coverage else None)
     results, ran = [], {}
     with ProcessPoolExecutor(args.jobs) as pool:

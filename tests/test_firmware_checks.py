@@ -25,7 +25,7 @@ def altered(tmp_path, monkeypatch, file, old, new, target="main"):
     return build.build(target, tmp_path / "out")
 
 
-@pytest.mark.parametrize("target", ["main", "panel", "pedals"])
+@pytest.mark.parametrize("target", ["main", "panel", "pedals", "motor"])
 def test_built_programs_do_only_what_they_may(tmp_path, target):
     if not build.find_tool("arm-none-eabi-gcc"):
         pytest.skip("arm-none-eabi-gcc not installed")
@@ -63,6 +63,11 @@ def test_the_pedals_loader_is_watched(tmp_path, monkeypatch, old, new, problem):
     """Stock's pedals program rewrites its own loader. Ours never may."""
     image = altered(tmp_path, monkeypatch, "pedals/main.c", old, new, "pedals")
     assert any(problem in p for p in check.check(image.with_suffix(".elf"), "pedals").problems)
+
+
+def test_only_named_functions_may_touch_the_power_stage(tmp_path, monkeypatch):
+    image = altered(tmp_path, monkeypatch, "motor/main.c", "static float speed(void)\n{\n", "__attribute__((noinline)) static void sneak(void) { TIM_CCR1(TIM1) = 0; }\n\nstatic float speed(void)\n{\n    sneak();\n", "motor")
+    assert any("power stage" in p for p in check.check(image.with_suffix(".elf"), "motor").problems)
 
 
 def test_the_check_notices_a_circle_of_calls(tmp_path, monkeypatch):

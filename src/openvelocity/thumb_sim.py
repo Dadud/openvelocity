@@ -405,13 +405,14 @@ class ThumbSim:
         elif h1 >> 7 == 0b111110100 and h2 >> 12 == 15 and h2 >> 4 & 15 == 0:
             out, carry = self._shift(r[rn], h1 >> 5 & 3, r[rm] & 0xFF, imm=False)
             r[rd] = self._nz(out, s, carry)
-        elif h1 >> 7 == 0b111110100 and h2 >> 12 == 15 and h2 >> 7 & 1 and rn == 15:
+        elif h1 >> 7 == 0b111110100 and h2 >> 12 == 15 and h2 >> 6 & 3 == 2:  # SXTH, UXTH, SXTB, UXTB, or added to rn
+            add = 0 if rn == 15 else r[rn]
             val = _ror(r[rm], (h2 >> 4 & 3) * 8)
             kind = h1 >> 4 & 7
             if kind not in (0, 1, 4, 5):
                 raise Unsupported(f"{h1:#06x} {h2:#06x} at {pc:#x}")
-            r[rd] = {0: _sx(val & 0xFFFF, 16) & M32, 1: val & 0xFFFF,
-                     4: _sx(val & 0xFF, 8) & M32, 5: val & 0xFF}[kind]
+            r[rd] = {0: _sx(val & 0xFFFF, 16), 1: val & 0xFFFF,
+                     4: _sx(val & 0xFF, 8), 5: val & 0xFF}[kind] + add & M32
         elif h1 & 0xFFF0 == 0xFAB0 and h2 & 0xF0F0 == 0xF080:  # CLZ
             r[rd] = 32 - r[rm].bit_length()
         elif h1 & 0xFFF0 == 0xFA90 and h2 & 0xF0E0 == 0xF080:  # REV, REV16

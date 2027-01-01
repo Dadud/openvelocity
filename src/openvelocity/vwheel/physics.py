@@ -45,7 +45,8 @@ RANGES = {
     "heat_capacity": Range(150.0, 350.0, 800.0, "J/K", GUESS),
     "heat_resistance": Range(1.0, 2.0, 4.0, "K/W", GUESS),
 }
-UNDERVOLT, OVERVOLT, BRAKE_ABOVE = 12.0, 45.0, 24.0   # read in the stock program, EV-181
+UNDERVOLT = 12.0                                       # V, EV-181. Above 45 V stock only sets a flag (EV-371)
+BRAKE_ABOVE = ((26.5, 0.9), (24.0, 0.45))              # V above the supply at start-up, and the share of time it burns (EV-371)
 FAULT_READINGS = 101
 READING_S = 1 / 18_000                                 # how often it reads is inferred (A-34)
 CHIPS_STOP = 6.0                                       # guess: below this the wheel's own 5 V fails
@@ -89,7 +90,7 @@ class Plant:
         self.time = self.current = self.target = self.torque = self.brake_joules = 0.0
         self.volts = self.numbers["supply_volts"]
         self.supply = 0.0
-        self.low = self.high = 0.0
+        self.low = 0.0
         self.fault: str | None = None
         self.lowest = self.highest = self.volts
         self.samples: list[Sample] = []
@@ -120,7 +121,7 @@ class Plant:
         self.torque = k * self.current
 
         self.after(dt, drive * self.current, resistance * self.current ** 2, hands,
-                   1.0 if self.volts > BRAKE_ABOVE + 1.5 else 0.0)  # "24 plus a stored offset"; the offset is a guess
+                   next((share for above, share in BRAKE_ABOVE if self.volts > n["supply_volts"] + above), 0.0))
 
     def after(self, dt: float, power: float, heat: float, hands: float, brake_share: float) -> None:
         """What follows from the motor's torque and the electric power it took: movement, supply and heat."""
@@ -143,11 +144,9 @@ class Plant:
         self.volts = max(0.0, self.volts + flow * dt / (n["capacitance"] + stiff * dt))
         self.lowest, self.highest = min(self.lowest, self.volts), max(self.highest, self.volts)
         self.low = self.low + dt if self.volts < UNDERVOLT else 0.0
-        self.high = self.high + dt if self.volts > OVERVOLT else 0.0
         if not self.fault:
             hold = FAULT_READINGS * READING_S
-            self.fault = ("supply too low" if self.low >= hold else "supply too high" if self.high >= hold
-                          else "chips lose power" if self.volts < CHIPS_STOP else None)
+            self.fault = ("supply too low" if self.low >= hold else "chips lose power" if self.volts < CHIPS_STOP else None)
 
         self.temperature += (heat - (self.temperature - 25) / n["heat_resistance"]) \
             / n["heat_capacity"] * dt

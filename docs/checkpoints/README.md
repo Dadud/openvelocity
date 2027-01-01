@@ -107,5 +107,6 @@ without editing the same lines.
 - [2027-01-01: firmware, our own radio program](2027-01-01-firmware-own-radio.md)
 - [2027-01-01: firmware, our own rim program](2027-01-01-firmware-own-rim.md)
 - [2027-01-01: firmware, our own pedals program](2027-01-01-firmware-own-pedals.md)
+- [2027-01-01: firmware, our own motor program](2027-01-01-firmware-own-motor.md)
 - [2027-01-01: firmware, one file with everything](2027-01-01-firmware-one-file.md)
 - [2027-01-01: docs, front page and tidy docs](2027-01-01-docs-front-page.md)

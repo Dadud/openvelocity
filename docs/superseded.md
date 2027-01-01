@@ -43,6 +43,7 @@ Evidence rows are never edited: a new row corrects the old one.
 | 2027-01-01 | The rim's message starts `24 01 03 01`, and a button combination opens its loader | `24 01 02 01`. What triggers the second way is unknown: no button does in simulation | EV-362, EV-364 |
 | 2027-01-01 | EV-253: the rim is updated over its own cable | The rim has no USB socket, only pads inside | EV-366, the owner |
 | 2027-01-01 | EV-262: the pedals program rewrites its loader if it differs | It does so at the first start after every update, without looking | EV-369 |
+| 2027-01-01 | EV-181: the motor chip burns off extra voltage above about 24 V, and above 45 V is a fault | It starts 24 V above the voltage at switch-on, near 48 V, and above 45 V only sets a flag. The wall-hit results stay the same | EV-371 |
 | 2027-01-01 | The pedals loader is asked for by pin PC12 (our pedals page) | PB12, as EV-152 had it | EV-368 |
 
 ## Plans and decisions replaced

@@ -51,7 +51,8 @@ The wheel is back on the original firmware for now. The details are in the [evid
 |---|---|
 | **Main program** (USB, menus, force feedback, settings) | **Boots on a real wheel.** USB, menus and force feedback work in simulation |
 | **Control panel, radio, rim and pedals programs** | Written; each matches the original in simulation |
-| **Motor program** | Being written, for simulation only. It needs a [safety review](docs/safety.md) before it may drive a real motor |
+| **Motor program** | Written, and gives the original's force in simulation. It needs a [safety review](docs/safety.md) before it may drive a real motor |
+| **All six together** | The simulated wheel runs on our programs alone: it starts, finds its center, and a computer sees the rim, the pedals and the panel, and can push the wheel |
 | **Virtual wheel** | Runs our programs and the original ones, so they can be compared. [How close it is to the real thing](docs/simulation/fidelity.md) |
 | **Companion app** | Shows a real wheel's versions, steering, pedals and buttons on Windows. Changes settings on a simulated wheel only |
 | **Back to the original firmware** | **Worked on a real wheel**, also with our firmware on it. Never tried on a wheel that doesn't start |

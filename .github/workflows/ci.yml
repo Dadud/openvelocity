@@ -29,12 +29,12 @@ jobs:
       - run: python -m pytest
       - run: python -m openvelocity capture replay fixtures/synthetic-race-input.jsonl
   # Our compiled firmware on simulated chips. Slow, and Python's version makes no difference to it,
-  # so it runs once. The three parts together are the whole suite.
+  # so it runs once. The four parts together are the whole suite.
   firmware:
     strategy:
       fail-fast: false
       matrix:
-        part: [controls and force, menus and random use, virtual wheel]
+        part: [controls and force, menus and random use, virtual wheel, our motor program]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -67,13 +67,14 @@ jobs:
         run: |
           menu=tests/test_main_menu.py monkey=tests/test_main_monkey.py wheel=tests/test_vwheel.py
           radio=tests/test_own_radio.py rim=tests/test_own_rim.py pedals=tests/test_own_pedals.py
+          motor=tests/test_own_motor.py
           half="changing or display or brightness or saved or usb"
           early="start or controls or delay or unplug"
           parts=""
           run() { python -m pytest "$@" & parts="$parts $!"; }
           case "$PART" in
             controls*)
-              run --ignore=$menu --ignore=tests/test_main_force.py --ignore=tests/test_controls.py --ignore=$monkey --ignore=$wheel --ignore=$radio --ignore=$rim --ignore=$pedals
+              run --ignore=$menu --ignore=tests/test_main_force.py --ignore=tests/test_controls.py --ignore=$monkey --ignore=$wheel --ignore=$radio --ignore=$rim --ignore=$pedals --ignore=$motor
               run tests/test_controls.py
               run tests/test_main_force.py ;;
             menus*)
@@ -86,6 +87,9 @@ jobs:
               run $wheel -k "test_scenario and not ($early)"
               run $wheel -k "not test_scenario"
               run $radio $rim $pedals ;;
+            our*)
+              run $motor -k "planted"
+              run $motor -k "not planted" ;;
           esac
           test -n "$parts"
           failed=0

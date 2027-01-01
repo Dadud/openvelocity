@@ -28,6 +28,7 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 ### firmware
 
+- Our own motor program (`openfw/motor`), **for simulation only**: gives stock's force next to stock's own program, lets go when something fails, and with it all six chips run our programs on the virtual wheel.
 - Our own program for the pedals, in simulation only (`openfw/pedals/`), compared with stock's (`vwheel/pedals_runs.py`). The maker's own pedals loader runs on the simulated chip, installs our program and puts stock's back.
 - The simulated flash forgot to clear its start bit, so a second erase could hit the page before (RM0008).
 - Our own program for the standard rim's chip, in simulation only (`openfw/rim/`), compared with stock's (`vwheel/rim_runs.py`). Base and rim share one radio driver (`openfw/air/`), and the simulated rim has a USB plug.
