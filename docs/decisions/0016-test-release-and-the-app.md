@@ -14,9 +14,24 @@ firmware replacing as much as the code as we can"). Each install still needs the
 Why not the panel, radio and pedals yet: our main program has not been seen on USB on a real wheel. With four new programs at once nobody could tell which one fails. Order after that: pedals
 (their loader is in our files, and putting stock back is rehearsed with it), panel, radio. Each needs its own connection and rehearsal first.
 
+**Update, the same day:** the main program was seen on USB (EV-378), so the pedals joined.
+
+## The pedals
+
+| Rule | How it is kept |
+|---|---|
+| A connection of its own | `PedalsLink` finds only the pedals: `10F5:7079`, ours, and their update mode `10F5:7080`, release 0.03. The wheel's connection never finds them, and the other way round. This matters: **the wheel's update mode takes the same messages, for its main chip** |
+| Two files only | Our pedals program and the owner's stock pedals file 1.04, both by SHA-256 (`installer.PEDALS_APPROVED`) |
+| The same narrow path | The same gate, the same three tries, no "finish" after a gap, a note on disk, a sentence of its own ("write OpenVelocity to my pedals") |
+| A way back if nobody can reach our program | It is on trial until a computer has set it up once (EV-383) |
+| Rehearsed first | With the maker's own loader out of the owner's file (EV-382) |
+| The weak moment is told | Stock rewrites the pedals' loader at its first start (EV-369). Pedals unplugged then would stay dead. The window says so before the sentence |
+
+The panel, radio and rim still have no connection.
+
 ## Updates from the app
 
-This is [decision 0012](0012-first-install.md)'s tool, unchanged in what it may send, with a page in front.
+This is [decision 0012](0012-first-install.md)'s tool, unchanged in what it may send, with a page in front. The app starts it for the wheel or for the pedals, never both.
 
 | Rule | How it is kept |
 |---|---|

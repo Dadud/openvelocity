@@ -78,13 +78,14 @@ def cmd_companion(args) -> int:
     store = SettingsStore(SimulatedWheel()) if args.simulate else None
     firmware = None
     if not args.simulate and sys.platform == "win32":
-        from .real_link import RealLink, WheelSettings, WindowsBus
+        from .real_link import PedalsLink, RealLink, WheelSettings, WindowsBus
 
         bus = WindowsBus(awake=False)
         store = SettingsStore(WheelSettings(bus))
         home = Path(args.home)
         file = Path(args.firmware) if args.firmware else max((home / "firmware").glob("*.ovfw"), default=None)
-        firmware = updates.Updates(file, home / "notes", RealLink(bus, patience=0).look, updates.usual_places(home))
+        firmware = updates.Updates(file, home / "notes", RealLink(bus, patience=0).look, updates.usual_places(home),
+                                   look_pedals=PedalsLink(WindowsBus(awake=False, pedals=True), patience=0).look)
     app = companion.Companion(latest, info_fn=wheel_info.collect, health_fn=health.run,
                               dash_png=Path(args.dash) if args.dash else None, settings=store, updates=firmware)
     try:

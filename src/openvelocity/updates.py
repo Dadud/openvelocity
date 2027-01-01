@@ -15,6 +15,7 @@ from typing import Protocol
 from . import cable, config, installer, inventory, package
 
 GOALS = ("ours", "stock")
+PARTS = {"wheel": "update.json", "pedals": "pedals.json"}   # what can be updated, and the note the tool keeps for it
 WINDOW = Path(__file__).with_name("update_window.py")
 
 
@@ -26,17 +27,21 @@ class Window(Protocol):
     def open(self) -> bool: ...
 
 
-def find_stock(places: list[Path]) -> tuple[Path | None, str]:
+def find_stock(places: list[Path], part: str = "wheel") -> tuple[Path | None, str]:
     """The owner's copy of the stock firmware, the way back. Nothing can start without it."""
     problem = ""
+    load, version = ((installer.load_pedals_file, installer.PedalsInstaller.stock_version) if part == "pedals" else
+                     (installer.load_stock_file, installer.STOCK_VERSION))
+    if part == "pedals":
+        places = [path.with_name(installer.PEDALS_FILE) for path in places]
     for path in places:
         try:
-            installer.load_stock_file(path)
+            load(path)
             return path, ""
         except installer.InstallError as exc:
             if path.exists():
                 problem = str(exc)
-    return None, problem or (f"Your copy of the stock firmware isn't here. Put {installer.STOCK_FILE} {installer.STOCK_VERSION} "
+    return None, problem or (f"Your copy of the stock firmware isn't here. Put {places[-1].name} {version} "
                              f"into this folder: {places[-1].parent.name}")
 
 
@@ -76,7 +81,9 @@ def open_window(arguments: list[str]) -> Window:
 
 class Updates:
     def __init__(self, firmware: Path | None, notes: Path, look: Callable[[], installer.Seen], places: list[Path],
-                 window: Callable[[list[str]], Window] = open_window, recorder: Callable[[], bool] = cable.RECORDER.exists):
+                 window: Callable[[list[str]], Window] = open_window, recorder: Callable[[], bool] = cable.RECORDER.exists,
+                 look_pedals: Callable[[], installer.Seen] = lambda: installer.Seen(installer.GONE)):
+        self.looks = {"pedals": look_pedals}
         self.firmware, self.notes, self.look, self.places = firmware, notes, look, places
         self._open, self._recorder = window, recorder
         self._window: Window | None = None
@@ -94,7 +101,8 @@ class Updates:
         if self._read is None:
             try:
                 self._read = package.read(self.firmware.read_bytes())
-                if installer.fingerprint(self._read.main) != installer.APPROVED["ours"]:
+                if (installer.fingerprint(self._read.main) != installer.APPROVED["ours"]
+                        or installer.fingerprint(self._read.parts["pedals.bin"]) != installer.PEDALS_APPROVED["ours"]):
                     self._read = None
                     raise UpdateProblem("This firmware file isn't the one this app was made for.")
             except (package.PackageError, installer.InstallError, OSError) as exc:
@@ -118,24 +126,26 @@ class Updates:
             found["progress"] = (self.notes / installer.PROGRESS).read_text(encoding="utf-8").splitlines()[-30:]
         except (OSError, ValueError):
             found["progress"] = []
-        found["unfinished"] = (self.notes / "update.json").exists()
-        found["wheel"] = {"state": "being updated"}
-        if not found["busy"]:
-            try:
-                seen = self.look()
-                found["wheel"] = {"state": seen.state, "program": seen.program, "version": seen.version, "build": seen.build}
-            except installer.InstallError as exc:
-                found["wheel"] = {"state": "problem", "problem": str(exc)}
+        for part, note in PARTS.items():
+            found[part] = {"state": "being updated"}
+            if not found["busy"]:
+                try:
+                    seen = self.looks.get(part, self.look)()
+                    found[part] = {"state": seen.state, "program": seen.program, "version": seen.version, "build": seen.build}
+                except installer.InstallError as exc:
+                    found[part] = {"state": "problem", "problem": str(exc)}
+            found[part]["unfinished"] = (self.notes / note).exists()
+        found["pedals"]["problems"] = [problem] if (problem := find_stock(self.places, "pedals")[1]) else []
         return {**found, "problems": problems}
 
-    def start(self, goal: str) -> None:
-        if goal not in GOALS:
+    def start(self, goal: str, part: str = "wheel") -> None:
+        if goal not in GOALS or part not in PARTS:
             raise UpdateProblem("The app can install OpenVelocity or put stock back, nothing else.")
         with self._lock:
             if self.busy:
                 raise UpdateProblem("The update window is already open.")
             self._package()
-            stock, problem = find_stock(self.places)
+            stock, problem = find_stock(self.places, part)
             if not stock:
                 raise UpdateProblem(problem)
             if not self._recorder():
@@ -143,4 +153,4 @@ class Updates:
             assert self.firmware
             self.notes.mkdir(parents=True, exist_ok=True)
             self._window = self._open([str(WINDOW), goal, str(self.firmware.resolve()), "--stock", str(stock.resolve()),
-                                       "--write", "--notes", str(self.notes.resolve())])
+                                       "--write", "--notes", str(self.notes.resolve()), "--part", part])

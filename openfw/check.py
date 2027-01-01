@@ -80,7 +80,7 @@ RULES = {
         frozenset(CORE | _block(0x40010800, *GPIO) | _block(0x40013800, *UART) | _block(0x40012400, 4, 8, 16, 0x2C, 0x34)
                   | _block(0x40005C00, 0, 4, 0x40, 0x44, 0x4C, 0x50, 0x54) | set(range(0x40006000, 0x40006400, 2))
                   | _block(0x40022000, 4, 16, 20)),
-        16 * 1024, frozenset({"flash_open", "update", "settings_save", "check_program", "main"}), frozenset({0x0800A000, 0x0800D000}),
+        16 * 1024, frozenset({"flash_open", "update", "settings_save", "trial_note", "trial", "check_program", "main"}), frozenset({0x0800A000, 0x0800D000, 0x0802F800}),
         loader=range(0x08000000, 0x0800A000), must_see=frozenset({0xE000ED08, 0xE000ED0C, 0x40003000, 0x40022010, 0x40022014})),
     "motor": Rules(
         frozenset(CORE | {0xE000E100, 0xE000ED88, 0x40010004, 0x40010020, 0x40010024, 0x40007000, 0x4002102C, 0x40021030}

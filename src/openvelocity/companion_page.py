@@ -69,12 +69,12 @@ FIRMWARE_HTML = """<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 """ + _STYLE + _NAV_STYLE + """ table{border-collapse:collapse;width:100%} td,th{text-align:left;padding:.4rem .6rem .4rem 0;border-bottom:1px solid #2a2e3a;font-weight:normal}
- th{color:#aab0bd} .bar{display:flex;gap:.6rem;flex-wrap:wrap} #problems:empty{display:none} #problems{background:#4a3c14;border-radius:5px;padding:.6rem 1.6rem;margin:0 0 1rem}
+ th{color:#aab0bd} .bar{display:flex;gap:.6rem;flex-wrap:wrap} .problems:empty{display:none} .problems{background:#4a3c14;border-radius:5px;padding:.6rem 1.6rem;margin:0 0 1rem}
  pre{white-space:pre-wrap;margin:0;font:inherit} label{display:block;margin:.6rem 0} .warn{border-color:#7a4a2a}
 </style></head><body><main>
 """ + _NAV + """
 <h1 id="wheel" role="status">Looking for the wheel…</h1>
-<ul id="problems"></ul>
+<ul class="problems" id="problems"></ul>
 <section class="warn"><h2>Before you start</h2>
  <p>This erases the wheel's main program and writes another. <strong>It can cost the wheel.</strong> There is no backup of its chips, and nobody has tried the rescue on a wheel whose program doesn't start.</p>
  <ul><li>Rim on, hands off, nothing within its reach.</li><li>Adapter firmly in. USB cable straight into the PC, no hub.</li><li>Close the stock Tuner, also in the tray, and games and Steam.</li></ul>
@@ -82,6 +82,13 @@ FIRMWARE_HTML = """<!doctype html>
  <div class="bar"><button class="main" id="ours">Install OpenVelocity</button><button id="stock">Put stock back</button></div>
  <p class="note">Windows asks for permission first. Then a window opens that tells you what to type. Nothing is written before that.</p>
  <p id="message" role="status"></p>
+</section>
+<section class="warn"><h2>Pedals</h2>
+ <p id="pedals" role="status"></p>
+ <ul class="problems" id="pedalproblems"></ul>
+ <div id="pedalwork"><p>Our pedals program has never run on real pedals. <strong>It can cost them.</strong> If this computer can't reach it within a minute, it goes back to update mode by itself.</p>
+ <label><input type="checkbox" id="readpedals"> I've read this, and the pedals stay plugged in until the window says Done.</label>
+ <div class="bar"><button class="main" id="pedalsours">Install OpenVelocity on the pedals</button><button id="pedalsstock">Put stock back on the pedals</button></div></div>
 </section>
 <section id="happened" hidden><h2>What happened</h2><pre id="progress"></pre></section>
 <section><h2>In this firmware file</h2><p id="version"></p>
@@ -100,12 +107,19 @@ let last=null,asking=false;
 function buttons(){
  const s=last,w=s&&s.wheel,can=s&&!s.busy&&!s.problems.length&&$('read').checked&&!asking;
  const known=w&&(w.state==='update mode'||w.state==='running'&&w.program!=='something unknown');
- $('ours').disabled=!(can&&known);$('stock').disabled=!(can&&known&&!(w.state==='running'&&w.program==='stock'&&!s.unfinished))}
+ $('ours').disabled=!(can&&known);$('stock').disabled=!(can&&known&&!(w.state==='running'&&w.program==='stock'&&!w.unfinished));
+ const p=s&&s.pedals,here=p&&(p.state==='update mode'||p.state==='running'&&p.program!=='something unknown');
+ const may=s&&!s.busy&&!s.problems.length&&!p.problems.length&&$('readpedals').checked&&!asking&&here;
+ $('pedalsours').disabled=!may;$('pedalsstock').disabled=!(may&&!(p.state==='running'&&p.program==='stock'&&!p.unfinished))}
 function show(s){
  last=s;const w=s.wheel;
  $('wheel').textContent=s.busy?'Updating. Follow the other window':w.state==='running'?'The wheel runs '+(w.build||(w.program==='stock'?'stock '+w.version:w.program)):
   w.state==='update mode'?'The wheel is in update mode':w.state==='problem'?w.problem:'No wheel found. Connect it and switch it on';
  $('problems').replaceChildren(...s.problems.map(p=>{const l=document.createElement('li');l.textContent=p;return l}));
+ const p=s.pedals,there=p.state==='running'||p.state==='update mode';
+ $('pedals').textContent=s.busy?'Follow the other window':p.state==='running'?'The pedals run '+(p.build||(p.program==='stock'?'stock '+p.version:p.program)):p.state==='update mode'?'The pedals are in update mode':
+  p.state==='problem'?p.problem:'To update the pedals, plug their USB cable into this computer instead of the wheel.';
+ $('pedalwork').hidden=!there;$('pedalproblems').replaceChildren(...(there?p.problems:[]).map(t=>{const l=document.createElement('li');l.textContent=t;return l}));
  $('happened').hidden=!s.progress.length;$('progress').textContent=s.progress.join('\\n');
  $('version').textContent=s.version||'';
  $('parts').replaceChildren(...s.parts.map(p=>{const r=document.createElement('tr');for(const t of [p.place,(p.bytes/1024).toFixed(1)+' KB',STATES[p.state]||p.state]){const c=document.createElement('td');c.textContent=t;r.append(c)}return r}));
@@ -115,13 +129,14 @@ async function refresh(){
   if(r.ok)show(b);else{last=null;$('wheel').textContent=b.error;buttons()}
  }catch(e){last=null;$('wheel').textContent='The app has stopped. Start it again.';buttons()}
  setTimeout(refresh,1500)}
-async function start(goal){
+async function start(goal,part='wheel'){
  asking=true;buttons();$('message').className='';$('message').textContent='Look for the Windows question. It can hide in the taskbar.';
- try{const r=await fetch('/api/firmware',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({goal})}),b=await r.json();
+ try{const r=await fetch('/api/firmware',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({goal,part})}),b=await r.json();
   $('message').className=r.ok?'':'bad';$('message').textContent=r.ok?'The update window is open. Follow it.':b.error;
  }catch(e){$('message').className='bad';$('message').textContent='The app does not answer.'}
  asking=false;buttons()}
 $('read').onchange=buttons;$('ours').onclick=()=>start('ours');$('stock').onclick=()=>start('stock');
+$('readpedals').onchange=buttons;$('pedalsours').onclick=()=>start('ours','pedals');$('pedalsstock').onclick=()=>start('stock','pedals');
 buttons();refresh();
 </script></body></html>"""
 

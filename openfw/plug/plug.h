@@ -23,6 +23,8 @@ void plug_start(void);
 void plug_poll(void);
 /* The controls as they are now, report number first. Sent when something changed. */
 void plug_controls(const u8 *report, u32 length);
+/* Has a computer set us up? Only then can it ask for an update. */
+int plug_ready(void);
 /* One answer, sent as soon as there is room. */
 void plug_answer(const u8 *report, u32 length);
 

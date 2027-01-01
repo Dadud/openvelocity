@@ -27,8 +27,8 @@ import tempfile
 from typing import Callable, Protocol
 
 from . import config, fwpatch, identity, inventory, settings
-from .updater_sim import (ENTER_BOOT_PACKET, FINISH_PACKET, MAIN, SLOTS, BootDevice, Loader, PackageError,
-                          SimulationError, StockPackage, check_packets, safe_plan, with_main)
+from .updater_sim import (BLOCK_DATA, ENTER_BOOT_PACKET, FINISH_PACKET, MAIN, SLOTS, BootDevice, Loader, PackageError, SimulationError,
+                          StockPackage, boot_packet_block, boot_packet_erase, check_packets, safe_plan, with_main)
 
 
 def fingerprint(data: bytes) -> str:
@@ -36,6 +36,7 @@ def fingerprint(data: bytes) -> str:
 
 
 STOCK_FILE = "VelocityOneTuner_Firmware.bin"
+PEDALS_FILE = "VelocityOneTuner_Pedals_Firmware.bin"
 STOCK_VERSION = "1.92"
 """The only stock version our program was compared with. The other chips keep it, so it has to match."""
 START, OUR_END = 0x08010000, 0x20000
@@ -45,6 +46,10 @@ APPROVED = {
     "stock": "3dc2ae502e611257203f6c13a11a6d032b9581b9df350a6875192c76d9f33d21",     # the base file of 1.92
     "ours": "79efb2afd532072f0316322a0cf503c23f1dcdc910c3a76c29b2740d98260c18",      # docs/install-guide.md
     "marked": "51c16fc575e2a17ccffdf29d832771d7054d9d0e25cadfdfd588026fa2359223",    # stock with MARK, made from the owner's copy each time
+}
+PEDALS_APPROVED = {
+    "stock": "26bc12bbfe51f23363ade93980f3ac833256b680039b5da7eeb90fe078dc76e5",     # the pedals file of 1.04
+    "ours": "40ad8fdb791e1d5f43d6aa17cc95becfe5ef7b3f860631c152f171b73eb1669c",      # docs/firmware/own-pedals.md
 }
 """The only files that may go to a real wheel. A new build needs its rehearsal, and then a new line here."""
 
@@ -211,6 +216,15 @@ NO_ANSWERS = ("The wheel never answered, so this tool can't tell whether anythin
 
 
 class Installer:
+    thing, chip = "wheel", "main"
+    stock_version = STOCK_VERSION
+    warning = ("This erases the wheel's main program and writes {goal}. It can cost the wheel: there is no backup of its chips.\n"
+               "Leave the adapter and USB plugged in until it says Done.")
+    stuck, no_answers, revive = STUCK, NO_ANSWERS, "Switch it off and on"
+    one_chip = False   # then what runs on the others can't matter, and an unknown update mode is no reason to stop
+    nowhere = ("No wheel found. Connect it and switch it on. If its lights blink yellow, it may be in update mode for "
+               "an Xbox: unplug both cables for 30 seconds and hold only View, not Menu, while you plug them in.")
+
     def __init__(self, link: Link, stock: StockPackage, program: bytes, note: Path,
                  say: Callable[[str], None] = lambda text: None):
         files = {"stock": stock.data, "ours": program}
@@ -243,10 +257,10 @@ class Installer:
             unfinished = {"problem": str(exc)}
         return {
             "wheel": asdict(seen),
-            "stock copy": {"version": STOCK_VERSION, "sha256": fingerprint(self.stock.data)},
+            "stock copy": {"version": self.stock_version, "sha256": fingerprint(self.stock.data)},
             "our program": {"build": build_name(self.program) or "doesn't say", "bytes": len(self.program),
                             "sha256": fingerprint(self.program)},
-            "would send": {goal: {"messages": len(plan), "chips": ["main"]} for goal, plan in self.plans.items()},
+            "would send": {goal: {"messages": len(plan), "chips": [self.chip]} for goal, plan in self.plans.items()},
             "unfinished update": unfinished,
             "settings saved here": self.backup.exists(),
         }
@@ -307,28 +321,29 @@ class Installer:
         """Check that this wheel may be changed. False if there is nothing to do."""
         seen = self.link.look()
         if seen.state == GONE:
-            raise InstallError("No wheel found. Connect it and switch it on. If its lights blink yellow, it may be in update mode for "
-                               "an Xbox: unplug both cables for 30 seconds and hold only View, not Menu, while you plug them in."
-                               + (f" If it is on: {STUCK}" if self.path.exists() else ""))
+            raise InstallError(self.nowhere + (f" If it is on: {self.stuck}" if self.path.exists() else ""))
         if seen.state == SILENT:
-            raise InstallError(STUCK)
+            raise InstallError(self.stuck)
         if seen.state == UPDATING:
             note = Note.read(self.path)
+            if note is None and self.one_chip:
+                self.say("Already in update mode.")
+                return True
             if note is None:
-                raise InstallError("The wheel is in update mode, but not because of this program, so its version "
+                raise InstallError(f"The {self.thing} is in update mode, but not because of this program, so its version "
                                    "is unknown. Put stock back with the stock Tuner first.")
             if note.stock != fingerprint(self.stock.data):
                 raise InstallError("The last update used another stock version. Use that one again.")
             self.say("Picking up an unfinished update.")
             return True
-        if seen.program == UNKNOWN or seen.version != STOCK_VERSION:
-            raise InstallError(f"This wheel runs {seen.program} {seen.version}".rstrip()
-                               + f". Only stock {STOCK_VERSION} and OpenVelocity are supported.")
+        if seen.program == UNKNOWN or seen.version != self.stock_version:
+            raise InstallError(f"This {self.thing} runs {seen.program} {seen.version}".rstrip()
+                               + f". Only stock {self.stock_version} and OpenVelocity are supported.")
         return not (seen.program == goal == STOCK)
 
     def _change(self, goal: str, again: bool = False) -> None:
         if not self._ready(goal) and not again:
-            self.say("The wheel already runs stock.")
+            self.say(f"The {self.thing} already runs stock.")
             self.path.unlink(missing_ok=True)
             return
         seen = self.link.look()
@@ -347,19 +362,19 @@ class Installer:
                 self.say("Entering update mode.")
                 self.link.enter()
                 if self.link.look().state != UPDATING:
-                    raise InstallError("The wheel didn't enter update mode. Nothing was changed.")
+                    raise InstallError(f"The {self.thing} didn't enter update mode. Nothing was changed.")
             for attempt in range(1, TRIES + 1):
-                self.say(f"Writing {goal}, try {attempt}. Leave the wheel on.")
+                self.say(f"Writing {goal}, try {attempt}. Leave the {self.thing} on.")
                 if self._write(self.plans[goal]):
                     break
-                self.say("The wheel missed a message. Starting the write over.")
+                self.say(f"The {self.thing} missed a message. Starting the write over.")
             else:
                 if not self.answered:
-                    raise InstallError(NO_ANSWERS)
-                raise InstallError("The wheel keeps missing messages. It is still in update mode and safe. "
+                    raise InstallError(self.no_answers)
+                raise InstallError(f"The {self.thing} keeps missing messages. It is still in update mode and safe. "
                                    "Try another cable or USB port, then run this again.")
         except ConnectionError as exc:
-            raise InstallError("The wheel went away in the middle of the update. Switch it on and run this again.") from exc
+            raise InstallError(f"The {self.thing} went away in the middle of the update. {self.revive}, then run this again.") from exc
         self._finish(goal)
 
     def _write(self, packets: list[bytes]) -> bool:
@@ -376,7 +391,7 @@ class Installer:
         try:
             self._note(goal, True).write(self.path)
         except OSError as exc:
-            raise InstallError(f"Can't keep notes on this computer. The wheel is still in update mode and safe: {exc}") from exc
+            raise InstallError(f"Can't keep notes on this computer. The {self.thing} is still in update mode and safe: {exc}") from exc
         try:
             self.link.send(FINISH_PACKET)  # the wheel restarts, so no answer means nothing here
         except ConnectionError:
@@ -385,11 +400,11 @@ class Installer:
         if seen.state == RUNNING and seen.program == _shows(goal):
             self._check(goal, seen)
         elif seen.state == SILENT:
-            raise InstallError(STUCK)
+            raise InstallError(self.stuck)
         elif seen.state == RUNNING:
-            raise InstallError(f"The wheel started, but runs {seen.program}. Run this again.")
+            raise InstallError(f"The {self.thing} started, but runs {seen.program}. Run this again.")
         else:
-            raise InstallError("The wheel hasn't come back yet. Switch it off and on, then run this again.")
+            raise InstallError(f"The {self.thing} hasn't come back yet. {self.revive}, then run this again.")
 
 
     def _check(self, goal: str, seen: Seen) -> None:
@@ -398,11 +413,67 @@ class Installer:
         wanted = build_name(self.program) if goal == OURS else ""
         if wanted and seen.build != wanted:
             self.path.unlink(missing_ok=True)  # or the next run would believe the note again
-            raise InstallError(f"The wheel runs {seen.build or 'another build'} instead of {wanted}. Run this again.")
+            raise InstallError(f"The {self.thing} runs {seen.build or 'another build'} instead of {wanted}. Run this again.")
         if goal == OURS:
             self._return_settings()
         self.path.unlink(missing_ok=True)
-        self.say(f"Done. The wheel runs {seen.build or goal}.")
+        self.say(f"Done. The {self.thing} runs {seen.build or goal}.")
+
+
+def pedals_plan(program: bytes) -> list[bytes]:
+    """The same messages as for the main chip, but for the loader in the pedals, which has one chip only."""
+    blocks = (program[at:at + BLOCK_DATA] for at in range(0, len(program), BLOCK_DATA))
+    return [boot_packet_erase(MAIN), *(boot_packet_block(MAIN, i, data) for i, data in enumerate(blocks)), FINISH_PACKET]
+
+
+class PedalsInstaller(Installer):
+    """The pedals on their own USB plug. Their loader is in the owner's stock file, so this is rehearsed with the maker's own."""
+
+    thing, chip, revive, one_chip = "pedal set", "pedals", "Unplug it and plug it in", True
+    stock_version = "1.04"
+    warning = ("This erases the pedals' program and writes {goal}. It can cost the pedals: there is no backup of their chip.\n"
+               "Leave them plugged in until it says Done. That matters most for stock: at its first start the maker's program "
+               "rewrites the pedals' loader, and pedals unplugged at that moment would stay dead.")
+    nowhere = "No pedals found. Plug their own USB cable into this computer, not into the wheel."
+    stuck = ("The pedals don't start. Unplug them, wait 10 seconds and plug them into this computer again. Our program goes back to "
+             "update mode by itself if this computer can't reach it for a minute. Then run this again.")
+    no_answers = ("The pedals never answered, so this tool can't tell whether anything arrives, and stopped. Their old program may "
+                  "already be erased. They stay in update mode. Put stock back with the stock Tuner, which doesn't wait for answers.")
+
+    def __init__(self, link: Link, stock: bytes, program: bytes, note: Path, say: Callable[[str], None] = lambda text: None):
+        if fingerprint(stock) != PEDALS_APPROVED["stock"] or not link.simulated and fingerprint(program) != PEDALS_APPROVED["ours"]:
+            raise InstallError("This isn't the stock pedals file or the build that was approved for real pedals.")
+        self.link, self.program, self.path = link, check_program(program), note
+        self.stock = PedalsStock(stock)  # type: ignore[assignment]
+        name = bytes([identity.REPORT_ID]) + identity.NAME.encode() + bytes([identity.FORMAT, identity.PEDALS])
+        if name not in program or not build_name(program):
+            raise InstallError("This program wasn't made for the pedals.")
+        self.backup = note.with_name("no-settings")
+        self.said, self.answered, self._tell = [], False, say
+        self.plans = {STOCK: pedals_plan(stock), OURS: pedals_plan(program)}
+
+    def _save_settings(self) -> None:
+        """Both programs keep the pedals' settings in the same place, outside the program."""
+
+    def _return_settings(self) -> None:
+        pass
+
+
+@dataclass(frozen=True)
+class PedalsStock:
+    data: bytes
+
+
+def load_pedals_file(path: Path) -> bytes:
+    """The owner's stock pedals file, byte for byte the approved one."""
+    try:
+        data = path.read_bytes()
+    except OSError as exc:
+        raise InstallError(f"No usable copy of the stock pedals firmware, so there would be no way back: {exc.strerror}") from exc
+    if fingerprint(data) != PEDALS_APPROVED["stock"]:
+        raise InstallError(f"{path.name} isn't the stock pedals firmware {PedalsInstaller.stock_version}, or it is damaged. "
+                           "Nothing was started.")
+    return data
 
 
 def _shows(goal: str) -> str:

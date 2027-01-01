@@ -5,11 +5,14 @@
     python -m openvelocity.real_link stock OUR_MAIN.bin [--archive DIR] [--write]
     python -m openvelocity.real_link ours  OUR_MAIN.bin [--archive DIR] [--write]
 
+The same with `--part pedals` in front of the action reaches the pedals on their own USB plug instead (`PedalsLink`).
+
 Without --write nothing is sent. With it, a person has to type a sentence first. **Only the owner runs it with --write, and
 each run needs their own yes.** No agent and no test may.
 
 What keeps it narrow:
 - `Gate` holds the planned messages. Each one is compared with the plan right before it leaves, and only the main chip is in it.
+- The pedals have a connection of their own, a plan of their own and their own update mode. Neither can reach the other's.
 - It talks to one wheel: stock 1.92, ours, or the update mode seen on the owner's wheel. Two wheels, or anything else: stop.
 - After a missing answer only a new start from the erase gets through, three in all. So "finish" never follows a gap.
 - It hears the wheel through the USBPcap recorder (cable.py). Without that it doesn't even ask for update mode.
@@ -29,14 +32,19 @@ import sys
 import time
 from typing import Protocol
 
-from . import cable, config, installer, package, settings
-from .identity import REPORT_ID, SIZE, STOCK_VENDOR, USB_IDS, NotOurs, Usb, looks_like_ours, recognise
-from .installer import (GONE, MARKED, OURS, PROGRESS, RUNNING, STOCK, TRIES, UNKNOWN, UPDATING, Installer, InstallError, Seen)
+from . import cable, config, installer, inventory, package, settings
+from .identity import (PEDALS_ID, REPORT_ID, SIZE, STOCK_VENDOR, USB_IDS, Firmware, NotOurs, Usb, looks_like_ours, recognise,
+                       recognise_pedals)
+from .installer import (GONE, MARKED, OURS, PROGRESS, RUNNING, STOCK, TRIES, UNKNOWN, UPDATING, Installer, InstallError, PedalsInstaller, Seen)
 from .updater_sim import (BLOCK_DATA, ENTER_BOOT_PACKET, ERASED, FINISH_PACKET, MAIN, answer_verdict, boot_packet_erase)
 
 RACE, UPDATE_MODE, PS5 = 0x7077, 0x7078, (0x7092, 0x7093)
 UPDATE_MODE_USB = Usb(STOCK_VENDOR, UPDATE_MODE, 0x0032, 0xFF00, 1, 9, 63, 0)
 """Release 0.32 and the usage were seen on the owner's wheel (EV-324), the lengths are in the loader's descriptor (EV-249)."""
+PEDALS, PEDALS_UPDATE = 0x7079, 0x7080
+PEDALS_UPDATE_USB = Usb(STOCK_VENDOR, PEDALS_UPDATE, 0x0003, 0xFF00, 1, 9, 63, 0)
+"""From the loader in the owner's file, run in simulation (EV-382). Never seen on real pedals."""
+ENTER_PEDALS = bytes((0x64, 0xFE, 1))
 COMMAND_LENGTH = 64            # the report that carries 67 64, in stock and in ours
 PACE = 0.03                    # s between two messages, as the stock Tuner does. 3 ms worked too, once (EV-344)
 ANSWER_WAIT = 15.0             # s. The main chip's erase took 3.4 s on the owner's wheel (EV-341)
@@ -94,6 +102,11 @@ class Gate:
 
 class RealLink:
     simulated = False
+    update_usb = UPDATE_MODE_USB
+    enter_message = ENTER_BOOT_PACKET
+    stock_version = installer.STOCK_VERSION
+    erase_says_twice = True    # "taken", and ERASED when it is finished
+    press = " " + PRESS
 
     def __init__(self, bus: Bus, write: bool = False, say: Callable[[str], None] = lambda text: None,
                  patience: float = 5):
@@ -157,35 +170,41 @@ class RealLink:
         if not found:
             return Seen(GONE)
         usb, path = found
-        if usb.product == UPDATE_MODE:
+        if usb == self.update_usb:
             return Seen(UPDATING)
         if usb.vendor == STOCK_VENDOR:
-            known = usb.output_length == COMMAND_LENGTH
+            known = self._takes_commands(usb)
             return Seen(RUNNING, STOCK if known else UNKNOWN, f"{usb.release >> 8:x}.{usb.release & 0xFF:02x}")
         try:
-            ours = recognise(usb, lambda: (self.bus.feature(path, REPORT_ID, usb.feature_length) or b"")[:SIZE])
+            ours = self._recognise(usb, lambda: (self.bus.feature(path, REPORT_ID, usb.feature_length) or b"")[:SIZE])
         except (NotOurs, OSError):
             return Seen(RUNNING, UNKNOWN)
         return Seen(RUNNING, OURS, f"{ours.stock >> 8:x}.{ours.stock & 0xFF:02x}", str(ours))
+
+    def _takes_commands(self, usb: Usb) -> bool:
+        return usb.output_length == COMMAND_LENGTH
+
+    def _recognise(self, usb: Usb, read: Callable[[], bytes | None]) -> Firmware:
+        return recognise(usb, read)
 
     # -- the three kinds of message -----------------------------------------------------------------
     def enter(self) -> None:
         if not self.gate:
             raise InstallError("Nothing is planned, so update mode stays closed.")
         seen, found = self.look(), self._find()
-        if seen.state != RUNNING or seen.program not in (STOCK, OURS) or seen.version != installer.STOCK_VERSION or not found:
+        if seen.state != RUNNING or seen.program not in (STOCK, OURS) or seen.version != self.stock_version or not found:
             raise InstallError("This isn't a wheel this tool knows. Nothing was sent.")
         if not self.bus.hears(found[0]):
             raise InstallError(DEAF + "Nothing was sent.")
         try:
             pipe = self.bus.open(found[1], False)
             try:
-                pipe.write(ENTER_BOOT_PACKET.ljust(COMMAND_LENGTH, b"\0"))
+                pipe.write(self.enter_message.ljust(found[0].output_length, b"\0"))
             finally:
                 pipe.close()
         except OSError as exc:
             raise ConnectionError(str(exc)) from exc
-        self._until(lambda product: product == UPDATE_MODE, COMES_BACK)
+        self._until(lambda product: product == self.update_usb.product, COMES_BACK)
 
     def send(self, packet: bytes) -> bool:
         if not self.gate:
@@ -193,7 +212,7 @@ class RealLink:
         try:
             if not self.pipe:
                 found = self._find()
-                if not found or found[0] != UPDATE_MODE_USB:
+                if not found or found[0] != self.update_usb:
                     raise ConnectionError("the wheel isn't in update mode")
                 # alone: the stock Tuner starts an update by itself when it sees update mode (EV-077)
                 if not self.bus.hears(found[0]):
@@ -202,16 +221,16 @@ class RealLink:
             while self.pipe.read(0) is not None:  # an old answer must not count for this message
                 pass
             self.gate.check(packet)
-            length = UPDATE_MODE_USB.output_length
+            length = self.update_usb.output_length
             self.bus.wait(max(0.0, self.sent + PACE - self.bus.now()))
             self.sent = self.bus.now()
             self.pipe.write(packet[:length].ljust(length, b"\0"))  # only filling is cut off
             if packet == FINISH_PACKET:
                 self.close()
-                self._until(lambda product: product != UPDATE_MODE, 10)
-                back = lambda product: product not in (None, UPDATE_MODE)  # noqa: E731
+                self._until(lambda product: product != self.update_usb.product, 10)
+                back = lambda product: product not in (None, self.update_usb.product)  # noqa: E731
                 if not self._until(back, 8):  # both programs wait for their button after a restart
-                    self.say("Everything is written. " + PRESS)
+                    self.say("Everything is written." + self.press)
                     self._until(back, COMES_BACK)
                 return True
             return self._answered(packet)
@@ -243,7 +262,7 @@ class RealLink:
             elif verdict != ERASED:
                 self.gate.closed = True
                 raise InstallError(REFUSED)
-            if taken and (verdict == ERASED or not erase):  # after an erase the first block waits for both answers
+            if taken and (verdict == ERASED or not erase or not self.erase_says_twice):  # after an erase the first block waits for both answers
                 return True
         self.gate.gap = True
         return False
@@ -254,6 +273,36 @@ class RealLink:
 
     def set_settings(self, data: bytes) -> bool:
         return False
+
+
+class PedalsLink(RealLink):
+    """The pedals on their own USB plug. Nothing here can find, or be found by, a wheel."""
+
+    update_usb = PEDALS_UPDATE_USB
+    enter_message = ENTER_PEDALS
+    stock_version = PedalsInstaller.stock_version
+    erase_says_twice = False
+    press = " Leave the pedals plugged in."
+
+    def _find(self) -> tuple[Usb, str] | None:
+        found = []
+        for usb, path in self.bus.devices():
+            if (usb.vendor, usb.product) == (STOCK_VENDOR, PEDALS_UPDATE):
+                if usb == self.update_usb:
+                    found.append((usb, path))
+                elif usb.release != self.update_usb.release or usb.usage_page == self.update_usb.usage_page:
+                    raise InstallError("These pedals' update mode isn't the one this tool knows. Nothing was sent to it.")
+            elif (usb.vendor, usb.product) in ((STOCK_VENDOR, PEDALS), PEDALS_ID) and (usb.usage_page, usb.usage) == (1, 4):
+                found.append((usb, path))
+        if len(found) > 1:
+            raise InstallError(f"Found {len(found)} sets of pedals. Connect only one.")
+        return found[0] if found else None
+
+    def _takes_commands(self, usb: Usb) -> bool:
+        return (usb.input_length, usb.output_length) == (10, 63)
+
+    def _recognise(self, usb: Usb, read: Callable[[], bytes | None]) -> Firmware:
+        return recognise_pedals(usb, read)
 
 
 # -- settings of our own program ------------------------------------------------------------------
@@ -330,10 +379,11 @@ class WindowsPipe:
 
     WRITE_WAIT = 3000  # ms
 
-    def __init__(self, path: str, alone: bool, length: int = 9, ear: cable.Ear | None = None):
+    def __init__(self, path: str, alone: bool, length: int = 9, ear: cable.Ear | None = None,
+                 name: cable.Name = (STOCK_VENDOR, UPDATE_MODE)):
         from . import hid_windows as hw
 
-        self.hw, self.length, self.event, self.ear = hw, length, None, ear
+        self.hw, self.length, self.event, self.ear, self.name = hw, length, None, ear, name
         share = 0 if alone else hw.FILE_SHARE_READ | hw.FILE_SHARE_WRITE
         self.handle = hw.kernel32.CreateFileW(path, hw.GENERIC_READ | 0x40000000, share, None, hw.OPEN_EXISTING,
                                               hw.FILE_FLAG_OVERLAPPED, None)  # 0x40000000 is GENERIC_WRITE
@@ -375,7 +425,7 @@ class WindowsPipe:
 
     def read(self, seconds: float) -> bytes | None:
         if self.ear:
-            return self.ear.read((STOCK_VENDOR, UPDATE_MODE), seconds)
+            return self.ear.read(self.name, seconds)
         return self.hw._read_one(self.handle, self.event, self.length, max(1, round(seconds * 1000)))
 
     def close(self) -> None:
@@ -386,7 +436,10 @@ class WindowsPipe:
 
 
 class WindowsBus:
-    def __init__(self, awake: bool = True) -> None:
+    pedals = False   # the whole bus sees either the wheel or the pedals
+
+    def __init__(self, awake: bool = True, pedals: bool = False) -> None:
+        self.pedals = pedals
         if sys.platform != "win32":
             raise InstallError("A real wheel can only be changed from Windows.")
         from . import hid_windows
@@ -398,17 +451,18 @@ class WindowsBus:
 
     def devices(self) -> list[tuple[Usb, str]]:
         found = []
-        for vendor, product in [(STOCK_VENDOR, p) for p in (RACE, UPDATE_MODE, *PS5)] + sorted(USB_IDS):
+        for vendor, product in PEDAL_SETS if self.pedals else [*WHEELS, *((STOCK_VENDOR, p) for p in PS5)]:
             for path in self.hw.hid_device_paths(vendor, product):
                 usb = Usb.from_caps(vendor, product, self.hw.query_caps(path))
                 if usb:
                     found.append((usb, path))
                 elif vendor == STOCK_VENDOR:
-                    raise OSError("the wheel can't be looked at")
+                    raise OSError("the device can't be looked at")
         return found
 
     def open(self, path: str, alone: bool) -> Pipe:
-        return WindowsPipe(path, alone, ear=self.recorder.ear if self.recorder else None)
+        return WindowsPipe(path, alone, ear=self.recorder.ear if self.recorder else None,
+                           name=(STOCK_VENDOR, PEDALS_UPDATE if self.pedals else UPDATE_MODE))
 
     def listen(self, names: list[cable.Name]) -> cable.Name:
         """Start the recorder on the wheel's hub."""
@@ -425,14 +479,15 @@ class WindowsBus:
     def hears(self, usb: Usb) -> bool:
         """Update mode says nothing by itself, so there it must do that the recorder saw it arrive. Otherwise a message counts."""
         name = (usb.vendor, usb.product)
-        start, asked = time.monotonic(), False
+        start, asked, updating = time.monotonic(), False, usb in (UPDATE_MODE_USB, PEDALS_UPDATE_USB)
         while self.recorder and time.monotonic() < start + 30:
             ear = self.recorder.ear
-            if ear.knows(name) and (usb.product == UPDATE_MODE or ear.count[name]):
+            if ear.knows(name) and (updating or ear.count[name]):
                 return True
-            if not asked and usb.product != UPDATE_MODE and time.monotonic() > start + 3:
+            if not asked and not updating and time.monotonic() > start + 3:
                 asked = True  # left alone, stock speaks every 3 s and ours not at all
-                print("Turn the rim a little, so that the wheel says something.", flush=True)
+                print("Press a pedal a few times, so that they say something." if self.pedals else
+                      "Turn the rim a little, so that the wheel says something.", flush=True)
             time.sleep(0.1)
         return False
 
@@ -515,14 +570,15 @@ def told(path: Path) -> Callable[[str], None]:
 GOALS = {"stock": STOCK, "marked": MARKED, "ours": OURS}
 
 
-def sentence(goal: str) -> str:
-    return f"write {goal} to my wheel"
+def sentence(goal: str, part: str = "wheel") -> str:
+    return f"write {goal} to my {part}"
 
 
 def run(link: RealLink, action: str, program: bytes, stock, note: Path, ask: Callable[[str], str],
         say: Callable[[str], None] = print) -> int:
     """`action` is look or one of GOALS. Returns 0 if all is well."""
-    tool = Installer(link, stock, program, note, say)
+    pedals = isinstance(link, PedalsLink)
+    tool = (PedalsInstaller if pedals else Installer)(link, stock, program, note, say)
     found = tool.inspect()
     say(json.dumps(found, indent=1))
     if action == "look":
@@ -532,11 +588,10 @@ def run(link: RealLink, action: str, program: bytes, stock, note: Path, ask: Cal
     if goal not in tool.plans:
         raise InstallError("The changed stock program can only be made from the stock file it was written for.")
     if not link.may_write:
-        say(f"DRY RUN. {found['would send'][goal]['messages']} messages for the main chip would put {goal} on it. Nothing was sent.")
+        say(f"DRY RUN. {found['would send'][goal]['messages']} messages for the {tool.chip} chip would put {goal} on it. Nothing was sent.")
         return 0
-    say(f"This erases the wheel's main program and writes {goal}. It can cost the wheel: there is no backup of its chips.\n"
-        "Leave the adapter and USB plugged in until it says Done.")
-    wanted = sentence(goal)
+    say(tool.warning.format(goal=goal))
+    wanted = sentence(goal, "pedals" if pedals else "wheel")
     if ask(f'Type "{wanted}" to go on: ').strip() != wanted:
         say("Not the sentence. Nothing was sent.")
         return 1
@@ -545,12 +600,13 @@ def run(link: RealLink, action: str, program: bytes, stock, note: Path, ask: Cal
     finally:
         link.close()
         try:
-            tool.report(note.with_name("report.json"))
+            tool.report(note.with_name("pedals-report.json" if pedals else "report.json"))
         except (InstallError, OSError) as exc:  # must not hide what happened
             say(f"No report was written: {exc}")
     return 0
 
 
+PEDAL_SETS = [(STOCK_VENDOR, PEDALS), (STOCK_VENDOR, PEDALS_UPDATE), PEDALS_ID]
 WHEELS = [(STOCK_VENDOR, RACE), (STOCK_VENDOR, UPDATE_MODE), *sorted(USB_IDS)]
 
 
@@ -574,15 +630,19 @@ def listen(bus: WindowsBus, seconds: float = 10.0) -> dict:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m openvelocity.real_link", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--part", choices=("wheel", "pedals"), default="wheel", help="the wheel's main chip, or the pedals on their own USB")
     parser.add_argument("action", choices=("listen", "look", *GOALS))
     parser.add_argument("program", type=Path, nargs="?", help="our package or main program")
     parser.add_argument("--archive", help="the private firmware archive")
-    parser.add_argument("--stock", type=Path, help="the stock base file by itself, instead of --archive")
+    parser.add_argument("--stock", type=Path, help="the stock file for that part by itself, instead of --archive")
     parser.add_argument("--write", action="store_true", help="really do it. Only with the owner's yes for this run")
     parser.add_argument("--notes", type=Path, default=Path("generated/install"), help="where notes and the report go")
     args = parser.parse_args(argv)
     if args.action != "listen" and not args.program:
         parser.error("name our main program too")
+    pedals = args.part == "pedals"
+    if pedals and args.action in ("listen", "marked"):
+        parser.error("that one is for the wheel only")
     bus: WindowsBus | None = None
     say: Callable[[str], None] = lambda text: print(text, file=sys.stderr)
     try:
@@ -595,15 +655,22 @@ def main(argv: list[str] | None = None) -> int:
             return 0 if heard["hears the wheel"] else 1
         args.notes.mkdir(parents=True, exist_ok=True)
         say = told(args.notes / PROGRESS)
-        stock = (installer.load_stock_file(args.stock) if args.stock else
-                 installer.load_stock(config.resolve_archive(args.archive)))
-        bus = WindowsBus()
-        link = RealLink(bus, args.write, say)
+        if pedals:
+            stock: object = installer.load_pedals_file(args.stock or Path(config.resolve_archive(args.archive)) /
+                                                       inventory.FIRMWARE_DIRNAME / installer.PEDALS_FILE)
+            program = package.pedals_program(args.program)
+        else:
+            stock = (installer.load_stock_file(args.stock) if args.stock else
+                     installer.load_stock(config.resolve_archive(args.archive)))
+            program = package.main_program(args.program)
+        bus = WindowsBus(pedals=pedals)
+        link = (PedalsLink if pedals else RealLink)(bus, args.write, say)
         if args.write and tuner_is_open():
             raise InstallError("The stock Tuner is open. Close it, also in the tray, and start again.")
         if args.write:
-            bus.listen(WHEELS)
-        return run(link, args.action, package.main_program(args.program), stock, args.notes / "update.json", input, say)
+            bus.listen(PEDAL_SETS if pedals else WHEELS)
+        note = args.notes / ("pedals.json" if pedals else "update.json")
+        return run(link, args.action, program, stock, note, input, say)
     except (InstallError, package.PackageError, OSError) as exc:
         say(f"STOPPED: {exc}")
         return 1

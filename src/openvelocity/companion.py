@@ -251,7 +251,7 @@ class Companion:
             if self.updates is None:
                 return _reply(503, error="Updates need the app on Windows, with a real wheel.")
             try:
-                self.updates.start(str(data.get("goal")))
+                self.updates.start(str(data.get("goal")), str(data.get("part", "wheel")))
             except (UpdateProblem, OSError) as exc:
                 return _reply(409, error=str(exc))
             return _reply(200, started=True)

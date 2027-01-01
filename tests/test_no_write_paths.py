@@ -50,7 +50,7 @@ def test_only_one_file_may_write():
     assert sorted(users) == ["src/openvelocity/cli.py", "src/openvelocity/installer.py", "src/openvelocity/open_wheel.py",
                               "src/openvelocity/real_link.py",
                              "src/openvelocity/update_window.py", "src/openvelocity/updates.py",
-                             "src/openvelocity/vwheel/install.py"]
+                             "src/openvelocity/vwheel/install.py", "src/openvelocity/vwheel/pedals_install.py"]
 
 
 def test_tripwire_matches_write_calls():

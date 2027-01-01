@@ -15,7 +15,7 @@ import subprocess
 import threading
 import time
 
-from .identity import STOCK_VENDOR, USB_IDS
+from .identity import PEDALS_ID, STOCK_VENDOR, USB_IDS
 from .usb_capture import LINKTYPE_USBPCAP, MAX_PACKET, parse_usbpcap
 
 RECORDER = Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "USBPcap" / "USBPcapCMD.exe"
@@ -76,7 +76,7 @@ class Ear:
         if event.transfer == "control" and len(d) >= 12 and d[:2] == b"\x12\x01":   # a device says what it is
             vendor, product = struct.unpack_from("<HH", d, 8)
             name = (vendor, product)
-            if vendor == STOCK_VENDOR or name in USB_IDS:
+            if vendor == STOCK_VENDOR or name in USB_IDS or name == PEDALS_ID:
                 if self.addresses.get(event.device) != name:
                     self.heard[name], self.count[name] = deque(maxlen=KEPT), 0
                 self.addresses = {at: n for at, n in self.addresses.items() if n != name} | {event.device: name}

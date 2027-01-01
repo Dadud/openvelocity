@@ -46,6 +46,9 @@ whose program doesn't start. Don't pass this on: its USB number is for private t
 3. Firmware installs OpenVelocity on the main chip and puts stock back.
    It needs USBPcap, and your own copy of the stock firmware {stock}:
    D:\\Projects\\velocityone-firmware is found by itself. Otherwise put {file} into the folder "stock" here.
+   The pedals have a part of their own there. Plug their USB cable into the computer, not the wheel.
+   Our pedals program has never run on real pedals. The way back needs {pedals} in the same folder.
+   Do the wheel first, and the pedals on another day, so you know which one a problem comes from.
 4. Settings works once OpenVelocity runs on the wheel.
 
 After the install, hands off first, and stop at the first surprise:
@@ -56,8 +59,8 @@ After the install, hands off first, and stop at the first surprise:
   e. Settings: change the brightness, save, and see the dash change.
   f. One game at 25% force, both hands on the rim.
 
-What runs on the wheel: our program on the main chip. The control panel, radio, pedals, rim and motor keep
-stock. Our programs for them are in the firmware file. The motor's is locked until someone qualified has
+What runs on the wheel: our program on the main chip, and on the pedals if you install it there. The control
+panel, radio, rim and motor keep stock. Our programs for them are in the firmware file. The motor's is locked until someone qualified has
 checked it on a test rig.
 
 If the wheel turns hard or doesn't stop, pull the adapter. Don't hold the rim.
@@ -67,10 +70,12 @@ Everything else that can go wrong is on the Firmware page.
 
 def files(firmware: bytes) -> dict[str, bytes]:
     whole = package.read(firmware)
-    if installer.fingerprint(whole.main) != installer.APPROVED["ours"]:
+    if (installer.fingerprint(whole.main) != installer.APPROVED["ours"]
+            or installer.fingerprint(whole.parts["pedals.bin"]) != installer.PEDALS_APPROVED["ours"]):
         raise SystemExit("error: this isn't the approved build (installer.APPROVED)")
     number = whole.version.split()[1]
-    readme = README.format(version=whole.version, stock=installer.STOCK_VERSION, file=installer.STOCK_FILE)
+    readme = README.format(version=whole.version, stock=installer.STOCK_VERSION, file=installer.STOCK_FILE,
+                           pedals=installer.PEDALS_FILE)
     found = {"OpenVelocity.cmd": START, "Read me first.txt": readme,
              "stock/Put the stock file here.txt": f"{installer.STOCK_FILE}, version {installer.STOCK_VERSION}\n"}
     out = {name: text.replace("\n", "\r\n").encode("ascii") for name, text in found.items()}

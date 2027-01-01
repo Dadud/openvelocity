@@ -1,9 +1,10 @@
 # One file with everything
 
-The [app](using-the-tools.md#the-app-with-our-firmware) installs its main program. The rest stays in the file for now ([decision 0016](decisions/0016-test-release-and-the-app.md)).
+The [app](using-the-tools.md#the-app-with-our-firmware) installs its main program, and its pedals program on the pedals' own USB plug. The rest stays in the file for now ([decision 0016](decisions/0016-test-release-and-the-app.md)).
 
 `openvelocity-0.1.3.ovfw` holds all we make for the wheel. It is an ordinary zip with a list that names each part's place, size and SHA-256.
-2,976,659 bytes, SHA-256 `92ef726c85bc6ad62ec1aadead44c2a81f7f68a3f463fc4f683ffc48f6a37409`.
+2,976,811 bytes, SHA-256 `58e29a92ecd1146fe7e4fad3225ec2b670c4537a071376cb9332a4932ff8a70b`. (An earlier 0.1.3 file, `92ef726c`, had the same main program and
+an older pedals program.)
 
 ```powershell
 python -m openvelocity.package generated\openvelocity-0.1.3.ovfw --archive D:\Projects\velocityone-firmware   # only looks
@@ -11,11 +12,12 @@ python -m openvelocity.package generated\openvelocity-0.1.3.ovfw --archive D:\Pr
 
 | Part | Goes to | State |
 |---|---|---|
-| `main.bin` | Main chip | Can be installed with the [install guide](install-guide.md), with the owner's yes each time. 0.1.3 has not run on a wheel yet |
+| `main.bin` | Main chip | Can be installed with the [install guide](install-guide.md), with the owner's yes each time. 0.1.3 runs on the owner's wheel (EV-378) |
 | `screen-pictures.icl` | Screen, slots 48 to 59 | Ready and rehearsed in simulation. No tool for a real screen yet ([decision 0013](decisions/0013-screen-write.md)) |
 | `screen-pages.json` | Screen, inside the owner's own page file | As the pictures |
 | `panel.bin` | Panel chip | In simulation only. The wheel works with stock's panel program, so it isn't needed (EV-199) |
-| `radio.bin`, `pedals.bin`, `rim.bin` | Radio chip, pedals, rim | In simulation only. Nothing installs them yet |
+| `pedals.bin` | Pedals | Can be installed from the app, rehearsed with the maker's own loader (EV-382). Never run on real pedals |
+| `radio.bin`, `rim.bin` | Radio chip, rim | In simulation only. Nothing installs them yet |
 | `motor.bin` | Motor chip | **Locked.** In simulation only, and no tool can send it, until the [safety gate](safety.md#path-out-of-these-prohibitions-roadmap-gates) is met |
 
 **Not in it:** the maker's own screen pages. Our pages are put into the owner's copy on the owner's computer.

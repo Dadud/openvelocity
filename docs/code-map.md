@@ -52,6 +52,7 @@ python -m openvelocity.usb_capture --help     # USBPcap/usbmon capture -> JSONL 
 `python -m openvelocity.vwheel generated/openfw own-radio own-radio-rim own-radio-compare own-rim own-rim-plug own-rim-compare own-pedals own-pedals-compare own-pedals-install own-pedals-back own-motor own-motor-trouble own-motor-compare own-wheel --stock FILE --rim RIMFILE --pedals PEDALSFILE` runs our radio, rim, pedals and motor programs, with ours and next to stock's
 `python -m openvelocity.update_recording CAPTURE.pcap STOCK_FILE` compares a recorded stock update with our plan ([install guide](install-guide.md))
 `python -m openvelocity.vwheel.install generated/openfw --stock FILE --real-tool` rehearses the install guide with the command for a real wheel
+`python -m openvelocity.vwheel.pedals_install generated/openfw --pedals PEDALSFILE` does the same for the pedals, with the maker's own loader
 `python -m openvelocity.vwheel.screen generated/openfw ASSETS` draws the page our program shows; ASSETS comes from `openvelocity.tuner_assets`
 runs the stock programs on the virtual wheel. PyPy runs it three to four times faster.
 

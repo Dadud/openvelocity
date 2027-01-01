@@ -18,6 +18,9 @@ RACE_MAIN = 1
 STOCK_VENDOR = 0x10F5
 TEST_ID = (0x1209, 0x0001)
 """pid.codes' number for private testing. Other people's experiments use it too, so it proves nothing."""
+PEDALS_ID = (0x1209, 0x0003)
+"""Also for private testing. Not in USB_IDS, so nothing meant for the wheel ever finds the pedals."""
+PEDALS = 3
 USB_IDS = frozenset({TEST_ID})
 """Numbers our firmware uses. The release number joins once we have one."""
 
@@ -109,4 +112,15 @@ def recognise(usb: Usb, read: Callable[[], bytes | None]) -> Firmware:
         older = firmware.settings_format < settings.VERSION
         raise NotOurs(f"This wheel runs {firmware}, whose settings this app can't change. "
                       + ("Update the wheel's firmware." if older else "Update the app."))
+    return firmware
+
+
+def recognise_pedals(usb: Usb, read: Callable[[], bytes | None]) -> Firmware:
+    """The same for the pedals, which have a USB plug and a program of their own."""
+    if ((usb.vendor, usb.product) != PEDALS_ID
+            or (usb.usage_page, usb.usage, usb.input_length, usb.output_length, usb.feature_length) != (1, 4, 64, 64, SIZE)):
+        raise NotOurs("No pedals with OpenVelocity found.")
+    firmware = decode(read())
+    if firmware.board != PEDALS or release_version(usb.release) != ".".join(map(str, firmware.version)):
+        raise NotOurs("These pedals describe themselves in a way this app doesn't know.")
     return firmware

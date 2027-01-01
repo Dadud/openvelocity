@@ -25,7 +25,7 @@ LIST = "contents.json"
 MOST = 32 * 1024 * 1024
 PARTS = {  # name: where it goes, and how far it is
     "main.bin": ("main chip", "can be installed, with the owner's yes each time (decision 0012)"),
-    "panel.bin": ("panel chip", "not installed yet: in simulation only. The wheel works with stock's"),
+    "panel.bin": ("panel chip", "can be installed from the app. Never run on real pedals. The wheel works with stock's too"),
     "radio.bin": ("radio chip", "not installed yet: in simulation only. The wheel works with stock's"),
     "pedals.bin": ("pedals, over their own USB plug", "not installed yet: in simulation only. The wheel works with stock's"),
     "rim.bin": ("rim", "not installed yet: in simulation only, and it needs a way in (docs/firmware/rim.md)"),
@@ -59,7 +59,7 @@ CHIPS = [name for name in PARTS if name.endswith(".bin")]
 def overview(package: Package) -> list[dict]:
     """For the app's page: what is in it, and which parts can go on a wheel today."""
     return [{"name": name, "place": PARTS[name][0], "bytes": len(package.parts[name]),
-             "state": "can be installed" if name == "main.bin" else "locked" if name == "motor.bin" else "not yet"}
+             "state": "can be installed" if name in ("main.bin", "pedals.bin") else "locked" if name == "motor.bin" else "not yet"}
             for name in CHIPS]
 
 
@@ -109,6 +109,12 @@ def main_program(path: Path) -> bytes:
     """The main program out of a package, or a bare one."""
     data = path.read_bytes()
     return read(data).main if data[:2] == b"PK" else data
+
+
+def pedals_program(path: Path) -> bytes:
+    """The pedals' program out of a package, or a bare one."""
+    data = path.read_bytes()
+    return read(data).parts["pedals.bin"] if data[:2] == b"PK" else data
 
 
 def main(argv: list[str] | None = None) -> int:

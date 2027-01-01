@@ -38,7 +38,9 @@ class Window:
 @pytest.fixture
 def page(tmp_path, monkeypatch):
     monkeypatch.setattr(installer, "APPROVED", {"stock": fingerprint(PACKAGE.data), "ours": fingerprint(PROGRAM)})
+    monkeypatch.setattr(installer, "PEDALS_APPROVED", {"stock": fingerprint(b"stock pedals"), "ours": fingerprint(parts()["pedals.bin"])})
     (tmp_path / "stock").mkdir()
+    (tmp_path / "stock" / installer.PEDALS_FILE).write_bytes(b"stock pedals")
     (tmp_path / "stock" / installer.STOCK_FILE).write_bytes(PACKAGE.data)
     (tmp_path / "x.ovfw").write_bytes(package.make({**parts(), "main.bin": PROGRAM}))
     window = Window()
@@ -56,7 +58,7 @@ def test_the_page_says_what_is_there_and_keeps_the_motor_locked(page):
     told = json.loads(body)
     assert status == 200 and told["wheel"]["program"] == STOCK and not told["problems"] and not told["busy"]
     assert {p["name"]: p["state"] for p in told["parts"]} == {
-        "main.bin": "can be installed", "panel.bin": "not yet", "radio.bin": "not yet", "pedals.bin": "not yet", "rim.bin": "not yet",
+        "main.bin": "can be installed", "panel.bin": "not yet", "radio.bin": "not yet", "pedals.bin": "can be installed", "rim.bin": "not yet",
         "motor.bin": "locked"}
 
 
@@ -100,6 +102,22 @@ def test_it_does_not_start_without_everything_in_place(page, wrong, monkeypatch)
     assert not window.opened
 
 
+def test_the_pedals_have_their_own_part_and_their_own_way_back(page):
+    made, window, folder = page
+    made.looks["pedals"] = lambda: Seen(RUNNING, STOCK, "1.04")
+    assert made.state()["pedals"] == {"state": RUNNING, "program": STOCK, "version": "1.04", "build": "", "unfinished": False, "problems": []}
+    (folder / "stock" / installer.PEDALS_FILE).write_bytes(b"another")
+    told = made.state()
+    assert len(told["pedals"]["problems"]) == 1 and not told["problems"]           # the wheel can still be updated
+    assert app(made).post("/api/firmware", b'{"goal": "ours", "part": "pedals"}')[0] == 409 and not window.opened
+    (folder / "stock" / installer.PEDALS_FILE).write_bytes(b"stock pedals")
+    for part in ("motor", "rim", "", None):
+        assert app(made).post("/api/firmware", json.dumps({"goal": "ours", "part": part}).encode())[0] == 409
+    assert app(made).post("/api/firmware", b'{"goal": "ours", "part": "pedals"}')[0] == 200
+    (opened,) = window.opened
+    assert opened[-2:] == ["--part", "pedals"] and opened[opened.index("--stock") + 1].endswith(installer.PEDALS_FILE)
+
+
 def test_no_to_windows_starts_nothing(page):
     def no(_arguments):
         raise updates.UpdateProblem("You said no")
@@ -111,7 +129,7 @@ def test_a_wheel_that_can_not_be_read_is_a_message(page):
     def look():
         raise InstallError("Found 2 wheels.")
     page[0].look = look
-    assert page[0].state()["wheel"] == {"state": "problem", "problem": "Found 2 wheels."}
+    assert page[0].state()["wheel"] == {"state": "problem", "problem": "Found 2 wheels.", "unfinished": False}
     page[0].look = lambda: Seen(GONE)
     assert page[0].state()["wheel"]["state"] == GONE
 
