@@ -28,13 +28,14 @@ from typing import Protocol
 
 from . import cable, config, installer
 from .identity import REPORT_ID, SIZE, STOCK_VENDOR, USB_IDS, NotOurs, Usb, looks_like_ours, recognise
-from .installer import (GONE, OURS, RUNNING, STOCK, TRIES, UNKNOWN, UPDATING, Installer, InstallError, Seen)
+from .installer import (GONE, MARKED, OURS, RUNNING, STOCK, TRIES, UNKNOWN, UPDATING, Installer, InstallError, Seen)
 from .updater_sim import (BLOCK_DATA, ENTER_BOOT_PACKET, ERASED, FINISH_PACKET, MAIN, answer_verdict, boot_packet_erase)
 
 RACE, UPDATE_MODE, PS5 = 0x7077, 0x7078, (0x7092, 0x7093)
 UPDATE_MODE_USB = Usb(STOCK_VENDOR, UPDATE_MODE, 0x0032, 0xFF00, 1, 9, 63, 0)
 """Release 0.32 and the usage were seen on the owner's wheel (EV-324), the lengths are in the loader's descriptor (EV-249)."""
 COMMAND_LENGTH = 64            # the report that carries 67 64, in stock and in ours
+PACE = 0.03                    # s between two messages, as the stock Tuner does. 3 ms worked too, once (EV-344)
 ANSWER_WAIT = 15.0             # s. The main chip's erase took 3.4 s on the owner's wheel (EV-341)
 COMES_BACK = 60.0              # s. As long as the stock Tuner waits for the wheel
 DEAF = "The USB recorder doesn't hear the wheel, so its answers would be missed. "
@@ -93,6 +94,7 @@ class RealLink:
         self.bus, self.may_write, self.say = bus, write, say
         self.gate: Gate | None = None
         self.pipe: Pipe | None = None
+        self.sent = -PACE
 
     def arm(self, plan: list[bytes]) -> None:
         """The installer names what it is going to send."""
@@ -191,6 +193,8 @@ class RealLink:
                 pass
             self.gate.check(packet)
             length = UPDATE_MODE_USB.output_length
+            self.bus.wait(max(0.0, self.sent + PACE - self.bus.now()))
+            self.sent = self.bus.now()
             self.pipe.write(packet[:length].ljust(length, b"\0"))  # only filling is cut off
             if packet == FINISH_PACKET:
                 self.close()
@@ -346,11 +350,14 @@ class WindowsBus:
     def hears(self, usb: Usb) -> bool:
         """Update mode says nothing by itself, so there it must do that the recorder saw it arrive. Otherwise a message counts."""
         name = (usb.vendor, usb.product)
-        end = time.monotonic() + 20  # left alone, the wheel speaks about every 3 s
-        while self.recorder and time.monotonic() < end:
+        start, asked = time.monotonic(), False
+        while self.recorder and time.monotonic() < start + 30:
             ear = self.recorder.ear
             if ear.knows(name) and (usb.product == UPDATE_MODE or ear.count[name]):
                 return True
+            if not asked and usb.product != UPDATE_MODE and time.monotonic() > start + 3:
+                asked = True  # left alone, stock speaks every 3 s and ours not at all
+                print("Turn the rim a little, so that the wheel says something.", flush=True)
             time.sleep(0.1)
         return False
 
@@ -397,20 +404,25 @@ def tuner_is_open(listing: str | None = None) -> bool:
 # -- the command ----------------------------------------------------------------------------------------
 
 
+GOALS = {"stock": STOCK, "marked": MARKED, "ours": OURS}
+
+
 def sentence(goal: str) -> str:
-    return f"write {'stock' if goal == STOCK else 'OpenVelocity'} to my wheel"
+    return f"write {goal} to my wheel"
 
 
 def run(link: RealLink, action: str, program: bytes, stock, note: Path, ask: Callable[[str], str],
         say: Callable[[str], None] = print) -> int:
-    """`action` is look, stock or ours. Returns 0 if all is well."""
+    """`action` is look or one of GOALS. Returns 0 if all is well."""
     tool = Installer(link, stock, program, note, say)
     found = tool.inspect()
     say(json.dumps(found, indent=1))
     if action == "look":
         say("Nothing was sent.")
         return 0
-    goal = STOCK if action == "stock" else OURS
+    goal = GOALS[action]
+    if goal not in tool.plans:
+        raise InstallError("The changed stock program can only be made from the stock file it was written for.")
     if not link.may_write:
         say(f"DRY RUN. {found['would send'][goal]['messages']} messages for the main chip would put {goal} on it. Nothing was sent.")
         return 0
@@ -421,7 +433,7 @@ def run(link: RealLink, action: str, program: bytes, stock, note: Path, ask: Cal
         say("Not the sentence. Nothing was sent.")
         return 1
     try:
-        tool.restore(again=True) if goal == STOCK else tool.install()
+        {STOCK: lambda: tool.restore(again=True), MARKED: tool.mark, OURS: tool.install}[goal]()
     finally:
         link.close()
         try:
@@ -454,7 +466,7 @@ def listen(bus: WindowsBus, seconds: float = 10.0) -> dict:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m openvelocity.real_link", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("action", choices=("listen", "look", "stock", "ours"))
+    parser.add_argument("action", choices=("listen", "look", *GOALS))
     parser.add_argument("program", type=Path, nargs="?", help="our main program")
     parser.add_argument("--archive", help="the private firmware archive")
     parser.add_argument("--write", action="store_true", help="really do it. Only with the owner's yes for this run")

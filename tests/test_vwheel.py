@@ -870,6 +870,7 @@ def test_the_command_for_a_real_wheel_on_the_virtual_one(lab, tmp_path, monkeypa
     """Installing ours, with the Windows part replaced by the simulated cable and one answer lost. All three steps, with the
     owner's file: `python -m openvelocity.vwheel.install ... --real-tool` (EV-331)."""
     monkeypatch.setattr(real_link, "ANSWER_WAIT", 4.0)  # the simulated erase takes 2.5 s
+    monkeypatch.setattr(real_link, "PACE", 0.0)         # minutes of simulated waiting; tests/test_real_link.py checks the pace
     _, stock = install.before(lab)
     monkeypatch.setattr(installer, "APPROVED", {"stock": installer.fingerprint(stock.data), "ours": installer.fingerprint(lab.main)})
     w, buses = install.rehearse(lab, tmp_path, "answer lost", say=lambda text: None, steps=("ours",))

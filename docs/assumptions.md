@@ -29,7 +29,7 @@ Only *observed* says anything about the real wheel.
 |---|---|---|---|---|---|
 | A-20 | The base loader behaves like the pedals loader | inferred (EV-152). The deciding 5.6 KB is missing (EV-176) | A chip read-back, or an older update file | firmware-update, hardware-recovery | `updater_sim` and `installer` run each guess (EV-195, EV-198); `vwheel` starts chips the pedals way |
 | A-21 | A power cut during an update leaves the wheel in the loader | inferred from A-20 | Supervised test on spare hardware | hardware-recovery | `updater_sim` |
-| A-22 | The loader accepts an unsigned image | inferred from A-20; no known hash constants found (EV-104) | As A-20 | firmware-update | The whole custom-firmware route |
+| A-22 | The loader accepts an unsigned image | **seen once** on the wheel, stock with one byte changed (EV-346). For a program as different as ours still inferred | As A-20 | firmware-update | The whole custom-firmware route |
 | A-23 | View held while USB is plugged in reaches the loader, even when the main program is broken | observed with a working main program (EV-324); inferred for a broken one. The vendor gives View for a PC and Menu for an Xbox (EV-325) | Reading the missing loader part | firmware-update, hardware-recovery | the `buttons` guess in `updater_sim`, `installer` |
 | A-24 | The panel loader listens after any restart | inferred (EV-156) | As A-23 | part3-panel | `openfw/panel` recovery |
 | A-25 | The two flash pages we use are free | read in the main program and most of the loader (EV-173, EV-177) | The missing loader part | decision 0007 | `openfw/main/settings.c` |

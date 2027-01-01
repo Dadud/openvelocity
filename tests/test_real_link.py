@@ -1,11 +1,12 @@
 """The connection for a real wheel, on a made-up one. Nothing here can reach a device: the Windows part only sees a file."""
 import sys
 from dataclasses import replace
+from types import SimpleNamespace
 
 import pytest
 from test_installer import PACKAGE, PROGRAM
 
-from openvelocity import installer, real_link
+from openvelocity import fwpatch, installer, real_link
 from openvelocity.identity import STOCK_VENDOR, TEST_ID, Firmware, Usb
 from openvelocity.installer import OURS, STOCK, InstallError, fingerprint
 from openvelocity.real_link import UPDATE_MODE_USB, Gate, RealLink, run, sentence
@@ -79,7 +80,7 @@ class FakeBus:
 
 
 def go(bus, tmp_path, action, write=True, typed=None, said=None):
-    goal = STOCK if action == "stock" else OURS
+    goal = real_link.GOALS.get(action, OURS)
     return run(RealLink(bus, write), action, PROGRAM, PACKAGE, tmp_path / "update.json",
                lambda _: sentence(goal) if typed is None else typed, (said if said is not None else []).append)
 
@@ -293,3 +294,78 @@ def test_the_windows_part_on_an_ordinary_file(tmp_path):
         real_link.WindowsPipe(str(tmp_path / "gone"), True)
     bus = real_link.WindowsBus()
     assert all(usb.vendor != STOCK_VENDOR for usb, _ in bus.devices()) and not real_link.tuner_is_open()
+
+
+def test_messages_go_no_faster_than_the_stock_tuner_sends_them(tmp_path):
+    bus, times = FakeBus(), []
+    link = RealLink(bus, True)
+    link.arm(PLAN)
+    link.enter()
+    for packet in PLAN[:20]:
+        assert link.send(packet)
+        times.append(link.sent)
+    assert min(b - a for a, b in zip(times, times[1:])) >= 0.03 - 1e-9
+
+
+@pytest.mark.parametrize("product,turns", [(1, True), (1, False), (0x7078, False)])
+def test_a_still_wheel_is_asked_to_say_something(monkeypatch, capsys, product, turns):
+    """Our program sends nothing while nothing changes, and it must still be possible to go back to stock."""
+    usb = UPDATE_MODE_USB if product == 0x7078 else OURS_USB
+    name, clock = (usb.vendor, usb.product), [0.0]
+    ear = SimpleNamespace(knows=lambda n: n == name, count={name: 0})
+
+    def sleep(seconds):
+        clock[0] += seconds
+        ear.count[name] = int(turns and clock[0] > 5)
+    monkeypatch.setattr(real_link.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(real_link.time, "sleep", sleep)
+    bus = object.__new__(real_link.WindowsBus)
+    bus.recorder = SimpleNamespace(ear=ear)
+    assert bus.hears(usb) is (turns or product == 0x7078)
+    assert ("Turn the rim" in capsys.readouterr().out) is (product != 0x7078)
+
+
+@pytest.fixture
+def marked(monkeypatch):
+    """A made-up mark for the made-up package."""
+    at = 0x48000 + 0x200
+    new = bytes([PACKAGE.data[at] ^ 1])
+    patch = fwpatch.Patch("test", "test", fingerprint(PACKAGE.data), 4,
+                          (fwpatch.Edit(0x08010200, new, fingerprint(PACKAGE.data[at:at + 1]), "test"),))
+    data = PACKAGE.data[:at] + new + PACKAGE.data[at + 1:]
+    monkeypatch.setattr(installer, "MARK", patch)
+    monkeypatch.setitem(installer.APPROVED, "marked", fingerprint(data))
+    return type(PACKAGE)(data).part(MAIN)
+
+
+def test_stock_with_a_mark_goes_on_and_stock_comes_back(tmp_path, marked):
+    bus, said = FakeBus(), []
+    bus.device.known += (marked.ljust(len(bus.device.flash[MAIN]), b"\xff"),)
+    assert go(bus, tmp_path, "marked", said=said) == 0
+    assert bytes(bus.device.flash[MAIN][:len(marked)]) == marked != PACKAGE.part(MAIN)
+    assert said[-1] == "Done. The wheel runs stock that shows V9.92."
+    bus.device.unlock_armed = True
+    assert go(bus, tmp_path, "stock") == 0 and bus.device.flash[MAIN].startswith(PACKAGE.part(MAIN))
+
+
+def test_the_mark_has_its_own_sentence_and_its_own_fingerprint(tmp_path, monkeypatch, marked):
+    bus = FakeBus()
+    assert go(bus, tmp_path, "marked", typed=sentence(installer.STOCK)) == 1 and not bus.out
+    monkeypatch.setitem(installer.APPROVED, "marked", "0" * 64)
+    for action in ("marked", "stock", "ours"):
+        with pytest.raises(InstallError, match="approved"):
+            go(bus, tmp_path, action)
+    assert not bus.out
+
+
+def test_no_mark_for_any_other_stock_file(tmp_path):
+    bus = FakeBus()
+    with pytest.raises(InstallError, match="written for"):
+        go(bus, tmp_path, "marked")
+    assert not bus.out
+
+
+def test_the_mark_is_one_figure():
+    (edit,) = installer.MARK.edits
+    assert edit.new == bytes((ord("9"), 0x20)) and edit.was == fingerprint(bytes((ord("1"), 0x20)))   # movs r0, #"1"
+    assert installer.MARK.part == 4
