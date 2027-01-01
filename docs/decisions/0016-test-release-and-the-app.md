@@ -43,6 +43,8 @@ The radio and rim still have no connection.
 
 ## Updates from the app
 
+Since [decision 0017](0017-a-windows-program.md) both windows belong to one Windows program.
+
 This is [decision 0012](0012-first-install.md)'s tool, unchanged in what it may send, with a page in front. The app starts it for the wheel or for the pedals, never both.
 
 | Rule | How it is kept |

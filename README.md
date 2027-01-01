@@ -58,7 +58,7 @@ The wheel runs 0.1.3 now. The details are in the [evidence register](docs/eviden
 | **Virtual wheel** | Runs our programs and the original ones, so they can be compared. [How close it is to the real thing](docs/simulation/fidelity.md) |
 | **Control panel program from the app** | The tool installs it and puts the original back on the simulated wheel, also after a power cut halfway |
 | **Pedals program from the app** | The tool installs it and puts the original back on simulated pedals that run the maker's own loader |
-| **Companion app** | Shows a real wheel's versions, steering, pedals and buttons on Windows. Has pages to change our firmware's settings and to install or remove it. Installing and reading settings worked on the real wheel; changing them there isn't reported yet |
+| **Companion app** | A Windows program with its own window (new, not yet tried on the owner's PC). Shows a real wheel's versions, steering, pedals and buttons on Windows. Has pages to change our firmware's settings and to install or remove it. Installing and reading settings worked on the real wheel; changing them there isn't reported yet |
 | **Back to the original firmware** | **Worked on a real wheel**, also with our firmware on it. Never tried on a wheel that doesn't start |
 | **New screen design** | Drawn. Not written to a real screen yet |
 

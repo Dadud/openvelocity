@@ -18,13 +18,14 @@ list which controls are confirmed on a real wheel. Put `--json` before the comma
 
 ### The app with our firmware
 
-Windows only, and for now for the owner's wheel ([decision 0016](decisions/0016-test-release-and-the-app.md)). The test release starts with a double click on `OpenVelocity.cmd`.
+Windows only, and for now for the owner's wheel ([decision 0016](decisions/0016-test-release-and-the-app.md)). Start `OpenVelocity.exe` from the unpacked test release.
+It is a program of its own, without a browser ([decision 0017](decisions/0017-a-windows-program.md)).
 
 | Page | What it does |
 |---|---|
 | Live | Controls and versions, with stock and with ours. Finds the wheel again after it was unplugged or changed |
 | Settings | Changes our firmware's settings on the wheel. With stock on it, the page says so and sends nothing |
-| Firmware | Installs our main program, or puts stock back. Opens a window of its own that asks for a typed sentence |
+| Firmware | Installs our main, panel and pedals programs, or puts stock back. Opens a window of its own that asks for a typed sentence |
 
 An update needs USBPcap and your own copy of the stock file. [The install guide](install-guide.md#steps-2-to-4-our-tool-go-for-each) says what to check afterwards.
 
