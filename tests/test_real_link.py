@@ -1,6 +1,7 @@
 """The connection for a real wheel, on a made-up one. Nothing here can reach a device: the Windows part only sees a file."""
 import sys
 from dataclasses import replace
+from types import SimpleNamespace
 
 import pytest
 from test_installer import PACKAGE, PROGRAM
@@ -293,3 +294,32 @@ def test_the_windows_part_on_an_ordinary_file(tmp_path):
         real_link.WindowsPipe(str(tmp_path / "gone"), True)
     bus = real_link.WindowsBus()
     assert all(usb.vendor != STOCK_VENDOR for usb, _ in bus.devices()) and not real_link.tuner_is_open()
+
+
+def test_messages_go_no_faster_than_the_stock_tuner_sends_them(tmp_path):
+    bus, times = FakeBus(), []
+    link = RealLink(bus, True)
+    link.arm(PLAN)
+    link.enter()
+    for packet in PLAN[:20]:
+        assert link.send(packet)
+        times.append(link.sent)
+    assert min(b - a for a, b in zip(times, times[1:])) >= 0.03 - 1e-9
+
+
+@pytest.mark.parametrize("product,turns", [(1, True), (1, False), (0x7078, False)])
+def test_a_still_wheel_is_asked_to_say_something(monkeypatch, capsys, product, turns):
+    """Our program sends nothing while nothing changes, and it must still be possible to go back to stock."""
+    usb = UPDATE_MODE_USB if product == 0x7078 else OURS_USB
+    name, clock = (usb.vendor, usb.product), [0.0]
+    ear = SimpleNamespace(knows=lambda n: n == name, count={name: 0})
+
+    def sleep(seconds):
+        clock[0] += seconds
+        ear.count[name] = int(turns and clock[0] > 5)
+    monkeypatch.setattr(real_link.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(real_link.time, "sleep", sleep)
+    bus = object.__new__(real_link.WindowsBus)
+    bus.recorder = SimpleNamespace(ear=ear)
+    assert bus.hears(usb) is (turns or product == 0x7078)
+    assert ("Turn the rim" in capsys.readouterr().out) is (product != 0x7078)

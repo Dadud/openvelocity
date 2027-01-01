@@ -35,6 +35,7 @@ RACE, UPDATE_MODE, PS5 = 0x7077, 0x7078, (0x7092, 0x7093)
 UPDATE_MODE_USB = Usb(STOCK_VENDOR, UPDATE_MODE, 0x0032, 0xFF00, 1, 9, 63, 0)
 """Release 0.32 and the usage were seen on the owner's wheel (EV-324), the lengths are in the loader's descriptor (EV-249)."""
 COMMAND_LENGTH = 64            # the report that carries 67 64, in stock and in ours
+PACE = 0.03                    # s between two messages, as the stock Tuner does. 3 ms worked too, once (EV-344)
 ANSWER_WAIT = 15.0             # s. The main chip's erase took 3.4 s on the owner's wheel (EV-341)
 COMES_BACK = 60.0              # s. As long as the stock Tuner waits for the wheel
 DEAF = "The USB recorder doesn't hear the wheel, so its answers would be missed. "
@@ -93,6 +94,7 @@ class RealLink:
         self.bus, self.may_write, self.say = bus, write, say
         self.gate: Gate | None = None
         self.pipe: Pipe | None = None
+        self.sent = -PACE
 
     def arm(self, plan: list[bytes]) -> None:
         """The installer names what it is going to send."""
@@ -191,6 +193,8 @@ class RealLink:
                 pass
             self.gate.check(packet)
             length = UPDATE_MODE_USB.output_length
+            self.bus.wait(max(0.0, self.sent + PACE - self.bus.now()))
+            self.sent = self.bus.now()
             self.pipe.write(packet[:length].ljust(length, b"\0"))  # only filling is cut off
             if packet == FINISH_PACKET:
                 self.close()
@@ -346,11 +350,14 @@ class WindowsBus:
     def hears(self, usb: Usb) -> bool:
         """Update mode says nothing by itself, so there it must do that the recorder saw it arrive. Otherwise a message counts."""
         name = (usb.vendor, usb.product)
-        end = time.monotonic() + 20  # left alone, the wheel speaks about every 3 s
-        while self.recorder and time.monotonic() < end:
+        start, asked = time.monotonic(), False
+        while self.recorder and time.monotonic() < start + 30:
             ear = self.recorder.ear
             if ear.knows(name) and (usb.product == UPDATE_MODE or ear.count[name]):
                 return True
+            if not asked and usb.product != UPDATE_MODE and time.monotonic() > start + 3:
+                asked = True  # left alone, stock speaks every 3 s and ours not at all
+                print("Turn the rim a little, so that the wheel says something.", flush=True)
             time.sleep(0.1)
         return False
 

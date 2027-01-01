@@ -79,7 +79,7 @@ Turn the rim and press a few buttons when it asks: left alone, the wheel sends o
 `"hears the wheel": true` with many messages. If not, stop: **no-go**. The wheel's answers in update mode are a byte shorter
 than Windows is told to expect, and Windows may hide them. So the tool takes them from the USB recorder, which caught every one in step 1
 (EV-340, EV-341). `listen` can only prove this with the wheel in normal use, because update mode says nothing until something is written. The
-first real test of it is the erase in step 2. If no answer arrives then, the tool stops, and the Tuner puts stock back.
+first real test of it was step 2 on 2027-01-01, and it worked (EV-344).
 
 `look` sends nothing either. It should say `"state": "running"`, `"program": "stock"` and `"version": "1.92"`, and no unfinished update.
 
@@ -92,12 +92,12 @@ python -m openvelocity.real_link ours $ours --archive $files     # step 3
 python -m openvelocity.real_link stock $ours --archive $files    # step 4
 ```
 
-The wheel restarts at the end and then waits, dark, for its power button: hold it for one second when the tool says so. It says `Done` when the wheel
-is back. Send Claude `generated\install\report.json`; it holds no serial numbers or folder names.
+In update mode the rim flashes yellow. Stock then starts and centers itself without the button (EV-344). **Our program is expected to stay dark**, with the
+power light blinking briefly every 2.4 seconds: hold the power button for one second when the tool says so. It says `Done` when the wheel is back. Send Claude `generated\install\report.json`; it holds no serial numbers or folder names.
 
 | Step | What is written | Go to the next if |
 |---|---|---|
-| 2 | Stock's main program, the same bytes as now | The wheel works as before |
+| 2 | Stock's main program, the same bytes as now. **Done on 2027-01-01** in one try (EV-344) | The wheel works as before: steering, pedals, paddles, buttons, a game |
 | 3 | Our main program | See the list below |
 | 4 | Stock's main program again, whenever you like | The wheel and the Tuner work as before |
 
@@ -114,9 +114,10 @@ is back. Send Claude `generated\install\report.json`; it holds no serial numbers
 | What you see | Do |
 |---|---|
 | The wheel turns hard or doesn't stop | Pull the adapter. Don't hold the rim |
+| The tool says it doesn't hear the wheel | Turn the rim while it waits. Our program says nothing while nothing moves |
 | The tool stops and says it is still in update mode | Leave the wheel on. Run the same command again |
 | The tool says the wheel never answered, or refused | Leave the wheel on. Open the Tuner: it puts stock back |
-| Our program runs, but badly | Step 4 |
+| Our program runs, but badly | Step 4. The Tuner can't do this by itself: it doesn't know our program. With View held while plugging in USB it can |
 | The wheel doesn't start after an install | Unplug the adapter **and** USB for 30 seconds. Plug the adapter in, hold **View**, plug USB in. Then open the Tuner: it puts stock back |
 | View does nothing either | Unplug both and try once more. If it stays dead, stop: what is left is opening the wheel, and nobody has done that |
 | The power went out during an install | Plug everything in again. In update mode, run the same command. If it stays dark, the row with View |

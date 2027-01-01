@@ -26,7 +26,7 @@ what brings stock back. So **number 2 matters most**.
 | 6 | Does the real radio get on with our program? | Yes in simulation, with the radio's and the rim's own programs: rim and pedals arrive as they should (EV-240, EV-244). The radio maker's library and the pedals are stand-ins (A-54) | **The first flash** |
 | 7 | Does the real screen? | Commands copied from what stock sends, a stand-in answers. Its pages were drawn with our values from the owner's files (EV-247) | **The first flash** |
 | 8 | Are the two flash pages we save settings in free? | Nothing in stock's main program or most of the loader uses them (A-25) | **A probe**, or the first flash. If not free: our settings are lost, or the loader loses something of its own |
-| 9 | Does the loader answer every packet? | **Yes**, all 7,623, and twice after an erase (EV-340, EV-341). The answers are a byte short, so Windows may hide them. Our tool hears them through the USB recorder instead. If it hears none, it stops after the erase, and the stock Tuner has to finish the job (EV-231) | That our tool hears them while it writes: **stock with our tool**, step 2 of the [install guide](install-guide.md) |
+| 9 | Does the loader answer every packet? | **Yes**, all 7,623, and twice after an erase (EV-340, EV-341). The answers are a byte short, so Windows may hide them. Our tool hears them through the USB recorder instead. If it hears none, it stops after the erase, and the stock Tuner has to finish the job (EV-231) | **Settled** on 2027-01-01: our tool heard them while it wrote stock (EV-344) |
 
 ## Checked at the wheel
 
