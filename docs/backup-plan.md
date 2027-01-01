@@ -17,7 +17,7 @@ Goal: a byte-exact copy of as many chips as possible, and the missing 5.6 KB of 
 
 | # | Step | Opens the wheel? | Could give | State |
 |---|---|---|---|---|
-| 1 | Search every stock Tuner package for a copy of the base loader | No | The missing 5.6 KB, if we're lucky | Three older Windows packages located (EV-321). Not downloaded |
+| 1 | Search every stock Tuner package for a copy of the base loader | No | The missing 5.6 KB, if we're lucky | **Done for the Windows apps 1.1.0.0, 1.1.13.0 and 1.1.15.0: nothing** (EV-328). The Android app is not checked |
 | 2 | Record normal use of the stock Tuner ([capture plan](protocol/capture-plan.md)) | No | What the Tuner asks the wheel. No chip contents | The USBPcap driver is running. The owner records |
 | 3 | List what the wheel announces over Bluetooth, from a phone, without pairing or writing | No | Names and services. No chip contents | Not started |
 | 4 | Read the rim chip through its labelled header | The rim only | A copy of the rim, its loader included, and practice | Needs a debug probe |
@@ -66,5 +66,5 @@ against it.
 
 ## If the main chip is locked
 
-Then the missing loader can't be read, and its behavior stays a guess. What is left is step 1, or a flash with those
+Then the missing loader can't be read, and its behavior stays a guess. Step 1 has found nothing so far, so what is left is a flash with those
 guesses open. The owner decides that with the facts in hand.
