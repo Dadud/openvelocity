@@ -25,7 +25,7 @@ def altered(tmp_path, monkeypatch, file, old, new, target="main"):
     return build.build(target, tmp_path / "out")
 
 
-@pytest.mark.parametrize("target", ["main", "panel"])
+@pytest.mark.parametrize("target", ["main", "panel", "pedals"])
 def test_built_programs_do_only_what_they_may(tmp_path, target):
     if not build.find_tool("arm-none-eabi-gcc"):
         pytest.skip("arm-none-eabi-gcc not installed")
@@ -53,6 +53,16 @@ def test_the_check_notices(tmp_path, monkeypatch, line, problem):
 def test_the_check_notices_an_erase_of_another_page(tmp_path, monkeypatch):
     image = altered(tmp_path, monkeypatch, "main/recovery.c", "FLASH_AR = SAVED_PAGE;", "FLASH_AR = 0x0803A000u;")
     assert any("isn't ours" in p for p in check.check(image.with_suffix(".elf"), "main").problems)
+
+
+@pytest.mark.parametrize("old,new,problem", [
+    ("FLASH_AR = SAVED;", "FLASH_AR = 0x08000000u;", "isn't ours"),
+    ("    settings_load();", "    *(volatile u16 *)0x08002000u = 0;\n    settings_load();", "into the loader"),
+], ids=["erase", "write"])
+def test_the_pedals_loader_is_watched(tmp_path, monkeypatch, old, new, problem):
+    """Stock's pedals program rewrites its own loader. Ours never may."""
+    image = altered(tmp_path, monkeypatch, "pedals/main.c", old, new, "pedals")
+    assert any(problem in p for p in check.check(image.with_suffix(".elf"), "pedals").problems)
 
 
 def test_the_check_notices_a_circle_of_calls(tmp_path, monkeypatch):

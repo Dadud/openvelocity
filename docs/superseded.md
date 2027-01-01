@@ -41,6 +41,9 @@ Evidence rows are never edited: a new row corrects the old one.
 | 2027-01-01 | EV-249, for the base: one answer per packet, nothing for the radio's | Every packet is answered, radio included, and an erase a second time with `07` when it is done | EV-341 |
 | 2027-01-01 | The simulated USB part tells the computer it is there by itself | The program has to switch that on, as stock does. Our first build didn't, and the real wheel stayed invisible | EV-347, EV-348 |
 | 2027-01-01 | The rim's message starts `24 01 03 01`, and a button combination opens its loader | `24 01 02 01`. What triggers the second way is unknown: no button does in simulation | EV-362, EV-364 |
+| 2027-01-01 | EV-253: the rim is updated over its own cable | The rim has no USB socket, only pads inside | EV-366, the owner |
+| 2027-01-01 | EV-262: the pedals program rewrites its loader if it differs | It does so at the first start after every update, without looking | EV-369 |
+| 2027-01-01 | The pedals loader is asked for by pin PC12 (our pedals page) | PB12, as EV-152 had it | EV-368 |
 
 ## Plans and decisions replaced
 

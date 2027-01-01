@@ -36,6 +36,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--jobs", type=int, default=None)
     parser.add_argument("--stock", type=Path, help="your own copy of the stock base file, for the runs that need it")
     parser.add_argument("--rim", type=Path, help="your own copy of the stock rim file, for stock-rim")
+    parser.add_argument("--pedals", type=Path, help="your own copy of the stock pedals file, for the own-pedals runs beside stock's")
     parser.add_argument("--coverage", action="store_true", help="say how much of each program ran")
     parser.add_argument("--out", type=Path)
     args = parser.parse_args(argv)
@@ -48,10 +49,11 @@ def main(argv: list[str] | None = None) -> int:
         if not path.is_file():
             parser.error(f"{path} is missing; build it with openfw/build.py")
         images[name] = path.read_bytes()
-    radio, own_rim = ((args.folder / f"{name}.bin") for name in ("radio", "rim"))
+    radio, own_rim, own_pedals = ((args.folder / f"{name}.bin") for name in ("radio", "rim", "pedals"))
     lab = Lab(images["panel"], images["main"], args.seed, stock=args.stock.read_bytes() if args.stock else None,
               rim=args.rim.read_bytes() if args.rim else None, radio=radio.read_bytes() if radio.is_file() else None,
               own_rim=own_rim.read_bytes() if own_rim.is_file() else None,
+              pedals=args.pedals.read_bytes() if args.pedals else None, own_pedals=own_pedals.read_bytes() if own_pedals.is_file() else None,
               ran={} if args.coverage else None)
     results, ran = [], {}
     with ProcessPoolExecutor(args.jobs) as pool:

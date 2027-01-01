@@ -6,6 +6,7 @@
  * Written from the facts in docs/firmware/rim.md. Contains no vendor code.
  * What stock's program does and this one doesn't is listed in docs/firmware/own-rim.md.
  */
+#include "plug.h"
 #include "rim.h"
 
 #define TICK_US 625u
@@ -379,7 +380,7 @@ int main(void)
         u32 now = ticks;
 
         watchdog();
-        usb_poll();
+        plug_poll();
         from_base();
         if (now - last_round >= ROUND) {
             last_round += ROUND;

@@ -16,7 +16,6 @@ void link_interrupt(void) INTERRUPT;
 
 /* The rim's own USB plug. */
 void usb_start(void);
-void usb_poll(void);
 void usb_controls(const u8 *message);
 int usb_wants_update(void);
 

@@ -66,6 +66,10 @@ typedef int s32;
 #define SCB_VTOR REG32(0xE000ED08u)
 #define SCB_AIRCR REG32(0xE000ED0Cu)
 
+/* Converter 1, pedals */
+#define ADC1_CR1 REG32(0x40012404u)
+#define ADC1_SQR1 REG32(0x4001242Cu)
+
 /* Main chip only */
 #define RCC_CSR REG32(0x40021024u)
 #define FLASH_KEYR REG32(0x40022004u)

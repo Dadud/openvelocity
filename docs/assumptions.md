@@ -54,6 +54,7 @@ Only *observed* says anything about the real wheel.
 | A-52 | The motor chip's comparators and amplifiers never trip | none: the model leaves them quiet and doesn't act on them | Board tracing | none | `vwheel/n32.py` |
 | A-54 | The radio maker's closed library does what its public examples say | inferred: names and roles of 20 or so calls | A wheel | part1-radio, rim | `vwheel/ch58.py`, `vwheel/ch32.py` |
 | A-55 | The CH58x and CH32V208 radio registers do what the public iSLER project found | inferred: their code works on chips of this family; nobody shows the automatic answer our driver relies on | A development board or a wheel | own-radio, own-rim | `openfw/air/air.c`, `vwheel/air.py` |
+| A-56 | Giving the flash its keys while it is open does no harm | inferred: stock's pedals program does it before its first save, and the manual doesn't say | A chip, or the clone's manual | pedals | `vwheel/f103.py` counts it |
 | A-53 | The motor chip's converters read 41.2 A and 69 V at their end | inferred: the program's own factors 412 and 69 (EV-181, EV-234) | Measuring current | part2-motor | `vwheel/n32.py` |
 
 ## Behavior nobody can explain yet

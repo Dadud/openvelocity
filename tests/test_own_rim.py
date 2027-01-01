@@ -91,7 +91,7 @@ def test_planted_mistakes_are_caught(tmp_path, monkeypatch, file, right, wrong):
 
 
 def planted(tmp_path, monkeypatch, file, right, wrong) -> bytes:
-    for part in ("rim", "air"):
+    for part in ("rim", "air", "plug"):
         shutil.copytree(builder.HERE / part, tmp_path / part)
     source = tmp_path / file
     text = source.read_text(encoding="utf-8")

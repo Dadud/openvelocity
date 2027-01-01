@@ -202,11 +202,15 @@ def owners_file() -> bytes | None:
         return None
 
 
-def rim_file() -> bytes | None:
+def private_file(name: str) -> bytes | None:
     try:
-        return next(Path(resolve_archive()).rglob("VelocityOneTuner_Wheel_Firmware.bin")).read_bytes()
+        return next(Path(resolve_archive()).rglob(name)).read_bytes()
     except (OSError, SystemExit, TypeError, StopIteration):
         return None
+
+
+def rim_file() -> bytes | None:
+    return private_file("VelocityOneTuner_Wheel_Firmware.bin")
 
 
 @pytest.mark.parametrize("name", scenarios.stock_runs.RUNS)

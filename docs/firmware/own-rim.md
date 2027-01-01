@@ -15,7 +15,7 @@ python -m openvelocity.vwheel generated/openfw own-rim-compare --rim RIMFILE
   and comes back, and switching off (EV-362).
 - **With our radio, panel and main programs**, so without any code of the maker's, all 19 controls, both paddles and a dial reach the computer, and a
   color reaches the lights (EV-363).
-- **On its own cable** a computer finds it and sees every button. When asked, it leaves the same mark for the loader as stock's, and restarts (EV-364).
+- **On a cable soldered to the pads inside** (the rim has no USB socket, EV-366) a computer finds it and sees every button. When asked, it leaves the same mark for the loader as stock's, and restarts (EV-364).
 - A damaged answer is ignored, and a main loop that stops restarts the chip after 0.4 s.
 
 ## Different from stock
@@ -24,7 +24,7 @@ python -m openvelocity.vwheel generated/openfw own-rim-compare --rim RIMFILE
 |---|---|---|
 | Dial turned back across where it was at switch-on | Counted right | Stock's counter and its sum differ by one there, so it loses a count (EV-365) |
 | USB report, name and number | Our own, 10 bytes, 1209:0002 for testing only | We don't pass for the maker's |
-| Way to the loader | `64 fe 01` over the rim's cable, as stock. Also SELECT held for 5 s from power-on with no base answering | In case our USB part doesn't work on the chip |
+| Way to the loader | `64 fe 01` over USB, as stock. The rim has no USB socket, so this needs the pads inside (EV-366). Also SELECT held for 5 s from power-on with no base answering | In case our USB part doesn't work on the chip |
 | Pairing with another base | **Not yet** | Together with the radio's (B-23). The rim needs nothing for the base it has: that one keeps the rim's number |
 | Transmit power | 0 dBm | Stock's isn't known |
 | F1-style rim | Not covered | A separate device, after this |

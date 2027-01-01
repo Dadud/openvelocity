@@ -36,8 +36,9 @@ four parts of up to 33 bytes.
 
 ## USB
 
-Both rims are a USB device of their own when plugged in: a 20-byte report. `64 fe 01` writes `0x12345678` to `0x0801f800` and
-restarts into the rim's loader (also seen in simulation, EV-364). So the rim is updated over its own cable. A second routine does the same when three bytes in memory
+The rim has **no USB socket**: the owner never saw one (EV-366), and the FCC photos show only pads `USB5V`, `D+` and `BOOT0` on the board inside (EV-322).
+Its program still has a USB part, so both rims would be a USB device of their own if those pads were wired up: a 20-byte report. `64 fe 01` writes `0x12345678` to `0x0801f800` and
+restarts into the rim's loader (also seen in simulation, EV-364). How the maker updates a sold rim is unknown. A second routine does the same when three bytes in memory
 read `d1 38 07`. No button puts anything there in simulation, so what does isn't known.
 
 ## Start-up, interrupts, saved data

@@ -106,4 +106,5 @@ without editing the same lines.
 - [2027-01-01: firmware, USB fix, truer force and a look of our own](2027-01-01-firmware-usb-force-and-screen.md)
 - [2027-01-01: firmware, our own radio program](2027-01-01-firmware-own-radio.md)
 - [2027-01-01: firmware, our own rim program](2027-01-01-firmware-own-rim.md)
+- [2027-01-01: firmware, our own pedals program](2027-01-01-firmware-own-pedals.md)
 - [2027-01-01: firmware, one file with everything](2027-01-01-firmware-one-file.md)

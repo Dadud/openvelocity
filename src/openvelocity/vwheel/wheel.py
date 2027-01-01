@@ -16,6 +16,7 @@ from ..updater_sim import MOTOR, Loader
 from .loader import BaseLoader
 from .parts import SOFT_START, MotorChip, Port, Radio, Screen, Wire, join
 from .n32 import StockMotor
+from .pedals import PedalsChip
 from .physics import Hands, Plant, ThreePhase
 from .usb import Computer
 from .world import MS, US, World
@@ -32,11 +33,18 @@ class Wheel:
                  plant: Plant | None = None, hands: Hands | None = None, forget_after: int | None = None,
                  link: dict | None = None, loader: Loader = Loader(), aligns_in: int = 1500 * MS, console_chip: bool = False,
                  motor_program: bytes | None = None, calibrated: bool = True,
-                 radio_program: bytes | None = None, own_radio: bool = False, rim_program: bytes | None = None, own_rim: bool = False, **chip):
+                 radio_program: bytes | None = None, own_radio: bool = False, rim_program: bytes | None = None, own_rim: bool = False,
+                 pedals_program: bytes | None = None, **chip):
         self.world = w = World(seed, quantum, strict)
         self.panel, self.main = Chip(w, "panel", panel, **chip), Chip(w, "main", main, **chip)
         self.radio: Radio | StockRadio = StockRadio(w, radio_program, own_radio) if radio_program else Radio(w)
         self.rim = StockRim(w, rim_program, self.radio, own_rim) if rim_program and isinstance(self.radio, StockRadio) else None
+        self.pedals: PedalsChip | None = None    # our pedals program in place of the radio's stand-in for pedals
+        if pedals_program and isinstance(self.radio, StockRadio):
+            self.pedals = PedalsChip(w, pedals_program)
+            self.radio.own_pedals = self.pedals
+            self.pedals.usarts[0x40013800].sinks.append(Wire(w, self.radio.chip.uarts[0].receive))
+            self.radio.chip.uarts[0].sinks.append(Wire(w, self.pedals.usarts[0x40013800].receive))
         self.screen = Screen(w)
         self.plant, self.hands = plant or (ThreePhase() if motor_program else Plant()), hands or Hands()
         self.motor: MotorChip | StockMotor       # the stand-in, or stock's own motor program on a simulated chip
