@@ -52,3 +52,9 @@ throttle and fourth bar 0x1312–0x1315 (pictures 62–161).
 
 - The remaining pages; the RMD's own kernel
   (absent from the archive).
+
+## Our own look
+
+`tools/dashboard/build_skin.py` draws pages 7, 10, 16, 26, 49, 50, 51 and 53 anew and packs them with our own pictures (EV-355). They read the same
+variables as the stock pages, so they'd show the right values with stock's main program too. Added use: the ten lights 0x1035 to 0x103E
+show how hard the game pushes (EV-354). How the files would get into the screen: [decision 0013](../decisions/0013-screen-write.md).

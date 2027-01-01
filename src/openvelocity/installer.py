@@ -42,7 +42,7 @@ START, OUR_END = 0x08010000, 0x20000
 TRIES = 3
 APPROVED = {
     "stock": "3dc2ae502e611257203f6c13a11a6d032b9581b9df350a6875192c76d9f33d21",     # the base file of 1.92
-    "ours": "74f1ea510d700053535ebaa4d13fccc875313d9f1ded4efa36f80eca7576a860",      # docs/install-guide.md
+    "ours": "786ebfcbdbd333abce42ecefb02f4690333ed6f45d81a1dbf7ab0d27bc5ec07c",      # docs/install-guide.md
     "marked": "51c16fc575e2a17ccffdf29d832771d7054d9d0e25cadfdfd588026fa2359223",    # stock with MARK, made from the owner's copy each time
 }
 """The only files that may go to a real wheel. A new build needs its rehearsal, and then a new line here."""

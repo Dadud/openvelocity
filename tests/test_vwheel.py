@@ -738,6 +738,32 @@ def test_our_programs_start_from_the_fast_clock_stock_uses(lab, kind):
     assert not w.computer.errors and not w.main.lost_ticks and not w.world.misuse
 
 
+def test_the_dash_lights_show_how_hard_the_game_pushes(lab):
+    w = lab.wheel()
+    w.ready()
+    w.run(500)
+
+    def lit():
+        return bytes(w.screen.values.get(0x1035 + i, 0) for i in range(10))
+    off, green, blue, red = 25, 27, 28, 26
+    assert lit() == bytes([off] * 10)
+    slot = w.start_constant(5000)
+    w.run(60)
+    assert lit() == bytes([green] * 5 + [off] * 5)
+    w.send(w.constant(slot, -10000))
+    w.run(60)
+    assert lit() == bytes([green] * 6 + [blue] * 3 + [red])
+    w.send(w.constant(slot, 9800))          # not at its limit any more
+    w.run(150)
+    assert lit() == bytes([green] * 6 + [blue] * 3 + [off])
+    w.send(bytes([13, 128]))                # the game's overall gain counts
+    w.run(400)
+    assert lit() == bytes([green] * 5 + [off] * 5)
+    w.send(bytes([10, slot, 3, 0]))
+    w.run(700)
+    assert lit() == bytes([off] * 10)
+
+
 @pytest.mark.parametrize("held, state", [({"VIEW"}, "loader"), ({"MENU"}, "app"), (set(), "app")])
 def test_view_opens_update_mode_and_a_full_power_off_leaves_it(lab, held, state):
     """As on the owner's wheel, with a working main program (EV-324)."""

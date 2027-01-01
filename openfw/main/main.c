@@ -826,6 +826,26 @@ static void force_poll(void)
 /* 0 to 65535 as one of the bar's 100 pictures. */
 static u32 bar(u32 at) { return 62u + get16(report + at) * 99u / 0xFFFFu; }
 
+#define LIGHT_FALLS_MS 50u
+
+/*
+ * How hard the game pushes, on the ten lights of the dash: up at once, down one at a time. The last one, red, means the
+ * game is at its limit, so the force can't follow it any further: turn the force down in the game.
+ */
+static void lights_poll(void)
+{
+    static u32 shown, held;
+    u32 level = force_level(), count = level >= 9900u ? 10u : (level + 900u) / 1100u;
+
+    if (count > 9u && level < 9900u)
+        count = 9u;
+    if (count >= shown || ++held >= LIGHT_FALLS_MS) {
+        shown = count >= shown ? count : shown - 1u;
+        held = 0;
+    }
+    display_lights(shown);
+}
+
 /* Called every millisecond, before the report is built. */
 static void screen_poll(void)
 {
@@ -842,6 +862,7 @@ static void screen_poll(void)
     display_set(BRAKE_BAR, bar(9));
     display_set(THROTTLE_BAR, bar(7));
     display_set(FOURTH_BAR, 62);
+    lights_poll();
     display_poll();
 }
 

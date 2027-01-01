@@ -13,6 +13,7 @@ Add one line per change under **Unreleased**, in the section for your area (see
 - Icon library record index and bounded JPEG normalization for local viewing copies (`dgus_icl`).
 - Icon reference audit against local libraries (`dgus_bindings`).
 - Encoders that author show, initialization and icon-library packages, plus a demo build (`dashboard`, `tools/dashboard/build_demo.py`). Checked by the repository parsers only; no device writes.
+- Our own look for the wheel's screen, and a picture-library writer that matches the maker's files byte for byte (`tools/dashboard/build_skin.py`).
 
 ### tuner
 

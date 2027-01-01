@@ -22,6 +22,7 @@ Order within a group is by how much it moves the release or teaches us.
 | B-15 | Virtual dashboard, the rest: `vwheel/drives.py` replays our pages with live pedals and shift dot. Still to do: speed, gear and other game telemetry, and stock's own pages | A drive with telemetry can be replayed and looked at without a wheel | Own dashboards (B-13) |
 | B-17 | Close what `tools/mutate.py` and `--coverage` show: planted bugs nobody notices, and parts of our programs no scenario reaches | Each survivor in force, recovery, settings, loader and physics is caught or explained | Trust in a PASS |
 | B-18 | Let a recorded trace stand in for a chip, and swap stock, open, model and trace per chip. | The five combinations in the owner's brief run from one command | Finding which part causes a difference |
+| B-22 | Put our look on the wheel's screen (EV-355). Asked for by the owner on 2027-01-01 | [Decision 0013](decisions/0013-screen-write.md) accepted, Part Two of the Tuner recorded, the uploader rehearsed against a simulated screen | Own look on the wheel |
 
 ## The owner's brief, phase by phase
 

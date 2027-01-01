@@ -80,7 +80,7 @@ def test_a_power_cut_at_any_step_can_be_picked_up(tmp_path, goal, loader):
             assert "run this again" in str(exc)
         wheel.link.power_on()
         if wheel.link.look().state == installer.SILENT:
-            with pytest.raises(InstallError, match="hold View"):
+            with pytest.raises(InstallError, match="Hold only View"):
                 wheel.tool()._change(goal)
             wheel.link.power_on(buttons=True)
         wheel.tool()._change(goal)

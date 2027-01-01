@@ -50,8 +50,8 @@ A watchdog restarts the chip after about 1.6 seconds without a sign of life.
 The program holds a complete USB joystick and always starts it, but we have not seen it on a computer.
 
 **Start-up** (EV-301): it holds PA11 and PA12 (D- and D+) low for 700 ms, switches on the USB clock and
-interrupt, and ends with a write of 1 to `0x40005c54`. An STM32F103 has no such register; on a clone it may be the
-D+ pull-up (inferred). Nothing checks for a cable or for the base first.
+interrupt, and ends with a write of 1 to `0x40005c54`. An STM32F103 has no such register; it switches on the
+resistor on D+ that tells a computer a device is there (inferred, EV-348). Nothing checks for a cable or for the base first.
 
 **What it would say it is** (EV-301):
 

@@ -35,7 +35,7 @@ enum { CONDITION_X, CONDITION_Y, ENVELOPE_LEVELS, WAVE, STEADY, RAMP_LEVELS, KIN
 #define LEVEL_LENGTH 15u
 
 static struct {
-    u8 used, stretched;            /* stretched: the motor chip changed its stored duration */
+    u8 used, playing, stretched;            /* stretched: the motor chip changed its stored duration */
     u8 written;                    /* bit n: report n has put values in this slot */
     u8 settings[14];               /* the last "set effect" report */
     u8 kind, gain;                 /* as the game said */
@@ -134,8 +134,8 @@ static void weaken(u8 *value, u32 slot)
 }
 
 /*
- * The motor program follows an effect's own gain for a constant force only, and the overall gain never. So each effect
- * goes out with full gain, and its levels carry both. It also doubles the offset of every wave, and the whole square wave.
+ * The motor program follows an effect's own gain for constant forces and springs only, and the overall gain never
+ * (EV-351). So each effect goes out with full gain, and its levels carry both. It also doubles the offset of every wave, and the whole square wave.
  */
 static void send_level(u32 slot, u32 kind)
 {
@@ -184,7 +184,7 @@ static int refresh(void)
 
 static void start(u32 slot, u32 how, u32 repeats)
 {
-    u32 duration = get16(slots[slot].settings + 3);
+    u32 duration = get16(slots[slot].settings + 3), i;
     u8 body[4] = {OPERATION, (u8)slot, (u8)how, (u8)repeats};
 
     if (!slots[slot].settings[0])
@@ -198,6 +198,10 @@ static void start(u32 slot, u32 how, u32 repeats)
     if (repeats != 0xFFu && repeats * duration >= NO_END)
         body[3] = duration == NO_END ? 1 : 0xFF;
     slots[slot].stretched = body[3] > 1u;
+    if (how == SOLO)
+        for (i = 1; i <= EFFECTS; i++)
+            slots[i].playing = 0;
+    slots[slot].playing = 1;
     put(body, sizeof body);
 }
 
@@ -297,8 +301,10 @@ void force_report(const u8 *report, u32 length)
     case OPERATION:
         if (body[2] == START || body[2] == SOLO)
             start(slot, body[2], body[3]);
-        else if (body[2] == STOP)
+        else if (body[2] == STOP) {
+            slots[slot].playing = 0;
             put(body, length);
+        }
         return;
     }
     slots[slot].written |= (u8)(1u << body[0]);
@@ -321,6 +327,7 @@ void force_create(u32 type)
             loaded[1] = (u8)slot;
             loaded[2] = 1;
             slots[slot].used = 1;
+            slots[slot].playing = 0;
             slots[slot].kind = (u8)type;
             slots[slot].gain = 0xFF;
             slots[slot].kept = slots[slot].stale = 0;
@@ -348,6 +355,23 @@ void force_create(u32 type)
 }
 
 const u8 *force_loaded(void) { return loaded; }
+
+/* Games steer the wheel with constant forces that never run out. The rest is too short or too small to show. */
+u32 force_level(void)
+{
+    s32 sum = 0;
+    u32 i;
+
+    for (i = 1; i <= EFFECTS; i++)
+        if (slots[i].used && slots[i].playing && slots[i].kept >> STEADY & 1u && slots[i].settings[2] == 1u &&
+            get16(slots[i].settings + 3) == NO_END) {
+            u8 level[2] = {slots[i].levels[STEADY][2], slots[i].levels[STEADY][3]};
+
+            weaken(level, i);
+            sum += (s16)get16(level);
+        }
+    return (u32)(sum < 0 ? -sum : sum);
+}
 
 /* ---- to the motor chip --------------------------------------------------------------- */
 

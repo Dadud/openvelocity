@@ -25,5 +25,7 @@ int display_ready(void);
 void display_set(u32 cell, u32 value);
 void display_page(u32 page);
 void display_brightness(u32 percent);
+/* The first `count` of the ten lights along the top of the dash. */
+void display_lights(u32 count);
 
 #endif
