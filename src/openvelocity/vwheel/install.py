@@ -193,7 +193,8 @@ class VirtualBus:
         return self.wheel.world.now / (1000 * MS)
 
 
-def rehearse(lab: Lab, folder: Path, fault: str = "", say=print, guess: Loader = Loader()) -> tuple[Wheel, list[VirtualBus]]:
+def rehearse(lab: Lab, folder: Path, fault: str = "", say=print, guess: Loader = Loader(),
+             steps: tuple[str, ...] = ("stock", "ours", "stock")) -> tuple[Wheel, list[VirtualBus]]:
     """The steps of docs/install-guide.md with the command made for a real wheel: stock over stock, ours, stock again."""
     start, stock = before(lab)
     w = start.wheel(loader=guess)
@@ -206,7 +207,7 @@ def rehearse(lab: Lab, folder: Path, fault: str = "", say=print, guess: Loader =
             w.held.add("POWER")
             w.world.after(1000 * MS, lambda: w.held.discard("POWER"))
 
-    for action in ("stock", "ours", "stock"):
+    for action in steps:
         say(f"\nSTEP: {action}")
         bus = VirtualBus(w)
         buses.append(bus)

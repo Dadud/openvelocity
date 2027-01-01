@@ -10,7 +10,7 @@ import sys
 
 import pytest
 
-from openvelocity import installer
+from openvelocity import installer, real_link
 from openvelocity.installer import NO_ANSWERS, Installer, InstallError
 from openvelocity.thumb_sim import SimError, asm
 from openvelocity.updater_sim import ENTER_BOOT_PACKET, FINISH_PACKET, MAIN, Loader, boot_packet_erase, safe_plan, unfilled
@@ -867,12 +867,15 @@ def test_install_and_return_over_usb_with_a_power_cut(lab, tmp_path):
 
 
 def test_the_command_for_a_real_wheel_on_the_virtual_one(lab, tmp_path, monkeypatch):
-    """The steps of the install guide, with the Windows part replaced by the simulated cable and one answer lost in each."""
+    """Installing ours, with the Windows part replaced by the simulated cable and one answer lost. All three steps, with the
+    owner's file: `python -m openvelocity.vwheel.install ... --real-tool` (EV-331)."""
+    monkeypatch.setattr(real_link, "ANSWER_WAIT", 4.0)  # the simulated erase takes 2.5 s
+    monkeypatch.setattr(real_link, "ERASE_PAUSE", 0.0)
     _, stock = install.before(lab)
     monkeypatch.setattr(installer, "APPROVED", {"stock": installer.fingerprint(stock.data), "ours": installer.fingerprint(lab.main)})
-    w, buses = install.rehearse(lab, tmp_path, "answer lost", say=lambda text: None)
-    assert install.VirtualLink(w).look().program == "stock" and not (tmp_path / "update.json").exists()
-    assert w.main.flash[0x10000:].startswith(stock.part(MAIN)) and not w.loader.refused and not w.world.misuse
+    w, buses = install.rehearse(lab, tmp_path, "answer lost", say=lambda text: None, steps=("ours",))
+    assert install.VirtualLink(w).look().program == "OpenVelocity" and not (tmp_path / "update.json").exists()
+    assert w.main.flash[0x10000:].startswith(lab.main) and not w.loader.refused and not w.world.misuse
     for bus in buses:
         sent = [unfilled(r) for r in bus.out]
         assert sent.count(FINISH_PACKET) == 1 and sent.count(boot_packet_erase(MAIN)) == 2   # started over once
