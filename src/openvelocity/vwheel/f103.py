@@ -635,7 +635,7 @@ class Chip:
                 self.regs[addr] = value if offset != 0x44 or block == PMA else 0
         elif block == SYSTICK and offset in (0, 4, 8):
             if offset != 8:
-                self.regs[addr] = value
+                self.regs[addr] = value & (0xFFFFFF if offset else 7)  # the "has counted" flag can't be written
             self.tick_at, self.tick_seen, self.tick_flag = t, 0, False
             self.plan()
         elif block in (NVIC, SCB):
@@ -920,6 +920,7 @@ class Chip:
             right = (0x45670123, 0xCDEF89AB)[min(self.key, 1)]
             self.key = self.key + 1 if value == right and self.key < 2 else 9
             self.unlocked = self.key == 2
+            self.flash_cr = self.flash_cr & ~0x80 | (not self.unlocked) << 7  # the lock bit reads 0 once the keys fit
         elif offset == 0x14:
             self.flash_ar = value
         elif offset == 0x10:

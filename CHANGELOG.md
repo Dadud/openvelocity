@@ -26,6 +26,9 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 ### firmware
 
+- The install tool takes a virtual wheel from the real stock programs to ours and back, also after a power cut (`vwheel.install --stock`). It reads stock's version over USB.
+- When the wheel never answers, the install tool says so and sends you to the stock Tuner.
+- Virtual wheel: stock's saves to flash work, and its waits last as long as they should. Stock now takes about 4 s to start.
 - The install tool and the simulations name the right way into update mode: hold View while plugging in USB, not Menu and View.
 - Stock's main and panel programs run on the virtual wheel, also after a simulated update from ours (`stock-*` scenarios, needs a private file).
 - Our power button follows stock's real times: button 36 after 0.25 s, off after 3 s.

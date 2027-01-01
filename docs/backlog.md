@@ -23,7 +23,6 @@ Order within a group is by how much it moves the release or teaches us.
 | B-16 | Decide what our main program does when the game freezes under load, or the position freezes or jumps (EV-218). First look at what stock does | Decision written, and the three drives show it | Safety of our force code |
 | B-17 | Close what `tools/mutate.py` and `--coverage` show: planted bugs nobody notices, and parts of our programs no scenario reaches | Each survivor in force, recovery, settings, loader and physics is caught or explained | Trust in a PASS |
 | B-18 | Let a recorded trace stand in for a chip, and swap stock, open, model and trace per chip. | The five combinations in the owner's brief run from one command | Finding which part causes a difference |
-| B-20 | The rest of the updater: the install tool with the real stock file, and with a loader that answers nothing. Faults through the tool itself are done (EV-221) | Stock goes back on through the tool, or it stops with clear advice | v1 |
 
 ## The owner's brief, phase by phase
 
@@ -39,7 +38,7 @@ Order within a group is by how much it moves the release or teaches us.
 | 7 Force scenarios | 22 drives with graphs and a comparison of two builds (EV-217) | B-16, and stock for comparison (B-18) |
 | 8 Dashboard | Resources, pages and addresses documented; our own pages replayed in a drive | B-15 |
 | 9 Install research | Done as far as files allow | O-03 |
-| 10 Updater | Install, return, inspect, settings backup, check and report on the virtual wheel (EV-220) | B-20 |
+| 10 Updater | Install, return, inspect, settings backup, check and report on the virtual wheel, from and to the real stock file (EV-230) and with a silent loader (EV-231) | |
 | 11 Failures | 16 faults for each loader guess (EV-215) | PS5 file on a PC wheel |
 | 12 Back to stock | [Levels](recovery.md#how-far-restored-goes) defined, level 1 and 2 simulated | O-03 |
 | 13 Test validation | Verdicts, seeds, reports, planted bugs, coverage | B-17 |
@@ -50,7 +49,7 @@ Order within a group is by how much it moves the release or teaches us.
 
 | # | Item | What to do |
 |---|---|---|
-| O-01 | **v1** What the power button does | Two minutes with the companion open: a tap, a 1 s hold, then hold until it switches off. Expected: button 36 after 0.25 s, off after 3 s (EV-226) |
+| O-01 | **v1** What the power button does | Two minutes with the companion open: a tap, a 1 s hold, then hold until it switches off. Expected: button 36 after 0.25 s, off after 3 s (EV-226). Also: how long it has to be held to switch on (EV-232) |
 | O-03 | ~~Loader checks on a spare wheel~~ | Replaced by O-09: there will be no spare wheel. Seen on the owner's wheel: View held while plugging in USB opens update mode, and a full power-off leaves it (EV-324). Still unknown: what the wheel does after an update is cut off |
 | O-04 | **v1** Force strengths from the app on a real wheel | Allow them, or keep them on the wheel's own screen ([decision 0003, open question](decisions/0003-allowlisted-write-path.md#open-question)). Ask with the first entry for our firmware |
 | O-05 | Passive recording of the stock Tuner | [Capture plan](protocol/capture-plan.md); needs one restart for USBPcap |

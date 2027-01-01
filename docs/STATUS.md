@@ -17,11 +17,11 @@ so parallel branches don't edit the same lines.
 | Our firmware | Main and panel programs written from scratch; both run in simulation, never on a wheel |
 | Virtual wheel | Both programs run together with timed links, USB, motor and supply ([how faithful](simulation/fidelity.md)). Updates run in it too, with a stand-in loader. Stock's main and panel programs run on it too, also after a simulated update from ours (EV-224, EV-225) |
 | Companion app | Reads a real wheel on Windows. Recognises our firmware and changes its settings on a simulated wheel only ([decision 0009](decisions/0009-recognising-our-firmware.md)) |
-| Install and return | Simulated for each guess about the loader (EV-195, EV-198, EV-207) |
+| Install and return | Simulated for each guess about the loader (EV-195, EV-198, EV-207), and from and to the real stock programs (EV-230) |
 | Gate 1 | Open. Passive Tuner recording by the owner ([capture plan](protocol/capture-plan.md)) |
 | Gate 2 | Open. Decision 0003 (the rules for settings writes) is accepted. A stock wheel still waits for a recording, and every kind of write for the owner's yes |
 | Hardware posture | Read-only. No device writes, flashing or motor tests ([safety](safety.md)) |
-| Last verified | 638 tests pass without the private archive (39 are skipped, nearly all for lack of it); evidence register up to EV-327 |
+| Last verified | 642 tests pass without the private archive (41 are skipped, nearly all for lack of it); evidence register up to EV-327 |
 | Full history | [Checkpoint index](checkpoints/README.md) |
 
 ## Open blockers

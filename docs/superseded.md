@@ -27,6 +27,7 @@ Evidence rows are never edited: a new row corrects the old one.
 | 2026-12-31 | EV-205: 83 of 200 possible wheels switch off in a full wall hit | 55, with the adapter's rating | EV-227 |
 | 2026-12-31 | Holding POWER cuts all force after 0.3 s | Works as in stock, no cut | Owner's choice, v1 target |
 | 2026-12-31 | Menu and View together at power-on probably open update mode | View alone, held while USB is plugged in (Menu for an Xbox, says the vendor) | EV-324, EV-325; A-23 |
+| 2026-12-31 | EV-224: stock is ready after 0.2 s, and restarts for ever without an answer from the console chip | About 4.3 s; it restarts once and waits for its button | EV-232: the chip model ended stock's waits too early |
 
 ## Plans and decisions replaced
 

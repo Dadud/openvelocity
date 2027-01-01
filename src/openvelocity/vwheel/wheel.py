@@ -105,7 +105,7 @@ class Wheel:
         """Plug in, press the power button, and let go once the wheel is on."""
         self.power().run(50)
         self.held.add("POWER")
-        self.until(lambda: self.motor.on, 1000)
+        self.until(lambda: self.motor.on, 5000)
         self.held.discard("POWER")
         return self
 

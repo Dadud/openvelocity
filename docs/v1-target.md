@@ -15,7 +15,7 @@ companion app, and anyone can put stock back.
 | Power button | **Exactly like stock by default.** Any extra use is something the player turns on, and holding it always switches off | Stock's timing works in simulation: 0.25 s to register, off after 3 s (EV-226; we had read it ten times too long). Not yet compared with the wheel |
 | Button binds | Short press and long press can do different things. A bind can be a game button, a spare button (for push-to-talk) or a PC media key (volume, mute) | Works in simulation: 16 binds |
 | Companion app | Shows live controls; changes our firmware's settings | Live controls work. Every setting above can be changed, on a simulated wheel only |
-| Install and return | One clear way to install ours and to put stock back | Built, for a simulated wheel only. [What it still needs](protocol/firmware-update.md#our-install-and-return-tool) |
+| Install and return | One clear way to install ours and to put stock back | Built, for a simulated wheel only. Works there from and to the real stock programs (EV-230). [What it still needs](protocol/firmware-update.md#our-install-and-return-tool) |
 
 The motor, radio, rim and display keep their stock programs. So does the panel, unless ours turns
 out to be needed.

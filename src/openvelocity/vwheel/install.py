@@ -13,18 +13,20 @@ import argparse
 from collections import Counter
 from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor
+from dataclasses import replace
 import json
 from pathlib import Path
 import tempfile
 
 from ..hid_linux import parse_descriptor
 from ..identity import REPORT_ID as IDENTITY, SIZE as IDENTITY_SIZE, STOCK_VENDOR, NotOurs, Usb, recognise
-from ..installer import (GONE, OURS, RUNNING, STOCK, STOCK_VERSION, UNKNOWN, UPDATING, Installer, InstallError, Seen)
+from ..installer import (GONE, OURS, RUNNING, STOCK, STOCK_VERSION, UNKNOWN, UPDATING, NO_ANSWERS, Installer, InstallError, Seen)
 from ..settings import REPORT_ID as SETTINGS, SIZE as SETTINGS_SIZE
 from ..thumb_sim import SimError
 from ..updater_sim import ENTER_BOOT_PACKET, FINISH_PACKET, MAIN, Loader, StockPackage
 from .loader import describe
 from .scenarios import Lab, package, starts
+from .stock_runs import with_stock
 from .wheel import Wheel
 
 ANSWER = 5000  # ms
@@ -74,8 +76,8 @@ class VirtualLink:
             return Seen(RUNNING, UNKNOWN)
         usb = Usb(*(int.from_bytes(device[at:at + 2], "little") for at in (8, 10, 12)), d["usage_page"], d["usage"],
                   d["input_length"], d["output_length"], d["feature_length"])
-        if usb.vendor == STOCK_VENDOR:  # a real one would also have to give its version (O-05)
-            return Seen(RUNNING, STOCK, STOCK_VERSION)
+        if usb.vendor == STOCK_VENDOR:  # stock's version is its USB release number, as the Tuner reads it (EV-073)
+            return Seen(RUNNING, STOCK, f"{usb.release >> 8:x}.{usb.release & 0xFF:02x}")
         try:
             ours = recognise(usb, lambda: self._ask(IDENTITY, IDENTITY_SIZE))
         except NotOurs:
@@ -126,15 +128,25 @@ def with_sum(program: bytes) -> bytes:
     return program[:-4] + total.to_bytes(4, "little")
 
 
-def pretend_stock(lab: Lab) -> StockPackage:
+def pretend_stock(lab: Lab, release: int = 0x0192) -> StockPackage:
     """Our program behind stock's USB number, in place of the private file."""
-    ours, theirs = bytes.fromhex("0912 0100"), STOCK_VENDOR.to_bytes(2, "little") + bytes.fromhex("7770")
+    ours = bytes.fromhex("0912 0100")
+    theirs = STOCK_VENDOR.to_bytes(2, "little") + bytes.fromhex("7770") + release.to_bytes(2, "little")
     at = lab.main.find(b"\x12\x01")
     while at >= 0 and lab.main[at + 8:at + 12] != ours:
         at = lab.main.find(b"\x12\x01", at + 1)
     if at < 0:
         raise ValueError("no USB device descriptor in the main program")
-    return package(lab.panel, with_sum(lab.main[:at + 8] + theirs + lab.main[at + 12:]))
+    return package(lab.panel, with_sum(lab.main[:at + 8] + theirs + lab.main[at + 14:]))
+
+
+def before(lab: Lab) -> tuple[Lab, StockPackage]:
+    """A wheel that still runs stock: the owner's file if there is one, with stock's panel program, which the tool leaves alone."""
+    if lab.stock is None:
+        stock = pretend_stock(lab)
+        return replace(lab, main=stock.part(MAIN)), stock
+    stock = StockPackage(lab.stock)
+    return with_stock(lab), stock
 
 
 def switch_on(w: Wheel) -> str:
@@ -149,10 +161,10 @@ def switch_on(w: Wheel) -> str:
     return end
 
 
-def play(lab: Lab, folder: Path, cut: bool = False, say=print) -> tuple[Wheel, VirtualLink, Installer]:
+def play(lab: Lab, folder: Path, cut: bool = False, say=print, guess: Loader = Loader()) -> tuple[Wheel, VirtualLink, Installer]:
     """From stock to ours and back, picking up after whatever goes wrong."""
-    stock = StockPackage(lab.stock) if lab.stock else pretend_stock(lab)
-    w = Lab(lab.panel, stock.part(MAIN), lab.seed, lab.quantum, lab.options).wheel()
+    start, stock = before(lab)
+    w = start.wheel(loader=guess)
     w.ready()
     link = VirtualLink(w)
     tool = None
@@ -166,15 +178,19 @@ def play(lab: Lab, folder: Path, cut: bool = False, say=print) -> tuple[Wheel, V
                 break
             except InstallError as exc:
                 tool.say(f"STOPPED: {exc}")
+                if str(exc) == NO_ANSWERS:
+                    return w, link, tool
                 say(f"  (switching the wheel off and on: {switch_on(w)})")
+        if link.look().program != goal:
+            break
     assert tool is not None
     return w, link, tool
 
 
 def rescue(lab: Lab, guess: Loader, fault: str, share: float) -> str:
     """Install with one fault, `share` of the way through, and then do only what the tool tells a person to do."""
-    stock = pretend_stock(lab)
-    w = Lab(lab.panel, stock.part(MAIN), lab.seed, lab.quantum, lab.options).wheel(loader=guess)
+    start, stock = before(lab)
+    w = start.wheel(loader=guess)
     w.ready()
     link = VirtualLink(w)
     did: list[str] = []
@@ -224,6 +240,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("folder", type=Path)
     parser.add_argument("--stock", type=Path, help="the owner's private stock base file")
     parser.add_argument("--cut", action="store_true", help="cut the power halfway through each update")
+    parser.add_argument("--silent", action="store_true", help="a loader that never answers")
     parser.add_argument("--faults", action="store_true", help="every fault at a few moments, for four guesses about the loader")
     parser.add_argument("--report", type=Path, help="write the report someone would send when asking for help")
     args = parser.parse_args(argv)
@@ -241,12 +258,12 @@ def main(argv: list[str] | None = None) -> int:
     if not args.stock:
         print("No stock file given: our own program plays the part of stock.")
     with tempfile.TemporaryDirectory() as folder:
-        _, link, tool = play(lab, Path(folder), args.cut)
+        _, link, tool = play(lab, Path(folder), args.cut, guess=Loader(replies=not args.silent))
         back = link.look() == Seen(RUNNING, STOCK, STOCK_VERSION) and not tool.path.exists()
         print(json.dumps(tool.inspect(), indent=1))
         if args.report:
             tool.report(args.report)
-    print("Stock is back." if back else "STOCK IS NOT BACK.")
+    print("Ours was installed and stock is back." if back else "THE ROUND TRIP DID NOT FINISH.")
     return 0 if back else 1
 
 

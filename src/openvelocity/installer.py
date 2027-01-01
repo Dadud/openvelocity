@@ -174,6 +174,12 @@ STUCK = ("The wheel doesn't start. Close the stock Tuner. Switch the wheel off, 
          "To leave update mode without an update, unplug both the power adapter and USB, and wait before you plug them in again.")
 
 
+# The stock Tuner never waits for an answer (EV-148), so it may work where this tool can't.
+NO_ANSWERS = ("The wheel never answered, so this tool can't tell whether anything arrives, and stopped. The old program may "
+              "already be erased. Don't try again with this tool: put stock back with the stock Tuner, which doesn't wait "
+              "for answers. The wheel stays in update mode until then.")
+
+
 class Installer:
     def __init__(self, link: Link, stock: StockPackage, program: bytes, note: Path,
                  say: Callable[[str], None] = lambda text: None):
@@ -182,6 +188,7 @@ class Installer:
         self.link, self.stock, self.program, self.path = link, stock, check_program(program), note
         self.backup = note.with_name("settings.json")
         self.said: list[str] = []
+        self.answered = False      # has the wheel answered anything in update mode?
         self._tell = say
         self.packages = {STOCK: stock, OURS: with_main(stock, program)}
         # Both directions are planned, and so checked, before either may start.
@@ -303,6 +310,8 @@ class Installer:
                     break
                 self.say("The wheel missed a message. Starting the write over.")
             else:
+                if not self.answered:
+                    raise InstallError(NO_ANSWERS)
                 raise InstallError("The wheel keeps missing messages. It is still in update mode and safe. "
                                    "Try another cable or USB port, then run this again.")
         except ConnectionError as exc:
@@ -313,7 +322,11 @@ class Installer:
         """Everything but the finish. False if a reply was missing."""
         check_packets(packets)
         assert packets[-1] == FINISH_PACKET and FINISH_PACKET not in packets[:-1]
-        return all(self.link.send(packet) for packet in packets[:-1])
+        for packet in packets[:-1]:
+            if not self.link.send(packet):
+                return False
+            self.answered = True
+        return True
 
     def _finish(self, goal: str) -> None:
         try:

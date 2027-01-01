@@ -1,4 +1,5 @@
 """The virtual wheel: does the chip model keep its own rules, is the physics right, do our programs work on it?"""
+from dataclasses import replace
 import json
 import math
 import os
@@ -9,6 +10,7 @@ import sys
 
 import pytest
 
+from openvelocity.installer import NO_ANSWERS, Installer, InstallError
 from openvelocity.thumb_sim import SimError, asm
 from openvelocity.updater_sim import ENTER_BOOT_PACKET, MAIN, Loader, safe_plan
 from openvelocity.vwheel import blocks, coverage, drives, f103, install, faults, physics, physics_runs, scenarios, verdict
@@ -751,6 +753,56 @@ def test_install_and_return_over_usb_with_a_power_cut(lab, tmp_path):
     assert link.look().program == "stock" and not tool.path.exists()
     assert w.main.flash[0x10000:].startswith(tool.stock.part(MAIN)) and tool.backup.exists()
     assert not w.loader.refused and not w.world.misuse
+
+
+def test_a_wheel_that_never_answers_can_still_get_stock_from_the_tuner(lab, tmp_path):
+    w, link, tool = install.play(lab, tmp_path, say=lambda text: None, guess=Loader(replies=False))
+    assert tool.said[-1].endswith(NO_ANSWERS) and link.look().state == "update mode" and tool.path.exists()
+    update = Updater(w, safe_plan(tool.stock, tool.stock, (MAIN,)), enter=False)   # the Tuner sends on without answers
+    w.until(lambda: update.result, 60_000)
+    w.run(500)                                       # time for the loader to clear its note
+    assert update.result == "finished" and scenarios.starts(w) == "runs" and link.look().program == "stock"
+
+
+def test_another_stock_version_is_left_alone(lab, tmp_path):
+    start = install.pretend_stock(lab, 0x0160)
+    w = replace(lab, main=start.part(MAIN)).wheel()
+    w.ready()
+    link = install.VirtualLink(w)
+    assert link.look().version == "1.60"
+    with pytest.raises(InstallError, match="runs stock 1.60"):
+        Installer(link, start, lab.main, tmp_path / "update.json").install()
+    assert not link.sent and w.main.state == "app" and not (tmp_path / "update.json").exists()
+
+
+def test_a_delay_lasts_as_long_when_the_counted_flag_is_written_back():
+    """Stock writes the counter's control word back with the flag in it, which a real chip ignores (EV-230)."""
+    c = chip()
+    c.store(0xE000E014, 4, 8_999)                    # every 9000 eighths of the clock
+    for _ in range(2):
+        c.store(0xE000E018, 4, 0)
+        c.store(0xE000E010, 4, 0x10001)
+        start = c.t
+        while not c.load(0xE000E010, 4) >> 16:
+            c.world.run(10 * US)
+        assert c.t - start == pytest.approx(9_000 * 8 * SECOND / c.hz, rel=0.02)
+        c.store(0xE000E010, 4, 0x10000)
+
+
+def test_the_lock_bit_of_the_flash_reads_as_it_stands():
+    """Stock reads the register, sets a bit and writes it back. A lock bit that stays 1 locks it again (EV-230)."""
+    c = chip()
+    control, key = 0x40022010, 0x40022004
+    assert c.load(control, 4) & 0x80
+    c.store(key, 4, 0x45670123)
+    assert c.load(control, 4) & 0x80
+    c.store(key, 4, 0xCDEF89AB)
+    assert not c.load(control, 4) & 0x80
+    c.store(control, 4, c.load(control, 4) | 1)
+    c.store(0x08030000, 2, 0x1234)
+    assert c.flash[0x30000:0x30002] == b"\x34\x12"
+    c.store(control, 4, c.load(control, 4) | 0x80)
+    assert c.load(control, 4) & 0x80 and not c.unlocked
 
 
 @pytest.mark.parametrize("fault, share, guess, end", [

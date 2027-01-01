@@ -219,10 +219,10 @@ def package(panel: bytes, main: bytes) -> StockPackage:
     return StockPackage(filler[:0x39000] + panel.ljust(0x9000, b"\xff") + filler[0x42000:] + main)
 
 
-def starts(w: Wheel, limit_ms: int = 1500) -> str:
+def starts(w: Wheel, limit_ms: int = 4000) -> str:
     """Press the power button and see: "runs", "update mode" or "dead".
 
-    A damaged program often spins. A good start takes under 2 million instructions (stock: 30 million),
+    A damaged program often spins. A good start takes under 2 million instructions (stock: 20 million),
     so three times that without a result counts as dead: a watchdog restart would find the same damage.
     """
     first, enough = w.main.cpu.steps, 90_000_000 if w.main.extras else 6_000_000
@@ -230,7 +230,7 @@ def starts(w: Wheel, limit_ms: int = 1500) -> str:
     try:
         w.power().run(50)
         w.held.add("POWER")
-        w.until(lambda: w.motor.on or done(), 1000)
+        w.until(lambda: w.motor.on or done(), 5000)
         w.held.discard("POWER")
         w.until(done, limit_ms)
     except SimError:  # the program ran into something that isn't a program

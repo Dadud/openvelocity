@@ -125,7 +125,7 @@ class Headphones:
 
 
 class ConsoleChip:
-    """Says "I'm here" and nothing else, because the stock main program restarts for ever without that.
+    """Says "I'm here" and nothing else, because the stock main program restarts without that.
 
     The real part lets a console check that the wheel is genuine. We don't have, copy or imitate that:
     this one answers the first greeting with a header and zeros, and leaves every later question
