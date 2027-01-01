@@ -38,8 +38,8 @@ Design facts only. **Nothing for this chip may run on hardware** until the gate 
 - **Hard hits.** `python -m openvelocity.motor_bench BASE_FILE` runs a straight and then a kerb on
   the stock program. Both 1.9.2 and the older unlabeled build ask for 84% of full force in one
   step, so the relax-when-still feature in 1.9.2 does not explain the shut-offs (EV-186). Force is
-  refreshed every 10 ms; a ramp needs tens of milliseconds to help and leaves the peak alone
-  (EV-187). A wall hit that turns the force round asks for a change of about 150% of full force
+  refreshed every 1 ms. A ramp of 5 ms in the game cuts the largest step to a third and leaves the peak alone
+  (EV-241). A wall hit that turns the force round asks for a change of about 150% of full force
   in one step (EV-190).
 
 ## Run on a simulated chip
@@ -49,8 +49,13 @@ Design facts only. **Nothing for this chip may run on hardware** until the gate 
 
 - **Finding the center:** about 2 s to learn the currents' zero, then it turns the wheel one way at about 1.6 rad/s until the sensor
   passes the saved center. That takes 5 to 9 s, and up to a turn. If someone holds the wheel, it goes on waiting.
-- **Strength:** small forces come out 1.7 times larger than a straight line, and large ones are eased. The first 2 s after the center
-  give a third.
+- **Strength:** up to half force the curve is 1.5 times as steep as a straight line, above that half as steep. Full constant force is 89% of
+  the program's own limit of 7600 units. Square waves count double. The first 2 s after the center give a third (EV-241).
+- **Timing:** a new force every 1 ms. It goes about a tenth too far, then settles within 20 ms. A very weak force is dropped after 0.1 s
+  standing still (EV-241).
+- **Springs and drag:** the spring and damper sliders work alone, and they also scale a game's springs and dampers. With a slider at 0 the
+  game's effects of that kind do next to nothing. The game's overall gain and its inertia effect do nothing, and its friction effect makes the
+  wheel turn more easily (EV-242).
 
 ## When the main chip goes silent
 

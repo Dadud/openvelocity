@@ -484,6 +484,7 @@ class StockRadio:
         self.buttons, self.dials, self.paddles, self.pedals = bytes(3), (0, 0), (1000, 1000), (0, 0, 0)
         self.accessories, self.types = bytes(8), b"\0\0"
         self.rim = True
+        self.own_rim = None                                      # stock's rim program (`ch32.StockRim`) in place of `_rim`
         self.answers: list[bytes] = []
         self.sent: list[tuple[int, bytes]] = []                  # every whole message to the main chip
         self._on = False
@@ -509,9 +510,11 @@ class StockRadio:
         if on != self._on:
             self._on = on
             self.chip.power(on)
+            if self.own_rim:
+                self.own_rim.chip.power(on)                      # it lives off the base
 
     def _rim(self) -> None:
-        if not self._on or not self.rim:
+        if not self._on or not self.rim or self.own_rim:
             return
         body = b"\x24\x01\0\0" + self.buttons + b"\0" + b"".join(p.to_bytes(2, "little") for p in self.paddles)
         answer = self.chip.library.packet(add_sum(body + bytes(d & 0xFF for d in self.dials), 1) + b"\0")

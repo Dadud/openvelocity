@@ -33,7 +33,8 @@ CURRENT, BRAKE, UPDATE = 18, 0x40000838, 25
 CENTER, START_ANGLE = 0x4E000, 0x4F000  # in flash: saved by the program itself
 CALIBRATED = 0x11FF7448                # marks a saved start angle
 PANEL_PORT = LINK5                     # the program never switches port 4 on by itself
-ASKED = 0x20001C3C + 0x14E              # the program's asked-for current, 6000 at most (EV-186)
+ASKED = 0x20001C3C + 0x14E              # the program's asked-for current, FULL at most
+FULL = 7600                             # set by the program itself at start-up (EV-241)
 OUTPUTS = 0x555                         # timer 1: all six gate signals on
 
 TIMERS = f103.TIMERS
@@ -279,6 +280,7 @@ class StockMotor:
         chip.sensor.angle = lambda: round(plant.angle / math.tau * 16384) & 0x3FFF
         chip.currents, chip.pwm = self._currents, self._pwm
         self.on = self.aligned = False
+        self.aligned_at = 0
         self.advanced = 0          # the plant has been worked out up to here
         self.log: list[tuple[int, bytes]] = []
         self.settings: bytes | None = None
@@ -305,6 +307,8 @@ class StockMotor:
 
     def _from_motor(self, message: bytes) -> None:
         if message[:2] == b"\x25\x01" and len(message) == 30:
+            if message[2] & 0x20 and not self.aligned:
+                self.aligned_at = self.world.now
             self.status, self.aligned = message, bool(message[2] & 0x20)
 
     def calibrate(self) -> StockMotor:
@@ -325,7 +329,7 @@ class StockMotor:
     @property
     def request(self) -> float:
         """Share of full force the program asks its current controller for."""
-        return self.word(ASKED) / 6000 if self.on and self.chip.alive else 0.0
+        return self.word(ASKED) / FULL if self.on and self.chip.alive else 0.0
 
     def _currents(self) -> tuple[int, int, int]:
         _, b, c = self.plant.phases()

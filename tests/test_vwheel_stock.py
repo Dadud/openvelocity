@@ -202,10 +202,17 @@ def owners_file() -> bytes | None:
         return None
 
 
+def rim_file() -> bytes | None:
+    try:
+        return next(Path(resolve_archive()).rglob("VelocityOneTuner_Wheel_Firmware.bin")).read_bytes()
+    except (OSError, SystemExit, TypeError, StopIteration):
+        return None
+
+
 @pytest.mark.parametrize("name", scenarios.stock_runs.RUNS)
 def test_stock(lab, name):  # noqa: F811
     """Slow: a few minutes each."""
-    lab.stock = owners_file()
+    lab.stock, lab.rim = owners_file(), rim_file()
     if not lab.stock:
         assert scenarios.SCENARIOS[name](lab).status == verdict.BLOCKED
         pytest.skip("no private stock firmware configured")

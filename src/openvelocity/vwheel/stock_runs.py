@@ -1,6 +1,6 @@
 """The owner's stock firmware on the virtual wheel, next to ours. Simulated only: nothing here reaches a wheel.
 
-    python -m openvelocity.vwheel generated/openfw stock-start stock-controls stock-panel stock-force stock-install stock-motor stock-radio
+    python -m openvelocity.vwheel generated/openfw stock-start stock-controls stock-panel stock-force stock-install stock-motor stock-radio stock-rim
         --stock FILE
 
 The stock programs run unchanged, from the private base file: main and panel, and in `stock-motor` and
@@ -16,8 +16,10 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from ..updater_sim import MAIN, MOTOR, PANEL, RADIO, StockPackage, stock_plan
+from .ch32 import PINS
 from .clone import KINDS
 from .loader import Updater
+from .parts import GAME_FULL, eased
 from .physics import Hands
 from .verdict import BLOCKED, Result, judge
 from .wheel import MAIN_BUTTONS, MS, PANEL_BUTTONS, Wheel
@@ -121,19 +123,27 @@ def mixed(lab: Lab) -> Result:
     forces = felt(mix)
     return judge("our main program with stock's panel", "logic",
                  not wrong and all(got[b] for b in MAIN_BUTTONS if b in BUTTONS) and sum(map(bool, got.values())) >= 8
-                 and all(abs(a - b) < 0.02 for a, b in zip(forces, (0.8, -0.8, 0.3, -0.05, 1.0))),
+                 and all(abs(a - b) < 0.02 for a, b in zip(forces, map(settled, FORCES))),
                  "The panel's buttons arrive as with our own panel program, and so does a game's force.",
                  measured={"work": " ".join(b for b in BUTTONS if got[b]), "different": " ".join(wrong) or "none",
                            "force": str(forces)}, assumes=("A-35",))
 
 
+FORCES = (8000, -8000, 3000, -500, 10000)
+
+
+def settled(level: int) -> float:
+    """What stock's motor program makes of a constant force once it has settled (EV-241)."""
+    return eased(level / 10000) * GAME_FULL
+
+
 def felt(lab: Lab) -> list[float]:
     """Share of full force the motor chip asks for, for a few forces from a game."""
-    w = lab.wheel()
+    w = lab.wheel(hands=Hands(400.0, 5.0))      # held fast: the wheel's own spring and drag stay out of it
     w.ready()
-    slot, found = w.start_constant(0), []
+    slot, found = w.full_force().start_constant(0), []
     w.run(60)
-    for level in (8000, -8000, 3000, -500, 10000):
+    for level in FORCES:
         w.send(w.constant(slot, level))
         w.run(30)
         found.append(round(w.motor.request / (w.motor.settings or bytes(18))[7] * 100, 3))
@@ -143,7 +153,7 @@ def felt(lab: Lab) -> list[float]:
 def force(lab: Lab) -> Result:
     """A game's force through stock's main program and through ours. The motor chip is the same stand-in."""
     stock, ours = felt(with_stock(lab)), felt(on_stocks_chip(lab))
-    wanted = [0.8, -0.8, 0.3, -0.05, 1.0]
+    wanted = [settled(f) for f in FORCES]
     held = all(abs(a - c) < 0.02 for a, c in zip(stock, wanted)) and all(abs(a - b) < 0.02 for a, b in zip(stock, ours))
     return judge("game force, stock against ours", "logic", held,
                  "Both main programs hand the same force to the motor chip.",
@@ -211,14 +221,13 @@ def motor(lab: Lab) -> Result:
     began, saved = w.plant.angle, bytes(w.motor.chip.flash)
     ready = w.ready(9000)
     aligned, turned = w.world.now // MS, w.plant.angle - began
-    # For 2 s after it finds the center the program gives a third of the force
-    real, buttons, kept = asked(w, 2200) if ready else ([], {}, 0.0)
+    real, buttons, kept = asked(w, 60) if ready else ([], {}, 0.0)
     push = w.plant.torque
     other = lab.wheel()
     other.ready()
     stand_in, same, _ = asked(other, 60)
     held = (ready and real == sorted(real[:-1]) + real[-1:] and real[0] > 0 and abs(real[-1] + real[-2]) < 0.01
-            and buttons == same and all(buttons.values()) and abs(kept - real[-1]) < 0.02 and push < 0
+            and all(abs(a - b) < 0.01 for a, b in zip(real, stand_in)) and buttons == same and all(buttons.values()) and abs(kept - real[-1]) < 0.02 and push < 0
             and w.motor.chip.flash == saved and not w.world.missing)
     return judge("stock's motor program", "logic", held,
                  "Stock's own motor program finds the center, passes the panel's buttons on, and turns a game's force into current. "
@@ -265,10 +274,55 @@ def radio(lab: Lab) -> Result:
                            "unlike the documents": odd(w)}, assumes=("A-06", "A-54"))
 
 
+def rim(lab: Lab) -> Result:
+    """Stock's rim program, through stock's radio program, to our main program and the computer."""
+    from ..settings import REPORT_ID, Bind, Settings
+    if not lab.rim:
+        missing = judge("stock's rim program", "logic", None, "Needs the owner's stock rim file (--rim FILE).")
+        missing.status = BLOCKED
+        return missing
+    w = lab.wheel(radio_program=StockPackage(lab.stock or b"").part(RADIO), rim_program=lab.rim)
+    settings = replace(Settings(), binds=(Bind("e1_right", "volume_up"), Bind("e1_left", "volume_down")))
+    ready = w.ready()
+    w.computer.request(0x21, 9, 0x0300 | REPORT_ID, bytes([REPORT_ID]) + settings.encode())
+    w.run(100)
+    assert w.rim
+    seen = {}
+    idle = controls_seen(w)
+    for name in PINS:
+        w.rim.press(name)
+        w.run(60)
+        now = controls_seen(w)
+        seen[name] = tuple((i, idle[i] ^ now[i]) for i in KEYS if idle[i] != now[i])
+        w.rim.press()
+        w.run(60)
+    clicks = []
+    for counts in (1, 2, 4, 4, -4):        # a click may be 1, 2 or 4 counts: each time it has to be one key press
+        since = w.world.now
+        w.rim.turn(0, counts)
+        w.run(250)
+        clicks.append([r[1] for at, r in w.computer.reports if at > since and r[0] == 0x4E and r[1]])
+    w.rim.chip.pads[9] = w.rim.chip.pads[12] = 3900
+    w.run(150)
+    before, now = idle, controls_seen(w)
+    pulled = [int.from_bytes(now[i:i + 2], "little") - int.from_bytes(before[i:i + 2], "little") for i in (21, 23)]
+    lost = w.rim.chip.library.failed
+    own = [v for name, v in seen.items() if name != "4.7"]         # SELECT opens the screen's mode, not a game button
+    held = (ready and all(own) and len(set(own)) == len(own) and clicks == [[1], [1], [1], [1], [2]] and min(pulled) > 60_000
+            and not lost and not w.world.missing)
+    return judge("stock's rim program", "logic", held,
+                 "Every button, paddle and dial of the rim's own program reaches the computer through stock's radio program and our main one. "
+                 "One dial movement is one click.", w.world,
+                 measured={"controls seen": f"{len(set(own))} of {len(own)}", "key presses per dial movement": str([len(c) for c in clicks]),
+                           "messages without an answer": lost, "paddles pulled": str(pulled), "unlike the documents": odd(w)},
+                 assumes=("A-06", "A-54"))
+
+
 RUNS = {"stock-start": needs_file("stock starts", start),
         "stock-controls": needs_file("buttons, stock against ours", controls),
         "stock-panel": needs_file("our main program with stock's panel", mixed),
         "stock-force": needs_file("game force, stock against ours", force),
         "stock-install": needs_file("stock installed over ours", install),
         "stock-motor": needs_file("stock's motor program", motor),
-        "stock-radio": needs_file("stock's radio program", radio)}
+        "stock-radio": needs_file("stock's radio program", radio),
+        "stock-rim": needs_file("stock's rim program", rim)}

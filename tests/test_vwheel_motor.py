@@ -219,7 +219,7 @@ def test_the_chip_sees_the_currents_the_motor_has():
     p = ThreePhase(offset=0.0)
     m = StockMotor(w, chip().image, p)
     assert m._currents()[:2] == (2048, 2048) and m._currents()[2] == pytest.approx(24 / 69 * 4096, abs=1)
-    p.current = 9.24        # full force: 7.54 A in a phase at its highest, 6000 in the program's units
+    p.current = 11.7        # full force: 9.56 A in a phase at its highest, 7600 in the program's units
     _, b, c = p.phases()
     highest = max(abs(x) for x in (b, c, b + c))
-    assert highest <= 7.55 and (2048 - m._currents()[0]) * 16 == pytest.approx(b / 41.2 * 32768, abs=16)
+    assert highest <= 9.56 and (2048 - m._currents()[0]) * 16 == pytest.approx(b / 41.2 * 32768, abs=16)

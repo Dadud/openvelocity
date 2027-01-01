@@ -26,6 +26,7 @@ class Lab:
     options: dict = field(default_factory=dict)
     ran: dict[str, set] | None = None   # collects the steps of both programs, for `coverage`
     stock: bytes | None = None      # the owner's private stock base file
+    rim: bytes | None = None        # and rim file
 
     def wheel(self, **more) -> Wheel:
         given = {"aligns_in": 100 * MS, "hands": Hands(40.0, 1.0), "seed": self.seed, "quantum": self.quantum,
@@ -38,12 +39,13 @@ class Lab:
 
 
 def set_strength(w: Wheel, percent: int, spring: int = 0, damper: int = 0) -> None:
-    """Force at `percent`, and everything that would add to it off unless asked. Waits for the wheel's gradual rise."""
+    """Force at `percent`, and everything that would add to it off unless asked. Waits until all of it is there."""
     settings = Settings().with_profile(0, force=percent, spring=spring, damper=damper)
     answer = w.computer.request(0x21, 9, FEATURE, bytes([REPORT_ID]) + settings.encode())
     w.until(lambda: answer)
     w.until(lambda: w.motor.settings is not None and (w.motor.settings[7], w.motor.settings[9],
                                                          w.motor.settings[10]) == (percent, damper, spring), 2500)
+    w.full_force()
 
 
 def start_up(lab: Lab) -> Result:

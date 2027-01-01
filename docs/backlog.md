@@ -12,7 +12,7 @@ Order within a group is by how much it moves the release or teaches us.
 | # | Item | Done when | Unlocks |
 |---|---|---|---|
 | B-02 | In progress: eight combinations of guesses run (EV-207). Still open: rule some out with the stock programs, which now run (EV-224), such as who clears the note. Work out what the missing 5.6 KB of the base loader may do, from what the stock programs and the known part expect of it | Each behavior that fits the evidence is a separate candidate, and update and recovery runs use all of them | v1 questions 1, 3, 4 |
-| B-04 | Stock's motor program runs (EV-234). Left: give the stand-in its strength curve and soft start, then play the drives with either | The drives and the supply results (EV-227) no longer rest on a force that is too weak | A-38 |
+| B-04 | The motor stand-in follows stock's own program (EV-241, EV-242). Left: the gentle end stop, dead bands, and the drives with stock's own motor program in them | The same drive with either gives the same force within 3% | A-38 |
 | B-09 | Limit on how fast force may turn round (EV-190, EV-205). After v1 | Shown to help over the whole range of possible supplies, with its cost in feel | Shut-offs (U-01) |
 | B-10 | F1-style rim, headphone jack, remaining panel lights. After v1 | Matches stock in simulation | |
 | B-12 | Own motor firmware, simulated only. After v1 | Runs on the plant model across its ranges; stock limits kept | |

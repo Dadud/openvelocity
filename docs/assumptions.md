@@ -43,16 +43,16 @@ Only *observed* says anything about the real wheel.
 | A-31 | Stock routines called on their own act as they do inside the running program | none: other tasks, interrupts and start-up state are left out | Running the whole stock image | EV-155, EV-157, EV-165, EV-168, EV-186 to EV-190 | the 19 tests that need the private files |
 | A-32 | A register nobody modelled can read as 0 | none; convenient and unsafe | strict mode | none | `thumb_sim` and the older board models |
 | A-33 | Serial data and DMA are instantaneous | wrong on purpose | modelled in the virtual wheel | none | the older board models |
-| A-34 | The motor force loop runs every 0.9, 1.8 or 2.5 ms, chosen from its own run time, and the current loop 18,000 times a second | first read (EV-257, was 2 ms), second inferred from settings | Done in simulation (EV-234); a wheel for the rest | part2-motor | `motor_bench` |
+| A-34 | The motor force loop runs every 0.9, 1.8 or 2.5 ms, chosen from its own run time, and the current loop 18,000 times a second | first read (EV-257, was 2 ms); a new force every 1 ms when run (EV-241), second inferred from settings | Done in simulation (EV-234); a wheel for the rest | part2-motor | `motor_bench` |
 | A-35 | The motor chip sends its status at most every 1 ms | read (EV-257), seen when run (EV-234) | A wheel | part2-motor | `vwheel` motor stand-in uses 2 ms; the firmware only needs one within 100 ms |
 | A-36 | When the main chip goes silent, the motor chip keeps the force of an effect without an end | read (EV-256) and simulated with stock's own program (EV-234) | A wheel | part2-motor | `vwheel` runs both cases; only "force kept" fits stock |
 | A-37 | An instruction takes 1.6 clock cycles on average | guess; tests also use 2.5 | Timing on a chip | none | `vwheel` timing results |
-| A-38 | The stand-in's force effects follow stock's | **no for strength:** stock's own program gives up to 1.7 times as much at small and middle levels (EV-234). Position and speed effects not compared | Comparing each effect with `stock-motor` | none | `vwheel` force results |
+| A-38 | The stand-in's force effects follow stock's | yes within 3%, short sine waves within 15%, compared with stock's own program in simulation (EV-241, EV-242). Dead bands and the end stop not compared | Comparing each effect with `stock-motor` | none | `vwheel` force results |
 | A-39 | The extra registers of the main and panel chips do what is published for the Air32F103 and MH32F103 | public documents, matched to what stock writes (EV-223) | Chip marking | none | `vwheel/clone.py`, all stock runs |
 | A-40 | The panel chip's own USB port is not connected to anything | none: stock's panel program switches it on, and no second device was seen on a real wheel | Board tracing | none | `vwheel` stock runs |
 
 | A-52 | The motor chip's comparators and amplifiers never trip | none: the model leaves them quiet and doesn't act on them | Board tracing | none | `vwheel/n32.py` |
-| A-54 | The radio maker's closed library does what its public examples say | inferred: names and roles of 20 or so calls | A wheel | part1-radio | `vwheel/ch58.py` |
+| A-54 | The radio maker's closed library does what its public examples say | inferred: names and roles of 20 or so calls | A wheel | part1-radio, rim | `vwheel/ch58.py`, `vwheel/ch32.py` |
 | A-53 | The motor chip's converters read 41.2 A and 69 V at their end | inferred: the program's own factors 412 and 69 (EV-181, EV-234) | Measuring current | part2-motor | `vwheel/n32.py` |
 
 ## Behavior nobody can explain yet

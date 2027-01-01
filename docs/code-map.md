@@ -48,7 +48,7 @@ python -m openvelocity.tuner_assets --help    # extract embedded RMD resources
 python -m openvelocity.usb_capture --help     # USBPcap/usbmon capture -> JSONL (protocol)
 ```
 
-`python -m openvelocity.vwheel generated/openfw stock-start stock-controls stock-panel stock-force stock-install stock-motor stock-radio --stock FILE`
+`python -m openvelocity.vwheel generated/openfw stock-start stock-controls stock-panel stock-force stock-install stock-motor stock-radio stock-rim --stock FILE --rim RIMFILE`
 runs the stock programs on the virtual wheel. PyPy runs it three to four times faster.
 
 They read local, locally authorized files only. Keep their output under `generated/`,

@@ -57,12 +57,13 @@ class Wheel:
         self.position = 0
 
     def run(self, ms=30, buttons=NONE, dials=(0, 0), each=lambda i: None):
-        """Hold these buttons. Dial clicks come once. `each` is called every millisecond."""
+        """Hold these buttons. A dial's movement comes in eight messages, as the real rim's program sends it (EV-245). `each` is called every millisecond."""
         for i in range(ms):
             if i % 5 == 0:
                 self.b.serial(5, motor_status(self.position))
                 self.b.serial(3, radio_frame(rim_block(buttons, dials)))
-                dials = (0, 0)
+                if i == 35:
+                    dials = (0, 0)
             self.b.run(1)
             for at, frame in self.b.written:
                 self.times.append(at)
@@ -89,7 +90,10 @@ class Wheel:
         return self.run(15, by).run(30)
 
     def turn(self, clicks):
-        return self.run(30, dials=(0, clicks))
+        """One click after the other, as fast as our program takes them."""
+        for _ in range(abs(clicks)):
+            self.run(105, dials=(0, 4 if clicks > 0 else -4))
+        return self
 
     def goto(self, page):
         for _ in MENU:
@@ -325,8 +329,10 @@ def test_a_held_button_never_becomes_half_a_press(wheel):
 def test_changing_a_setting_reaches_the_motor_chip(wheel, page, field, low, high, step, at):
     wheel.screen().goto(page)
     now = getattr(wheel.read().profiles[0], field)
-    for turn, want in ((-3, now - 3 * step), (2, now - step), (-128, None), (-128, None), (-128, low), (1, low + step),
-                       (127, None), (127, None), (127, high), (-1, high - step)):
+    for start, turn, want in ((None, -3, now - 3 * step), (None, 2, now - step), (low + step, -2, low), (None, 1, low + step),
+                              (high - step, 2, high), (None, -1, high - step)):
+        if start is not None:
+            assert wheel.write(Settings().with_profile(0, **{field: start}))
         wheel.turn(turn)
         if want is not None:
             got = wheel.settle().read()
@@ -341,7 +347,7 @@ def test_changing_a_setting_reaches_the_motor_chip(wheel, page, field, low, high
 def test_brightness_and_profiles(wheel):
     wheel.screen().goto(BRIGHTNESS).turn(-2)
     assert (wheel.panel.light, wheel.panel.vp[0x1386], wheel.read().brightness) == (80, 8, 80)
-    wheel.turn(-50)
+    wheel.turn(-9)
     assert wheel.panel.light == 10  # never black
     wheel.goto(PROFILE).turn(1)
     assert wheel.panel.vp[0x1335] == wheel.panel.vp[0x1004] == 0x32FF and wheel.panel.vp[0x1336] == 209
@@ -351,7 +357,7 @@ def test_brightness_and_profiles(wheel):
     assert wheel.settle().settings[-1][7] == 40
     wheel.goto(PROFILE).turn(-1)
     assert wheel.settings[-1][7] == 25 and wheel.panel.vp[0x1468] == 25
-    wheel.turn(9)
+    wheel.turn(4)
     assert wheel.read().active == 3
 
 
@@ -387,9 +393,9 @@ def test_other_controls_can_run_the_menu(wheel):
     assert wheel.b.report()[53] & 0x40 and wheel.panel.page == DASH
     wheel.run(20).screen(b"\x04\0\0")
     assert wheel.panel.page == FORCE
-    wheel.run(30, dials=(1, 0)).run(30)
+    wheel.run(105, dials=(1, 0))
     assert wheel.panel.page == SPRING
-    wheel.run(30, dials=(-2, 0)).run(30)
+    wheel.run(105, dials=(-1, 0)).run(105, dials=(-1, 0))
     assert wheel.panel.page == BRIGHTNESS
     wheel.b.held.add("VIEW")
     wheel.run(20, RIGHT)

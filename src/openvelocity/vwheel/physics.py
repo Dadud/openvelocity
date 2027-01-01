@@ -176,8 +176,8 @@ class ThreePhase(Plant):
     def __post_init__(self) -> None:
         super().__post_init__()
         if self.numbers["torque_per_amp"] == RANGES["torque_per_amp"].likely:
-            # 6000 is the most the program asks for: 7.54 A by its own factor (A-53), 9.24 A in our scaling
-            self.numbers = {**self.numbers, "torque_per_amp": self.numbers["peak_torque"] / 9.24}
+            # 7600 is the most the program asks for: 9.56 A by its own factor (A-53), 11.7 A in our scaling
+            self.numbers = {**self.numbers, "torque_per_amp": self.numbers["peak_torque"] / 11.7}
 
     @property
     def electrical(self) -> float:

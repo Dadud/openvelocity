@@ -8,12 +8,13 @@ No device access. What each run could not show is in `World.missing` and `World.
 """
 from __future__ import annotations
 
+from .ch32 import StockRim
 from .ch58 import StockRadio
 from .f103 import Chip
 from .i2c import AUTHENTICATION, HEADPHONES, ConsoleChip, Headphones
 from ..updater_sim import MOTOR, Loader
 from .loader import BaseLoader
-from .parts import MotorChip, Port, Radio, Screen, Wire, join
+from .parts import SOFT_START, MotorChip, Port, Radio, Screen, Wire, join
 from .n32 import StockMotor
 from .physics import Hands, Plant, ThreePhase
 from .usb import Computer
@@ -31,10 +32,11 @@ class Wheel:
                  plant: Plant | None = None, hands: Hands | None = None, forget_after: int | None = None,
                  link: dict | None = None, loader: Loader = Loader(), aligns_in: int = 1500 * MS, console_chip: bool = False,
                  motor_program: bytes | None = None, calibrated: bool = True,
-                 radio_program: bytes | None = None, **chip):
+                 radio_program: bytes | None = None, rim_program: bytes | None = None, **chip):
         self.world = w = World(seed, quantum, strict)
         self.panel, self.main = Chip(w, "panel", panel, **chip), Chip(w, "main", main, **chip)
         self.radio: Radio | StockRadio = StockRadio(w, radio_program) if radio_program else Radio(w)
+        self.rim = StockRim(w, rim_program, self.radio) if rim_program and isinstance(self.radio, StockRadio) else None
         self.screen = Screen(w)
         self.plant, self.hands = plant or (ThreePhase() if motor_program else Plant()), hands or Hands()
         self.motor: MotorChip | StockMotor       # the stand-in, or stock's own motor program on a simulated chip
@@ -136,6 +138,11 @@ class Wheel:
         done = self.until(lambda: self.motor.aligned and self.computer.ready_at is not None, limit_ms)
         self.run(30)
         return done
+
+    def full_force(self) -> Wheel:
+        """Wait out the first 2 s after the center is found, when the motor chip gives a third of every force."""
+        self.world.run(max(0, self.motor.aligned_at + SOFT_START + 10 * MS - self.world.now))
+        return self
 
     def run(self, ms: float) -> Wheel:
         self.world.run(round(ms * MS))

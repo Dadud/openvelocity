@@ -16,7 +16,7 @@ from openvelocity.updater_sim import ENTER_BOOT_PACKET, MAIN, Loader, safe_plan
 from openvelocity.vwheel import blocks, clone, coverage, drives, f103, install, faults, physics, physics_runs, scenarios, verdict
 from openvelocity.vwheel.f103 import APP, SECOND, Chip
 from openvelocity.vwheel.loader import NOTE, Updater
-from openvelocity.vwheel.parts import MotorChip, Port, Screen, Wire, add_sum, join
+from openvelocity.vwheel.parts import SOFT_START, MotorChip, Port, Screen, Wire, add_sum, join
 from openvelocity.vwheel.world import MS, US, Unmodelled, World
 from openvelocity.vwheel.wheel import decode_lights
 
@@ -280,7 +280,86 @@ def test_motor_stand_in_follows_the_documented_messages():
         world.run(5 * MS)
     assert b"".join(heard).count(b"\x1e\x03\0") == 3  # they may follow a status without a pause
     world.run(30 * MS)
-    assert motor.request == pytest.approx(1.0, abs=0.01)
+    assert motor.request == pytest.approx(0.891 / 3, abs=0.01)
+    world.run(SOFT_START)
+    assert motor.request == pytest.approx(0.891, abs=0.005)
+
+
+# What stock's own motor program asked for in the same place, in units of its limit of 7600 (EV-241, EV-242)
+STRAIGHT = {1000: 1014, 2500: 2538, 5000: 5076, 7500: 5922, 10000: 6770, -10000: -6770}
+RESPONSE = (3054, 3503, 3795, 3924, 3938, 3890, 3821, 3753, 3696, 3651)      # each ms after -4000 became 10000
+
+
+class Played:
+    """The stand-in alone, at a strength of 50 unless told otherwise, with the shaft where the test puts it."""
+
+    def __init__(self, force=50, spring=0, damper=0, rotation=900):
+        self.world, self.turn, self.speed = World(), 0.0, 0.0
+        self.motor = m = MotorChip(self.world)
+        m.angle, m.speed = lambda: self.turn, lambda: self.speed
+        m.power(True)
+        m._found()
+        m.settings = b"\x45\x01\0\0" + rotation.to_bytes(2, "little") + bytes([0, force, 100, damper, spring]) + bytes(5)
+        self.world.run(SOFT_START)
+
+    def effect(self, kind, *body, slot=1, gain=255):
+        self.motor.act(bytes([1, slot, kind, 0xFF, 0x7F, 0, 0, 0, 0, gain]).ljust(21, b"\0"))
+        number = {1: 5, 2: 6}.get(kind, 4 if kind < 8 else 3)
+        self.motor.act((bytes([number, slot]) + b"".join(v.to_bytes(2, "little", signed=v < 0) for v in body)).ljust(21, b"\0"))
+        self.motor.act(bytes([10, slot, 1, 1]).ljust(21, b"\0"))
+        return self
+
+    def condition(self, kind, size):
+        self.motor.act(bytes([1, 1, kind, 0xFF, 0x7F, 0, 0, 0, 0, 255]).ljust(21, b"\0"))
+        self.motor.act((bytes([3, 1, 0]) + bytes(2) + size.to_bytes(2, "little") * 2 + (10000).to_bytes(2, "little") * 2).ljust(21, b"\0"))
+        self.motor.act(bytes([10, 1, 1, 1]).ljust(21, b"\0"))
+        return self
+
+    def asked(self, ms=400, full=False):
+        self.world.run(ms * MS)
+        return self.motor.request * 7600 / (1 if full else self.motor.settings[7] / 100)
+
+
+def test_the_stand_in_pushes_as_hard_as_stocks_motor_program():
+    for level, stock in STRAIGHT.items():
+        assert Played().effect(1, level).asked() == pytest.approx(stock, rel=0.01)
+    assert Played().effect(2, 2500, 2500).asked() == pytest.approx(1692, rel=0.01)          # a ramp has no curve
+    assert Played().effect(3, 1000, 0, 0, 10000).asked() == pytest.approx(1354, rel=0.01)   # a square wave is doubled
+    assert Played().effect(3, 4000, 3000, 0, 10000).asked(full=True) == pytest.approx(6773, rel=0.01)   # its offset four times over
+    assert Played(100).effect(3, 10000, 0, 0, 10000).asked(full=True) == 7600
+    assert Played().effect(1, 10000, gain=128).asked() == pytest.approx(5088, rel=0.01)     # its own gain comes before the curve
+    quiet = Played().effect(1, 10000)
+    quiet.motor.act(bytes([13, 10]).ljust(21, b"\0"))
+    assert quiet.asked() == pytest.approx(6770, rel=0.01)                                  # the game's overall gain does nothing
+
+
+def test_the_stand_in_answers_a_change_as_stock_does():
+    p = Played().effect(1, -4000)
+    p.asked()
+    p.effect(1, 10000)
+    got = [p.asked(1, full=True) for _ in RESPONSE]
+    assert got == pytest.approx(RESPONSE, abs=60)
+
+
+def test_springs_and_drag_follow_stocks_sliders():
+    def at(angle, speed, p):
+        p.turn, p.speed = angle, speed
+        return p.asked()
+    assert at(1, 0, Played(spring=100)) == pytest.approx(-3870, rel=0.01)
+    assert at(1, 0, Played(spring=100, rotation=360)) == pytest.approx(-3870, rel=0.01)
+    assert at(3, 0, Played(spring=100)) == pytest.approx(-6460, rel=0.01)
+    assert at(1, 0, Played(spring=100).condition(8, 10000)) == pytest.approx(-861, rel=0.02)   # the game's replaces the slider's
+    assert at(1, 0, Played(spring=100, rotation=360).condition(8, 10000)) == pytest.approx(-2145, rel=0.02)
+    assert at(1, 0, Played().condition(8, 10000)) == 0                                         # and needs the slider
+    for kind, size, stock in ((9, 0, -496), (9, 10000, -614), (11, 10000, -353), (10, 10000, -496)):
+        assert at(0, 4, Played(100, damper=100).condition(kind, size)) == pytest.approx(stock, rel=0.02)
+
+
+def test_a_weak_force_is_dropped_while_the_wheel_stands_still():
+    p = Played().effect(1, 2000)
+    p.asked()
+    assert p.effect(1, 140).asked(90, full=True) > 60 and p.asked(60) == 0
+    assert p.effect(1, 500).asked() == 0 and p.effect(1, 700).asked() > 650
 
 
 def test_display_stand_in_ignores_what_a_panel_would():
@@ -496,7 +575,7 @@ def test_noise_can_change_a_force_because_stocks_message_has_no_check(lab):
 def test_a_force_damaged_on_the_way_does_not_stay(lab):
     w = lab.wheel()
     w.ready()
-    slot = w.start_constant(3000)
+    slot = w.full_force().start_constant(3000)
     w.run(60)
     for wrong in (-9000, 9000):  # as if a message had arrived damaged, and the game then stays quiet
         w.motor.effects[slot]["constant"] = wrong
@@ -759,10 +838,10 @@ def test_delay_and_limits_are_measured_right():
 
 def test_a_crash_and_a_frozen_game(lab):
     crash = drives.drive(lab, drives.DRIVES["crash"])
-    assert not crash.notes and crash.measured["most asked, percent of full"] == pytest.approx(drives.STRENGTH, abs=0.5)
+    assert not crash.notes and crash.measured["most asked, percent of full"] == pytest.approx(1.065 * drives.STRENGTH, abs=1)   # the smoothing goes a tenth of the change too far
     assert 2 <= crash.measured["force arrives after, ms"] <= 14 and not crash.measured["missed milliseconds"]
     frozen = drives.drive(lab, drives.DRIVES["game-stops"])
-    assert frozen.rows[-1][2] == pytest.approx(0.6 * drives.STRENGTH, abs=0.5)  # nothing says the game is gone
+    assert frozen.rows[-1][2] == pytest.approx(0.8 * 0.891 * drives.STRENGTH, abs=0.5)  # nothing says the game is gone
     html = drives.page([("a", lab, [crash, frozen])], 0)
     assert "/*DATA*/" not in html and '"name":"game-stops"' in html
 

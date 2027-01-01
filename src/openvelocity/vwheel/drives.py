@@ -20,7 +20,6 @@ import json
 import math
 from pathlib import Path
 
-from .parts import REFRESH
 from .physics import Hands
 from .scenarios import Lab, set_strength
 from .stock_runs import on_stocks_chip, with_stock
@@ -165,11 +164,12 @@ def drive(lab: Lab, what: Drive, strengths: dict[str, int] | None = {"percent": 
     w.ready()
     if strengths:
         set_strength(w, **strengths)
+    w.full_force()
     if what.effect:
         what.effect(w)
     slot = w.start_constant(0) if what.force else 0
     w.run(40)
-    w.world.run(-w.world.now % REFRESH)   # the motor chip looks at a force every 10 ms: the same moment for every build
+    w.world.run(-w.world.now % (10 * MS))   # the same moment for every build
     start, plant = w.world.now, w.plant
     sent_before = sum(len(m) for _, m in w.motor.log)
     events, rows, last, game = list(what.events), [], None, 0.0
