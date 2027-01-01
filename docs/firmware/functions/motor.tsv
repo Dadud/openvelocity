@@ -195,7 +195,7 @@ address	size	name	role	confidence	args	returns	callers	callees	registers
 0800b158	522	program_result_write	stores a result into a parameter	read	3	no	80098fc	80078a4,800ae44,800b850,800b868,800b8f4,800b90c	
 0800b364	58	program_operand_skip	steps over one operand	read	1	no	8009986	800b850,800b868	
 0800b3ac	12	program_operation_find	operation number to table entry	read	1	yes	80098fc,8009986		
-0800b3ec	50	supply_low_interrupt	chip supply too low: stays here for ever with all lower interrupts blocked	read	0	no		8007ff0,80080b0	e000ec00
+0800b3ec	50	supply_low_interrupt	chip supply too low: restarts the chip	read	0	no		8007ff0,80080b0	e000ec00
 0800b428	6	supply_monitor_enable	chip library	library	1	no	8011194		
 0800b434	14	supply_monitor_level	chip library	library	1	no	8011194		40007000
 0800b448	38	pwm_duty_write	writes three phase duties of timer 1 or 8	read	4	no	8007358		40012c00,40013400
@@ -322,7 +322,7 @@ address	size	name	role	confidence	args	returns	callers	callees	registers
 0800f100	24	encoder_calibrated	applies the stored sensor calibration line	read	1	yes	8011480		
 0800f11c	8	speed_store	stores the speed	read	1	no	8008a94		
 0800f128	26	sum16	adds up bytes: the checksum of the wheel's own links	read	2	yes	8009d1c,800feec,80101d2,80102b6,801162c		
-0800fb7c	134	alignment_store	erases and writes the centre position (0x0804e000) and clears the alignment (0x0804f000), then waits for a restart	read	1	no	800feec	8006b46,8008500,80085a8,8008604,8009270,8009860	e000ec00
+0800fb7c	134	alignment_store	erases and writes the centre position (0x0804e000) and clears the alignment (0x0804f000), then restarts the chip	read	1	no	800feec	8006b46,8008500,80085a8,8008604,8009270,8009860	e000ec00
 0800feec	739	main_message_handler	checks and handles every message from the main chip	read	0	no	8007358	8006b46,8008a68,8009308,80096bc,800bbc8,800f128,800fb7c,8010634,8010684,80117bc	
 080101d2	216	leftover_accessory_handler	part of the accessory code; reached only from leftover code	guess	0	no	8012128,801247c,801249c	8009308,800f128,8010634,8010684	
 080102b6	134			not read	0	no	8012128,8012404,801245c	8006b14,8006b46,800f128,8010634,8010684	

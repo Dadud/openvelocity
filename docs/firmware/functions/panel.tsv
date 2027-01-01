@@ -197,7 +197,7 @@ address	size	name	role	confidence	args	returns	callers	callees	registers
 080140fe	120	dial_timer1_setup	timer 1 counts a dial	read	0	no	8010e82	8011962,801257a,8012a6c,8012bc4,8012be8,8012d62,8013124	40012c00
 080141a4	16	flash_read_half	reads two bytes	read	1	yes			
 080141b4	20	program_entry	stack, then the start-up routine	read	0	no		801024a,8011068	
-080141c8	30	restart_wait	waits for ever so the watchdog restarts the chip	guess	0	no	8010438		e000ec00
+080141c8	30	restart	asks the processor to restart	read	0	no	8010438		e000ec00
 080141e6	14	flash_store_100	stores 100 half-words at 0x08009000; no caller found	read	0	no		8014266	
 080141f4	14	flash_load_100	loads them back; no caller found	read	0	no		8014244	
 08014218	6	flash_read_half_2	reads two bytes	read	1	yes	8014244		

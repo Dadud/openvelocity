@@ -3562,8 +3562,8 @@ rim	0000dd60		only PC	40		radio_support_start
 rim	0000dd88		only PC	94		slow_clock_setup
 rim	0000dde6	0000de16	same	32	32	rtc_alarm_interrupt
 rim	0000de06		only PC	38		delay_init
-rim	0000de2c	0000de5c	same	54	54	endless_loop
-rim	0000de62	0000de92	same	54	54	endless_loop
+rim	0000de2c	0000de5c	same	54	54	delay_us
+rim	0000de62	0000de92	same	54	54	delay_ms
 rim	0000de98		only PC	2		debug_port_setup_empty
 rim	0000de9a	0000deca	same	40	40	lib_message_free
 rim	0000dec2	0000def2	numbers	10	10	lib_message_list_init

@@ -129,6 +129,13 @@ def test_published_lists_are_well_formed(path):
     assert not [row[0] for row in rows if row[4] in ("read", "library", "guess") and not row[2]]
 
 
+@pytest.mark.parametrize("path", LISTS, ids=lambda p: p.stem)
+def test_an_endless_loop_is_only_a_jump(path):
+    """Longer code that looks like one hides something, such as a restart the decompiler left out."""
+    rows = [line.split("\t") for line in path.read_text(encoding="utf-8").splitlines()[1:]]
+    assert not [row[0] for row in rows if row[2] in ("endless_loop", "empty") and int(row[1]) > 4]
+
+
 def test_the_overview_counts_what_the_lists_hold():
     text = (ROOT / "docs/firmware/functions/README.md").read_text(encoding="utf-8")
     assert LISTS

@@ -24,7 +24,7 @@ What that comes down to:
 - **Main.** Same project and same list of interrupts. PC only: the main chip's copy of the second force engine, the ten-profile
   defaults and reset, most of the Tuner's `67` messages, and the Xbox button map. PS5 only: a chip on SPI1 (PA4 to PA7) where the PC
   build talks to its console chip by I2C. That it is Sony's counterpart is inferred. We don't look into what either chip does.
-- **Motor.** Same effects engine and the same endless wait when the chip's supply sags (`0x0800b3ec` here, `0x080061e8` there). The
+- **Motor.** Same effects engine and the same restart when the chip's supply sags (`0x0800b3ec` here, `0x080061e8` there). The
   force loop, position reading, filters and start-up differ too much to pair up. No reason was found in the text of the code.
 - **Radio and rim.** The same programs with other settings. Most of the "numbers" group is the maker's library at other addresses.
 - **Shifter.** Two versions of the gear learning. The rest is a different math library.

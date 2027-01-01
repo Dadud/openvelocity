@@ -52,10 +52,11 @@ limits the time.
 
 ## When the chip's own supply sags
 
-A monitor on the chip's supply (about 2.9 V, inferred) has the highest priority. Its interrupt at `0x0800b3ec` never returns
-(EV-258). The controller stops, the PWM outputs keep their last values, and only a restart ends it. The main loop does refresh a
-watchdog, but nothing in this program starts it; whether the loader does is unknown. This **could** be what an owner sees as a shut-off
-under strong force (U-01). Nobody has measured that supply.
+A monitor on the chip's supply (about 2.9 V, inferred) has the highest priority. Its interrupt at `0x0800b3ec` **restarts the chip**
+(EV-258). What the force does at that moment, how long the restart takes and what the main chip makes of it are unknown. It
+**could** be part of what an owner sees as a shut-off under strong force (U-01). Nobody has measured that supply.
+
+The main loop also refreshes a watchdog, but nothing in this program starts it; whether the loader does is unknown.
 
 ## Timing
 

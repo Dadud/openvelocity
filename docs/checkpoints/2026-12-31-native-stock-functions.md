@@ -9,7 +9,8 @@ Read from files only. Nothing was sent to a wheel, nothing was run.
 
 - EV-250: **the radio sends the 55-byte messages**, by itself. Rim and pedals should reach our main program on a first flash (A-04, A-05).
 - EV-256: **the motor chip has no time limit** when the main chip goes silent. An endless effect keeps its force.
-- EV-258: when its own supply sags, the motor chip stops for ever with its outputs as they were. A candidate for the shut-offs, not proven.
+- EV-258: when its own supply sags, the motor chip restarts itself. A candidate for the shut-offs, not proven. A first version of
+  this page said it stops for ever; a review caught it. The decompiler leaves out the write that restarts the chip.
 - EV-254: the Wi-Fi port is UART4. EV-251, EV-253: the rim's link and inputs.
 - EV-262: pedals 1.04 rewrites its own loader at start when it differs.
 - EV-264, EV-265: PC 1.92 against PS5 0.14, and what the image inside the base file is.

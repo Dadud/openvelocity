@@ -9,7 +9,7 @@ STM32F103-compatible, flash program at `0x08010000` (36 KB slot), 8 MHz crystal.
 light timing only works out if the timers run at 216 MHz, three times an STM32F103's limit,
 and the start-up code unlocks undocumented registers (`0x40016c00`, `0x400210f0`). That points
 to a faster clone. The routine is the same, step for step, as the clock set-up in the public Air32F103 library, and the USB texts
-left in this program are `MH32` and `MH32 Keyboard`, from the maker's example for the MegaHunt MH32F103 (EV-260). Both names
+left in this program are `MH32` and `MH32 Keybord` (spelled like that), from the maker's example for the MegaHunt MH32F103 (EV-260). Both names
 stand for the same family. Inferred; chip marking not read. The main and pedals programs hold the same routine.
 
 ## Pins

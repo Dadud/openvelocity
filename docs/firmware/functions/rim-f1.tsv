@@ -230,8 +230,8 @@ address	size	name	role	confidence	args	returns	callers	callees	registers
 0000ef58	40	radio_support_start	starts the support task	library	0	no	b220	a034,ef80,f2a8,f552	
 0000ef80	94	slow_clock_setup	real-time clock from the internal slow clock (same code as in rim)	read	0	no	ef58	a034,ded2,df14,df3c,df50,df5c,dfb8,e072,e09e,e0cc,ed80,f7f6	
 0000efde	32	rtc_alarm_interrupt	wake-up time reached (same code as in rim)	read	0	no		dc46,e0cc,e0f0,160fc	
-0000f024	54	endless_loop	endless loop	read	0	no	edaa		
-0000f05a	54	endless_loop	endless loop	read	0	no	b220,b644		
+0000f024	54	delay_us	waits with the tick timer	library	0	no	edaa		
+0000f05a	54	delay_ms	waits with the tick timer	library	0	no	b220,b644		
 0000f090	40	lib_message_free	task system; maker's closed library, role from what it touches (same code as in rim)	guess	1	yes	edd4,f148,14eba	169ca	
 0000f0b8	10	lib_message_list_init	task system; maker's closed library, role from what it touches	guess	0	no	f434		
 0000f0c2	134	lib_timed_callbacks_run	task system; maker's closed library, role from what it touches (same code as in rim)	guess	2	yes			

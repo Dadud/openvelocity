@@ -53,7 +53,7 @@ Only *observed* says anything about the real wheel.
 
 | ID | Unknown | Why it matters |
 |---|---|---|
-| U-01 | Why the wheel switches off under strong force (EV-180, EV-184, EV-189) | Reliability is a project goal. Correlation with 1.9.x is not shown: it also happened on 1.7.8. One candidate: the motor chip stops for ever when its own supply sags (EV-258) |
+| U-01 | Why the wheel switches off under strong force (EV-180, EV-184, EV-189) | Reliability is a project goal. Correlation with 1.9.x is not shown: it also happened on 1.7.8. One candidate: the motor chip restarts itself when its own supply sags (EV-258) |
 | U-02 | Where the power and K-Drive buttons are read (EV-154) | Needed for the owner's power-button request |
 | U-06 | What chip is on the board with the BOOT, DIO and CK pads | A recovery route was built on a guess (C-06) |
 
