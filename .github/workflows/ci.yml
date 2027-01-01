@@ -29,12 +29,12 @@ jobs:
       - run: python -m pytest
       - run: python -m openvelocity capture replay fixtures/synthetic-race-input.jsonl
   # Our compiled firmware on simulated chips. Slow, and Python's version makes no difference to it,
-  # so it runs once. The three parts together are the whole suite.
+  # so it runs once. The four parts together are the whole suite.
   firmware:
     strategy:
       fail-fast: false
       matrix:
-        part: [controls and force, menus and random use, virtual wheel]
+        part: [controls and force, menus and random use, virtual wheel, our motor program]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -86,8 +86,10 @@ jobs:
               run $wheel -k "test_scenario and ($early)"
               run $wheel -k "test_scenario and not ($early)"
               run $wheel -k "not test_scenario"
-              run $radio $rim $pedals
-              run $motor ;;
+              run $radio $rim $pedals ;;
+            our*)
+              run $motor -k "planted"
+              run $motor -k "not planted" ;;
           esac
           test -n "$parts"
           failed=0
