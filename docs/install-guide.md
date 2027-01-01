@@ -5,6 +5,13 @@ the owner's yes on that day. Why this order: [decision 0012](decisions/0012-firs
 
 **It can cost the wheel.** There is no backup of any chip and no spare. What we don't know is in [first flash](first-flash.md).
 
+## The build
+
+`main.bin`, version 0.1.0, 15,692 bytes, SHA-256 `58fd67f2abaddc7b601ce20f4f126f2f46985c8a8f79009dac2999d84f2d3948`. Two builds with
+`arm-none-eabi-gcc` 13.2.1 gave the same bytes. Any change to `openfw/` makes this line wrong: build, rehearse and update it again.
+In simulation it drives like stock in 20 of 22 drives; the other two are explained in EV-248. One scenario fails on purpose: a bit flipped
+by noise between the main and motor chips can change a force, because stock's message has no check sum.
+
 ## Before you start
 
 | Check | Go | No-go |
@@ -66,7 +73,7 @@ commands come here with it.
 2. Holding the power button switches it off.
 3. In the companion: steering, pedals, paddles, every button.
 4. The menu: hold SELECT, D-pad, A, B. One dial click is one step.
-5. One game at low force. Windows sees a new joystick, so games need their controls set again.
+5. One game at low force, **both hands on the rim**. Let go of it only when standing still: with no hands, a swing can build up (EV-248). Windows sees a new joystick, so games need their controls set again.
 
 ## If something goes wrong
 

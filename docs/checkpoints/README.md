@@ -99,3 +99,4 @@ without editing the same lines.
 - [2027-01-01: firmware, the motor stand-in against stock, the rim's program, and a dial bug](2027-01-01-firmware-motor-strength.md)
 - [2027-01-01: display, the wheel's own pages drawn, and a wrong rotation number](2027-01-01-display-real-pages.md)
 - [2026-12-31: tuner, three older packages searched for the loader](2026-12-31-tuner-old-packages.md)
+- [2027-01-01: firmware, the build for the first install](2027-01-01-firmware-first-install-build.md)
