@@ -9,8 +9,11 @@ function Look($name, [string[]]$arguments, $wanted) {
   $told = Join-Path $env:TEMP "$name.json"
   Remove-Item $told -ErrorAction Ignore
   $line = (@('--check', $told) + $arguments | ForEach-Object { '"' + $_ + '"' }) -join ' '
-  $p = Start-Process $exe -ArgumentList $line -PassThru
-  $null = $p.Handle
+  # Start-Process would go through the desktop, which asks a person about a downloaded program first.
+  $how = New-Object Diagnostics.ProcessStartInfo $exe, $line
+  $how.UseShellExecute = $false
+  $p = [Diagnostics.Process]::Start($how)
+  Write-Output "$name started"
   $black = @(Get-CimInstance Win32_Process -Filter "ParentProcessId=$($p.Id)" | Where-Object Name -eq 'conhost.exe')
   for ($i = 0; $i -lt 12 -and -not $p.HasExited; $i++) {
     Start-Sleep -Milliseconds 900
