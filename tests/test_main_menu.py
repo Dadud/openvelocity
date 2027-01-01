@@ -162,7 +162,7 @@ def test_dash_is_filled_in_before_it_is_shown(ready):  # noqa: F811
         w.run(1)
     text = {at: value.to_bytes(2, "big") for at, value in w.panel.vp.items()}
     assert text[0x1305] + text[0x1306] == b"25%\xff" and text[0x130D] + text[0x130E] == b"OPEN"
-    assert text[0x1004] == text[0x1335] == b"1\xff" and w.panel.vp[0x130B] == 900
+    assert text[0x1004] == text[0x1335] == b"1\xff" and (w.panel.vp[0x130B], w.panel.vp[0x130C]) == (0, 900)  # one number of 32 bits (EV-247)
     assert w.panel.page == DASH and w.panel.setups == 0
     w.run(60)
     assert w.panel.light == 100
@@ -419,7 +419,7 @@ def test_settings_over_usb(wheel):
     assert set(damper[1:]) == {5}  # down at once
     wheel.settle()
     assert wheel.settings[-1][4:11] == bytes([540 & 255, 540 >> 8, 0, 60, 80, 5, 10])
-    assert wheel.panel.light == 40 and wheel.panel.vp[0x130B] == 540
+    assert wheel.panel.light == 40 and wheel.panel.vp[0x130C] == 540
     good = new.encode()
     for at, value in ((0, 1), (0, 0), (1, 4), (2, 9), (2, 101), (3, 125), (3, 255), (4, 21), (4, 25), (5, 8), (5, 25), (5, 38),
                       (13, 8), (22, 8), (22, 30), (31, 1), (34, 101), (35, 101), (36, 101), (37, 101), (38, 1), (39, 1),

@@ -41,7 +41,7 @@ and the show file, not yet watched on the screen:
 | 53 | Damping | 0x146A | 1, 0–100 |
 
 Dash: profile text 0x1004, last control icon 0x1301, strength text 0x1305, force mode text 0x1307,
-rotation 0x130B, firmware text 0x130D, steering dot 0x1311 (pictures 2101–2192), clutch, brake,
+rotation 0x130B and 0x130C (one 32-bit number, EV-247), firmware text 0x130D, steering dot 0x1311 (pictures 2101–2192), clutch, brake,
 throttle and fourth bar 0x1312–0x1315 (pictures 62–161).
 
 - The 0x24 bridge frames the Tuner sends for UI uploads (`WriteUIPiece`,

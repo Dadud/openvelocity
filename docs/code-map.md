@@ -49,6 +49,7 @@ python -m openvelocity.usb_capture --help     # USBPcap/usbmon capture -> JSONL 
 ```
 
 `python -m openvelocity.vwheel generated/openfw stock-start stock-controls stock-panel stock-force stock-install stock-motor stock-radio stock-rim --stock FILE --rim RIMFILE`
+`python -m openvelocity.vwheel.screen generated/openfw ASSETS` draws the page our program shows; ASSETS comes from `openvelocity.tuner_assets`
 runs the stock programs on the virtual wheel. PyPy runs it three to four times faster.
 
 They read local, locally authorized files only. Keep their output under `generated/`,

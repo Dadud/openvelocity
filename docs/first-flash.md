@@ -12,7 +12,7 @@ Not on the way: reading the chips with our own firmware. That work was stopped a
 |---|---|---|---|
 | 1 | After an update that was cut off, does the wheel come back in update mode? | The pedals loader does it. For the base it is a guess (A-20, A-21) | **A probe** on the main chip. Or an update that really gets cut off |
 | 2 | Does holding View still open update mode when the main program is broken? | Seen with a working program (EV-324). The vendor offers it as the rescue (EV-325) (A-23) | **A probe**. Or a broken program |
-| 3 | Does the loader accept a program that isn't Turtle Beach's? | No check found in the parts we have, none in the pedals loader (A-22) | **A probe**, or **the first flash** |
+| 3 | Does the loader accept a program that isn't Turtle Beach's? | No check found in the parts we have, none in the pedals loader (A-22, EV-246) | **A probe**, or **the first flash** |
 | 4 | Does stock go back on over ours? | Byte for byte in simulation, for every loader guess that answers, and by the stock Tuner's way for one that doesn't (EV-225, EV-230, EV-231) | **The first flash** |
 
 If 1 and 2 both turn out badly, a power cut in the first seconds of an install ends with an opened wheel. If 3 does, number 2 is
@@ -24,7 +24,7 @@ what brings stock back. So **number 2 matters most**.
 |---|---|---|---|
 | 5 | Does our program start on the real chip? | Starts in simulation from the clock the pedals loader leaves and from stock's 216 MHz, for all three chip kinds stock knows (EV-237). The real chip's marking is unread (A-01, A-02) | **The first flash** |
 | 6 | Does the real radio get on with our program? | Yes in simulation, with the radio's and the rim's own programs: rim and pedals arrive as they should (EV-240, EV-244). The radio maker's library and the pedals are stand-ins (A-54) | **The first flash** |
-| 7 | Does the real screen? | Commands copied from what stock sends, a stand-in answers | **The first flash** |
+| 7 | Does the real screen? | Commands copied from what stock sends, a stand-in answers. Its pages were drawn with our values from the owner's files (EV-247) | **The first flash** |
 | 8 | Are the two flash pages we save settings in free? | Nothing in stock's main program or most of the loader uses them (A-25) | **A probe**, or the first flash. If not free: our settings are lost, or the loader loses something of its own |
 | 9 | Does the loader answer every packet? | If not, our tool stops after the erase, and the stock Tuner has to finish the job (EV-231) | **The first flash**, or a recording of the stock Tuner reinstalling stock, which is itself a flash |
 

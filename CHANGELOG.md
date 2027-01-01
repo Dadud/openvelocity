@@ -27,6 +27,8 @@ Add one line per change under **Unreleased**, in the section for your area (see
 ### firmware
 
 - Our main program lets go of the wheel before it enters update mode. Stock keeps its force until the chip restarts.
+- The dash shows the right wheel rotation. It would have read 983400 instead of 900 (EV-247).
+- `vwheel/screen.py` draws the wheel's own pages with what our program sends, from the owner's private files.
 - One click of a rim dial is one step in the menu and one key press. The rim repeats each click in about ten messages and we counted them all (EV-245).
 - Stock's motor, radio and rim programs run on simulated chips (`stock-motor`, `stock-radio`, `stock-rim`).
 - The motor stand-in pushes as stock's own motor program does, with its curve, smoothing and sliders. `motor_bench` no longer counts time ten times too slowly.
