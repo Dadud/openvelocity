@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from ..thumb_sim import SimError
 from ..updater_sim import MAIN, MOTOR, PANEL, RADIO, StockPackage, safe_plan, stock_plan
 from ..settings import REPORT_ID, Profile, Settings
-from . import physics_runs, radio_runs, stock_runs
+from . import physics_runs, radio_runs, rim_runs, stock_runs
 from .loader import CANDIDATES, NOTE, Updater, describe
 from .physics import Hands, Plant
 from .verdict import BLOCKED, Result, judge
@@ -28,6 +28,7 @@ class Lab:
     stock: bytes | None = None      # the owner's private stock base file
     rim: bytes | None = None        # and rim file
     radio: bytes | None = None      # our radio program, if a RISC-V compiler was there to build it
+    own_rim: bytes | None = None    # and our rim program
 
     def wheel(self, **more) -> Wheel:
         given = {"aligns_in": 100 * MS, "hands": Hands(40.0, 1.0), "seed": self.seed, "quantum": self.quantum,
@@ -318,7 +319,7 @@ SCENARIOS: dict[str, Callable[[Lab], Result]] = {
     "stuck-forgetful": lambda lab: stuck(lab, 100 * MS), "noise": noisy_link, "power-cut": power_cut,
     "no-crystal": no_crystal, "end-stop": end_stop, "clock": quantum,
     "update": full_update, "update-cut": interrupted, "stock-back-cut": lambda lab: interrupted(lab, True),
-    **radio_runs.RUNS, **stock_runs.RUNS,
+    **radio_runs.RUNS, **rim_runs.RUNS, **stock_runs.RUNS,
     "wall": lambda lab: physics_runs.shut_off(lab.seed),
     "wall-half": lambda lab: physics_runs.shut_off(lab.seed, strength=0.5),
     "wall-ramp": lambda lab: physics_runs.shut_off(lab.seed, ramp=0.05),

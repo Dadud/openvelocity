@@ -175,11 +175,14 @@ class RadioChip(Hart):
         self.restarts.append((self.world.time, why))
         self.power(True)
 
+    def patience(self) -> int:
+        return 256 * 131072 * SECOND // self.hz
+
     # -- running ----------------------------------------------------------------------------------
     def run(self, until: int) -> None:
         self.limit = until
         hooks = self.library.calls
-        if self.watched and self.t - self.fed > 256 * 131072 * SECOND // self.hz:
+        if self.watched and self.t - self.fed > self.patience():
             self.restart("watchdog")
             return
         while self.t < self.limit:

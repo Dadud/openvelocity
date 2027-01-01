@@ -26,7 +26,7 @@ def needs(name: str, play: Callable[[Lab], Result], *files: str) -> Callable[[La
         missing = [f for f in ("radio", *files) if getattr(lab, f) is None]
         if missing:
             wanted = {"radio": "our radio program (build.py with a RISC-V compiler)", "stock": "the owner's stock base file",
-                      "rim": "the owner's stock rim file"}
+                      "rim": "the owner's stock rim file", "own_rim": "our rim program (the same compiler)"}
             result = judge(name, "logic", None, f"Needs {' and '.join(wanted[f] for f in missing)}.")
             result.status = BLOCKED
             return result

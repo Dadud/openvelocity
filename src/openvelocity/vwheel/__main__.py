@@ -48,9 +48,10 @@ def main(argv: list[str] | None = None) -> int:
         if not path.is_file():
             parser.error(f"{path} is missing; build it with openfw/build.py")
         images[name] = path.read_bytes()
-    radio = args.folder / "radio.bin"
+    radio, own_rim = ((args.folder / f"{name}.bin") for name in ("radio", "rim"))
     lab = Lab(images["panel"], images["main"], args.seed, stock=args.stock.read_bytes() if args.stock else None,
               rim=args.rim.read_bytes() if args.rim else None, radio=radio.read_bytes() if radio.is_file() else None,
+              own_rim=own_rim.read_bytes() if own_rim.is_file() else None,
               ran={} if args.coverage else None)
     results, ran = [], {}
     with ProcessPoolExecutor(args.jobs) as pool:

@@ -1,5 +1,5 @@
 """Build our firmware. Needs arm-none-eabi-gcc (Ubuntu: gcc-arm-none-eabi; Windows: MSYS2 UCRT64).
-The radio program, for simulation only, also needs riscv64-unknown-elf-gcc (Ubuntu: gcc-riscv64-unknown-elf).
+The radio and rim programs, for simulation only, also need riscv64-unknown-elf-gcc (Ubuntu: gcc-riscv64-unknown-elf).
 
     python openfw/build.py OUTPUT_DIR
 """
@@ -51,14 +51,15 @@ def build(target: str, out: Path) -> Path:
     return image
 
 
-def build_radio(out: Path) -> Path:
-    """Compile the program for the radio chip, a RISC-V with its own start-up."""
+def build_riscv(target: str, out: Path) -> Path:
+    """Compile the program for the base's radio chip or the rim's: RISC-V, and both use the radio driver in `air`."""
     gcc, objcopy = find_tool(f"{RISCV}-gcc"), find_tool(f"{RISCV}-objcopy")
     if not gcc or not objcopy:
         raise FileNotFoundError(f"{RISCV}-gcc not found")
-    source, elf, image = HERE / "radio", out / "radio.elf", out / "radio.bin"
+    source, elf, image = HERE / target, out / f"{target}.elf", out / f"{target}.bin"
     out.mkdir(parents=True, exist_ok=True)
-    subprocess.run([gcc, *RISCV_FLAGS, "-T", str(source / "radio.ld"),
+    subprocess.run([gcc, *RISCV_FLAGS, *(["-DCH32V208"] if target == "rim" else []), "-T", str(source / f"{target}.ld"),
+                    "-I", str(HERE / "air"), str(HERE / "air" / "air.c"),
                     *map(str, sorted([*source.glob("*.S"), *source.glob("*.c")])), "-o", str(elf)], check=True)
     subprocess.run([objcopy, "-O", "binary", str(elf), str(image)], check=True)
     return image
@@ -71,7 +72,8 @@ if __name__ == "__main__":
         made = build(name, Path(sys.argv[1]))
         print(f"{made}: {made.stat().st_size} bytes")
     if find_tool(f"{RISCV}-gcc"):
-        made = build_radio(Path(sys.argv[1]))
-        print(f"{made}: {made.stat().st_size} bytes, simulation only")
+        for name in ("radio", "rim"):
+            made = build_riscv(name, Path(sys.argv[1]))
+            print(f"{made}: {made.stat().st_size} bytes, simulation only")
     else:
-        print(f"radio: left out, {RISCV}-gcc not found")
+        print(f"radio, rim: left out, {RISCV}-gcc not found")

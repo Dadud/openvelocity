@@ -40,6 +40,7 @@ Evidence rows are never edited: a new row corrects the old one.
 | 2027-01-01 | EV-195, EV-207: the loader answers each packet with `01`, its command and `00` | `01 99 00` and five more `99`, nothing for the radio's packets (pedals loader) | EV-249 |
 | 2027-01-01 | EV-249, for the base: one answer per packet, nothing for the radio's | Every packet is answered, radio included, and an erase a second time with `07` when it is done | EV-341 |
 | 2027-01-01 | The simulated USB part tells the computer it is there by itself | The program has to switch that on, as stock does. Our first build didn't, and the real wheel stayed invisible | EV-347, EV-348 |
+| 2027-01-01 | The rim's message starts `24 01 03 01`, and a button combination opens its loader | `24 01 02 01`. What triggers the second way is unknown: no button does in simulation | EV-362, EV-364 |
 
 ## Plans and decisions replaced
 

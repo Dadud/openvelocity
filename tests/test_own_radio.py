@@ -25,7 +25,12 @@ PANEL = add_sum(bytes((0x80, 0x36, 1, 2, 3, 4, 5, 6)))
 def compiled(out: Path) -> bytes:
     if not builder.find_tool(f"{builder.RISCV}-gcc"):
         pytest.skip("needs riscv64-unknown-elf-gcc")
-    return builder.build_radio(out).read_bytes()
+    return builder.build_riscv("radio", out).read_bytes()
+
+
+def copied(to: Path) -> None:
+    for part in ("radio", "air"):
+        shutil.copytree(builder.HERE / part, to / part)
 
 
 @pytest.fixture(scope="module")
@@ -71,16 +76,16 @@ def test_basics(program):
 
 
 @pytest.mark.parametrize("file, right, wrong", [
-    ("link.c", "address % 24u", "address % 23u"),             # listens on another channel
-    ("link.c", "RECEIVE_TO = (u32)heard_buffer;", "RECEIVE_TO = (u32)answer_buffer;"),
-    ("link.c", "if (what & SEND)\n        turn = 2;", ""),    # waits out the clock after each answer
-    ("main.c", "l->length = 0;\n        }\n    } else if (why == 2u)", "if (n != 3) l->length = 0;\n        }\n    } else if (why == 2u)"),  # stock's slip on port 3
-    ("main.c", "#define EVERY 10u", "#define EVERY 11u"),
-    ("main.c", "if (pedals_age++ >= FORGET)", "if (0)"),
+    ("air/air.c", "address % 24u", "address % 23u"),             # listens on another channel
+    ("radio/link.c", "air_start(rim, heard_buffer,", "air_start(rim, answer_buffer,"),
+    ("radio/link.c", "if (what & SENT)\n        turn = 2;", ""),    # waits out the clock after each answer
+    ("radio/main.c", "l->length = 0;\n        }\n    } else if (why == 2u)", "if (n != 3) l->length = 0;\n        }\n    } else if (why == 2u)"),  # stock's slip on port 3
+    ("radio/main.c", "#define EVERY 10u", "#define EVERY 11u"),
+    ("radio/main.c", "if (pedals_age++ >= FORGET)", "if (0)"),
 ])
 def test_planted_mistakes_are_caught(tmp_path, monkeypatch, file, right, wrong):
-    shutil.copytree(builder.HERE / "radio", tmp_path / "radio")
-    source = tmp_path / "radio" / file
+    copied(tmp_path)
+    source = tmp_path / file
     text = source.read_text(encoding="utf-8")
     assert right in text
     source.write_text(text.replace(right, wrong), encoding="utf-8")
@@ -120,7 +125,7 @@ def test_noise_on_every_port_never_stops_it(program):
 
 def test_it_restarts_when_the_main_loop_stops(tmp_path, monkeypatch, program):
     """A main loop that never comes round clears no count. The same program without that line has to restart."""
-    shutil.copytree(builder.HERE / "radio", tmp_path / "radio")
+    copied(tmp_path)
     source = tmp_path / "radio" / "main.c"
     text = source.read_text(encoding="utf-8")
     assert "    for (;;) {\n        watchdog();" in text

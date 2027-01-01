@@ -15,10 +15,10 @@ Order within a group is by how much it moves the release or teaches us.
 | B-04 | The motor stand-in follows stock's own program (EV-241, EV-242). Left: the gentle end stop, dead bands, and the drives with stock's own motor program in them | The same drive with either gives the same force within 3% | A-38 |
 | B-09 | Limit on how fast force may turn round (EV-190, EV-205). After v1 | Shown to help over the whole range of possible supplies, with its cost in feel | Shut-offs (U-01) |
 | B-10 | F1-style rim, headphone jack, remaining panel lights. After v1 | Matches stock in simulation | |
-| B-23 | Our own radio program: **done in simulation** ([page](firmware/own-radio.md)). Left: pairing another rim | Pairing works with the rim's own program, in simulation | Every chip ours |
-| B-24 | **Next.** Our own rim program | Same controls, lights and messages as stock's, in simulation, with our radio on the other end | Every chip ours |
-| B-25 | Our own pedals program | Same message and USB report as stock's, in simulation. Its loader is never written | Every chip ours |
-| B-12 | Our own motor program, simulated only, after B-24 and B-25 | Runs on the plant model across its ranges; stock limits kept; the drives compared with stock's program | Every chip ours |
+| B-23 | Our own radio program: **done in simulation** ([page](firmware/own-radio.md)). Left: pairing another rim, in ours and in [our rim program](firmware/own-rim.md) (B-24, otherwise done in simulation) | Pairing works with stock's rim program and with ours, in simulation | Every chip ours |
+| B-26 | Our main program sends the rim no colors and no "switch off", as stock's does. So a rim stays yellow on our firmware | Our main program and stock's send the same to the rim at start, in use and when switched off, in simulation | v1 |
+| B-25 | **Next.** Our own pedals program | Same message and USB report as stock's, in simulation. Its loader is never written | Every chip ours |
+| B-12 | Our own motor program, simulated only, after B-25 | Runs on the plant model across its ranges; stock limits kept; the drives compared with stock's program | Every chip ours |
 | B-13 | Game telemetry and dash skins in the app. After v1 | | |
 | B-14 | After v1. Compare the older PC versions function by function, above all 1.7.8 and 1.9.x. PC 1.92 against PS5 0.14 is [done](firmware/variants.md), and `functions.py compare` does the matching. Needs the older update files | A table of what changed per version, and which changes can be shown by running them | Shut-offs (U-01) |
 | B-21 | After v1. Run the motor program's supply monitor (EV-258) in `motor_bench` or the virtual wheel, and find out whether the loader starts the watchdog | Shown what the force does while the chip restarts after a supply sag, and how long that takes | Shut-offs (U-01) |

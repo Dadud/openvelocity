@@ -1,6 +1,6 @@
 # Our radio program
 
-Source: [`openfw/radio/`](../../openfw/radio/main.c), 4.7 KB. **It has never run on a chip.** What stock's does is in [part 1](part1-radio.md).
+Source: [`openfw/radio/`](../../openfw/radio/main.c), 4.8 KB, with the radio driver in [`openfw/air/`](../../openfw/air/air.c) that [our rim program](own-rim.md) uses too. **It has never run on a chip.** What stock's does is in [part 1](part1-radio.md).
 
 ```sh
 python openfw/build.py generated/openfw            # needs riscv64-unknown-elf-gcc for this part

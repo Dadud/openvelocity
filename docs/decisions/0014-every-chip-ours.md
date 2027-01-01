@@ -19,5 +19,5 @@ knowing that this means no install for a long time and that the radio might not 
 ## Code from others
 
 Our radio driver follows the public [iSLER](https://github.com/cnlohr/ch32fun) project (MIT license, commit `d9e1565f`), because WCH publishes no
-description of its radio, only a closed library. The register values are theirs. The license is kept beside the code. Nothing of WCH's or the
+description of its radio, only a closed library. The register values are theirs. The license is kept beside the code in `openfw/air/`. Nothing of WCH's or the
 wheel maker's is in it. The alternatives were the closed library, which would not be ours, or keeping stock's radio program.

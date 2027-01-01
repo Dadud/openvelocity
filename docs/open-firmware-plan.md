@@ -8,7 +8,7 @@ Source lives in [`openfw/`](../openfw/README.md).
 | 1 | Control panel | Buttons, dials, lights | Clean button presses, lights we control, proof that the whole route works | **Written; passes against stock in simulation** |
 | 2 | Main | USB, menus, profiles, link to everything else | SELECT latch, bindable controls, open settings | **Controls, force feedback, end stops, menus and settings written; work in simulation** |
 | 3 | Motor controller | Turns the motor **and computes every force effect** | Finer position, smoother damping, tunable filters | Facts partly known |
-| 4 | Radio and rim | Wireless link to the rim | A wheel that runs our code only | [Radio written](firmware/own-radio.md), in simulation. [Rim next](every-chip.md) |
+| 4 | Radio and rim | Wireless link to the rim | A wheel that runs our code only | [Radio](firmware/own-radio.md) and [rim](firmware/own-rim.md) written, in simulation |
 
 ## What stands in the way
 

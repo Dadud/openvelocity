@@ -1,10 +1,10 @@
 #ifndef OV_LINK_H
 #define OV_LINK_H
 
+#include "air.h"
 #include "ch58x.h"
 
 #define ANSWER 20u /* bytes the rim gets back for each of its packets */
-#define PACKET 64u /* the longest packet we keep */
 
 /* Radio on, listening to this rim. */
 void link_start(u32 rim);
