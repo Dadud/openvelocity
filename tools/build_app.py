@@ -133,7 +133,7 @@ def ours(app: Path) -> None:
 
 
 def launcher(out: Path, version: tuple[int, int, int]) -> None:
-    prefix = "x86_64-w64-mingw32-" if shutil.which("x86_64-w64-mingw32-gcc") else ""
+    prefix = "x86_64-w64-mingw32-" if shutil.which("x86_64-w64-mingw32-windres") else ""
     numbers, text = ",".join(map(str, version)) + ",0", ".".join(map(str, version))
     with tempfile.TemporaryDirectory() as name:
         folder = Path(name)
