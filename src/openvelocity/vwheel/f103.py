@@ -936,6 +936,9 @@ class Chip:
     def flash_control(self, offset: int, value: int, addr: int) -> None:
         if offset == 0:
             self.regs[addr] = value
+        elif offset == 4 and self.unlocked and value in (0x45670123, 0xCDEF89AB):
+            # Not in the manual. Stock's pedals program does it and then saves, so it has to be harmless (A-56)
+            self.world.misuse[f"{self.name}: flash keys given while it was open"] += 1
         elif offset == 4:
             right = (0x45670123, 0xCDEF89AB)[min(self.key, 1)]
             self.key = self.key + 1 if value == right and self.key < 2 else 9
@@ -953,6 +956,7 @@ class Chip:
                 if value & 0x42 == 0x42:
                     at = (self.flash_ar - FLASH_START) & ~(self.PAGE - 1)
                     self.flash_busy(at, self.PAGE, ERASE, b"\xff" * self.PAGE)
+                    self.flash_cr &= ~0x40                       # the start bit clears itself (RM0008)
         else:
             self.world.lacks(f"{self.name}: write to {addr:#x}")
 

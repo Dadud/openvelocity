@@ -15,6 +15,7 @@ from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
 import json
+import math
 from pathlib import Path
 import tempfile
 
@@ -177,7 +178,7 @@ class VirtualBus:
 
     def read(self, seconds: float) -> bytes | None:
         answers = self.wheel.loader.answers
-        if not self.link._until(lambda: len(answers) > self.taken, round(seconds * 1000)):
+        if not self.link._until(lambda: len(answers) > self.taken, math.ceil(seconds * 1000)):  # rounded down, the last bit of a wait never ends
             return None
         self.taken += 1
         return self.answer or answers[self.taken - 1]
@@ -325,7 +326,7 @@ def rescue(lab: Lab, guess: Loader, fault: str, share: float) -> str:
                 did.append("run again")
                 continue
             except InstallError as exc:
-                held = "hold View" if "hold View" in str(exc) else ""
+                held = "hold View" if "Hold only View" in str(exc) else ""
             w.power(False).run(50)
             w.held |= {"VIEW"} if held else set()
             starts(w)

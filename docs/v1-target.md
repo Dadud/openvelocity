@@ -17,8 +17,8 @@ companion app, and anyone can put stock back.
 | Companion app | Shows live controls; changes our firmware's settings | Live controls work. Every setting above can be changed, on a simulated wheel only |
 | Install and return | One clear way to install ours and to put stock back | Built and rehearsed in simulation, from and to the real stock programs (EV-230), also with the connection for a real wheel (EV-331). Not yet run on one. [What it still needs](protocol/firmware-update.md#our-install-and-return-tool) |
 
-The motor, radio, rim and display keep their stock programs. So does the panel, unless ours turns
-out to be needed.
+**Changed by the owner on 2027-01-01:** every chip gets a program of ours, and nothing is installed before that
+([decision 0014](decisions/0014-every-chip-ours.md), [state](every-chip.md)). The display keeps its maker's system.
 
 Screen mode: while it is on, its controls go to the wheel's screen and not to the game. A button
 still held when it ends reaches the game only after it is released and pressed again. It stays on
@@ -35,7 +35,7 @@ On the screen, a change works at once. A keeps it; B undoes it, or leaves when t
 
 ## Not in v1
 
-- Our own motor firmware. It stays in simulation (the safety gate is unchanged).
+- Our own motor firmware **on a wheel**, until the safety gate is met. It is written and simulated now.
 - Xbox and PS5. Going back to stock brings Xbox back.
 - F1-style rim, headphone jack, remaining panel lights, screen skins.
 - Full macros: several steps, delays or repeats from one press. The bind format leaves room for them.
@@ -50,10 +50,10 @@ Everything still unknown about the first flash, and what would settle each, is i
 |---|---|---|---|---|
 | 1 | Can stock be put back after a failed flash? | Simulated: yes, if the loader stays in update mode after a power cut or question 3 is a yes ([results](protocol/firmware-update.md#when-an-update-goes-wrong)). No spare wheel, so neither can be tested safely first. Reading the missing loader part from the chip would answer both ([backup plan](backup-plan.md)) | Owner, with Claude | First flash |
 | 2 | Can the chips be read out, or are they locked? | **On hold:** it needs a debug probe, which the owner chose not to get ([backup plan](backup-plan.md)). **Never unlock a locked chip:** that erases it, and part of its loader is in none of our files | Owner, with Claude | First flash |
-| 3 | Is there a way into update mode when the main program won't start? | **Partly answered on the wheel (2026-12-31):** holding View while plugging in USB opens update mode, and a full power-off leaves it (EV-324). Not shown with a broken main program, which the missing loader part would settle | Owner, with Claude | First flash |
-| 4 | Does the wheel accept a program that isn't Turtle Beach's? | No check found so far, but the deciding part is missing from our files. Only a spare wheel or a full chip read settles it | Owner | First flash |
+| 3 | Is there a way into update mode when the main program won't start? | **Partly answered on the wheel (2026-12-31):** holding View while plugging in USB opens update mode, and a full power-off leaves it (EV-324). Also with our program, which had no USB (EV-349). Not shown with one that doesn't start | Owner, with Claude | First flash |
+| 4 | Does the wheel accept a program that isn't Turtle Beach's? | **Yes** (2027-01-01): stock with one byte changed (EV-346) and ours (EV-347) | | Nothing |
 | 5 | What does the stock power button do, exactly? | **Answered on the wheel (2027-01-01):** nothing on a tap, ENGINE (button 36) when held for a second, off after 3 to 4 s (EV-329). As in stock's code (EV-226), and ours does the same | | Nothing |
-| 6 | Does our main program work with the stock panel, radio and rim? | **Stock panel: yes, in simulation** (EV-199, EV-229): buttons and game force work. Radio and rim are stand-ins there, so they still need a wheel | Owner | First flash |
+| 6 | Does our main program work with the stock panel, radio and rim? | **Stock panel: yes, in simulation** (EV-199, EV-229): buttons and game force work. On the wheel our 0.1.0 started, drew the dash and followed the rim, but had no USB, so buttons and pedals are still to be seen (EV-347) | Owner | First flash |
 | 7 | How does the app recognise our firmware safely? | **Designed and built, in simulation** ([decision 0009](decisions/0009-recognising-our-firmware.md)). Decision 0003 is accepted; its [question about force strengths](decisions/0003-allowlisted-write-path.md#open-question) is open | Owner | App settings |
 | 8 | Which USB ID do we ship with? | Put off by the owner until a release is near. Recommended: a free one from pid.codes ([options](decisions/0009-recognising-our-firmware.md#the-usb-number)) | Owner | Public release |
 | 9 | Do media keys and extra buttons work without upsetting games? | Add them to the simulated wheel, then check on Windows after the first flash | Claude, then owner | Button binds |

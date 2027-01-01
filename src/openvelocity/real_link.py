@@ -26,7 +26,7 @@ import sys
 import time
 from typing import Protocol
 
-from . import cable, config, installer
+from . import cable, config, installer, package
 from .identity import REPORT_ID, SIZE, STOCK_VENDOR, USB_IDS, NotOurs, Usb, looks_like_ours, recognise
 from .installer import (GONE, MARKED, OURS, RUNNING, STOCK, TRIES, UNKNOWN, UPDATING, Installer, InstallError, Seen)
 from .updater_sim import (BLOCK_DATA, ENTER_BOOT_PACKET, ERASED, FINISH_PACKET, MAIN, answer_verdict, boot_packet_erase)
@@ -39,6 +39,8 @@ PACE = 0.03                    # s between two messages, as the stock Tuner does
 ANSWER_WAIT = 15.0             # s. The main chip's erase took 3.4 s on the owner's wheel (EV-341)
 COMES_BACK = 60.0              # s. As long as the stock Tuner waits for the wheel
 DEAF = "The USB recorder doesn't hear the wheel, so its answers would be missed. "
+XBOX_FORM = ("The wheel is in update mode for an Xbox, which this tool can't use. Nothing was sent. Unplug the power adapter and USB, "
+             "wait 30 seconds, hold only View (two squares, not Menu), plug in the adapter and then USB, and hold it 5 more seconds.")
 PRESS = "If the wheel is dark, hold its power button for one second."
 REFUSED = ("The wheel refused a message, so this tool stopped. The old program may already be erased. Leave the wheel on and put "
            "stock back with the stock Tuner.")
@@ -110,11 +112,13 @@ class RealLink:
     # -- finding the wheel ----------------------------------------------------------------------
     def _find(self) -> tuple[Usb, str] | None:
         """The one wheel. Windows shows a wheel as several devices; only one of them takes our messages."""
-        found = []
+        found, xbox = [], False
         for usb, path in self.bus.devices():
             if usb.vendor == STOCK_VENDOR and usb.product in PS5:
                 raise InstallError("This wheel is in PS5 mode, or is the PS5 model. Only the PC and Xbox one is supported.")
-            if (usb.vendor, usb.product) == (STOCK_VENDOR, UPDATE_MODE) and usb != UPDATE_MODE_USB:
+            if (usb.vendor, usb.product, usb.usage_page, usb.output_length) == (STOCK_VENDOR, UPDATE_MODE, 1, 0):
+                xbox = True  # Windows' Xbox driver makes this part about 3 s after the wheel appears (EV-349)
+            elif (usb.vendor, usb.product) == (STOCK_VENDOR, UPDATE_MODE) and usb != UPDATE_MODE_USB:
                 if usb.usage_page == UPDATE_MODE_USB.usage_page or usb.release != UPDATE_MODE_USB.release:
                     raise InstallError("This wheel's update mode isn't the one this tool knows. Nothing was sent to it.")
             elif (usb == UPDATE_MODE_USB or looks_like_ours(usb)
@@ -122,6 +126,8 @@ class RealLink:
                 found.append((usb, path))
         if len(found) > 1:
             raise InstallError(f"Found {len(found)} wheels. Connect only one.")
+        if xbox and not found:
+            raise InstallError(XBOX_FORM)
         return found[0] if found else None
 
     def _until(self, good: Callable[[int | None], bool], seconds: float) -> bool:
@@ -467,7 +473,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m openvelocity.real_link", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("action", choices=("listen", "look", *GOALS))
-    parser.add_argument("program", type=Path, nargs="?", help="our main program")
+    parser.add_argument("program", type=Path, nargs="?", help="our package or main program")
     parser.add_argument("--archive", help="the private firmware archive")
     parser.add_argument("--write", action="store_true", help="really do it. Only with the owner's yes for this run")
     parser.add_argument("--notes", type=Path, default=Path("generated/install"), help="where notes and the report go")
@@ -491,8 +497,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.write:
             bus.listen(WHEELS)
         args.notes.mkdir(parents=True, exist_ok=True)
-        return run(link, args.action, args.program.read_bytes(), stock, args.notes / "update.json", input)
-    except (InstallError, OSError) as exc:
+        return run(link, args.action, package.main_program(args.program), stock, args.notes / "update.json", input)
+    except (InstallError, package.PackageError, OSError) as exc:
         print(f"STOPPED: {exc}", file=sys.stderr)
         return 1
     except KeyboardInterrupt:

@@ -39,6 +39,11 @@ Evidence rows are never edited: a new row corrects the old one.
 | 2027-01-01 | Our main program adds up every dial value it gets | One movement is one click, then that dial rests for 100 ms | EV-245: the rim repeats each movement |
 | 2027-01-01 | EV-195, EV-207: the loader answers each packet with `01`, its command and `00` | `01 99 00` and five more `99`, nothing for the radio's packets (pedals loader) | EV-249 |
 | 2027-01-01 | EV-249, for the base: one answer per packet, nothing for the radio's | Every packet is answered, radio included, and an erase a second time with `07` when it is done | EV-341 |
+| 2027-01-01 | The simulated USB part tells the computer it is there by itself | The program has to switch that on, as stock does. Our first build didn't, and the real wheel stayed invisible | EV-347, EV-348 |
+| 2027-01-01 | The rim's message starts `24 01 03 01`, and a button combination opens its loader | `24 01 02 01`. What triggers the second way is unknown: no button does in simulation | EV-362, EV-364 |
+| 2027-01-01 | EV-253: the rim is updated over its own cable | The rim has no USB socket, only pads inside | EV-366, the owner |
+| 2027-01-01 | EV-262: the pedals program rewrites its loader if it differs | It does so at the first start after every update, without looking | EV-369 |
+| 2027-01-01 | The pedals loader is asked for by pin PC12 (our pedals page) | PB12, as EV-152 had it | EV-368 |
 
 ## Plans and decisions replaced
 
@@ -48,4 +53,7 @@ Evidence rows are never edited: a new row corrects the old one.
 | Task lists in STATUS, ROADMAP and the research roadmap | [Backlog](backlog.md) |
 | Motor work only in a last phase | Offline analysis and simulation any time; nothing energized (unchanged) |
 | A first flash that reads the wheel's memory out | Dropped by the owner |
+| The Tuner's Part Two writes two screen files, 14 and 22 (EV-020) | It writes four: 14, 16, 22 and 23 (EV-356) |
 | A spare wheel proves recovery before the first flash | No spare wheel; a read-only backup comes first (decision 0010) |
+| The radio chip's ports 2 and 3 interrupt as 34 and 35 | 33 and 34 (EV-358). Our simulated chip had it wrong too, so stock's radio hung there on any message on port 2 |
+| A fully open radio needs a whole other Bluetooth program; keep stock | Not for the rim: a public driver covers that link ([our radio program](firmware/own-radio.md)) |

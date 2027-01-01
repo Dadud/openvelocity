@@ -1,15 +1,15 @@
 # Getting back to stock
 
-**No repair has been tried on a wheel.** Entering and leaving update mode by hand has (EV-324), and so has a reinstall of stock over
-working stock with the Tuner (EV-340). There will be no spare wheel
+**No repair of a wheel that doesn't start has been tried.** On the owner's wheel, stock went back on over our program, which ran but had no USB,
+through View and our tool (EV-349). There will be no spare wheel
 ([decision 0010](decisions/0010-no-spare-wheel.md)), and the
 [read-only backup](backup-plan.md) is on hold, so today a failed flash could only be repaired through update mode.
 
 | Route | Rests on | Where |
 |---|---|---|
 | Reinstall with the stock Tuner while the wheel is in update mode | Done once on the wheel, over working stock (EV-340). Not tried after a failed update. The wheel must still reach update mode | [Update sequence](protocol/firmware-update.md) |
-| Our own install and return tool | Works on a simulated wheel only | [Same page](protocol/firmware-update.md#our-install-and-return-tool) |
-| View held while plugging in USB opens update mode | Seen on the wheel with a working main program (EV-324). Not tried with a broken one | [Same page](protocol/firmware-update.md#into-and-out-of-update-mode-by-hand) |
+| Our own install and return tool | Worked on the owner's wheel, over stock and over our program (EV-344, EV-349) | [Same page](protocol/firmware-update.md#our-install-and-return-tool) |
+| View held while plugging in USB opens update mode | Seen on the wheel with stock (EV-324) and with ours, without USB (EV-349). Hold only View: Menu opens an Xbox form our tool can't use. Not tried with a program that doesn't start | [Same page](protocol/firmware-update.md#into-and-out-of-update-mode-by-hand) |
 | Programming a chip through its pads | A backup of that chip. Pads on the main board not found yet; the chips may be locked | [Hardware recovery](hardware-recovery.md), [backup plan](backup-plan.md) |
 
 ## Without a spare wheel

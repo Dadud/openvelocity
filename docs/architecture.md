@@ -18,7 +18,7 @@ programs; no chip marking has been read and no line has been measured.
 | Main | [part 4](firmware/part4-main.md), tag `80` | Behaves like an STM32F103 (inferred) | USB, menus, profiles, end stops, power | Written, runs in simulation |
 | Motor | [part 2](firmware/part2-motor.md), tag `a0` | Not an STM32F1; likely Nations N32G455 (inferred) | **Computes every force effect** and drives the motor | None; design facts only |
 | Panel | [part 3](firmware/part3-panel.md), tag `b0` | Behaves like an STM32F103 (inferred) | Switches, dials, 18 lights | Written, runs in simulation |
-| Radio | [part 1](firmware/part1-radio.md), tag `c0` | WCH CH58x (library string) | Gathers rim, pedals, panel and accessories into the 55-byte frame; 2.4 GHz to the rim, Bluetooth to the phone app | None planned |
+| Radio | [part 1](firmware/part1-radio.md), tag `c0` | WCH CH58x (library string) | Gathers rim, pedals, panel and accessories into the 55-byte frame; 2.4 GHz to the rim, Bluetooth to the phone app | [Ours](firmware/own-radio.md), simulation only |
 | Rim | [rim](firmware/rim.md) | WCH CH32V20x (library string) | Rim buttons, paddles, dials | None planned |
 | Display | [VP map](display/vp-map.md) | DWIN DGUS II, own system | Pages the main chip selects | Pages only |
 | Pedals, shifter | [pedals](firmware/pedals.md), [shifter](firmware/shifter.md) | ARM Cortex-M | Own controls | None planned |

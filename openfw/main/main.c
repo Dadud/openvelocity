@@ -203,11 +203,28 @@ static void radio_link_init(void)
     USART_CR1(USART3) = 0x200Cu;
 }
 
+/* Between the starts of two messages to the motor chip. Stock leaves 0.4 ms (EV-226), and the motor chip looks for
+ * one 18,000 times a second. A longer gap only makes the game's force late (EV-233). */
+#define MOTOR_GAP_US 500u
+
+static u16 motor_sent;
+static u8 motor_rested = 1;
+
 static void motor_send(u32 length)
 {
     DMA_CCR(4) = 0;
     DMA_CNDTR(4) = length;
     DMA_CCR(4) = 0x91u;
+    motor_sent = now_us();
+    motor_rested = 0;
+}
+
+/* Call at least every 65 ms, or the microseconds come round again and it waits a little longer. */
+static int motor_free(void)
+{
+    if (!motor_rested && (u16)(now_us() - motor_sent) >= MOTOR_GAP_US)
+        motor_rested = 1;
+    return motor_rested && !DMA_CNDTR(4);
 }
 
 /*
@@ -310,9 +327,6 @@ static void drop_stale(void)
 #define ALIGNED 0x20u
 #define ALIGNING 0x04u
 
-/* Between messages to the motor chip. Stock leaves 0.4 ms (EV-226), and the motor chip looks for one 18,000
-   times a second. A longer gap only makes the game's force late (EV-233). */
-#define MOTOR_GAP_MS 1u
 #define SETTINGS_MS 20u
 #define END_STOP_MAX 9500      /* stock's limit */
 #define GENTLE_MS 20000u       /* a third of the end-stop torque this long after aligning. Stock: 2 s */
@@ -344,11 +358,63 @@ static s32 end_stop(void)
     return position > 0 ? -torque : torque;
 }
 
+/*
+ * With no hands on the wheel, a game's self-steering and its own delay can make the wheel swing from side to side, faster
+ * and wider each time (EV-248). Nobody turns a wheel that far that often, so after the third such swing we
+ * damp as much as the player could choose to, and after the sixth we also take half the force away. Two steps, because a hard drift
+ * can look like this too and should keep its force (EV-357). It comes back slowly once the wheel is calm.
+ */
+#define SWING_TURN (4u * COUNTS_PER_DEGREE_X2 / 2u)   /* this far back counts as a change of direction */
+#define SWING_SIZE (25u * COUNTS_PER_DEGREE_X2 / 2u)  /* a swing is at least this wide */
+#define SWING_MS 300u                                 /* and takes at most this long */
+#define SWING_CALM_MS 1000u
+#define SWING_WILD 6u                                 /* swings until the force is halved too */
+
+static u32 swinging;           /* ms until the wheel counts as calm */
+static u32 wild;               /* damping alone was not enough */
+
+static void swing_poll(void)
+{
+    static s32 furthest, last;
+    static s32 way;            /* 1: towards larger positions, -1: smaller */
+    static u32 since, seen;
+    s32 position = (s32)(get16(status + 4) | get16(status + 6) << 16);
+
+    if (swinging && !--swinging)
+        wild = 0;
+    if (!aligned_ms) {
+        way = 0;
+        swinging = seen = wild = 0;
+        return;
+    }
+    since++;
+    if (!way) {
+        way = 1;
+        furthest = last = position;
+        return;
+    }
+    if ((position - furthest) * way >= 0) {
+        furthest = position;
+        return;
+    }
+    if ((furthest - position) * way < (s32)SWING_TURN)
+        return;
+    seen = (furthest - last) * way >= (s32)SWING_SIZE && since <= SWING_MS ? seen + 1u : 0;
+    if (seen >= 3u)
+        swinging = SWING_CALM_MS;
+    if (seen >= SWING_WILD)
+        wild = 1;
+    last = furthest;
+    furthest = position;
+    way = -way;
+    since = 0;
+}
+
 static void motor_settings(void)
 {
     const struct profile *p = profile();
     static u32 level[3];           /* force, damper and spring as sent */
-    const u32 chosen[3] = {p->force, p->damper, p->spring};
+    const u32 chosen[3] = {wild ? p->force / 2u : p->force, swinging ? 100u : p->damper, p->spring};
     u32 i;
     u32 torque = (u32)end_stop(), sum;
 
@@ -356,7 +422,7 @@ static void motor_settings(void)
         level[0] = level[1] = level[2] = 0;
     else
         for (i = 0; i < 3; i++) /* up by 1% every 20 ms, down at once */
-            level[i] = level[i] < chosen[i] ? level[i] + 1u : chosen[i];
+            level[i] = level[i] < chosen[i] && !(swinging && i == 1u) ? level[i] + 1u : chosen[i];
 
     motor_tx[1] = 0x01;
     motor_tx[2] = (u8)torque;
@@ -374,10 +440,19 @@ static void motor_settings(void)
     motor_send(18);
 }
 
+static u32 settings_in;
+
+/* Called all the time: a game's force goes out as soon as it is here and the motor chip had its pause. */
+static void motor_force(void)
+{
+    if (aligned_ms && settings_in && motor_free() && force_frame(motor_tx, now_ms))
+        motor_send(FORCE_FRAME);
+}
+
 /* Called every millisecond. */
 static void motor_talk(void)
 {
-    static u32 gap, settings_in, rotation;
+    static u32 rotation;
     u32 aligned = status_ok && status[2] & ALIGNED;
 
     if (rotation != profile()->rotation) {
@@ -389,27 +464,16 @@ static void motor_talk(void)
 
     aligned_ms = aligned ? aligned_ms + 1u : 0;
     force_link(aligned);
+    swing_poll();
     if (settings_in)
         settings_in--;
-    if (gap) {
-        gap--;
+    if (settings_in || !motor_free())
         return;
-    }
-    if (DMA_CNDTR(4))
-        return;
-    if (settings_in) {
-        if (aligned && force_frame(motor_tx, now_ms)) {
-            motor_send(FORCE_FRAME);
-            gap = MOTOR_GAP_MS - 1u;
-        }
-        return;
-    }
     if (!aligned && status[2] & ALIGNING)
         return;
     clear(motor_tx, sizeof motor_tx);
     motor_tx[0] = 0x45;
     settings_in = SETTINGS_MS;
-    gap = MOTOR_GAP_MS - 1u;
     if (aligned)
         motor_settings();
     else {
@@ -767,6 +831,26 @@ static void force_poll(void)
 /* 0 to 65535 as one of the bar's 100 pictures. */
 static u32 bar(u32 at) { return 62u + get16(report + at) * 99u / 0xFFFFu; }
 
+#define LIGHT_FALLS_MS 50u
+
+/*
+ * How hard the game pushes, on the ten lights of the dash: up at once, down one at a time. The last one, red, means the
+ * game is at its limit, so the force can't follow it any further: turn the force down in the game.
+ */
+static void lights_poll(void)
+{
+    static u32 shown, held;
+    u32 level = force_level(), count = level >= 9900u ? 10u : (level + 900u) / 1100u;
+
+    if (count > 9u && level < 9900u)
+        count = 9u;
+    if (count >= shown || ++held >= LIGHT_FALLS_MS) {
+        shown = count >= shown ? count : shown - 1u;
+        held = 0;
+    }
+    display_lights(shown);
+}
+
 /* Called every millisecond, before the report is built. */
 static void screen_poll(void)
 {
@@ -783,6 +867,7 @@ static void screen_poll(void)
     display_set(BRAKE_BAR, bar(9));
     display_set(THROTTLE_BAR, bar(7));
     display_set(FOURTH_BAR, 62);
+    lights_poll();
     display_poll();
 }
 
@@ -868,6 +953,7 @@ int main(void)
             usb_poll();
         motor_receive();
         radio_receive();
+        motor_force();
         if (!(SYST_CSR & (1u << 16)))
             continue;
         /* once a millisecond */

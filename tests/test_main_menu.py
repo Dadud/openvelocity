@@ -43,8 +43,10 @@ class Panel:
             assert len(data) == 1
             self.light = data[0]
         else:
-            assert len(data) == 2 and 0x1000 <= at < 0x1500
-            self.vp[at] = int.from_bytes(data, "big")
+            # One value, or the ten lights in one go: a write may hold several words in a row (DWIN's guide, and the two at 0x80).
+            assert (len(data) == 2 and 0x1000 <= at < 0x1500) or (at, len(data)) == (0x1035, 20)
+            for i in range(0, len(data), 2):
+                self.vp[at + i // 2] = int.from_bytes(data[i:i + 2], "big")
         return b"\x5a\xa5\x03\x82\x4f\x4b"  # "OK"
 
 

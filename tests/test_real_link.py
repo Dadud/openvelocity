@@ -237,6 +237,15 @@ def test_an_update_mode_we_never_saw_gets_nothing(tmp_path, change):
     assert [unfilled(r)[:2] for r in bus.out] == [ENTER_BOOT_PACKET], "only the request for update mode, nothing erased"
 
 
+def test_update_mode_for_an_xbox_says_which_button_to_hold(tmp_path):
+    bus = FakeBus()
+    bus.device.state = "boot"
+    bus.boot_usb = replace(UPDATE_MODE_USB, usage_page=1, usage=0, input_length=0, output_length=0)   # EV-349
+    with pytest.raises(InstallError, match="only View .two squares, not Menu"):
+        go(bus, tmp_path, "stock")
+    assert bus.out == []
+
+
 def test_other_parts_of_the_same_wheel_are_not_a_second_wheel(tmp_path):
     bus = FakeBus()
     bus.others = [(Usb(*TEST_ID, 0x0010, 12, 1, 2, 0, 0), 8), (Usb(*TEST_ID, 0x0100, 0xFF00, 1, 64, 64, 0), 9)]

@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from ..thumb_sim import SimError
 from ..updater_sim import MAIN, MOTOR, PANEL, RADIO, StockPackage, safe_plan, stock_plan
 from ..settings import REPORT_ID, Profile, Settings
-from . import physics_runs, stock_runs
+from . import pedals_runs, physics_runs, radio_runs, rim_runs, stock_runs
 from .loader import CANDIDATES, NOTE, Updater, describe
 from .physics import Hands, Plant
 from .verdict import BLOCKED, Result, judge
@@ -27,6 +27,10 @@ class Lab:
     ran: dict[str, set] | None = None   # collects the steps of both programs, for `coverage`
     stock: bytes | None = None      # the owner's private stock base file
     rim: bytes | None = None        # and rim file
+    radio: bytes | None = None      # our radio program, if a RISC-V compiler was there to build it
+    own_rim: bytes | None = None    # and our rim program
+    pedals: bytes | None = None     # the owner's private stock pedals file
+    own_pedals: bytes | None = None # and our pedals program
 
     def wheel(self, **more) -> Wheel:
         given = {"aligns_in": 100 * MS, "hands": Hands(40.0, 1.0), "seed": self.seed, "quantum": self.quantum,
@@ -177,12 +181,21 @@ def power_cut(lab: Lab, cuts: int = 1) -> Result:
                  w.world, measured={"cuts": cuts, "kept the new settings": results.count(new.encode())}, limits={})
 
 
+def version_text(w: Wheel) -> str:
+    """The word our program puts where stock shows its version."""
+    cells = b"".join(w.screen.values.get(at, 0xFFFF).to_bytes(2, "big") for at in range(0x130D, 0x1311))
+    return cells.replace(b"\xff", b"").decode("latin-1")
+
+
 def no_crystal(lab: Lab) -> Result:
     w = lab.wheel(crystal=False)
     w.start()
     w.until(lambda: w.motor.aligned and w.motor.settings is not None, 1000)
+    w.until(lambda: version_text(w) == "NO USB", 1500)
     held = w.motor.settings is not None and w.computer.ready_at is None and not w.motor.main.wrong_speed
-    return judge("dead crystal", "logic", held, "Both programs still talk to the other chips, without USB.", w.world)
+    return judge("dead crystal", "logic", held and version_text(w) == "NO USB",
+                 "Both programs still talk to the other chips, without USB, and the dash says so.", w.world,
+                 measured={"dash": version_text(w)})
 
 
 def end_stop(lab: Lab) -> Result:
@@ -308,7 +321,7 @@ SCENARIOS: dict[str, Callable[[Lab], Result]] = {
     "stuck-forgetful": lambda lab: stuck(lab, 100 * MS), "noise": noisy_link, "power-cut": power_cut,
     "no-crystal": no_crystal, "end-stop": end_stop, "clock": quantum,
     "update": full_update, "update-cut": interrupted, "stock-back-cut": lambda lab: interrupted(lab, True),
-    **stock_runs.RUNS,
+    **radio_runs.RUNS, **rim_runs.RUNS, **pedals_runs.RUNS, **stock_runs.RUNS,
     "wall": lambda lab: physics_runs.shut_off(lab.seed),
     "wall-half": lambda lab: physics_runs.shut_off(lab.seed, strength=0.5),
     "wall-ramp": lambda lab: physics_runs.shut_off(lab.seed, ramp=0.05),

@@ -10,6 +10,7 @@
 
 #define ASK_MS 500u
 #define SILENT_MS 3000u
+#define LIGHTS 10u             /* the row along the top of the dash, from variable 0x1035 on */
 #define GAP_MS 5u              /* between messages, so the panel keeps up */
 
 static const u16 address[CELLS] = {
@@ -22,7 +23,8 @@ static const u16 address[CELLS] = {
 static u16 wanted[CELLS], shown[CELLS];
 static u8 known[CELLS];        /* `shown` is what the panel really has */
 static u8 page = DASH_PAGE, page_shown, light, light_shown;
-static u8 rx[256], tx[12], rx_start, ready, turns;
+static u8 rx[256], tx[6u + 2u * LIGHTS], rx_start, ready, turns;
+static u8 lights, lights_shown, lights_last;
 static u32 ask_in, silent, gap, next_live;
 
 void display_start(int crystal)
@@ -49,6 +51,7 @@ int display_ready(void) { return ready; }
 void display_set(u32 cell, u32 value) { wanted[cell] = (u16)value; }
 void display_page(u32 number) { page = (u8)number; }
 void display_brightness(u32 percent) { light = (u8)percent; }
+void display_lights(u32 count) { lights = (u8)(count < LIGHTS ? count : LIGHTS); }
 
 /* `count` bytes after the length byte are already in tx. */
 static void send(u32 count)
@@ -100,6 +103,7 @@ static void answered(u32 setup)
     ready = 1;
     page_shown = 0xFF;
     light_shown = 0;
+    lights_shown = 0xFF;
     for (i = 0; i < CELLS; i++)
         known[i] = 0;
 }
@@ -175,6 +179,18 @@ void display_poll(void)
     }
     if (page != DASH_PAGE)
         return;
+    /* Takes turns with the controls below, so neither holds up the other. */
+    lights_last = !lights_last && lights_shown != lights;
+    if (lights_last) {
+        address_is(0x82, 0x1035);
+        for (i = 0; i < LIGHTS; i++) { /* the pictures 25 off, 26 red, 27 green, 28 blue */
+            tx[6u + 2u * i] = 0;
+            tx[7u + 2u * i] = i >= lights ? 25 : i < 6u ? 27 : i < 9u ? 28 : 26;
+        }
+        lights_shown = lights;
+        send(3u + 2u * LIGHTS);
+        return;
+    }
     for (i = FIRST_LIVE; i < CELLS; i++) {
         next_live = next_live + 1u < CELLS && next_live >= FIRST_LIVE ? next_live + 1u : FIRST_LIVE;
         if (!known[next_live] || shown[next_live] != wanted[next_live]) {

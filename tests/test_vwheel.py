@@ -738,6 +738,32 @@ def test_our_programs_start_from_the_fast_clock_stock_uses(lab, kind):
     assert not w.computer.errors and not w.main.lost_ticks and not w.world.misuse
 
 
+def test_the_dash_lights_show_how_hard_the_game_pushes(lab):
+    w = lab.wheel()
+    w.ready()
+    w.run(500)
+
+    def lit():
+        return bytes(w.screen.values.get(0x1035 + i, 0) for i in range(10))
+    off, green, blue, red = 25, 27, 28, 26
+    assert lit() == bytes([off] * 10)
+    slot = w.start_constant(5000)
+    w.run(60)
+    assert lit() == bytes([green] * 5 + [off] * 5)
+    w.send(w.constant(slot, -10000))
+    w.run(60)
+    assert lit() == bytes([green] * 6 + [blue] * 3 + [red])
+    w.send(w.constant(slot, 9800))          # not at its limit any more
+    w.run(150)
+    assert lit() == bytes([green] * 6 + [blue] * 3 + [off])
+    w.send(bytes([13, 128]))                # the game's overall gain counts
+    w.run(400)
+    assert lit() == bytes([green] * 5 + [off] * 5)
+    w.send(bytes([10, slot, 3, 0]))
+    w.run(700)
+    assert lit() == bytes([off] * 10)
+
+
 @pytest.mark.parametrize("held, state", [({"VIEW"}, "loader"), ({"MENU"}, "app"), (set(), "app")])
 def test_view_opens_update_mode_and_a_full_power_off_leaves_it(lab, held, state):
     """As on the owner's wheel, with a working main program (EV-324)."""
@@ -840,7 +866,8 @@ def test_delay_and_limits_are_measured_right():
 def test_a_crash_and_a_frozen_game(lab):
     crash = drives.drive(lab, drives.DRIVES["crash"])
     assert not crash.notes and crash.measured["most asked, percent of full"] == pytest.approx(1.065 * drives.STRENGTH, abs=1)   # the smoothing goes a tenth of the change too far
-    assert 2 <= crash.measured["force arrives after, ms"] <= 14 and not crash.measured["missed milliseconds"]
+    # Most of it is there within the 2 ms between two looks (EV-353), so it can read 0.
+    assert 0 <= crash.measured["force arrives after, ms"] <= 4 and not crash.measured["missed milliseconds"]
     frozen = drives.drive(lab, drives.DRIVES["game-stops"])
     assert frozen.rows[-1][2] == pytest.approx(0.8 * 0.891 * drives.STRENGTH, abs=0.5)  # nothing says the game is gone
     html = drives.page([("a", lab, [crash, frozen])], 0)

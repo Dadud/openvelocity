@@ -10,9 +10,11 @@ A register nobody modelled stops the run, as on the other chips.
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import Any
 
 from ..riscv_sim import Hart
 from ..thumb_sim import SimError
+from .air import Air
 from .parts import Port, Wire, add_sum
 from .world import MS, US, World
 
@@ -22,8 +24,8 @@ BACK, DONE, IDLE = 0xFFFF0000, 0xFFFF0010, 0xFFFF0020     # where a called funct
 TICK = 625 * US                                          # the library's unit of time (A-06)
 MSTATUS, MTVEC, MEPC, MCAUSE = 0x300, 0x305, 0x341, 0x342
 SAVED = (1, 5, 6, 7, *range(10, 18), *range(28, 32))     # what the chip keeps by itself during an interrupt
-SYSTEM, TIMER0, UARTS, CONTROL = 0x40001000, 0x40002000, 0x40003000, 0xE000E000
-TIMER, SERIAL = 16, (26, 27, 34, 35)
+SYSTEM, TIMER0, UARTS, AIR, CONTROL = 0x40001000, 0x40002000, 0x40003000, 0x4000C000, 0xE000E000
+TIMER, SERIAL = 16, (26, 27, 33, 34)
 FIFO, LEVELS = 8, (1, 2, 4, 7)
 
 
@@ -136,6 +138,8 @@ class Uart:
 class RadioChip(Hart):
     """Chip and core in one, on the virtual wheel's clock."""
 
+    watched = False                                              # its watchdog runs
+
     def __init__(self, world: World, program: bytes, *, cpi: float = 1.5, address: int = 0x12345678):
         super().__init__()
         self.world, self.name, self.cpi = world, "radio", cpi
@@ -144,9 +148,10 @@ class RadioChip(Hart):
         self.data_flash[:4] = address.to_bytes(4, "little")      # of the rim it was paired with
         self.ram = bytearray(RAM_SIZE)
         self.uarts = [Uart(self, i) for i in range(4)]
-        self.library = Library(self)
+        self.library: Any = Library(self)                        # or `air.Air`, for a program that brings its own radio driver
         self.t = self.limit = self.epoch = 0
         self.running = False
+        self.restarts: list[tuple[int, str]] = []
         world.chips.append(self)
 
     def power(self, on: bool = True) -> None:
@@ -163,12 +168,23 @@ class RadioChip(Hart):
             for uart in self.uarts:
                 uart.reset()
             self.library.reset()
-            self.waiting = False
+            self.waiting, self.watched, self.fed = False, False, 0
+
+    def restart(self, why: str) -> None:
+        """The chip resets itself, now: by software or by its watchdog."""
+        self.restarts.append((self.world.time, why))
+        self.power(True)
+
+    def patience(self) -> int:
+        return 256 * 131072 * SECOND // self.hz
 
     # -- running ----------------------------------------------------------------------------------
     def run(self, until: int) -> None:
         self.limit = until
         hooks = self.library.calls
+        if self.watched and self.t - self.fed > self.patience():
+            self.restart("watchdog")
+            return
         while self.t < self.limit:
             if (self.pending or self.library.news) and self._interrupt():
                 continue
@@ -225,7 +241,7 @@ class RadioChip(Hart):
                 self._next = self.csrs[MEPC]
                 self.csrs[MSTATUS] |= 8
         elif op == 0x10500073:
-            pass                                                 # WFI may always end at once
+            self.waiting = not any(self.enabled >> n & 1 for n in self.pending)
         else:
             super().system(op)
 
@@ -253,6 +269,8 @@ class RadioChip(Hart):
             return self._system_read(addr - SYSTEM, size)
         if TIMER0 <= addr < TIMER0 + 0x20:
             return int.from_bytes(self.timer[addr - TIMER0:addr - TIMER0 + size], "little")
+        if AIR <= addr < AIR + 0x2000 and size == 4 and hasattr(self.library, "load"):
+            return self.library.load(addr - AIR)
         if addr in (CONTROL, CONTROL + 4):
             return self.enabled >> 8 * (addr - CONTROL) & 0xFFFFFFFF
         self.world.lacks(f"radio: read {addr:#x} at {self.pc:#x}")
@@ -278,6 +296,16 @@ class RadioChip(Hart):
             self.system_regs[addr - SYSTEM:addr - SYSTEM + size] = value.to_bytes(size, "little")
             if addr == SYSTEM + 8:
                 self._clock(value)
+            elif addr == SYSTEM + 0x46 and value & 1:
+                self.world.after(1 * US, lambda epoch=self.epoch: self.restart("itself") if epoch == self.epoch else None)
+            elif addr == SYSTEM + 0x46 and value & 2:
+                self.watched, self.fed = True, self.t
+        elif addr == SYSTEM + 0x43:
+            self.fed = self.t
+        elif AIR <= addr < AIR + 0x2000 and size == 4 and hasattr(self.library, "store"):
+            self.library.store(addr - AIR, value)
+        elif addr == CONTROL + 0xD10 and not value & 4:
+            pass                                                 # sleep stops the core only
         elif addr == 0x40001807 or 0xE000F000 <= addr < 0xE000F018:
             pass                                                 # how long a flash read takes; the tick counter, which nothing reads
         elif TIMER0 <= addr < TIMER0 + 0x20:
@@ -475,16 +503,19 @@ QUIET = (0x5CA0, 0x775E, 0x7A90, 0x9576, 0xB644, 0xC13C, 0xC21E, 0xC59A, 0xC716,
 
 
 class StockRadio:
-    """Stock's radio program with a stand-in rim and pedals around it. Takes the place of `parts.Radio`."""
+    """Stock's radio program, or ours, with a stand-in rim and pedals around it. Takes the place of `parts.Radio`."""
 
     RIM_EVERY = 5 * MS
 
-    def __init__(self, world: World, program: bytes):
+    def __init__(self, world: World, program: bytes, own: bool = False):
         self.world, self.chip = world, RadioChip(world, program)
+        if own:                                                  # our program talks to the radio itself
+            self.chip.library = Air(self.chip)
         self.buttons, self.dials, self.paddles, self.pedals = bytes(3), (0, 0), (1000, 1000), (0, 0, 0)
         self.accessories, self.types = bytes(8), b"\0\0"
         self.rim = True
         self.own_rim = None                                      # stock's rim program (`ch32.StockRim`) in place of `_rim`
+        self.own_pedals = None                                   # a pedals program (`pedals.PedalsChip`) in place of `_pedal`
         self.answers: list[bytes] = []
         self.sent: list[tuple[int, bytes]] = []                  # every whole message to the main chip
         self._on = False
@@ -512,6 +543,8 @@ class StockRadio:
             self.chip.power(on)
             if self.own_rim:
                 self.own_rim.chip.power(on)                      # it lives off the base
+            if self.own_pedals:
+                self.own_pedals.power(on)                        # and so does this, we think
 
     def _rim(self) -> None:
         if not self._on or not self.rim or self.own_rim:
@@ -522,5 +555,5 @@ class StockRadio:
             self.answers.append(answer)
 
     def _pedal(self) -> None:
-        if self._on:
+        if self._on and not self.own_pedals:
             self._pedals.send(add_sum(b"\x23\x01\0\0" + b"".join(p.to_bytes(2, "little") for p in self.pedals)))

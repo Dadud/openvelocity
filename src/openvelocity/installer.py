@@ -42,7 +42,7 @@ START, OUR_END = 0x08010000, 0x20000
 TRIES = 3
 APPROVED = {
     "stock": "3dc2ae502e611257203f6c13a11a6d032b9581b9df350a6875192c76d9f33d21",     # the base file of 1.92
-    "ours": "58fd67f2abaddc7b601ce20f4f126f2f46985c8a8f79009dac2999d84f2d3948",      # docs/install-guide.md
+    "ours": "6b63b7982f64f5b51e19a96dceea353dc6d22c9bd98ca72c188cc45eea0b6887",      # docs/install-guide.md
     "marked": "51c16fc575e2a17ccffdf29d832771d7054d9d0e25cadfdfd588026fa2359223",    # stock with MARK, made from the owner's copy each time
 }
 """The only files that may go to a real wheel. A new build needs its rehearsal, and then a new line here."""
@@ -184,9 +184,10 @@ class Note:
 # -- the work ---------------------------------------------------------------------------------
 
 
-# EV-324, EV-325: seen on a wheel whose main program was fine. On an Xbox the button is Menu.
-STUCK = ("The wheel doesn't start. Close the stock Tuner. Switch the wheel off, unplug USB, then hold View while you plug "
-         "USB back in. That opens update mode on a working wheel; nobody has tried it on a damaged one. "
+# EV-324, EV-325, EV-349: seen with stock and with our program on it, both fine. Menu opens the form for an Xbox.
+STUCK = ("The wheel doesn't start. Close the stock Tuner. Unplug the power adapter and USB and wait 30 seconds. Hold only View "
+         "(two squares, not Menu), plug in the adapter, then USB, and hold it 5 more seconds. That opens update mode on a wheel "
+         "that starts; nobody has tried it on a damaged one. "
          "If update mode comes up, run this again. If not, the wheel has to be opened. "
          "To leave update mode without an update, unplug both the power adapter and USB, and wait before you plug them in again.")
 
@@ -294,7 +295,8 @@ class Installer:
         """Check that this wheel may be changed. False if there is nothing to do."""
         seen = self.link.look()
         if seen.state == GONE:
-            raise InstallError("No wheel found. Connect it and switch it on."
+            raise InstallError("No wheel found. Connect it and switch it on. If its lights blink yellow, it may be in update mode for "
+                               "an Xbox: unplug both cables for 30 seconds and hold only View, not Menu, while you plug them in."
                                + (f" If it is on: {STUCK}" if self.path.exists() else ""))
         if seen.state == SILENT:
             raise InstallError(STUCK)

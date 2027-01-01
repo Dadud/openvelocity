@@ -154,7 +154,7 @@ static const char *const strings[] = {"OpenVelocity", "OpenVelocity wheel (test 
 #define NAK 2u
 #define VALID 3u
 
-static u8 configured, suspended, new_address, idle_rate, sending;
+static u8 started, configured, suspended, new_address, idle_rate, sending;
 static const u8 *reply;         /* rest of the answer endpoint 0 is sending */
 static u32 reply_left;
 static u8 reply_short;          /* finish with an empty packet */
@@ -489,25 +489,30 @@ static void ep1_event(void)
 void usb_start(void)
 {
     RCC_APB1ENR |= 1u << 23;
-    /* Hold D+ low for a moment, so a computer that knew the last program looks again. */
-    GPIO_BRR(GPIOA) = 1u << 12;
-    GPIO_CRH(GPIOA) = (GPIO_CRH(GPIOA) & ~0x000FF000u) | 0x00064000u;
-    wait_ms(10);
-    GPIO_CRH(GPIOA) = (GPIO_CRH(GPIOA) & ~0x000FF000u) | 0x00044000u;
+    /* Be gone for a moment, so a computer that knew the last program looks again. */
+    USB_PULL_UP = 0;
+    GPIO_BRR(GPIOA) = 3u << 11;
+    /* Both pins stay low outputs, as stock leaves them: the USB part takes them over once it is on. */
+    GPIO_CRH(GPIOA) = (GPIO_CRH(GPIOA) & ~0x000FF000u) | 0x00033000u;
+    wait_ms(100);
     USB_CNTR = 1u; /* power up, stay in reset */
     wait_ms(1);
     USB_CNTR = 0;
     USB_ISTR = 0;
     bus_reset();
+    started = 1;
+    USB_PULL_UP = 1u; /* only now can a computer see us */
 }
 
 void usb_stop(void)
 {
-    configured = 0;
+    configured = started = 0;
+    USB_PULL_UP = 0;
     USB_CNTR = 3u;
     RCC_APB1ENR &= ~(1u << 23);
 }
 
+int usb_started(void) { return started; }
 int usb_ready(void) { return configured && !suspended; }
 u32 usb_idle(void) { return 4u * idle_rate; }
 

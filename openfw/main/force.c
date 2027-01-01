@@ -4,16 +4,21 @@
  *
  * Unlike stock, this never asks the motor chip to pick a slot. It hands out the numbers
  * itself, so the two can't disagree about which effect is which.
+ *
+ * The motor program plays some effects differently from what the standard says (EV-241, EV-242).
+ * `corrected` and `periodic` make up for that, and never ask for more than the game did.
  */
 #include "force.h"
 
 /* report numbers, from the game and on to the motor chip */
 enum { SET_EFFECT = 1, ENVELOPE, CONDITION, PERIODIC, CONSTANT, RAMP, OPERATION = 10, FREE, CONTROL, GAIN };
 enum { START = 1, SOLO, STOP };
+/* kinds of effect */
+enum { SQUARE = 3, SAW_UP = 6, SAW_DOWN, DAMPER = 9, FRICTION = 11 };
 
 #define BODY 21u
 #define QUEUE 16u
-#define MOST_AT_ONCE 6u    /* messages one request can add */
+#define MOST_AT_ONCE 8u    /* messages one request can add */
 #define RETRY_MS 10u
 #define GIVE_UP 20u        /* tries */
 #define REPEAT_MS 50u
@@ -25,15 +30,23 @@ static u8 first, waiting;          /* the oldest message, and how many there are
 static u8 counter, tries, linked, turn;
 static u32 sent_at;
 
+/* A condition has a report for each axis. */
+enum { CONDITION_X, CONDITION_Y, ENVELOPE_LEVELS, WAVE, STEADY, RAMP_LEVELS, KINDS };
+#define LEVEL_LENGTH 15u
+
 static struct {
-    u8 used, stretched;            /* stretched: the motor chip changed its stored duration */
+    u8 used, playing, stretched;            /* stretched: the motor chip changed its stored duration */
     u8 written;                    /* bit n: report n has put values in this slot */
     u8 settings[14];               /* the last "set effect" report */
-    u8 level[2];                   /* the last constant force */
+    u8 kind, gain;                 /* as the game said */
+    u8 kept, stale;                /* bit n: levels[n] holds a report, and the overall gain changed since it was sent */
+    u8 levels[KINDS][LEVEL_LENGTH]; /* the last report of each kind that says how strong, as the game sent it */
 } slots[EFFECTS + 1u];
 static u8 loaded[5] = {6, 0, 2, 0, 0};
+static u8 overall = 0xFF;          /* the game's overall gain. */
 
 static u32 get16(const u8 *b) { return b[0] | (u32)b[1] << 8; }
+static void set16(u8 *b, u32 value) { b[0] = (u8)value; b[1] = (u8)(value >> 8); }
 
 /* ---- queue --------------------------------------------------------------------------- */
 
@@ -86,6 +99,7 @@ void force_reset(void)
     for (i = 0; i <= EFFECTS; i++)
         slots[i].used = slots[i].written = slots[i].settings[0] = 0;
     waiting = tries = 0;
+    overall = 0xFF;
     if (!linked)
         return;
     /* Twice: if our counter happens to match its last one, it skips the first. */
@@ -106,9 +120,71 @@ void force_link(u32 up)
 
 /* ---- from the game ------------------------------------------------------------------- */
 
+/* The motor program swaps the two saw waves. Its friction takes drag away instead of adding some, its damper adds. */
+static u32 corrected(u32 kind)
+{
+    return kind == SAW_UP ? SAW_DOWN : kind == SAW_DOWN ? SAW_UP : kind == FRICTION ? DAMPER : kind;
+}
+
+static void weaken(u8 *value, u32 slot)
+{
+    s32 was = (s16)get16(value);
+
+    set16(value, (u32)(was * (s32)(slots[slot].gain * (u32)overall) / (255 * 255)));
+}
+
+/*
+ * The motor program follows an effect's own gain for constant forces and springs only, and the overall gain never
+ * (EV-351). So each effect goes out with full gain, and its levels carry both. It also doubles the offset of every wave, and the whole square wave.
+ */
+static void send_level(u32 slot, u32 kind)
+{
+    /* bit n: the n-th 16-bit value of this report is a strength */
+    static const u8 scaled[KINDS] = {0x06, 0x06, 0x03, 0x03, 0x01, 0x03};
+    u8 body[LEVEL_LENGTH];
+    u32 i, first_value = kind <= CONDITION_Y ? 3u : 2u;
+
+    for (i = 0; i < sizeof body; i++)
+        body[i] = slots[slot].levels[kind][i];
+    slots[slot].stale &= (u8)~(1u << kind);
+    for (i = 0; i < 3u; i++)
+        if (scaled[kind] >> i & 1u)
+            weaken(body + first_value + 2u * i, slot);
+    if (kind == WAVE) {
+        if (slots[slot].kind == SQUARE)
+            set16(body + 2, get16(body + 2) / 2u);
+        set16(body + 4, (u32)((s32)(s16)get16(body + 4) / 2));
+    }
+    put(body, sizeof body);
+}
+
+static void keep_level(u32 slot, u32 kind, const u8 *body)
+{
+    u32 i;
+
+    for (i = 0; i < LEVEL_LENGTH; i++)
+        slots[slot].levels[kind][i] = body[i];
+    slots[slot].kept |= (u8)(1u << kind);
+    send_level(slot, kind);
+}
+
+/* After a change of the overall gain: send the levels once more, one at a time. 1 if one went out. */
+static int refresh(void)
+{
+    u32 i, kind;
+
+    for (i = 1; i <= EFFECTS; i++)
+        for (kind = 0; slots[i].used && kind < KINDS; kind++)
+            if (slots[i].stale >> kind & 1u) {
+                send_level(i, kind);
+                return 1;
+            }
+    return 0;
+}
+
 static void start(u32 slot, u32 how, u32 repeats)
 {
-    u32 duration = get16(slots[slot].settings + 3);
+    u32 duration = get16(slots[slot].settings + 3), i;
     u8 body[4] = {OPERATION, (u8)slot, (u8)how, (u8)repeats};
 
     if (!slots[slot].settings[0])
@@ -122,6 +198,10 @@ static void start(u32 slot, u32 how, u32 repeats)
     if (repeats != 0xFFu && repeats * duration >= NO_END)
         body[3] = duration == NO_END ? 1 : 0xFF;
     slots[slot].stretched = body[3] > 1u;
+    if (how == SOLO)
+        for (i = 1; i <= EFFECTS; i++)
+            slots[i].playing = 0;
+    slots[slot].playing = 1;
     put(body, sizeof body);
 }
 
@@ -149,14 +229,14 @@ void force_report(const u8 *report, u32 length)
     /* length of each report we pass on, by number; 0 for the rest */
     static const u8 lengths[14] = {0, 18, 10, 15, 10, 4, 6, 0, 0, 0, 4, 2, 2, 2};
     u8 body[BODY];
-    u32 i, slot;
+    u32 i, slot, regained;
 
     if (!linked || !length || report[0] >= sizeof lengths || !lengths[report[0]] ||
         length < lengths[report[0]] || !force_room())
         return;
     length = lengths[report[0]];
-    for (i = 0; i < length; i++)
-        body[i] = report[i];
+    for (i = 0; i < BODY; i++)
+        body[i] = i < length ? report[i] : 0;
     slot = body[1];
 
     switch (body[0]) {
@@ -174,7 +254,11 @@ void force_report(const u8 *report, u32 length)
             put(body, length);
         return;
     case GAIN:
-        put(body, length);
+        if (overall != body[1]) {
+            overall = body[1];
+            for (i = 1; i <= EFFECTS; i++)
+                slots[i].stale = slots[i].kept;
+        }
         return;
     }
 
@@ -189,10 +273,20 @@ void force_report(const u8 *report, u32 length)
             body[3] = (u8)NO_END;
             body[4] = NO_END >> 8;
         }
+        slots[slot].kind = body[2];
+        regained = slots[slot].gain != body[9];
+        slots[slot].gain = body[9];
+        body[9] = 0xFF;
+        body[2] = (u8)corrected(body[2]);
         for (i = 0; i < sizeof slots[slot].settings; i++)
             slots[slot].settings[i] = body[i];
         slots[slot].stretched = 0;
-        break;
+        slots[slot].written |= (u8)(1u << SET_EFFECT);
+        put(body, length);
+        for (i = 0; regained && i < KINDS; i++)
+            if (slots[slot].kept >> i & 1u)
+                send_level(slot, i);
+        return;
     case CONDITION:
         body[2] &= 0x0Fu; /* the axis */
         if (body[2] > 1u)
@@ -207,16 +301,15 @@ void force_report(const u8 *report, u32 length)
     case OPERATION:
         if (body[2] == START || body[2] == SOLO)
             start(slot, body[2], body[3]);
-        else if (body[2] == STOP)
+        else if (body[2] == STOP) {
+            slots[slot].playing = 0;
             put(body, length);
+        }
         return;
     }
-    if (body[0] == CONSTANT) {
-        slots[slot].level[0] = body[2];
-        slots[slot].level[1] = body[3];
-    }
     slots[slot].written |= (u8)(1u << body[0]);
-    put(body, length);
+    keep_level(slot, body[0] == CONDITION ? CONDITION_X + body[2] : body[0] == ENVELOPE ? ENVELOPE_LEVELS :
+                     body[0] == PERIODIC ? WAVE : body[0] == CONSTANT ? STEADY : RAMP_LEVELS, body);
 }
 
 void force_create(u32 type)
@@ -234,6 +327,10 @@ void force_create(u32 type)
             loaded[1] = (u8)slot;
             loaded[2] = 1;
             slots[slot].used = 1;
+            slots[slot].playing = 0;
+            slots[slot].kind = (u8)type;
+            slots[slot].gain = 0xFF;
+            slots[slot].kept = slots[slot].stale = 0;
             /* Clear what the slot's last owner left behind. Constant shares periodic's field. */
             if (slots[slot].written & 1u << CONSTANT)
                 slots[slot].written |= 1u << PERIODIC;
@@ -259,6 +356,23 @@ void force_create(u32 type)
 
 const u8 *force_loaded(void) { return loaded; }
 
+/* Games steer the wheel with constant forces that never run out. The rest is too short or too small to show. */
+u32 force_level(void)
+{
+    s32 sum = 0;
+    u32 i;
+
+    for (i = 1; i <= EFFECTS; i++)
+        if (slots[i].used && slots[i].playing && slots[i].kept >> STEADY & 1u && slots[i].settings[2] == 1u &&
+            get16(slots[i].settings + 3) == NO_END) {
+            u8 level[2] = {slots[i].levels[STEADY][2], slots[i].levels[STEADY][3]};
+
+            weaken(level, i);
+            sum += (s16)get16(level);
+        }
+    return (u32)(sum < 0 ? -sum : sum);
+}
+
 /* ---- to the motor chip --------------------------------------------------------------- */
 
 /*
@@ -271,10 +385,8 @@ static void repeat(void)
 
     for (i = 0; i < EFFECTS; i++) {
         turn = (u8)(turn % EFFECTS + 1u);
-        if (slots[turn].used && slots[turn].settings[2] == 1u && slots[turn].written & 1u << CONSTANT) {
-            u8 body[4] = {CONSTANT, turn, slots[turn].level[0], slots[turn].level[1]};
-
-            put(body, sizeof body);
+        if (slots[turn].used && slots[turn].settings[2] == 1u && slots[turn].kept & 1u << STEADY) {
+            send_level(turn, STEADY);
             return;
         }
     }
@@ -285,7 +397,7 @@ int force_frame(u8 *out, u32 now)
 {
     u32 i;
 
-    if (!waiting && linked && now - sent_at >= REPEAT_MS)
+    if (!waiting && linked && !refresh() && now - sent_at >= REPEAT_MS)
         repeat();
     if (!waiting || (tries && now - sent_at < RETRY_MS))
         return 0;

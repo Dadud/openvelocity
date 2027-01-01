@@ -351,12 +351,14 @@ class Radio:
 
 
 class Screen:
-    """The DWIN display: keeps its variables, answers reads, and shows a page."""
+    """The DWIN display: keeps its variables, answers reads, shows a page, and writes blocks into its memory (EV-356)."""
 
     def __init__(self, world: World, turned: bool = True):
         self.world, self.port, self.on = world, Port(world, 460_800, self.hear), False
         self.values: dict[int, int] = {0x80: 0 if turned else 1}
         self.page, self.light, self.pages, self.ignored = 0, 100, [], 0
+        # Its own memory, by block of 32 KB, where something was written. 0x200 is what DWIN's guide gives; smaller comes round again.
+        self.blocks, self.memory, self.slow, self.restarts = {}, 0x200, 30 * MS, 0
 
     def hear(self, data: bytes) -> None:
         while self.on and data[:2] == b"\x5a\xa5" and len(data) >= 3 and len(data) >= 3 + data[2]:
@@ -376,5 +378,15 @@ class Screen:
             elif command == 0x82:
                 for i in range(0, len(rest) - 1, 2):
                     self.values[at + i // 2] = int.from_bytes(rest[i:i + 2], "big")
+                if at == 0xAA and rest[:2] == b"\x5a\x02" and len(rest) >= 6:
+                    self.world.after(self.slow, lambda n=int.from_bytes(rest[2:4], "big"), a=int.from_bytes(rest[4:6], "big"): self.keep(n, a))
+                elif at == 4 and rest[:4] == b"\x55\xaa\x5a\xa5":
+                    self.restarts += 1
         if data:
             self.ignored += 1
+
+    def keep(self, number: int, start: int) -> None:
+        """Write 32 KB of the variables into the memory. How long it takes is a guess."""
+        if self.on:
+            self.blocks[number % self.memory] = b"".join(self.values.get(start + i, 0).to_bytes(2, "big") for i in range(0x4000))
+            self.values[0xAA] &= 0xFF

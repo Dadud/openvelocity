@@ -27,7 +27,9 @@ class Block:
     def reset(self) -> None:
         self.ep, self.cells = [0] * 8, [0] * 256
         self.cntr, self.istr, self.address, self.table = 3, 0, 0, 0
-        self.pull = 1   # the resistor that tells a computer someone is there. On the clone it's inside (EV-223)
+        # The resistor that tells a computer someone is there. It is inside the chip and off until the program
+        # switches it on: our first build did not, and the real wheel stayed invisible (EV-347).
+        self.pull = 0
 
     @property
     def awake(self) -> bool:
@@ -49,7 +51,7 @@ class Block:
                 if value & 0x8080:
                     return self.istr | 0x8000 | n | bool(value & 0x8000) << 4
             return self.istr
-        if at == 0x54 and self.chip.extras:
+        if at == 0x54:
             return self.pull
         known = {0x40: self.cntr, 0x4C: self.address, 0x50: self.table}
         if at not in known:
@@ -73,7 +75,7 @@ class Block:
             self.address = value
         elif at == 0x50:
             self.table = value
-        elif at == 0x54 and self.chip.extras:
+        elif at == 0x54:
             self.pull = value & 1
         else:
             self.chip.world.lacks(f"{self.chip.name}: write to USB register {at:#x}")

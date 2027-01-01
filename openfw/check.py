@@ -57,6 +57,7 @@ class Rules:
     pages: frozenset[int] = frozenset()
     pointer_erasers: frozenset[str] = frozenset()  # erase a page they work out while running
     must_see: frozenset[int] = frozenset({0xE000ED08, 0xE000ED0C, 0x40003000})
+    loader: range = LOADER                         # flash it must never write
 
 
 # The compiler merges these differently from version to version.
@@ -65,13 +66,19 @@ RULES = {
     "main": Rules(
         frozenset(SHARED | _block(0x40011000, *GPIO) | _block(0x40000000, *TIMER) | _block(0x40013800, *UART)
                   | _block(0x40004400, *UART) | _block(0x40004800, *UART) | _block(0x40012400, 0, 8, 16, 0x34)
-                  | {0x40007000, 0x40006C04} | _block(0x40005C00, 0, 4, 0x40, 0x44, 0x4C, 0x50)
+                  | {0x40007000, 0x40006C04} | _block(0x40005C00, 0, 4, 0x40, 0x44, 0x4C, 0x50, 0x54)
                   | set(range(0x40006000, 0x40006400, 2)) | _block(0x40022000, 4, 16, 20)),
         62 * 1024, frozenset({"save_loader_request", *SAVING}),
         frozenset({SAVED, *LOG}), SAVING, frozenset({0xE000ED08, 0xE000ED0C, 0x40003000, 0x40022010, 0x40022014})),
     "panel": Rules(
         frozenset(SHARED | _block(0x40012C00, *TIMER) | _block(0x40000000, *TIMER) | _block(0x40000400, *TIMER)
                   | _block(0x40004400, *UART)), 16 * 1024),
+    "pedals": Rules(   # USB_BTABLE is 0 after a reset, so nothing writes it
+        frozenset(CORE | _block(0x40010800, *GPIO) | _block(0x40013800, *UART) | _block(0x40012400, 4, 8, 16, 0x2C, 0x34)
+                  | _block(0x40005C00, 0, 4, 0x40, 0x44, 0x4C, 0x50, 0x54) | set(range(0x40006000, 0x40006400, 2))
+                  | _block(0x40022000, 4, 16, 20)),
+        16 * 1024, frozenset({"flash_open", "update", "settings_save", "check_program", "main"}), frozenset({0x0800A000, 0x0800D000}),
+        loader=range(0x08000000, 0x0800A000), must_see=frozenset({0xE000ED08, 0xE000ED0C, 0x40003000, 0x40022010, 0x40022014})),
 }
 
 
@@ -294,7 +301,7 @@ def check(elf: Path, target: str) -> Result:
                 seen.add(where)
             if where in OPTIONS:
                 problems.append(f"{name} {at:#x}: writes {where:#x}, which can lock the chip")
-            elif where in LOADER:
+            elif where in rules.loader:
                 problems.append(f"{name} {at:#x}: writes into the loader")
             elif where in FLASH_CONTROL and where != FLASH_SPEED and name not in rules.flash_writers:
                 problems.append(f"{name} {at:#x}: must not touch the flash controller")

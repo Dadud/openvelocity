@@ -11,6 +11,8 @@
 /* Needs the 72 MHz clock and PA11/PA12 left alone by everyone else. */
 void usb_start(void);
 void usb_stop(void);
+/* 1 from usb_start to usb_stop. Without the crystal, USB is never started. */
+int usb_started(void);
 /* Call on every pass of the main loop. */
 void usb_poll(void);
 /* 1 while a computer has set us up and the bus is awake. */

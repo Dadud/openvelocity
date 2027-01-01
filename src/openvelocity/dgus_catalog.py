@@ -61,7 +61,7 @@ def parse_show(data: bytes, *, include_details: bool = False) -> dict:
     if len(data) < _FIRST_RECORD or not data.startswith(_SIGNATURE):
         raise ValueError('not an observed Race DGUS_2 show-file layout')
     count = struct.unpack_from('>H', data, 8)[0]
-    if not 0 < count <= (_FIRST_RECORD - _DIRECTORY_OFFSET) // 4:
+    if not 0 <= count < (_FIRST_RECORD - _DIRECTORY_OFFSET) // 4:
         raise ValueError('invalid group count')
     pages, totals = [], Counter()
     expected = _FIRST_RECORD

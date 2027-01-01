@@ -8,19 +8,18 @@ Source lives in [`openfw/`](../openfw/README.md).
 | 1 | Control panel | Buttons, dials, lights | Clean button presses, lights we control, proof that the whole route works | **Written; passes against stock in simulation** |
 | 2 | Main | USB, menus, profiles, link to everything else | SELECT latch, bindable controls, open settings | **Controls, force feedback, end stops, menus and settings written; work in simulation** |
 | 3 | Motor controller | Turns the motor **and computes every force effect** | Finer position, smoother damping, tunable filters | Facts partly known |
-| 4 | Radio and rim | Wireless link to the rim | Little, so far | Keep stock |
+| 4 | Radio, rim and pedals | Wireless link to the rim; pedal readings | A wheel that runs our code only | [Radio](firmware/own-radio.md), [rim](firmware/own-rim.md) and [pedals](firmware/own-pedals.md) written, in simulation |
 
 ## What stands in the way
 
 - **Main chip and Xbox.** Consoles only accept devices that pass Microsoft's authentication. We
   won't bypass that, so an open main program should be expected to work on PC only. Going back
   to stock restores Xbox. This is the biggest trade-off of a fully open wheel.
-- **Radio and rim.** The Bluetooth stack for these chips comes from the chip maker as a closed
-  library, so a fully open version needs another stack. Stock can stay: our main program only
-  has to speak its messages.
+- **Radio and rim.** The chip maker's radio library is closed. The link to the rim doesn't need it: a public driver
+  covers that mode ([our radio program](firmware/own-radio.md)). Bluetooth for the phone app would need more.
 - **The display** runs its maker's own system. We can author its pages, not replace its kernel.
 - **Recovery.** The loaders are never replaced. Each program of ours must keep the command that
-  returns to them, and that has to be proven on a spare wheel.
+  returns to them, and there is no spare wheel to prove it on ([decision 0010](decisions/0010-no-spare-wheel.md)).
 
 ## Motor controller
 

@@ -5,7 +5,7 @@ first and keep hands off the rim.
 
 **Done on Windows (2026-12-30):** `info`, `doctor`, `monitor`, steering, pedals, paddles, most
 buttons, the panel dials and the K-Drive button. Results are in the
-[report layouts](protocol/tuner-report-layouts.md#confirmed-on-hardware).
+[report layouts](../protocol/tuner-report-layouts.md#confirmed-on-hardware).
 
 **Left, not urgent** (the owner has no Linux PC, so a contributor could do the first):
 

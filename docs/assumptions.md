@@ -12,7 +12,7 @@ Only *observed* says anything about the real wheel.
 | ID | We assume | Basis | What would settle it | Rests on it: docs | Rests on it: code and tests |
 |---|---|---|---|---|---|
 | A-01 | The panel and main chips behave like an STM32F103 | read (EV-156, EV-160); marking unread. Stock runs its timers at 216 MHz and uses registers no STM32F103 has (EV-223). Those, the clock code and leftover texts point to the MH32F103 / Air32F103 family (EV-260, EV-301) | Photo of the chip markings | part3-panel, part4-main, open-firmware-plan | All of `openfw/`, every board model |
-| A-02 | Our documented 72 MHz set-up works on that chip, after the stock loader has run | none | First run on spare hardware | openfw/README | `openfw/common/start.c`; both programs |
+| A-02 | Our documented 72 MHz set-up works on that chip, after the stock loader has run | **seen once** on the wheel: our program starts and its serial links work (EV-347). USB needs the same crystal and is still unseen | USB with build 0.1.1 | openfw/README | `openfw/common/start.c`; both programs |
 | A-03 | The motor chip is a Nations N32G455 | inferred (EV-158, EV-239) | Chip marking; register check against its manual | part2-motor | `vwheel/n32.py` follows what the program does with each register, so little |
 | A-04 | The 55-byte frames on the main chip's USART3 come from the radio | **read** in the radio program (EV-250) and run (EV-240). It builds and sends exactly these 55 bytes | Listening to the line on an opened wheel | part1-radio, part4-main, architecture | `openfw/main` radio link; `radio_frame` in tests |
 | A-05 | Those frames arrive without being asked for | **read** (EV-250) and run (EV-240): a timed task in the radio sends them | As A-04 | part4-main | `openfw/main` |
@@ -29,7 +29,7 @@ Only *observed* says anything about the real wheel.
 |---|---|---|---|---|---|
 | A-20 | The base loader behaves like the pedals loader | inferred (EV-152). The deciding 5.6 KB is missing (EV-176) | A chip read-back, or an older update file | firmware-update, hardware-recovery | `updater_sim` and `installer` run each guess (EV-195, EV-198); `vwheel` starts chips the pedals way |
 | A-21 | A power cut during an update leaves the wheel in the loader | inferred from A-20 | Supervised test on spare hardware | hardware-recovery | `updater_sim` |
-| A-22 | The loader accepts an unsigned image | **seen once** on the wheel, stock with one byte changed (EV-346). For a program as different as ours still inferred | As A-20 | firmware-update | The whole custom-firmware route |
+| A-22 | The loader accepts an unsigned image | **seen** on the wheel, with stock changed by one byte (EV-346) and with our own program (EV-347) | Settled for the main chip | firmware-update | The whole custom-firmware route |
 | A-23 | View held while USB is plugged in reaches the loader, even when the main program is broken | observed with a working main program (EV-324); inferred for a broken one. The vendor gives View for a PC and Menu for an Xbox (EV-325) | Reading the missing loader part | firmware-update, hardware-recovery | the `buttons` guess in `updater_sim`, `installer` |
 | A-24 | The panel loader listens after any restart | inferred (EV-156) | As A-23 | part3-panel | `openfw/panel` recovery |
 | A-25 | The two flash pages we use are free | read in the main program and most of the loader (EV-173, EV-177) | The missing loader part | decision 0007 | `openfw/main/settings.c` |
@@ -53,6 +53,8 @@ Only *observed* says anything about the real wheel.
 
 | A-52 | The motor chip's comparators and amplifiers never trip | none: the model leaves them quiet and doesn't act on them | Board tracing | none | `vwheel/n32.py` |
 | A-54 | The radio maker's closed library does what its public examples say | inferred: names and roles of 20 or so calls | A wheel | part1-radio, rim | `vwheel/ch58.py`, `vwheel/ch32.py` |
+| A-55 | The CH58x and CH32V208 radio registers do what the public iSLER project found | inferred: their code works on chips of this family; nobody shows the automatic answer our driver relies on | A development board or a wheel | own-radio, own-rim | `openfw/air/air.c`, `vwheel/air.py` |
+| A-56 | Giving the flash its keys while it is open does no harm | inferred: stock's pedals program does it before its first save, and the manual doesn't say | A chip, or the clone's manual | pedals | `vwheel/f103.py` counts it |
 | A-53 | The motor chip's converters read 41.2 A and 69 V at their end | inferred: the program's own factors 412 and 69 (EV-181, EV-234) | Measuring current | part2-motor | `vwheel/n32.py` |
 
 ## Behavior nobody can explain yet

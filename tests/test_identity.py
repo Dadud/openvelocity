@@ -10,9 +10,9 @@ from openvelocity.open_wheel import SettingsStore, SimulatedWheel
 from test_companion_settings import NEW, app_for, get, post
 from test_main_firmware import board, image, ready  # noqa: F401
 
-OURS = Usb(0x1209, 0x0001, 0x0010, 1, 4, 57, 64, 113)
+OURS = Usb(0x1209, 0x0001, 0x0012, 1, 4, 57, 64, 113)
 STOCK = Usb(0x10F5, 0x7077, 0x0192, 1, 4, 57, 64, 5)  # EV-027
-FIRMWARE = Firmware((0, 1, 0), True)
+FIRMWARE = Firmware((0, 1, 2), True)
 
 
 def caps(usb):
@@ -47,11 +47,11 @@ def test_a_device_that_looks_different_is_never_asked_anything(change):
 
 def test_what_the_wheel_says_must_fit():
     good = FIRMWARE.encode()
-    assert recognise(OURS, lambda: good) == FIRMWARE and str(FIRMWARE) == "OpenVelocity 0.1.0 (test build)"
+    assert recognise(OURS, lambda: good) == FIRMWARE and str(FIRMWARE) == "OpenVelocity 0.1.2 (test build)"
     assert decode(good[:-1] + b"\7") == FIRMWARE  # spare bytes are for later
     bad = [None, b"", good[:-1], good + b"\0", bytes(33), good[:1] + b"o" + good[2:], b"\x4f" + good[1:],
            good[:13] + b"\2" + good[14:], good[:18] + b"\2" + good[19:], replace(FIRMWARE, board=2).encode(),
-           replace(FIRMWARE, version=(0, 1, 1)).encode()]
+           replace(FIRMWARE, version=(0, 2, 1)).encode()]
     for report in bad:
         with pytest.raises(NotOurs):
             recognise(OURS, lambda: report)
@@ -100,7 +100,7 @@ def test_a_wheel_swapped_while_the_page_is_open_is_left_alone(usb, says, asked):
 
 def test_the_page_gets_the_version():
     body = json.loads(app_for(SimulatedWheel()).handle("/api/settings")[2])
-    assert body["firmware"] == "OpenVelocity 0.1.0 (test build)" and body["simulated"] is True
+    assert body["firmware"] == "OpenVelocity 0.1.2 (test build)" and body["simulated"] is True
 
 
 # -- finding one on a computer, which only looks -----------------------------------------------
@@ -122,10 +122,10 @@ def test_info_and_health_name_our_firmware(plugged):
     media_keys = replace(OURS, usage_page=12, usage=1, input_length=2, output_length=0, feature_length=0)
     plugged(media_keys, OURS)  # Windows shows the media keys as a device of their own
     found = wheel.find_wheel()
-    assert (found.program, found.base_version, found.input_length) == ("OpenVelocity", "0.1.0", 57)
+    assert (found.program, found.base_version, found.input_length) == ("OpenVelocity", "0.1.2", 57)
     info = wheel_info.collect()
     assert info["present"] and info["program"] == "OpenVelocity" and info["problem"] is None
-    assert "looks like OpenVelocity 0.1.0" in wheel_info.render(info)
+    assert "looks like OpenVelocity 0.1.2" in wheel_info.render(info)
     assert [c["status"] for c in health.wheel_checks()] == [health.OK]
 
 

@@ -66,6 +66,10 @@ typedef int s32;
 #define SCB_VTOR REG32(0xE000ED08u)
 #define SCB_AIRCR REG32(0xE000ED0Cu)
 
+/* Converter 1, pedals */
+#define ADC1_CR1 REG32(0x40012404u)
+#define ADC1_SQR1 REG32(0x4001242Cu)
+
 /* Main chip only */
 #define RCC_CSR REG32(0x40021024u)
 #define FLASH_KEYR REG32(0x40022004u)
@@ -95,6 +99,8 @@ typedef int s32;
 #define USB_ISTR REG32(0x40005C44u)
 #define USB_DADDR REG32(0x40005C4Cu)
 #define USB_BTABLE REG32(0x40005C50u)
+/* Not in an STM32F103. On the wheel's chip, 1 switches on the resistor that tells a computer we are there. */
+#define USB_PULL_UP REG32(0x40005C54u)
 /* USB packet memory: 16-bit cells, one every four bytes */
 #define USB_PMA(offset) REG32(0x40006000u + 2u * (offset))
 

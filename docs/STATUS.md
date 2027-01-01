@@ -14,14 +14,14 @@ so parallel branches don't edit the same lines.
 |---|---|
 | Goal | [Mission and milestones](../ROADMAP.md); the release is the approved [v1 target](v1-target.md) |
 | Stock programs | Every function [listed](firmware/functions/README.md), read in outline; the radio maker's library is not read |
-| Our firmware | Main and panel programs written from scratch; both run in simulation, never on a wheel |
+| Our firmware | Main and panel programs written from scratch; both run in simulation. Main 0.1.0 started on the owner's wheel, without USB (EV-347). 0.1.2 fixes that in simulation (EV-348). **No install until every chip runs our program** ([decision 0014](decisions/0014-every-chip-ours.md)). The radio, rim and pedals programs are written and match stock in simulation (EV-359, EV-362, EV-367); the motor follows ([state](every-chip.md)) |
 | Virtual wheel | Both programs run together with timed links, USB, motor and supply ([how faithful](simulation/fidelity.md)). Updates run in it too, with a stand-in loader. All four of stock's programs in the base run on it too, the motor and radio ones each next to ours (EV-224, EV-225, EV-234, EV-240) |
 | Companion app | Reads a real wheel on Windows. Recognises our firmware and changes its settings on a simulated wheel only ([decision 0009](decisions/0009-recognising-our-firmware.md)) |
-| Install and return | Simulated for each guess about the loader (EV-195, EV-198, EV-207), and from and to the real stock programs (EV-230). The connection for a real wheel is built and rehearsed the same way (EV-331) |
+| Install and return | Simulated for each guess about the loader (EV-195, EV-198, EV-207), and from and to the real stock programs (EV-230). The connection for a real wheel is built and rehearsed the same way (EV-331), and has worked on the owner's wheel each time (EV-344, EV-346, EV-347, EV-349) |
 | Gate 1 | Open. Passive Tuner recording by the owner ([capture plan](protocol/capture-plan.md)) |
 | Gate 2 | Open. Decision 0003 (the rules for settings writes) is accepted. A stock wheel still waits for a recording, and every kind of write for the owner's yes |
-| Hardware posture | Read-only, but for the first install under [decision 0012](decisions/0012-first-install.md): the owner runs it, with a yes for each step. Nothing has been written yet ([safety](safety.md)) |
-| Last verified | 684 tests pass without the private archive (46 are skipped, nearly all for lack of it); evidence register up to EV-331 |
+| Hardware posture | Read-only, but for the first install under [decision 0012](decisions/0012-first-install.md): the owner runs it, with a yes for each step. Stock, stock with one changed figure and our 0.1.0 were written on 2027-01-01. **The wheel runs stock 1.92 again** (EV-349, [safety](safety.md)) |
+| Last verified | All 854 tests pass on GitHub, which skips those that need the private archive; evidence register up to EV-370 |
 | Full history | [Checkpoint index](checkpoints/README.md) |
 
 ## Open blockers
@@ -29,13 +29,13 @@ so parallel branches don't edit the same lines.
 These block a first flash, not offline work. The full list is in [first flash](first-flash.md).
 
 - **The part of the base loader that decides what starts is missing** from all our files (EV-176). So we don't
-  know what happens after an update is cut off, or whether it checks more than that a program is there: it took stock with one byte changed (EV-346). Holding View while plugging in USB does open
-  update mode, seen on the owner's wheel with a working main program (EV-324).
-- **No spare wheel, and none is coming** ([decision 0010](decisions/0010-no-spare-wheel.md)), so no recovery route has been
+  know what happens after an update is cut off, or whether it checks more than that a program is there: it took stock with one byte changed (EV-346) and ours (EV-347). Holding View while plugging in opens
+  update mode, with stock (EV-324) and with ours (EV-349). Not tried with a program that doesn't start.
+- **No spare wheel, and none is coming** ([decision 0010](decisions/0010-no-spare-wheel.md)), so no repair of a broken wheel has been
   tried. The read-only backup is on hold for lack of a debug probe ([plan](backup-plan.md)).
 - **Motor numbers are guesses**, and of the supply only the rating is known, so the shut-offs under strong force can't be explained yet.
 
 ## Next priorities
 
 Only the [v1 target](v1-target.md) is worked on until it is out, one item at a time (owner, 2026-12-31). The power
-button check is done (EV-329). Step 1 of the [install guide](install-guide.md) is done (EV-340). So is step 2, stock over stock with our tool (EV-344), and step 2b, stock with one changed figure: the wheel takes a changed program (EV-346). Next is step 3, our program, with its own go. Backlog items without a **v1** mark wait.
+button check is done (EV-329). Step 1 of the [install guide](install-guide.md) is done (EV-340). So is step 2, stock over stock with our tool (EV-344), and step 2b, stock with one changed figure: the wheel takes a changed program (EV-346). Step 3 was tried with 0.1.0 and stock put back. Since then the owner has put installs on hold until every chip runs our program ([decision 0014](decisions/0014-every-chip-ours.md)), so the next work is the motor program (B-12), in simulation only. Backlog items without a **v1** mark wait.

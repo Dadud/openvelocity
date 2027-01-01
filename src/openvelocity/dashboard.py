@@ -5,7 +5,10 @@ copied from caller-provided templates rather than guessed. Encoders are validate
 against the repository parsers; acceptance by the panel's own firmware is not
 established by these encoders and no device write is performed here.
 """
+from collections.abc import Mapping
 import struct
+
+from . import dgus_catalog
 
 _SHOW_SIG = b'\x14DGUS_2\x10'
 _ICL_SIG = b'DGUS_3'
@@ -55,12 +58,12 @@ def encode_show(template: bytes, pages: list[list[bytes]]) -> bytes:
             raise ValueError('pages need non-empty 32-byte records')
     expected = _FIRST_RECORD + sum(len(page) for page in pages) * _RECORD
     erased = expected
-    fill_count = (_FIRST_RECORD - 16 - 4 * (count + 2)) // 4
+    fill_count = (_FIRST_RECORD - 16 - 4 * count) // 4
     if fill_count < 0:
         raise ValueError('directory does not fit')
     data = bytearray(_FIRST_RECORD)
     data[:8] = _SHOW_SIG
-    struct.pack_into('>H', data, 8, count)
+    struct.pack_into('>H', data, 8, count - 1)   # the last page's number
     data[10:16] = template[10:16]
     entry = 16
     offset = _FIRST_RECORD
@@ -70,10 +73,6 @@ def encode_show(template: bytes, pages: list[list[bytes]]) -> bytes:
         payload = b''.join(page)
         data[offset:offset + len(payload)] = payload
         offset += len(payload)
-    struct.pack_into('>BBH', data, entry, 1, 0, offset)  # erased-record entry
-    entry += 4
-    struct.pack_into('>BBH', data, entry, 0, 0, offset)  # terminator entry
-    entry += 4
     for _ in range(fill_count):
         struct.pack_into('>BBH', data, entry, 0, 0, offset)
         entry += 4
@@ -119,3 +118,64 @@ def encode_icl(template: bytes, jpeg: bytes, width: int, height: int) -> bytes:
     struct.pack_into('>HHHI', data, record_offset, width, height, 0, len(jpeg))
     data[record_offset + 10:] = jpeg
     return bytes(data)
+
+
+def crc16(data: bytes) -> int:
+    """CRC-16 as Modbus has it. Libraries carry it over everything after their first 8 bytes (EV-350)."""
+    crc = 0xffff
+    for byte in data:
+        crc = crc >> 8 ^ _CRC[(crc ^ byte) & 0xff]
+    return crc
+
+
+def _crc_entry(value: int) -> int:
+    for _ in range(8):
+        value = value >> 1 ^ 0xa001 if value & 1 else value >> 1
+    return value
+
+
+_CRC = [_crc_entry(i) for i in range(256)]
+
+
+def library_record(offset: int, jpeg: bytes, width: int, height: int) -> bytes:
+    """One picture as the observed libraries store it: the scan starts on a multiple of 4 and at least 8 zeros follow."""
+    at = 2
+    while jpeg[at + 1] != 0xda:
+        if jpeg[at] != 0xff or jpeg[at + 1] in range(0xc1, 0xc4):
+            raise ValueError('only baseline JPEG')
+        at += 2 + int.from_bytes(jpeg[at + 2:at + 4], 'big')
+    length = int.from_bytes(jpeg[at + 2:at + 4], 'big')
+    scan = at + 2 + length
+    spare = -(offset + 10 + scan) % 4
+    head = jpeg[:at + 2] + (length + spare).to_bytes(2, 'big') + jpeg[at + 4:scan] + bytes(spare)
+    tail = jpeg[scan:jpeg.rindex(b'\xff\xd9') + 2] + bytes(8)
+    tail += bytes(-(offset + 10 + len(head) + len(tail)) % 4)
+    return struct.pack('>HHHI', width, height, len(head), len(tail)) + head + tail
+
+
+def encode_library(pictures: Mapping[int, tuple[bytes, int, int]]) -> bytes:
+    """A library from baseline JPEGs: {number: (jpeg, width, height)}. Gives back the observed ones byte for byte."""
+    last = max(pictures)
+    table, records, at = [0] * (last + 1), [], 16 + 4 * (last + 1)
+    for number in sorted(pictures):
+        record = library_record(at, *pictures[number])
+        table[number] = at
+        records.append(record)
+        at += len(record)
+    body = struct.pack('>IBHB', at - 8, 4, last, 0) + struct.pack(f'>{last + 1}I', *table) + b''.join(records)
+    return _ICL_SIG + struct.pack('<H', crc16(body)) + body
+
+
+def new_show(show: bytes, pages: dict[int, list[bytes]]) -> bytes:
+    """The owner's page file with these pages replaced and every other page as it was."""
+    parsed = dgus_catalog.parse_show(show)["pages"]
+    old = [[show[c["offset"]:c["offset"] + 32] for c in p["controls"]] for p in parsed]
+    if encode_show(show, old) != show:
+        raise ValueError("this page file isn't laid out like the ones we know")
+    return encode_show(show, [pages.get(i, records) for i, records in enumerate(old)])
+
+
+def in_use(show: bytes, start: bytes, variable: int) -> bool:
+    """Whether a page shows this variable, or the start-up file gives it a value."""
+    used = {c["vp"] for p in dgus_catalog.parse_show(show)["pages"] for c in p["controls"]}
+    return variable in used or any(start[2 * variable:2 * variable + 2])

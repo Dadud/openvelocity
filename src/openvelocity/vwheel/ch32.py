@@ -1,14 +1,18 @@
 """The rim's chip, a WCH CH32V20x, for running stock's own rim program on the virtual wheel. Simulation only.
 
 As with the base's radio chip (`ch58`), the program's own code runs unchanged and the calls into the maker's closed radio
-library are answered here. So the rim reads its simulated pins, paddles and dials, sums up its message and sends it, and
-the base's own radio program takes it from there. The rim's own USB plug stays empty.
+library are answered here. Our own program (`openfw/rim`) talks to the radio's registers instead (`air.RimAir`). So the
+rim reads its simulated pins, paddles and dials, sums up its message and sends it, and the base's radio program takes it
+from there. A computer on the rim's own USB plug is `usb.Computer`, as on the base.
 
 A register nobody modelled is reported, as on the other chips.
 """
 from __future__ import annotations
 
+from typing import Any
+
 from ..thumb_sim import SimError
+from .air import RimAir
 from .ch58 import MCAUSE, MEPC, MSTATUS, MTVEC, Library, RadioChip, StockRadio
 from .world import MS, US, World
 
@@ -17,23 +21,29 @@ FLASH, ALIAS, FLASH_SIZE = 0x8000, 0x08000000, 0x78000
 RAM, RAM_SIZE, NUMBER = 0x20000000, 0x10000, 0x1FFFF7E8
 TIM2, TIM3, TIM4 = 0x40000000, 0x40000400, 0x40000800
 GPIO, ADC, DMA, RCC, RTC, TICKS, CONTROL = 0x40010800, 0x40012400, 0x40020000, 0x40021000, 0x40002800, 0xE000F000, 0xE000E000
+USB, PMA, EXTRAS, DOG, FLASH_PART = 0x40005C00, 0x40006000, 0x40023800, 0x40003000, 0x40022000
+AIR, CORE_RESET, TICK, USB_LINE = RimAir.BASE, 0xE000E048, 12, 36
+MARK_PAGE, MARK = 0x0801F800, 0x12345678                  # what asks the loader to stay (EV-251)
+KEYS = [(4, 0x45670123), (4, 0xCDEF89AB), (0x24, 0x45670123), (0x24, 0xCDEF89AB)]
 PAD_LEFT, PAD_RIGHT = 9, 12                               # converter channels (EV-251)
 # Set-up registers that only hold what was written. Nothing here follows from a wrong value.
-# Backup, power, USB (no cable, so nothing ever happens there), pin options, wake lines, flash waits, the maker's extras
+# Backup, power, USB (used while no computer is there, so nothing ever happens), pin options, wake lines, flash waits, the maker's extras
 PLAIN = ((0x40005C00, 0x40006400), (0x40006C00, 0x40007400), (0x40010000, 0x40010800), (0x40022000, 0x40022400), (0x40023800, 0x40023C00))
 
 
 class RimChip(RadioChip):
     """Chip and core in one. The core, its interrupts and the library's task list are the base radio's."""
 
-    def __init__(self, world: World, program: bytes, number: bytes, *, cpi: float = 1.5):
+    def __init__(self, world: World, program: bytes, number: bytes, *, cpi: float = 1.5, own: bool = False):
         super().__init__(world, program, cpi=cpi)
         self.name, self.number = "rim", number
-        self.library = RimLibrary(self)
+        self.library: Any = RimAir(self) if own else RimLibrary(self)
         self.pressed: set[tuple[str, int]] = set()             # pins pulled low
         self.pads = {PAD_LEFT: 1000, PAD_RIGHT: 1000}
         self.counts = [0, 0]
         self.lights: list[bytes] = []                          # every set of light pulses sent
+        self.usb = None                                        # `usb.Block`, once a computer is plugged in
+        self.mark_page: bytes | None = None                    # stays when the power goes
         world.every(MS, self._convert)
 
     def power(self, on: bool = True) -> None:
@@ -47,11 +57,25 @@ class RimChip(RadioChip):
             self.hz, self.enabled, self.active, self.pending = 8_000_000, 0, [], set()
             self.cost = round(self.cpi * SECOND / self.hz)
             self.priority = bytearray(256)
-            self.rang = None
+            self.rang, self.keys = None, []
+            self.watched, self.fed = False, 0
+            if self.usb:
+                self.usb.reset()
             self.library.reset()
             self.waiting = False
 
+    alive = property(lambda self: self.running)
+
+    def clocked(self, _: int) -> bool:
+        return bool(self.regs.get(RCC + 0x1C, 0) >> 23 & 1)
+
+    def patience(self) -> int:
+        """Its watchdog counts a clock of about 40 kHz."""
+        return (self.regs.get(DOG + 8, 0xFFF) + 1) * (4 << self.regs.get(DOG + 4, 0)) * SECOND // 40_000
+
     def lines(self) -> None:
+        if self.usb:
+            (self.pending.add if self.usb.wants() else self.pending.discard)(USB_LINE)
         if self.world.active is not self and self.running:
             self.t = max(self.t, self.world.time)
 
@@ -67,6 +91,8 @@ class RimChip(RadioChip):
     def read(self, addr: int, size: int) -> int:
         if RAM <= addr <= RAM + RAM_SIZE - size:
             return int.from_bytes(self.ram[addr - RAM:addr - RAM + size], "little")
+        if MARK_PAGE <= addr < MARK_PAGE + 256 and self.mark_page:
+            return int.from_bytes(self.mark_page[addr - MARK_PAGE:][:size], "little")
         for start in (FLASH, ALIAS + FLASH):
             if start <= addr < start - FLASH + FLASH_SIZE:
                 return int.from_bytes(self.flash[addr - start:addr - start + size].ljust(size, b"\xff"), "little")
@@ -77,6 +103,10 @@ class RimChip(RadioChip):
 
     def _register(self, a: int) -> int:
         value = self.regs.get(a, 0)
+        if AIR <= a < AIR + 0x2000 and isinstance(self.library, RimAir):
+            return self.library.load(a - AIR)
+        if self.usb and USB <= a < PMA + 0x400:
+            return self.usb.load(a)
         if GPIO <= a < GPIO + 0x1400:
             port, at = "ABCDE"[a - GPIO >> 10], a & 0x3FF
             if at == 8:                                        # what the pins read: pulled up unless pressed
@@ -112,6 +142,16 @@ class RimChip(RadioChip):
             self.ram[addr - RAM:addr - RAM + size] = value.to_bytes(size, "little")
             return
         a, shift, mask = addr & ~3, 8 * (addr & 3), (1 << 8 * size) - 1
+        if AIR <= a < AIR + 0x2000 and isinstance(self.library, RimAir):
+            self.library.store(a - AIR, value)
+            return
+        if self.usb and USB <= a < PMA + 0x400:
+            self.usb.store(a, value)
+            self.lines()
+            return
+        if FLASH_PART <= a < FLASH_PART + 0x28 or MARK_PAGE <= a < MARK_PAGE + 256:
+            self._flash(a, value)
+            return
         value = self.regs.get(a, 0) & ~(mask << shift) | (value & mask) << shift
         was, self.regs[a] = self.regs.get(a, 0), value
         if CONTROL + 0x100 <= a < CONTROL + 0x120:
@@ -126,11 +166,56 @@ class RimChip(RadioChip):
             self.regs[a] = value & ~12                         # calibration ends at once
         elif a == TICKS:
             self.rang = self.t + self.regs.get(TICKS + 0x10, 0) * (1 if value & 4 else 8) * SECOND // self.hz if value & 1 else None
+            self.epoch_ticks = epoch = (self.epoch, self.t)
+            if value & 11 == 11:                               # interrupts, and starts over by itself
+                self._tick(epoch, self.rang)
+        elif a == TICKS + 4 and not value & 1:
+            self.pending.discard(TICK)
+        elif a == EXTRAS and self.usb:
+            self.usb.pull = value >> 1 & 1
+        elif a == DOG and value in (0xAAAA, 0xCCCC):
+            self.fed, self.watched = self.t, self.watched or value == 0xCCCC
+        elif a == DOG or DOG < a <= DOG + 8:
+            pass
+        elif a == CORE_RESET and value == 0xBEEF0080:
+            self.world.after(1 * US, lambda epoch=self.epoch: self.restart("itself") if epoch == self.epoch else None)
         elif a == DMA + 0x80 and value & 1 and not was & 1:
             self._light(value)
         elif not (GPIO <= a < GPIO + 0x1400 or any(low <= a < high for low, high in PLAIN)
                   or any(low <= a < low + 0x400 for low in (TIM2, TIM3, TIM4, ADC, DMA, RCC, RTC, TICKS, CONTROL))):
             self.world.lacks(f"rim: write {value:#x} to {addr:#x} at {self.pc:#x}")
+
+    def _tick(self, epoch: tuple[int, int], when: int) -> None:
+        def ring() -> None:
+            if epoch == self.epoch_ticks and self.running and epoch[0] == self.epoch:
+                self.pending.add(TICK)
+                self.lines()
+                self._tick(epoch, when + (self.regs[TICKS + 0x10] + 1) * (1 if self.regs[TICKS] & 4 else 8) * SECOND // self.hz)
+        self.world.at(when, ring)
+
+    def _flash(self, a: int, value: int) -> None:
+        """Only what both programs do with it: erase and fill the page with the mark."""
+        if a < FLASH_PART:
+            if self.keys != KEYS or not self.regs.get(FLASH_PART + 0x10, 0) >> 16 & 1:
+                self.world.misuse["rim: writes flash without unlocking it"] += 1
+            else:
+                self.filling[a - MARK_PAGE:a - MARK_PAGE + 4] = value.to_bytes(4, "little")
+            return
+        at, was = a - FLASH_PART, self.regs.get(a, 0)
+        self.regs[a] = value
+        if at in (4, 0x24):
+            self.keys = [*self.keys, (at, value)][-4:]
+        elif at == 0x10 and self.keys == KEYS and value & ~was & 0x200040:
+            if value & 0x40 and not (value >> 17 & 1 and self.regs.get(FLASH_PART + 0x14) == MARK_PAGE):
+                self.world.misuse["rim: erases flash outside the mark's page"] += 1
+            elif value & 0x40:
+                self.mark_page, self.filling = b"\xff" * 256, bytearray(b"\xff" * 256)
+            else:
+                self.mark_page = bytes(self.filling)
+        if at == 0x10:
+            self.regs[a] &= ~0x200040                          # done at once
+            if value & 0x8080:
+                self.keys = []
 
     def _clock(self, value: int) -> None:
         if value & 3 == 2:
@@ -210,12 +295,12 @@ PINS = {"4.0": ("C", 10), "4.1": ("C", 11), "4.2": ("B", 14), "4.3": ("B", 15), 
 
 
 class StockRim:
-    """Stock's rim program beside the base's own radio program (`ch58.StockRadio`)."""
+    """Stock's rim program, or ours, beside a radio program in the base (`ch58.StockRadio`)."""
 
     NUMBER = bytes(range(0x31, 0x39))                            # a chip number, made up
 
-    def __init__(self, world: World, program: bytes, radio: StockRadio):
-        self.chip, self.radio = RimChip(world, program, self.NUMBER), radio
+    def __init__(self, world: World, program: bytes, radio: StockRadio, own: bool = False):
+        self.chip, self.radio = RimChip(world, program, self.NUMBER, own=own), radio
         self.chip.library.base = radio
         radio.own_rim = self
         radio.chip.data_flash[:4] = self.NUMBER[:4]              # paired already, as a wheel is when it is sold

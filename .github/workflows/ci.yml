@@ -60,19 +60,20 @@ jobs:
       - if: steps.changed.outputs.needed == 'yes'
         run: |
           python -m pip install -e '.[dev]'
-          sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends gcc-arm-none-eabi
+          sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends gcc-arm-none-eabi gcc-riscv64-unknown-elf
       - if: steps.changed.outputs.needed == 'yes'
         env:
           PART: ${{ matrix.part }}
         run: |
           menu=tests/test_main_menu.py monkey=tests/test_main_monkey.py wheel=tests/test_vwheel.py
+          radio=tests/test_own_radio.py rim=tests/test_own_rim.py pedals=tests/test_own_pedals.py
           half="changing or display or brightness or saved or usb"
           early="start or controls or delay or unplug"
           parts=""
           run() { python -m pytest "$@" & parts="$parts $!"; }
           case "$PART" in
             controls*)
-              run --ignore=$menu --ignore=tests/test_main_force.py --ignore=tests/test_controls.py --ignore=$monkey --ignore=$wheel
+              run --ignore=$menu --ignore=tests/test_main_force.py --ignore=tests/test_controls.py --ignore=$monkey --ignore=$wheel --ignore=$radio --ignore=$rim --ignore=$pedals
               run tests/test_controls.py
               run tests/test_main_force.py ;;
             menus*)
@@ -83,7 +84,8 @@ jobs:
             virtual*)
               run $wheel -k "test_scenario and ($early)"
               run $wheel -k "test_scenario and not ($early)"
-              run $wheel -k "not test_scenario" ;;
+              run $wheel -k "not test_scenario"
+              run $radio $rim $pedals ;;
           esac
           test -n "$parts"
           failed=0

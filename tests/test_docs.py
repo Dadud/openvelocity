@@ -115,6 +115,18 @@ def test_links_between_documents_work():
     assert not broken, broken
 
 
+def test_every_page_is_on_the_start_page():
+    """Folders with an index or a naming rule of their own only need the folder or that index listed."""
+    docs = ROOT / "docs"
+    start = (docs / "README.md").read_text(encoding="utf-8")
+    own_index = {"checkpoints", "decisions", "history", "functions"}
+    missing = [
+        name for p in sorted(docs.rglob("*.md")) if p != docs / "README.md" and not own_index & set(p.parts)
+        and f"]({(name := p.relative_to(docs).as_posix())})" not in start
+    ]
+    assert not missing, f"list these in docs/README.md: {missing}"
+
+
 def test_assumptions_used_in_code_are_listed():
     listed = set(re.findall(r"^\| ([AU]-\d+) \|", (ROOT / "docs" / "assumptions.md").read_text(encoding="utf-8"), re.M))
     used = {name for path in (ROOT / "src").rglob("*.py") for name in re.findall(r"\bA-\d\d\b", path.read_text(encoding="utf-8"))}

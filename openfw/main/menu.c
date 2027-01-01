@@ -8,6 +8,7 @@
 #include "display.h"
 #include "menu.h"
 #include "settings.h"
+#include "usb.h"
 
 #define REPEAT_AFTER_MS 400u
 #define REPEAT_MS 60u
@@ -75,7 +76,11 @@ static void show(void)
 {
     const struct profile *p = profile();
     u32 force = p->force, digit = (u32)('1' + settings.active);
-    static const u16 name[4] = {'O' << 8 | 'P', 'E' << 8 | 'N', 0xFFFF, 0xFFFF};
+    static const u16 names[2][4] = {
+        {'N' << 8 | 'O', ' ' << 8 | 'U', 'S' << 8 | 'B', 0xFFFF}, /* the crystal is dead: say so */
+        {'O' << 8 | 'P', 'E' << 8 | 'N', 0xFFFF, 0xFFFF},
+    };
+    const u16 *name = names[usb_started()];
     u32 i;
     u8 text[4] = {0xFF, 0xFF, 0xFF, 0xFF};
     u8 *t = text;

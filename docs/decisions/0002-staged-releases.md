@@ -5,7 +5,7 @@ expands)
 
 ## Context
 
-The research roadmap (`docs/VelocityOne_Race_Roadmap.md`) orders work by safety gates,
+The research roadmap (`docs/history/research-roadmap.md`) orders work by safety gates,
 not by what a user gets. The owner's goal for the project is broader than the first
 milestones it lists: presets, better force-feedback tuning, custom dash skins, automatic
 game support, rim LED and RPM-gauge colors, clearer on-device settings navigation, and

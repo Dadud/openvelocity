@@ -1,6 +1,6 @@
 # Base part 1: radio
 
-Read from the stock program 1.92 (EV-250 to EV-255). Nothing here has been seen on a wheel. The functions are in
+Read from the stock program 1.92 (EV-250 to EV-255). Nothing here has been seen on a wheel. [Ours](own-radio.md) is written from this page. The functions are in
 [radio.tsv](functions/radio.tsv); addresses are the ones the program runs at (it starts at `0x1000`).
 
 ## Chip
@@ -11,7 +11,7 @@ About 137,000 of its 167,000 bytes of code are the maker's closed radio library,
 ## What it does
 
 It is the wheel's collecting point. It gathers the rim, pedals, panel and accessories and passes them to the main chip in
-one message. It also carries light colors to the rim and settings to and from the phone app.
+one message. It also carries light colors to the rim, panel and accessories and settings to and from the phone app.
 
 | Port | Pins | Goes to | Messages |
 |---|---|---|---|
@@ -39,6 +39,11 @@ All four run at 921,600 baud.
 - **Missing parts:** a part that isn't refreshed for 200 messages becomes zeros, about a second or two (inferred).
 - **Something else in its place:** a phone message goes out once instead (`50` to `52`), and `82 05 77` when a rim is paired.
 
+**Checks:** pedals need the 2-byte sum of their first 10 bytes, the panel that of its first 8. A wrong one is dropped. `23 11` and `23 01` count as pedals. A rim
+`24 02` needs the 2-byte sum of its first 19; a rim `24 01` isn't checked (EV-358).
+
+**Port 3 loses most of what it hears** (EV-361): its counter never starts over.
+
 **Run on a simulated chip** (EV-240): `python -m openvelocity.vwheel generated/openfw stock-radio --stock FILE`. Every 5 ms with a rim,
 every 6.25 ms without. The main chip's port is set to 909,090 baud, near enough to 921,600.
 
@@ -46,7 +51,9 @@ every 6.25 ms without. The main chip's port is set to 909,090 baud, near enough 
 
 Not Bluetooth, but the maker's own 2.4 GHz mode (EV-251). The rim sends 16 bytes every 5 ms, and the base answers with
 lights or a power-off message. Pairing uses one fixed address on 2480 MHz. After that both sides use an address made from the
-rim's chip number, and the channel is that address modulo 24. The base keeps it in the first four bytes of its data flash.
+rim's chip number, and the channel is that address modulo 24. With the number's bytes b0 to b3 the address is
+`0x71000000 | b2 << 15 | b1 << 7 | (b0 + b3) / 2`. Speed 1 Mbit/s, Bluetooth's scrambling, check value `0x555555`; the base answers each packet with
+20 bytes by itself (EV-358). The base keeps it in the first four bytes of its data flash.
 
 ## Bluetooth
 
@@ -62,7 +69,7 @@ update through the base. No path to update the radio itself was found in this pr
 
 - **Start:** clock, four ports, radio library, Bluetooth services, rim link, a 1 kHz timer, then the task that sends the
   55-byte message.
-- **Interrupts** (number): timer (16), UART0 (26), UART1 (27), slow clock (28), UART2 (34), UART3 (35), and two of the radio library.
+- **Interrupts** (number): timer (16), UART0 (26), UART1 (27), slow clock (28), UART2 (33), UART3 (34), and two of the radio library.
   A program fault restarts the chip.
 - **Data flash:** the rim's address at the start; the library's Bluetooth pairing data at `0x7e00`.
 - **Off:** it saves nothing. The main chip tells it `24 01 01 01`, which it repeats to the rim.
