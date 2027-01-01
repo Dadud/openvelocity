@@ -229,9 +229,9 @@ def test_a_game_plays_an_effect(rig):
     slot, status = rig.create(1)
     assert (slot, status, rig.room) == (1, 1, 12 * 60)
     rig.send(set_effect(slot, gain=200), constant(slot, -5000), operation(slot)).run()
-    assert rig.motor.playing() == {1} and rig.motor.level(1) == -5000 and rig.motor.slots[1][4] == 200
+    assert rig.motor.playing() == {1} and rig.motor.level(1) == -3921 and rig.motor.slots[1][4] == 255   # 5000 * 200 / 255
     rig.send(constant(slot, 700)).run(12)
-    assert rig.motor.level(1) == 700
+    assert rig.motor.level(1) == 549
     rig.send(operation(slot, 3)).run(12)
     assert rig.motor.playing() == set()
 
@@ -300,11 +300,11 @@ def test_newest_value_wins_when_a_game_is_too_fast(rig):
     rig.send(set_effect(a), set_effect(b), operation(a), operation(b)).run()
     before = len(rig.motor.applied)
     for level in range(200):
-        rig.send(set_effect(a, gain=level), constant(a, level), constant(b, -level))
+        rig.send(set_effect(a, duration=level + 1), constant(a, level), constant(b, -level))
         rig.run(1)
     rig.run(25)
-    assert rig.motor.level(a) == 199 and rig.motor.level(b) == -199 and rig.motor.slots[a][4] == 199
-    assert len(rig.motor.applied) - before < 230  # of 600: one a millisecond at most
+    assert rig.motor.level(a) == 199 and rig.motor.level(b) == -199 and rig.motor.duration(a) == 200
+    assert len(rig.motor.applied) - before < 460  # of 600: two a millisecond at most
     seen = [int.from_bytes(m[2:4], "little") for m in rig.motor.applied[before:] if m[:2] == bytes([5, a])]
     assert seen == sorted(seen) and len(seen) > 8
 
@@ -458,13 +458,77 @@ def test_frames_that_arrive_in_pieces(rig):
     assert all(m[0] == 0x45 for _, m in rig.b.sent)  # the answer was heard
 
 
+def expected(report, kind, gain, overall=255):
+    """What the motor program has to be told to play what the standard says (EV-241, EV-242)."""
+    def less(at, by=1):
+        value = int.from_bytes(report[at:at + 2], "little", signed=True) * gain * overall / 255 / 255
+        report[at:at + 2] = u16(int(int(value) / by))
+    report = bytearray(report)
+    if report[0] == 1:
+        report[2], report[9] = {6: 7, 7: 6, 11: 9}.get(kind, kind), 255
+    for at in {2: (2, 4), 3: (5, 7), 5: (2,), 6: (2, 4)}.get(report[0], ()):
+        less(at)
+    if report[0] == 4:
+        less(2, 2 if kind == 3 else 1)
+        less(4, 2)
+    return bytes(report)
+
+
+def sent_for(rig, slot, number):
+    return [m for m in rig.motor.applied if m[0] == number and m[1] == slot]
+
+
+@pytest.mark.parametrize("kind", range(1, 12))
+def test_every_effect_follows_both_gains_and_the_standard(rig, kind):
+    slot = rig.create(kind)[0]
+    levels = {1: constant(slot, -8000), 2: bytes([6, slot]) + u16(-8000) + u16(6000)}.get(
+        kind, bytes([4, slot]) + u16(8000) + u16(-2000) + u16(9000) + u16(40) if kind < 8
+        else bytes([3, slot, 0]) + u16(500) + u16(8000) + u16(-7000) + u16(9000) * 2 + u16(100))
+    envelope = bytes([2, slot]) + u16(1000) + u16(3000) + u16(20) + u16(30)
+    begin = set_effect(slot, kind, gain=100)
+    rig.send(begin, envelope, levels, operation(slot)).run()
+    for report in (begin, envelope, levels):
+        assert sent_for(rig, slot, report[0])[-1] == expected(report, kind, 100).ljust(21, b"\0")
+    rig.motor.applied.clear()
+    rig.send(bytes([13, 128])).run()             # changes what is already playing, and nothing else
+    assert sent_for(rig, slot, levels[0])[0] == expected(levels, kind, 100, 128).ljust(21, b"\0")
+    assert not sent_for(rig, slot, 1) and not sent_for(rig, slot, 10) and rig.motor.playing() == {slot}
+    rig.send(set_effect(slot, kind, gain=255), bytes([13, 255])).run()
+    assert sent_for(rig, slot, levels[0])[-1] == expected(levels, kind, 255).ljust(21, b"\0")
+    rig.send(bytes([12, 4])).run()               # a reset gives the next game full gain again
+    slot = rig.create(1)[0]
+    rig.send(set_effect(slot), constant(slot, 3000)).run()
+    assert rig.motor.level(slot) == 3000
+
+
+def swing(rig, degrees, ms, times):
+    """The wheel goes from side to side: this far each way from the center, this long for each way."""
+    rig.settings.clear()
+    for i in range(times):
+        for step in range(ms):
+            way = 1 if i % 2 else -1
+            rig.position = round(way * (2 * step / ms - 1) * degrees * 45.5)
+            rig.run(1)
+
+
+@pytest.mark.parametrize("degrees, ms, guarded", [(40, 200, True), (20, 120, True), (10, 60, False), (60, 500, False)])
+def test_a_swing_no_hand_makes_is_calmed(rig, degrees, ms, guarded):
+    """25 percent strength and damping by default. Rough road is too narrow to count, a driver too slow."""
+    rig.run(560)
+    swing(rig, degrees, ms, 8)
+    strength, damping = [f[7] for f in rig.settings], [f[9] for f in rig.settings]
+    assert (min(strength), max(damping)) == ((12, 100) if guarded else (25, 25))
+    rig.run(1700)
+    assert (rig.settings[-1][7], rig.settings[-1][9]) == (25, 25)
+
+
 def test_messages_leave_the_motor_chip_time(rig):
     slot = rig.create()[0]
     rig.times.clear()
     for level in range(60):
         rig.send(constant(slot, level)).run(2)
     gaps = [b - a for a, b in zip(rig.times, rig.times[1:])]
-    assert min(gaps) >= 1 and len(gaps) > 20
+    assert min(gaps) >= 0.4 and len(gaps) > 20   # stock leaves as much (EV-226)
 
 
 def test_a_new_force_doesn_t_wait(rig):
@@ -590,13 +654,14 @@ def test_stock_motor_ends_up_with_the_same_effects(ready, stock_motor):  # noqa:
         for slot in slots:
             theirs.call(0x0801179C, b"\x05\x01\0\0")
             assert theirs.sim.ram[0x20000179] == slot
-            for report in (set_effect(slot, rng.randrange(1, 12), rng.randrange(1, 9000), rng.randrange(256), rng.randrange(256)),
+            kind, gain = rng.randrange(1, 12), rng.randrange(256)
+            for report in (set_effect(slot, kind, rng.randrange(1, 9000), gain, rng.randrange(256)),
                            bytes([2, slot]) + rng.randbytes(8), condition(slot, 0),
                            condition(slot, 1), bytes([4, slot]) + rng.randbytes(8),
                            constant(slot, rng.randrange(-10_000, 10_000)), bytes([6, slot]) + rng.randbytes(4),
                            operation(slot, rng.choice((1, 1, 2, 3)), rng.choice((0, 1, 3, 255)))):
                 rig.send(report).run(12)
-                theirs.call(0x0800CD68, report)
+                theirs.call(0x0800CD68, expected(report, kind, gain))
         rig.run(30)
         assert ours.slots() == theirs.slots() and any(playing for playing, _ in ours.slots())
         rig.send(b"\x0b\xff").run(30)
