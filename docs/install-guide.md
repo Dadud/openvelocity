@@ -9,7 +9,9 @@ the owner's yes on that day. Why this order: [decision 0012](decisions/0012-firs
 
 `main.bin`, version 0.1.1, 16,848 bytes, SHA-256 `786ebfcbdbd333abce42ecefb02f4690333ed6f45d81a1dbf7ab0d27bc5ec07c`. Two builds with
 `arm-none-eabi-gcc` 13.2.1 gave the same bytes. Any change to `openfw/` makes this line wrong: build, rehearse and update it again.
-**It isn't ready until Windows sees it on the real wheel.** 0.1.0 started there, but had no USB (EV-347, EV-348). @@DRIVES@@ One scenario fails on purpose: a bit flipped
+**It isn't ready until Windows sees it on the real wheel.** 0.1.0 started there, but had no USB (EV-347, EV-348). In simulation 18 of 22 drives match stock within 2%. The other four
+differ on purpose: force ends when the USB cable is out (EV-248), a square wave has the strength the game asked for (EV-351), and with no or loose hands a swing is damped (EV-352),
+also in a hard drift at full strength. One scenario fails on purpose: a bit flipped
 by noise between the main and motor chips can change a force, because stock's message has no check sum.
 
 ## Before you start
