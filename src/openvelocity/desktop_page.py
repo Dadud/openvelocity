@@ -56,7 +56,7 @@ addEventListener('keydown',e=>{const n=e.ctrlKey&&+e.key;if(n>=1&&n<=3)show(Obje
 const inLive=()=>{const d=frames['live'].document;return d&&d.getElementById('wheel')};
 setInterval(()=>{const t=inLive();if(!t)return;document.getElementById('wheel').textContent=t.textContent;
  document.getElementById('dot').className=/^(Connected|Wheel connected)/.test(t.textContent)?'on':''},500);
-window.told=()=>Object.keys(PAGES).map(n=>frames[n].document.body.innerText.length);
+window.told=page=>frames[page].document.body.innerText;
 show('live');
 </script></body></html>"""
 

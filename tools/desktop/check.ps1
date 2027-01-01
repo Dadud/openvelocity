@@ -15,12 +15,12 @@ function Look($name, [string[]]$arguments, $wanted) {
   $p = [Diagnostics.Process]::Start($how)
   Write-Output "$name started"
   $black = @(Get-CimInstance Win32_Process -Filter "ParentProcessId=$($p.Id)" | Where-Object Name -eq 'conhost.exe')
-  for ($i = 0; $i -lt 12 -and -not $p.HasExited; $i++) {
+  for ($i = 0; $i -lt 20 -and -not $p.HasExited; $i++) {
     Start-Sleep -Milliseconds 900
     if ($i -ge 2) {
       $b = New-Object Drawing.Bitmap ([Windows.Forms.Screen]::PrimaryScreen.Bounds.Width), ([Windows.Forms.Screen]::PrimaryScreen.Bounds.Height)
       [Drawing.Graphics]::FromImage($b).CopyFromScreen(0, 0, 0, 0, $b.Size)
-      $b.Save("$env:TEMP\$name.jpg", [Drawing.Imaging.ImageFormat]::Jpeg)
+      if (-not $p.HasExited) { $b.Save("$env:TEMP\$name.jpg", [Drawing.Imaging.ImageFormat]::Jpeg) }
     }
   }
   $ended = $p.WaitForExit(40000)
@@ -37,7 +37,7 @@ function Look($name, [string[]]$arguments, $wanted) {
   if ($black) { throw "$name opened a command window" }
   if ($answer -notmatch $wanted -or -not ($answer | ConvertFrom-Json).ready) { throw "$name isn't what it should be" }
 }
-Look 'app' @() 'Firmware.*(No wheel|no wheel|wheel)'
+Look 'app' @() "(?s)No wheel found.*Wheel settings.*can't be used"   # the firmware file here isn't one
 $firmware = (Get-ChildItem (Join-Path $Folder 'firmware') -Filter *.ovfw)[0].FullName
 Look 'change' @('--change', 'ours', $firmware, '--stock', (Join-Path $Folder 'stock\none.bin'), '--notes', (Join-Path $Folder 'notes')) 'STOPPED: No usable copy'
 Write-Output 'Both windows work.'

@@ -148,18 +148,31 @@ def _show(html: str, api, size: tuple[int, int], title: str, check: Path | None,
                                    background_color=BACK, text_select=True)
     api._window = window
     window.events.closing += api._may_close
+    window.events.shown += lambda: dark_title(title)
 
     def look() -> None:
         """For the automatic check: is the page alive? Says so in a file, and closes."""
         end = time.monotonic() + 40
         while not ready() and time.monotonic() < end:
             time.sleep(0.2)
-        time.sleep(4)   # time for a picture from outside
-        told = {"ready": ready(), "page": window.evaluate_js("document.body.innerText"), "extra": window.evaluate_js("window.told&&told()")}
+        told = {}
+        for page in ("live", "settings", "firmware"):
+            window.evaluate_js(f"window.show&&show('{page}')")
+            time.sleep(3)   # for the answers, and for a picture from outside
+            told[page] = window.evaluate_js(f"(window.told?told('{page}'):document.body.innerText)")
+        told["ready"] = bool(ready())
         check.write_text(json.dumps(told), encoding="utf-8")
         window.destroy()
 
     webview.start(look if check else None, gui="edgechromium")
+
+
+def dark_title(title: str) -> None:
+    """The title bar like the rest, also where Windows is set to light."""
+    user = ctypes.windll.user32
+    user.FindWindowW.restype = ctypes.c_void_p
+    if found := user.FindWindowW(None, title):
+        ctypes.windll.dwmapi.DwmSetWindowAttribute(ctypes.c_void_p(found), 20, ctypes.byref(ctypes.c_int(1)), 4)
 
 
 def only_one() -> bool:
