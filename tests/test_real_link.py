@@ -4,9 +4,11 @@ from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
+from test_cable import HEAD, record, says
 from test_installer import PACKAGE, PROGRAM
+from test_usb_capture import usbpcap
 
-from openvelocity import fwpatch, installer, real_link
+from openvelocity import cable, fwpatch, identity, installer, real_link, settings
 from openvelocity.identity import STOCK_VENDOR, TEST_ID, Firmware, Usb
 from openvelocity.installer import OURS, STOCK, InstallError, fingerprint
 from openvelocity.real_link import UPDATE_MODE_USB, Gate, RealLink, run, sentence
@@ -321,7 +323,7 @@ def test_a_still_wheel_is_asked_to_say_something(monkeypatch, capsys, product, t
     """Our program sends nothing while nothing changes, and it must still be possible to go back to stock."""
     usb = UPDATE_MODE_USB if product == 0x7078 else OURS_USB
     name, clock = (usb.vendor, usb.product), [0.0]
-    ear = SimpleNamespace(knows=lambda n: n == name, count={name: 0})
+    ear = SimpleNamespace(knows=lambda n: n == name, count={name: 0}, named=set())
 
     def sleep(seconds):
         clock[0] += seconds
@@ -330,8 +332,49 @@ def test_a_still_wheel_is_asked_to_say_something(monkeypatch, capsys, product, t
     monkeypatch.setattr(real_link.time, "sleep", sleep)
     bus = object.__new__(real_link.WindowsBus)
     bus.recorder = SimpleNamespace(ear=ear)
+    bus.devices = lambda: [(usb, "p")]
+    bus.feature = lambda *_: None
     assert bus.hears(usb) is (turns or product == 0x7078)
     assert ("Turn the rim" in capsys.readouterr().out) is (product != 0x7078)
+
+
+@pytest.mark.parametrize("number", [TEST_ID, (STOCK_VENDOR, 0x7077)])
+def test_our_silent_wheel_is_asked_for_its_name(monkeypatch, number):
+    """On 2027-01-02 an update stopped here: nobody turned the rim, and the request to do so had nowhere to appear (EV-394)."""
+    usb = OURS_USB if number == TEST_ID else replace(OURS_USB, vendor=number[0], product=number[1], feature_length=1 + settings.SIZE)
+    bus, ear, asked, said = object.__new__(real_link.WindowsBus), cable.Ear(), [], []
+    ear.feed(HEAD + says(5, *number))
+    monkeypatch.setattr(real_link.time, "sleep", lambda _: None)
+    bus.recorder, bus.devices, bus.say = SimpleNamespace(ear=ear), lambda: [(usb, "p")], said.append
+
+    def feature(path, report, length):
+        asked.append((path, report))
+        ear.feed(record(usbpcap(3, 5, 0x80, 2, identity.Firmware((0, 1, 3), True).encode(), completion=True, stage=3)))
+    bus.feature = feature
+    assert bus.hears(usb) and asked == [("p", identity.REPORT_ID)] and not said
+
+
+def test_requests_to_the_person_go_where_they_look(monkeypatch, tmp_path):
+    made = []
+
+    class Bus(FakeBus):
+        def __init__(self, part="wheel"):
+            super().__init__()
+            made.append(self)
+
+        def listen(self, names):
+            self.say("Turn the rim a little.")
+            raise InstallError("enough")
+
+        def stop(self):
+            pass
+    person, program = SimpleNamespace(_say=lambda _: None, _watch=lambda _: None, _ask=None), tmp_path / "x.ovfw"
+    monkeypatch.setattr(real_link, "WindowsBus", Bus)
+    monkeypatch.setattr(real_link, "tuner_is_open", lambda: False)
+    monkeypatch.setattr(installer, "load_stock_file", lambda _: PACKAGE)
+    monkeypatch.setattr(real_link.package, "main_program", lambda _: PROGRAM)
+    assert real_link.main(["ours", str(program), "--stock", "s", "--write", "--notes", str(tmp_path)], person) == 1
+    assert (tmp_path / installer.PROGRESS).read_text().splitlines()[0] == "Turn the rim a little."
 
 
 @pytest.fixture

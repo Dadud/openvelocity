@@ -471,6 +471,7 @@ class WindowsPipe:
 
 class WindowsBus:
     part = "wheel"   # the whole bus sees the wheel, or the pedals, or the rim on its own cable
+    say: Callable[[str], None] = staticmethod(lambda text: print(text, flush=True))   # `main` gives it the place where the person looks
 
     def __init__(self, awake: bool = True, part: str = "wheel") -> None:
         self.part = part
@@ -513,19 +514,31 @@ class WindowsBus:
         return name
 
     def hears(self, usb: Usb) -> bool:
-        """Update mode says nothing by itself, so there it must do that the recorder saw it arrive. Otherwise a message counts."""
+        """Update mode says nothing by itself, so there it must do that the recorder saw it arrive. Ours is silent while nobody touches it, so it is
+        asked for its name. Otherwise a message counts."""
         name = (usb.vendor, usb.product)
         start, asked, updating = time.monotonic(), False, usb in (UPDATE_MODE_USB, PEDALS_UPDATE_USB)
         while self.recorder and time.monotonic() < start + 30:
             ear = self.recorder.ear
-            if ear.knows(name) and (updating or ear.count[name]):
+            if ear.knows(name) and (updating or ear.count[name] or name in ear.named):
                 return True
+            if looks_like_ours(usb) or name == PEDALS_ID:
+                self._ask_name(usb)
             if not asked and not updating and time.monotonic() > start + 3:
-                asked = True  # left alone, stock speaks every 3 s and ours not at all
-                print("Press a pedal a few times, so that they say something." if self.part == "pedals" else
-                      "Turn the rim a little, so that the wheel says something.", flush=True)
+                asked = True  # left alone, stock speaks every 3 s
+                self.say("Press a pedal a few times, so that they say something." if self.part == "pedals" else
+                      "Turn the rim a little, so that the wheel says something.")
             time.sleep(0.1)
         return False
+
+    def _ask_name(self, usb: Usb) -> None:
+        """Only so that the recorder can hear the answer."""
+        try:
+            for found, path in self.devices():
+                if found == usb:
+                    self.feature(path, REPORT_ID, usb.feature_length)
+        except OSError:   # then it has to speak by itself
+            pass
 
     def stop(self) -> None:
         if self.recorder:
@@ -707,6 +720,7 @@ def main(argv: list[str] | None = None, person=None) -> int:
             program = package.main_program(args.program)
         chips = {name: package.chip_program(args.program, name) for name in chips_of(args.part)}
         bus = WindowsBus(part="pedals" if pedals else "wheel")
+        bus.say = say
         link = (PedalsLink if pedals else RealLink)(bus, args.write, say)
         if person:
             person._watch(link)

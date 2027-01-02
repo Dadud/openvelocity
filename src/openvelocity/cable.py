@@ -15,11 +15,12 @@ import subprocess
 import threading
 import time
 
-from .identity import PEDALS_ID, STOCK_VENDOR, USB_IDS
+from .identity import NAME, PEDALS_ID, REPORT_ID, STOCK_VENDOR, USB_IDS
 from .usb_capture import LINKTYPE_USBPCAP, MAX_PACKET, parse_usbpcap
 
 RECORDER = Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "USBPcap" / "USBPcapCMD.exe"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)   # or a black window flashes up
+OURS = bytes([REPORT_ID]) + NAME.encode()   # how our firmware's answer to "who are you" begins
 KEPT = 256      # messages per wheel. Only the newest matter
 Name = tuple[int, int]   # vendor and product number
 
@@ -32,6 +33,7 @@ class Ear:
         self.addresses: dict[int, Name] = {}
         self.heard: dict[Name, deque[bytes]] = {}
         self.count: dict[Name, int] = {}
+        self.named: set[Name] = set()   # answered by name since we listen. The recorder itself never makes that up, as it does descriptors
         self.delay = 0.0     # s, the longest between the recorder's clock and our getting a message
         self.news = threading.Condition()
 
@@ -83,6 +85,9 @@ class Ear:
                 self.addresses = {at: n for at, n in self.addresses.items() if n != name} | {event.device: name}
             else:
                 self.addresses.pop(event.device, None)
+        elif event.transfer == "control" and event.is_completion and d.startswith(OURS):
+            if known := self.addresses.get(event.device):
+                self.named.add(known)
         elif event.transfer == "interrupt" and event.endpoint & 0x80 and event.is_completion and d:
             known = self.addresses.get(event.device)
             if known:
