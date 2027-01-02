@@ -51,7 +51,7 @@ The wheel runs 0.1.3 now. The details are in the [evidence register](docs/eviden
 
 | Part | State |
 |---|---|
-| **Main program** (USB, menus, force feedback, settings) | **Runs on a real wheel, and Windows sees it.** Force feedback was felt in BeamNG.drive, but very weak. 0.1.4 fixes two differences from the original ([EV-388, EV-389](docs/evidence.tsv)) and shows games the original's USB number, so they use its default setup. It hasn't been on the wheel yet. Menus work in simulation |
+| **Main program** (USB, menus, force feedback, settings) | **Runs on a real wheel, and Windows sees it.** Force feedback was felt in BeamNG.drive, but very weak. Since 0.1.4 two differences from the original are fixed ([EV-388, EV-389](docs/evidence.tsv)), and games see the original's USB number and use its default setup. 0.1.5 can pass on a game's force in proportion, which the original doesn't (EV-392). It hasn't been on the wheel yet. Menus work in simulation |
 | **Control panel, radio, rim and pedals programs** | Written; each matches the original in simulation |
 | **Motor program** | Written, and gives the original's force in simulation. It needs a [safety review](docs/safety.md) before it may drive a real motor |
 | **All six together** | The simulated wheel runs on our programs alone: it starts, finds its center, and a computer sees the rim, the pedals and the panel, and can push the wheel |

@@ -111,7 +111,7 @@ def game_force(report: bytes | None) -> dict | None:
         return None
     _, kind, axes, direction, _, gain, overall = report[23:30]
     return {"kind": kind, "axes": axes, "direction": round(direction * 360 / 255), "gain": round(gain / 2.55),
-            "overall": round(overall / 2.55), "level": round(int.from_bytes(report[30:32], "little") / 100)}
+            "overall": round(overall / 2.55), "level": round(int.from_bytes(report[30:32], "little") / 100), "updates": report[32] * 4}
 
 
 def recognise(usb: Usb, read: Callable[[], bytes | None]) -> Firmware:

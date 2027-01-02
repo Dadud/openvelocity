@@ -341,7 +341,7 @@ def test_changing_a_setting_reaches_the_motor_chip(wheel, page, field, low, high
             assert getattr(got.profiles[0], field) == want == wheel.panel.vp[VALUE[page]]
             assert got == Settings().with_profile(0, **{field: want})
             sent = wheel.settings[-1]
-            assert (int.from_bytes(sent[4:6], "little") if field == "rotation" else sent[at]) == want
+            assert (int.from_bytes(sent[4:6], "little") if field == "rotation" else sent[at]) == (want or field == "smoothing")   # 0 never goes out as smoothing (EV-393)
     assert int.from_bytes(b"".join(wheel.panel.vp[a].to_bytes(2, "big") for a in (0x1305, 0x1306)), "big") == \
         int.from_bytes(f"{wheel.read().profiles[0].force}%".encode().ljust(4, b"\xff"), "big")
 
@@ -424,8 +424,8 @@ def test_settings_over_usb(wheel):
     assert wheel.panel.light == 40 and wheel.panel.vp[0x130C] == 540
     good = new.encode()
     for at, value in ((0, 1), (0, 0), (1, 4), (2, 9), (2, 101), (3, 125), (3, 255), (4, 21), (4, 25), (5, 8), (5, 25), (5, 38),
-                      (13, 8), (22, 8), (22, 30), (31, 1), (34, 101), (35, 101), (36, 101), (37, 101), (38, 1), (39, 1),
-                      (33, 11), (41, 11), (62, 1), (64, 38), (65, 5), (66, 5)):
+                      (13, 8), (22, 8), (22, 30), (31, 1), (34, 101), (35, 101), (36, 101), (37, 101), (38, 2), (39, 1),
+                      (33, 11), (41, 11), (62, 2), (63, 1), (64, 38), (65, 5), (66, 5)):
         bad = bytearray(good)
         bad[at] = value
         assert not wheel.write(bytes(bad)) and wheel.read() == new, (at, value)

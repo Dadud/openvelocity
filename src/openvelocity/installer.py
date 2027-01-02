@@ -44,7 +44,7 @@ TRIES = 3
 PROGRESS = "progress.txt"  # what the tool said, beside the note, for the app's page
 APPROVED = {
     "stock": "3dc2ae502e611257203f6c13a11a6d032b9581b9df350a6875192c76d9f33d21",     # the base file of 1.92
-    "ours": "79ae36e2161d3879e1214261aeb6b290cc21addb630b8c3e4877e5953e86bfbb",      # docs/install-guide.md
+    "ours": "dd0e1bf413da05d2b7b99cfcb32b265c674424a8c6003f5df988d2cd3e041b4e",      # docs/install-guide.md
     "marked": "51c16fc575e2a17ccffdf29d832771d7054d9d0e25cadfdfd588026fa2359223",    # stock with MARK, made from the owner's copy each time
 }
 PEDALS_APPROVED = {

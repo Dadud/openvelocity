@@ -165,7 +165,7 @@ END
 """)
 
 
-def build(out: Path, store: Path, version: tuple[int, int, int] = (0, 1, 4)) -> None:
+def build(out: Path, store: Path, version: tuple[int, int, int] = (0, 1, 5)) -> None:
     if sys.version_info[:2] != (3, 13):
         raise SystemExit("error: this needs Python 3.13, the version inside the program")
     store.mkdir(parents=True, exist_ok=True)

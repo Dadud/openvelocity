@@ -486,7 +486,7 @@ static void motor_settings(void)
     motor_tx[7] = (u8)level[0];
     motor_tx[9] = (u8)level[1];
     motor_tx[10] = (u8)level[2];
-    motor_tx[8] = p->smoothing;
+    motor_tx[8] = p->smoothing ? p->smoothing : 1u; /* with 0 from power-on, stock's motor program never sets up its filter and lets no force through (EV-393) */
     motor_tx[15] = now_ms - rim_time < RIM_GONE_MS; /* a rim is there. Without one the motor program damps less (EV-389) */
     sum = sum16(motor_tx, 16);
     motor_tx[16] = (u8)sum;
@@ -518,6 +518,7 @@ static void motor_talk(void)
 
     aligned_ms = aligned ? aligned_ms + 1u : 0;
     force_link(aligned);
+    force_even(profile()->even);
     swing_poll();
     if (settings_in)
         settings_in--;

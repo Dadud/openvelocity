@@ -64,7 +64,7 @@ async function versions(){
   $('versions').replaceChildren(...out)}catch(e){}}
 async function force(){
  if(connected)try{const f=(await (await fetch('/api/force')).json()).force;$('forcebox').hidden=!f||!f.kind;
-  if(f)$('force').textContent='Strongest push in the last second: '+f.level+'% of what a game can ask for. Direction '+f.direction+'°, strength of the effect '+f.gain+'%, overall '+f.overall+'%.'}catch(e){}
+  if(f)$('force').textContent='Strongest push in the last second: '+f.level+'% of what a game can ask for. Direction '+f.direction+'°, strength of the effect '+f.gain+'%, overall '+f.overall+'%. Updates: about '+f.updates+(f.updates>=1020?' or more':'')+'.'}catch(e){}
  setTimeout(force,1000)}
 tick();force();
 </script></body></html>"""
@@ -199,6 +199,7 @@ SETTINGS_HTML = """<!doctype html>
  <div id="sliders"></div>
  <div class="bar"><button id="asstock">Strengths as in stock</button></div>
  <p class="note">Nothing here reaches the wheel before you press Save to wheel. We start at force 25%; stock uses 75%, with spring and damping at 50%. Keep both hands on the rim after raising it.</p>
+ <p class="note">Force detail: in hard corners stock passes on only a third of what changes in the game's force. "True to the game" passes on all of it in proportion, with the same strongest force. Light forces get a third weaker, so you may want more Force.</p>
  <p class="note">Force rises gradually after a change, and drops at once.</p>
 </section>
 <section><h2>Screen</h2><div id="screen"></div></section>
@@ -311,6 +312,9 @@ function draw(){
  const use=document.createElement('button');use.id='use';use.textContent='Use this profile';use.onclick=()=>{draft.active=shown;buttons()};$('tabs').append(use);
  $('sliders').replaceChildren();
  for(const s of SLIDERS)slider($('sliders'),s,()=>draft.profiles[shown][s[0]],v=>{draft.profiles[shown][s[0]]=v});
+ const c=document.createElement('div'),cl=document.createElement('label'),cs=document.createElement('select');c.className='row';cl.textContent='Force detail';cl.htmlFor=cs.id='even';
+ for(const [v,t] of [[0,'Like stock'],[1,'True to the game']]){const o=document.createElement('option');o.value=v;o.textContent=t;cs.append(o)}
+ cs.value=draft.profiles[shown].even;cs.onchange=()=>{draft.profiles[shown].even=+cs.value;buttons()};c.append(cl,cs);$('sliders').append(c);
  $('screen').replaceChildren();
  slider($('screen'),['brightness','Brightness',10,100,10,'%'],()=>draft.brightness,v=>{draft.brightness=v});
  drawWays();drawBinds();
@@ -346,7 +350,7 @@ $('save').onclick=save;
 $('add').onclick=()=>{
  const c=bindable().find(c=>!draft.binds.some(b=>b.control===c));
  draft.binds.push({control:c,press:choices.spare[0],long_press:'none'});draw();$('binds').lastChild.firstChild.focus()};
-$('asstock').onclick=()=>{Object.assign(draft.profiles[shown],{force:75,spring:50,damper:50,smoothing:100});draw();say('Filled in for this profile. They count once you save.')};
+$('asstock').onclick=()=>{Object.assign(draft.profiles[shown],{force:75,spring:50,damper:50,smoothing:100,even:0});draw();say('Filled in for this profile. They count once you save.')};
 $('undo').onclick=()=>{draft=copy(wheel);draw();say('')};
 $('defaults').onclick=()=>{draft=copy(first);draw();say('Defaults filled in. They count once you save.')};
 $('export').onclick=()=>{

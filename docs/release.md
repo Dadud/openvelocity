@@ -19,7 +19,7 @@ The rows below are needed as well, and are written for the main chip.
 | # | What | State |
 |---|---|---|
 | R-1 | Main program does for the rim what stock's does: color and switch-off | Done in simulation, 0.1.3 (EV-374) |
-| R-2 | A fixed build, the same bytes every time, rehearsed in simulation | 0.1.4 is the candidate ([install guide](install-guide.md#the-build)) |
+| R-2 | A fixed build, the same bytes every time, rehearsed in simulation | 0.1.5 is the candidate ([install guide](install-guide.md#the-build)) |
 | R-3 | An installer other people can use. The app now does it with two buttons. Still needed: Python, a USB recorder, and the stock file by hand | Works in the app. Rules for others proposed ([decision 0015](decisions/0015-installer-for-others.md)) |
 | R-4 | It refuses every wheel that isn't the PC/Xbox Race with stock 1.92 or ours, and says why | Built (`installer.py`), seen on one wheel |
 | R-5 | The companion changes settings on a real wheel that runs ours | Built ([decision 0016](decisions/0016-test-release-and-the-app.md)), not yet tried on the wheel (EV-377) |

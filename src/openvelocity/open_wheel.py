@@ -38,10 +38,10 @@ class SimulatedWheel:
         self._data = (settings or Settings()).encode()
 
     def usb(self) -> Usb:
-        return Usb(*STOCK_LOOK, 0x0014, 1, 4, 57, 64, 113)
+        return Usb(*STOCK_LOOK, 0x0015, 1, 4, 57, 64, 113)
 
     def identity(self) -> bytes:
-        return Firmware((0, 1, 4), test_build=True).encode()
+        return Firmware((0, 1, 5), test_build=True).encode()
 
     def read(self) -> bytes:
         return self._data

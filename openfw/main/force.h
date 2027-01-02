@@ -20,9 +20,11 @@ void force_report(const u8 *report, u32 length);
 /* The game wants a new effect. The answer to its next question is force_loaded(). */
 void force_create(u32 type);
 const u8 *force_loaded(void); /* 5 bytes */
-/* FORCE_TOLD bytes about what the game last asked for. Looking also clears the strongest level. */
+/* FORCE_TOLD bytes about what the game last asked for. Looking also clears the strongest level and the count. */
 #define FORCE_TOLD 10u
 void force_told(u8 *out);
+/* 1: constant forces reach the motor in proportion, without stock's bend. Never more than stock would give. */
+void force_even(u32 on);
 /* How hard the game pushes the wheel now, before the player's strength setting: 10000 is all it can ask for. */
 u32 force_level(void);
 /* The next frame for the motor chip, FORCE_FRAME bytes, or 0. Call when the line is free. */

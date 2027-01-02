@@ -2,17 +2,17 @@
 
 The [app](using-the-tools.md#the-app-with-our-firmware) installs its main program, and its pedals program on the pedals' own USB plug. The rest stays in the file for now ([decision 0016](decisions/0016-test-release-and-the-app.md)).
 
-`openvelocity-0.1.4.ovfw` holds all we make for the wheel. It is an ordinary zip with a list that names each part's place, size and SHA-256.
-2,977,387 bytes, SHA-256 `a9d5cbec0f94a803a56e4929bc262dacaecbee2d3a937954f9a738c1dd1d3b93`. (The last 0.1.3 file is `8cf7dbf7`. Earlier 0.1.3 files, `92ef726c`, `58e29a92` and `eeec44c3`, have the same main
+`openvelocity-0.1.5.ovfw` holds all we make for the wheel. It is an ordinary zip with a list that names each part's place, size and SHA-256.
+2,977,579 bytes, SHA-256 `93ff6591d39597c0f848d447005e0dc7d5f4bfefddab28202ac9dd97d88baf92`. (0.1.4 was `a9d5cbec`. The last 0.1.3 file is `8cf7dbf7`. Earlier 0.1.3 files, `92ef726c`, `58e29a92` and `eeec44c3`, have the same main
 program and older ones for the panel, the first two also for the rim and the first for the pedals.)
 
 ```powershell
-python -m openvelocity.package generated\openvelocity-0.1.4.ovfw --archive D:\Projects\velocityone-firmware   # only looks
+python -m openvelocity.package generated\openvelocity-0.1.5.ovfw --archive D:\Projects\velocityone-firmware   # only looks
 ```
 
 | Part | Goes to | State |
 |---|---|---|
-| `main.bin` | Main chip | Can be installed with the [install guide](install-guide.md), with the owner's yes each time. 0.1.3 runs on the owner's wheel (EV-378), 0.1.4 hasn't been there yet |
+| `main.bin` | Main chip | Can be installed with the [install guide](install-guide.md), with the owner's yes each time. 0.1.3 runs on the owner's wheel (EV-378), 0.1.5 hasn't been there yet |
 | `screen-pictures.icl` | Screen, slots 48 to 59 | Ready and rehearsed in simulation. No tool for a real screen yet ([decision 0013](decisions/0013-screen-write.md)) |
 | `screen-pages.json` | Screen, inside the owner's own page file | As the pictures |
 | `panel.bin` | Panel chip | Can be installed from the app, together with the main program (EV-385). Never run on a real panel. The wheel also works with stock's (EV-199) |
@@ -29,5 +29,5 @@ program is 38 bytes, inside that list.
 
 Two writes, not one: the main chip and the screen have different ways in. **The screen has to be written first, while the wheel runs stock.**
 
-To build it: `python openfw/build.py generated/openfw`, then `python tools/make_package.py generated/openfw generated/openvelocity-0.1.4.ovfw`. The
+To build it: `python openfw/build.py generated/openfw`, then `python tools/make_package.py generated/openfw generated/openvelocity-0.1.5.ovfw`. The
 programs come out the same every time. The pictures also depend on the version of Pillow.

@@ -44,7 +44,10 @@ static struct {
 } slots[EFFECTS + 1u];
 static u8 loaded[5] = {6, 0, 2, 0, 0};
 static u8 overall = 0xFF;          /* the game's overall gain. */
-static u8 told[FORCE_TOLD] = {1};  /* 1, type, axes, direction (2), the effect's gain, overall gain, strongest level since the last look (2), 0 */
+static u8 even;                    /* undo the motor program's bend for constant forces */
+static u8 told[FORCE_TOLD] = {1};  /* 1, type, axes, direction (2), the effect's gain, overall gain, and since the last look: strongest level (2),
+                                      constant forces in steps of 4, 255 at most */
+static u32 updates;
 
 static u32 get16(const u8 *b) { return b[0] | (u32)b[1] << 8; }
 static void set16(u8 *b, u32 value) { b[0] = (u8)value; b[1] = (u8)(value >> 8); }
@@ -135,6 +138,19 @@ static void weaken(u8 *value, u32 slot)
 }
 
 /*
+ * Stock's motor program gives each constant force 1.5 times its share up to half of full, and only half as much for every step above,
+ * so changes under a heavy load shrink to a third (EV-392). Asking for less here makes a straight line to the same top.
+ */
+static void straighten(u8 *value)
+{
+    s32 was = (s16)get16(value), size = was < 0 ? -was : was;
+
+    size = size > (s32)LEVEL_MAX ? (s32)LEVEL_MAX : size;
+    size = size <= 7500 ? size * 2 / 3 : 2 * size - 10000;
+    set16(value, (u32)(was < 0 ? -size : size));
+}
+
+/*
  * The motor program follows an effect's own gain for constant forces and springs only, and the overall gain never
  * (EV-351). So each effect goes out with full gain, and its levels carry both. It also doubles the offset of every wave, and the whole square wave.
  */
@@ -151,12 +167,25 @@ static void send_level(u32 slot, u32 kind)
     for (i = 0; i < 3u; i++)
         if (scaled[kind] >> i & 1u)
             weaken(body + first_value + 2u * i, slot);
+    if (kind == STEADY && even)
+        straighten(body + 2);
     if (kind == WAVE) {
         if (slots[slot].kind == SQUARE)
             set16(body + 2, get16(body + 2) / 2u);
         set16(body + 4, (u32)((s32)(s16)get16(body + 4) / 2));
     }
     put(body, sizeof body);
+}
+
+void force_even(u32 on)
+{
+    u32 i;
+
+    if (on == even)
+        return;
+    even = (u8)on;
+    for (i = 1; i <= EFFECTS; i++)
+        slots[i].stale |= slots[i].kept & 1u << STEADY;
 }
 
 static void keep_level(u32 slot, u32 kind, const u8 *body)
@@ -319,6 +348,7 @@ void force_report(const u8 *report, u32 length)
             level = -level;
         if (level > (s32)get16(told + 7))
             set16(told + 7, (u32)level);
+        updates++;
     }
     slots[slot].written |= (u8)(1u << body[0]);
     keep_level(slot, body[0] == CONDITION ? CONDITION_X + body[2] : body[0] == ENVELOPE ? ENVELOPE_LEVELS :
@@ -377,7 +407,9 @@ void force_told(u8 *out)
     told[6] = overall;
     for (i = 0; i < FORCE_TOLD; i++)
         out[i] = told[i];
+    out[9] = (u8)(updates / 4u > 255u ? 255u : updates / 4u);
     told[7] = told[8] = 0;
+    updates = 0;
 }
 
 /* Games steer the wheel with constant forces that never run out. The rest is too short or too small to show. */

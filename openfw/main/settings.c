@@ -33,8 +33,8 @@ static const struct settings defaults = {
     .brightness = 100,
     .ways = {{SELECT_BUTTON, SCREEN_JOBS}, {0, SCREEN_JOBS}, {0, SCREEN_JOBS}},
     /* stock's lowest strengths */
-    .profiles = {{900, 25, 25, 25, 100, {0, 0}}, {900, 25, 25, 25, 100, {0, 0}},
-                 {900, 25, 25, 25, 100, {0, 0}}, {900, 25, 25, 25, 100, {0, 0}}},
+    .profiles = {{900, 25, 25, 25, 100, 0, 0}, {900, 25, 25, 25, 100, 0, 0},
+                 {900, 25, 25, 25, 100, 0, 0}, {900, 25, 25, 25, 100, 0, 0}},
 };
 
 struct settings settings;
@@ -124,7 +124,7 @@ static int allowed(const struct settings *s)
         const struct profile *p = &s->profiles[i];
 
         if (p->rotation < 90u || p->rotation > 2600u || p->force > 100u || p->spring > 100u ||
-            p->damper > 100u || p->smoothing > 100u || p->zero[0] || p->zero[1])
+            p->damper > 100u || p->smoothing > 100u || p->even > 1u || p->zero)
             return 0;
     }
     return 1;

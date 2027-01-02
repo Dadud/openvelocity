@@ -62,11 +62,14 @@ class Profile:
     spring: int = 25
     damper: int = 25
     smoothing: int = 100
+    even: int = 0
+    """1: a game's constant force in proportion, without stock's bend at half force (EV-392)."""
 
     def check(self) -> None:
         _whole("rotation", self.rotation, 90, 2600)
         for name in ("force", "spring", "damper", "smoothing"):
             _whole(name, getattr(self, name), 0, 100)
+        _whole("even", self.even, 0, 1)
 
 
 @dataclass(frozen=True)
@@ -169,7 +172,7 @@ class Settings:
         out += self.ways.encode() + b"\0"
         for p in self.profiles:
             p.check()
-            out += p.rotation.to_bytes(2, "little") + bytes([p.force, p.spring, p.damper, p.smoothing, 0, 0])
+            out += p.rotation.to_bytes(2, "little") + bytes([p.force, p.spring, p.damper, p.smoothing, p.even, 0])
         out += b"".join(bind.encode(self.ways) for bind in self.binds)
         return out.ljust(SIZE, b"\0")
 
@@ -194,9 +197,9 @@ def decode(data: bytes) -> Settings:
     for at in (4, 13, 22):
         opener, *jobs = (_name(controls, n, "control") for n in data[at:at + 9])
         ways.append(Way(opener, ScreenJobs(*jobs)))
-    if data[31] or any(data[i] or data[i + 1] for i in range(38, 64, 8)):
+    if data[31] or any(data[i] for i in range(39, 64, 8)):
         raise SettingsError("reserved bytes must be zero")
-    profiles = tuple(Profile(int.from_bytes(data[i:i + 2], "little"), *data[i + 2:i + 6]) for i in range(32, 64, 8))
+    profiles = tuple(Profile(int.from_bytes(data[i:i + 2], "little"), *data[i + 2:i + 7]) for i in range(32, 64, 8))
     binds = []
     for i in range(64, SIZE, 3):
         control, press, long_press = data[i:i + 3]
@@ -244,5 +247,5 @@ def from_dict(data: object) -> Settings:
         raise SettingsError("profiles and binds must be lists")
     ways = {name: _way(name, way) for name, way in _exact("ways", top["ways"], Ways).items()}
     return Settings(top["active"], top["brightness"], top["power_tap"], Ways(**ways),
-                    tuple(Profile(**_exact("a profile", p, Profile)) for p in top["profiles"]),
+                    tuple(Profile(**_exact("a profile", {"even": 0, **p} if isinstance(p, dict) else p, Profile)) for p in top["profiles"]),
                     tuple(Bind(**_names("a bind", b, Bind)) for b in top["binds"])).check()
