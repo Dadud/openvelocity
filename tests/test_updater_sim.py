@@ -69,7 +69,7 @@ def test_our_update_never_names_the_motor_or_radio():
     assert device.runs(PATCHED) and device.touched == {PANEL, MAIN}
 
 
-@pytest.mark.parametrize("tags", [(MOTOR, MAIN), (RADIO, MAIN), (PANEL,), (MAIN, PANEL), (), (MAIN, MAIN)])
+@pytest.mark.parametrize("tags", [(MOTOR, MAIN), (RADIO, MOTOR, MAIN), (PANEL, RADIO, MAIN), (RADIO,), (PANEL,), (MAIN, PANEL), (), (MAIN, MAIN)])
 def test_unsafe_plans_are_refused(tags):
     with pytest.raises(PackageError):
         safe_plan(PATCHED, STOCK, tags)
@@ -89,7 +89,7 @@ def test_wrong_variant_is_refused():
 def test_every_possible_command_byte_is_filtered():
     allowed = {c for c in range(256) for p in (bytes((1, c, 0)), bytes((1, c, 56)) + b"\x00" * 61)
                if not _refused(p)}
-    assert allowed == {0x80, 0x81, 0x83, 0xB0, 0xB1}
+    assert allowed == {0x80, 0x81, 0x83, 0xB0, 0xB1, 0xC0, 0xC1}   # never the motor's 0xA0 and 0xA1
     assert _refused(ENTER_BOOT_PACKET) and _refused(b"") and _refused(bytes((2, 0x81, 0)))
 
 

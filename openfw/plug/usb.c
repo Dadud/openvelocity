@@ -249,6 +249,11 @@ void plug_start(void)
     plug_visible(1);
 }
 
+int plug_ready(void)
+{
+    return configured;
+}
+
 void plug_controls(const u8 *report, u32 length)
 {
     u32 i;

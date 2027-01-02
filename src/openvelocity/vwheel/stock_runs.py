@@ -129,6 +129,15 @@ def mixed(lab: Lab) -> Result:
                            "force": str(forces)}, assumes=("A-35",))
 
 
+def panel_left(lab: Lab) -> Result:
+    """Stock's main program with our panel program left on, as after putting only the main chip back."""
+    want, got = pressed(with_stock(lab)), pressed(replace(with_stock(lab), panel=lab.panel))
+    wrong = [b for b in BUTTONS if want[b] != got[b]]
+    return judge("stock's main program with our panel", "logic", not wrong and sum(map(bool, got.values())) >= 8,
+                 "Every button reports what it does with stock's own panel program.",
+                 measured={"work": " ".join(b for b in BUTTONS if got[b]), "different": " ".join(wrong) or "none"}, assumes=("A-35",))
+
+
 FORCES = (8000, -8000, 3000, -500, 10000)
 
 
@@ -321,6 +330,7 @@ def rim(lab: Lab) -> Result:
 RUNS = {"stock-start": needs_file("stock starts", start),
         "stock-controls": needs_file("buttons, stock against ours", controls),
         "stock-panel": needs_file("our main program with stock's panel", mixed),
+        "panel-left": needs_file("stock's main program with our panel", panel_left),
         "stock-force": needs_file("game force, stock against ours", force),
         "stock-install": needs_file("stock installed over ours", install),
         "stock-motor": needs_file("stock's motor program", motor),

@@ -567,6 +567,41 @@ def test_scenario(lab, name):
     assert result.status == verdict.PASS, result
 
 
+def test_the_rim_gets_its_color_and_is_switched_off(lab):
+    """The same messages at the same pace as stock's main program sends (EV-374)."""
+    w, heard = lab.wheel(), []
+    w.main.usarts[0x40004800].sinks.append(lambda data, baud, end: heard.append((end, data, baud, w.motor.on)))
+    assert w.ready()
+    w.held.add("POWER")
+    w.run(3300)
+    messages = [b"".join(d if isinstance(d, bytes) else bytes([d]) for _, d, _, _ in heard)]
+    color, off = bytes.fromhex("240f0201eaea0055").ljust(20, b"\0"), bytes.fromhex("240101010000270000000000")
+    count = messages[0].count(color)
+    assert messages[0] == color * count + off
+    assert all(on for _, _, _, on in heard) and not w.motor.on       # before the radio loses its power
+    assert (heard[-1][0] - heard[0][0]) / MS / count == pytest.approx(5, abs=0.1)
+
+
+def test_the_app_changes_settings_on_our_firmware_the_way_it_does_on_a_real_wheel(lab):
+    """The connection made for Windows, on the virtual wheel: our compiled program takes them, and keeps them after a restart."""
+    from dataclasses import replace
+
+    from openvelocity.open_wheel import SettingsStore
+    from openvelocity.real_link import WheelSettings
+    from openvelocity.vwheel.install import VirtualBus, switch_on
+    w = lab.wheel()
+    w.ready()
+    store = SettingsStore(WheelSettings(VirtualBus(w)))
+    firmware, now = store.load()
+    wanted = replace(now.with_profile(0, force=60, spring=10, damper=40), brightness=50)
+    assert str(firmware).startswith("OpenVelocity") and store.save(wanted, now) == wanted
+    w.run(3000)
+    w.power(False).run(200)
+    w.power(True)
+    w.ready()
+    assert store.load()[1] == wanted
+
+
 def test_noise_can_change_a_force_because_stocks_message_has_no_check(lab):
     """A known weakness of the stock link, kept visible. It fails the day the model or the link changes."""
     result = scenarios.SCENARIOS["noise"](lab)
@@ -590,7 +625,9 @@ def test_slow_instructions_leave_room(lab):
     """The average cost of an instruction is a guess. Even at 2.5 clocks each no millisecond is missed."""
     w = lab.wheel(cpi=2.5)
     assert w.ready() and not w.main.lost_ticks and w.main.longest < 500 * US
-    assert w.lights and set(w.lights[-1][1]) == {0}
+    assert w.lights and set(w.lights[0][1]) == {0, 40}, "green for the first second (EV-385)"
+    w.run(1200)
+    assert set(w.lights[-1][1]) == {0}
 
 
 def test_a_hang_holds_a_force_for_under_300_ms_even_with_the_slowest_watchdog(lab):

@@ -20,13 +20,13 @@ from pathlib import Path
 import tempfile
 
 from ..hid_linux import parse_descriptor
-from ..identity import REPORT_ID as IDENTITY, SIZE as IDENTITY_SIZE, STOCK_VENDOR, NotOurs, Usb, recognise
+from ..identity import REPORT_ID as IDENTITY, SIZE as IDENTITY_SIZE, STOCK_VENDOR, NotOurs, Usb, recognise, runs_stock
 from .. import fwpatch
-from ..installer import (GONE, MARK, OURS, RUNNING, STOCK, STOCK_VERSION, UNKNOWN, UPDATING, NO_ANSWERS, Installer, InstallError, Seen)
+from ..installer import (GONE, MARK, OURS, RUNNING, STOCK, STOCK_VERSION, UNKNOWN, UPDATING, NO_ANSWERS, CHIPS, Installer, InstallError, Seen, chips_of)
 from ..real_link import GOALS, PRESS, UPDATE_MODE_USB, RealLink, run, sentence
 from ..settings import REPORT_ID as SETTINGS, SIZE as SETTINGS_SIZE
 from ..thumb_sim import SimError
-from ..updater_sim import BLOCK_DATA, ENTER_BOOT_PACKET, FINISH_PACKET, MAIN, Loader, StockPackage
+from ..updater_sim import BLOCK_DATA, ENTER_BOOT_PACKET, FINISH_PACKET, MAIN, RADIO, SLOTS, Loader, StockPackage
 from .loader import describe
 from .world import MS
 from .scenarios import Lab, package, starts
@@ -80,7 +80,7 @@ class VirtualLink:
             return Seen(RUNNING, UNKNOWN)
         usb = Usb(*(int.from_bytes(device[at:at + 2], "little") for at in (8, 10, 12)), d["usage_page"], d["usage"],
                   d["input_length"], d["output_length"], d["feature_length"])
-        if usb.vendor == STOCK_VENDOR:  # stock's version is its USB release number, as the Tuner reads it (EV-073)
+        if runs_stock(usb):  # stock's version is its USB release number, as the Tuner reads it (EV-073)
             return Seen(RUNNING, STOCK, f"{usb.release >> 8:x}.{usb.release & 0xFF:02x}")
         try:
             ours = recognise(usb, lambda: self._ask(IDENTITY, IDENTITY_SIZE))
@@ -189,8 +189,14 @@ class VirtualBus:
     def hears(self, usb: Usb) -> bool:
         return True
 
+    def tuner_is_open(self) -> bool:
+        return False
+
     def feature(self, path: str, report: int, length: int) -> bytes | None:
         return self.link._ask(report, length)
+
+    def set_feature(self, path: str, data: bytes) -> bool:
+        return self.link.set_settings(data[1:])
 
     def wait(self, seconds: float) -> None:
         self.link._until(lambda: False, round(seconds * 1000))
@@ -200,7 +206,7 @@ class VirtualBus:
 
 
 def rehearse(lab: Lab, folder: Path, fault: str = "", say=print, guess: Loader = Loader(),
-             steps: tuple[str, ...] = ("stock", "ours", "stock")) -> tuple[Wheel, list[VirtualBus]]:
+             steps: tuple[str, ...] = ("stock", "ours", "stock"), chips: dict[str, bytes] | None = None) -> tuple[Wheel, list[VirtualBus]]:
     """The steps of docs/install-guide.md with the command made for a real wheel: stock over stock, ours, stock again."""
     start, stock = before(lab)
     w = start.wheel(loader=guess)
@@ -213,16 +219,20 @@ def rehearse(lab: Lab, folder: Path, fault: str = "", say=print, guess: Loader =
             w.held.add("POWER")
             w.world.after(1000 * MS, lambda: w.held.discard("POWER"))
 
-    for action in steps:
-        say(f"\nSTEP: {action}")
+    for step in steps:
+        say(f"\nSTEP: {step}")
+        part, _, action = step.rpartition("-")
+        ours = {name: (chips or {})[name] for name in chips_of(part)}    # a step for other chips writes our main program too
         bus = VirtualBus(w)
         buses.append(bus)
-        size = len(lab.main) if action == "ours" else len(stock.part(MAIN))
+        size = (len(lab.main) if action == "ours" else len(stock.part(MAIN))) if not ours else (
+            SLOTS[CHIPS[next(iter(ours))].tag])    # halfway: in the first chip's blocks
         bus.faults = {size // BLOCK_DATA // 2: fault} if fault else {}
         for _ in range(3):
             try:
                 end = run(RealLink(bus, True, told), action, lab.main, stock, folder / "update.json",
-                          lambda _: sentence(GOALS[action]), lambda text: say("  " + text.replace("\n", "\n  ")))
+                          lambda _: sentence(GOALS[action], part or "wheel"),
+                          lambda text: say("  " + text.replace("\n", "\n  ")), ours)
                 if end == 0:
                     break
             except Stopped:
@@ -230,6 +240,12 @@ def rehearse(lab: Lab, folder: Path, fault: str = "", say=print, guess: Loader =
             except InstallError as exc:
                 say(f"  STOPPED: {exc}")
                 say(f"  (switching the wheel off and on: {switch_on(w)})")
+        if ours:
+            held = {"panel": w.panel.flash[0x10000:], "radio": w.loader.others[RADIO]}
+            wanted = {name: data if action == "ours" else stock.part(CHIPS[name].tag) for name, data in ours.items()}
+            if any(not held[name].startswith(data) for name, data in wanted.items()) or bytes(w.main.flash[0x10000:0x10000 + len(lab.main)]) != lab.main:
+                raise RuntimeError(f"after the step {step} the simulated chips don't hold these programs")
+            continue
         wanted = {"stock": stock.part(MAIN), "ours": lab.main}.get(action) or stock_with_mark(stock)
         if bytes(w.main.flash[0x10000:0x10000 + len(wanted)]) != wanted:
             raise RuntimeError(f"after the step {action} the simulated chip doesn't hold that program")
@@ -250,10 +266,10 @@ def with_sum(program: bytes) -> bytes:
 
 def pretend_stock(lab: Lab, release: int = 0x0192) -> StockPackage:
     """Our program behind stock's USB number, in place of the private file."""
-    ours = bytes.fromhex("0912 0100")
+    ours = (bytes.fromhex("0912 0100"), bytes.fromhex("f510 7770"))
     theirs = STOCK_VENDOR.to_bytes(2, "little") + bytes.fromhex("7770") + release.to_bytes(2, "little")
     at = lab.main.find(b"\x12\x01")
-    while at >= 0 and lab.main[at + 8:at + 12] != ours:
+    while at >= 0 and lab.main[at + 8:at + 12] not in ours:
         at = lab.main.find(b"\x12\x01", at + 1)
     if at < 0:
         raise ValueError("no USB device descriptor in the main program")
@@ -363,7 +379,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--silent", action="store_true", help="a loader that never answers")
     parser.add_argument("--faults", action="store_true", help="every fault at a few moments, for four guesses about the loader")
     parser.add_argument("--real-tool", action="store_true", help="the steps of the install guide, with the command for a real wheel")
-    parser.add_argument("--steps", nargs="+", choices=tuple(GOALS), default=("stock", "ours", "stock"), help="with --real-tool")
+    parser.add_argument("--steps", nargs="+", choices=(*GOALS, *(f"{p}-{g}" for p in ("panel", "radio", "chips") for g in ("ours", "stock"))),
+                        default=("stock", "ours", "stock"), help="with --real-tool")
     parser.add_argument("--fault", choices=("power cut", "app stops", "message lost", "answer lost"), default="",
                         help="with --real-tool: what goes wrong halfway through each step")
     parser.add_argument("--report", type=Path, help="write the report someone would send when asking for help")
@@ -381,9 +398,10 @@ def main(argv: list[str] | None = None) -> int:
         return int(any("WRONG" in end for ends in table.values() for end in ends.values()))
     if args.real_tool:
         with tempfile.TemporaryDirectory() as folder:
-            w, _ = rehearse(lab, Path(folder), args.fault, steps=tuple(args.steps))
-            whole = not list(Path(folder).glob("update.json")) and VirtualLink(w).look() == Seen(RUNNING, STOCK, STOCK_VERSION)
-        print(f"These steps worked, and the wheel says stock: {', '.join(args.steps)}." if whole else "THE STEPS DID NOT FINISH.")
+            w, _ = rehearse(lab, Path(folder), args.fault, steps=tuple(args.steps), chips={"panel": lab.panel, "radio": (args.folder / "radio.bin").read_bytes()})
+            whole = not list(Path(folder).glob("update.json")) and VirtualLink(w).look().program == (
+                STOCK if args.steps[-1] == "stock" else OURS)
+        print(f"These steps worked, and the wheel says so: {', '.join(args.steps)}." if whole else "THE STEPS DID NOT FINISH.")
         return 0 if whole else 1
     if not args.stock:
         print("No stock file given: our own program plays the part of stock.")

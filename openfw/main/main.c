@@ -139,10 +139,13 @@ static void enter_loader(void)
 
 /* ---- serial links ------------------------------------------------------------------- */
 
-static u8 motor_rx[256], radio_rx[256], motor_tx[FORCE_FRAME];
+static u8 motor_rx[256], radio_rx[256], motor_tx[FORCE_FRAME], rim_tx[20];
 static u8 motor_start, radio_start;
 static u8 status[30], status_ok;   /* last good frame from the motor chip */
 static u8 rim[21], pedals[12], panel[10], accessories[10];
+/* Stock forgets the rim after 15 settings without a word from it. */
+#define RIM_GONE_MS 300u
+
 static u32 status_time, rim_time, pedals_time, panel_time, accessories_time;
 
 static u32 sum16(const u8 *bytes, u32 length)
@@ -200,7 +203,58 @@ static void radio_link_init(void)
     USART_CR3(USART3) = 0x40u;
     receive_ring(3, USART3, radio_rx);
     radio_start = 0;
+    DMA_CCR(2) = 0;
+    DMA_CPAR(2) = USART3 + 4u;
+    DMA_CMAR(2) = (u32)rim_tx;
+    DMA_CNDTR(2) = 0;
+    USART_CR3(USART3) = 0xC0u;
     USART_CR1(USART3) = 0x200Cu;
+}
+
+static void rim_send(u32 length)
+{
+    DMA_CCR(2) = 0;
+    DMA_CNDTR(2) = length;
+    DMA_CCR(2) = 0x91u;
+}
+
+/* The rim's lights, 200 times a second as stock does. The radio hands it to the rim (EV-374). */
+#define RIM_COLOR_MS 5u
+#define RIM_RED 0xEAu              /* stock's own yellow */
+#define RIM_GREEN 0xEAu
+#define RIM_BLUE 0u
+
+static void rim_color(void)
+{
+    static u32 due;
+
+    if (due) {
+        due--;
+        return;
+    }
+    due = RIM_COLOR_MS - 1u;
+    clear(rim_tx, sizeof rim_tx);
+    rim_tx[0] = 0x24;
+    rim_tx[1] = 0x0F;
+    rim_tx[2] = 2;
+    rim_tx[3] = 1;
+    rim_tx[4] = RIM_RED;
+    rim_tx[5] = RIM_GREEN;
+    rim_tx[6] = RIM_BLUE;
+    rim_tx[7] = 0x55;
+    rim_send(20);
+}
+
+/* Without this the rim blinks for a while after the base is off, as if it had lost it. */
+static void rim_off(void)
+{
+    wait_ms(1); /* let the last color go out */
+    clear(rim_tx, sizeof rim_tx);
+    rim_tx[0] = 0x24;
+    rim_tx[1] = rim_tx[2] = rim_tx[3] = 1;
+    rim_tx[6] = 0x27; /* the sum */
+    rim_send(12);
+    wait_ms(30);      /* the rim asks the radio every 5 ms, and the radio loses its power next */
 }
 
 /* Between the starts of two messages to the motor chip. Stock leaves 0.4 ms (EV-226), and the motor chip looks for
@@ -432,8 +486,8 @@ static void motor_settings(void)
     motor_tx[7] = (u8)level[0];
     motor_tx[9] = (u8)level[1];
     motor_tx[10] = (u8)level[2];
-    motor_tx[8] = p->smoothing;
-    motor_tx[15] = aligned_ms < 300u; /* stock marks its first 15 settings */
+    motor_tx[8] = p->smoothing ? p->smoothing : 1u; /* with 0 from power-on, stock's motor program never sets up its filter and lets no force through (EV-393) */
+    motor_tx[15] = now_ms - rim_time < RIM_GONE_MS; /* a rim is there. Without one the motor program damps less (EV-389) */
     sum = sum16(motor_tx, 16);
     motor_tx[16] = (u8)sum;
     motor_tx[17] = (u8)(sum >> 8);
@@ -464,6 +518,7 @@ static void motor_talk(void)
 
     aligned_ms = aligned ? aligned_ms + 1u : 0;
     force_link(aligned);
+    force_even(profile()->even);
     swing_poll();
     if (settings_in)
         settings_in--;
@@ -905,6 +960,7 @@ static void switch_on(void)
 static void switch_off(void)
 {
     usb_stop();
+    rim_off();
     GPIO_BRR(GPIOA) = MOTOR_POWER;
     settings_flush();
     wait_ms(5);
@@ -968,6 +1024,7 @@ int main(void)
         force_poll();
         settings_poll();
         motor_talk();
+        rim_color();
         screen_poll();
         media_poll();
         report_poll();

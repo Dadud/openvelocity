@@ -18,5 +18,6 @@ void link_interrupt(void) INTERRUPT;
 void usb_start(void);
 void usb_controls(const u8 *message);
 int usb_wants_update(void);
+int usb_reached(void); /* has a computer set us up? */
 
 #endif

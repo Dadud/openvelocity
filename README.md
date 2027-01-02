@@ -14,7 +14,7 @@
 
 <img src="docs/images/screen-dash.png" width="640" alt="Our screen design: strength, profile, rotation, steering arc, pedal bars and shift lights">
 
-<sub>Our own design for the wheel's screen, drawn by a simulator. It has not been on a real screen yet.</sub>
+<sub>Our own design for the wheel's screen, drawn by a simulator. It can be written from the app now, but has not been on a real screen yet.</sub>
 
 </div>
 
@@ -40,25 +40,29 @@ All of this happened on the owner's own wheel. Everything else on this page is t
 | ✅ | **The wheel takes a changed program** | With one number changed, the dash said V9.92 and everything else still worked |
 | ✅ | **There is a way back** | With our program installed, holding View while plugging in USB opened update mode, and the original went back on |
 | ✅ | **The app reads the wheel** | Steering, pedals, paddles and most buttons, live on Windows |
-| ❌ | **USB with our program** | Windows didn't see the wheel, so no game could use it. The cause is found and fixed in simulation (0.1.2), but the fix hasn't been on the wheel yet |
-| ⬜ | **Force feedback, menus and the new screen design** | Not tried on the wheel yet |
+| ✅ | **Windows sees the wheel with our program** (0.1.3) | The app names it and reads its settings. 0.1.0 had no USB; the fix works |
+| ✅ | **The wheel's buttons, with our program** | They reach Windows. Steering, pedals and force are being tested |
+| ✅ | **Installing from the app** | The owner put 0.1.3 on with the app's Firmware page |
+| ⬜ | **Controls, settings changes, menus, force feedback and the new screen design with our program** | Not reported from the wheel yet |
 
-The wheel is back on the original firmware for now. The details are in the [evidence register](docs/evidence.tsv), EV-324 to EV-349.
+The wheel is back on the original firmware for now. The details are in the [evidence register](docs/evidence.tsv), EV-324 to EV-349, EV-378 and EV-379.
 
 ## What works today
 
 | Part | State |
 |---|---|
-| **Main program** (USB, menus, force feedback, settings) | **Boots on a real wheel.** USB, menus and force feedback work in simulation |
+| **Main program** (USB, menus, force feedback, settings) | **Runs on a real wheel, and Windows sees it.** Force feedback was felt in BeamNG.drive, but very weak. Since 0.1.4 two differences from the original are fixed ([EV-388, EV-389](docs/evidence.tsv)), and games see the original's USB number and use its default setup. 0.1.5 can pass on a game's force in proportion, which the original doesn't (EV-392). It hasn't been on the wheel yet. Menus work in simulation |
 | **Control panel, radio, rim and pedals programs** | Written; each matches the original in simulation |
 | **Motor program** | Written, and gives the original's force in simulation. It needs a [safety review](docs/safety.md) before it may drive a real motor |
 | **All six together** | The simulated wheel runs on our programs alone: it starts, finds its center, and a computer sees the rim, the pedals and the panel, and can push the wheel |
 | **Virtual wheel** | Runs our programs and the original ones, so they can be compared. [How close it is to the real thing](docs/simulation/fidelity.md) |
-| **Companion app** | Shows a real wheel's versions, steering, pedals and buttons on Windows. Changes settings on a simulated wheel only |
+| **Control panel and radio programs from the app** | The tool installs them with the main program in one go and puts the originals back on the simulated wheel, also after a power cut halfway. The real wheel refused the radio twice when started from our program, before anything was written, so it now starts from the original (EV-397) |
+| **Pedals program from the app** | The tool installs it and puts the original back on simulated pedals that run the maker's own loader |
+| **Companion app** | A Windows program with its own window, tried on the owner's PC. Shows a real wheel's versions, steering, pedals and buttons on Windows. Has pages to change our firmware's settings and to install or remove it. Installing and reading settings worked on the real wheel; changing them there isn't reported yet |
 | **Back to the original firmware** | **Worked on a real wheel**, also with our firmware on it. Never tried on a wheel that doesn't start |
-| **New screen design** | Drawn. Not written to a real screen yet |
+| **New screen design** | Drawn, and the app can write it. Tested in simulation only, not on a real screen yet |
 
-Nothing more is installed on a wheel until every chip has a program of ours ([why](docs/decisions/0014-every-chip-ours.md)).
+The first public release waits until every chip has a program of ours ([why](docs/decisions/0014-every-chip-ours.md)). Until then the owner tests on their own wheel.
 See [each chip](docs/every-chip.md), the [full status](docs/STATUS.md) and the [roadmap](ROADMAP.md).
 
 <details>
@@ -79,7 +83,7 @@ python -m pip install -e .
 python -m openvelocity companion --simulate
 ```
 
-Open the address it prints and choose **Open-firmware settings** to change settings on a simulated wheel.
+Open the address it prints and choose **Settings** to change settings on a simulated wheel.
 
 With a VelocityOne Race plugged in, these only listen:
 
@@ -112,4 +116,4 @@ The [tools guide](docs/using-the-tools.md) also covers the virtual wheel, dash p
 
 Never post firmware files, serial numbers or USB recordings. A recording can hold what you typed on your keyboard.
 
-[MIT license](LICENSE), for our own work only · [Changelog](CHANGELOG.md) · [Credits and prior art](docs/related-work.md)
+[MIT license](LICENSE). It covers our own code and documents only, not Turtle Beach's firmware, Tuner or other material, none of which is shared here · [Changelog](CHANGELOG.md) · [Credits and prior art](docs/related-work.md)

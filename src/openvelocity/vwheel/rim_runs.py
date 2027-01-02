@@ -52,19 +52,19 @@ def whole(lab: Lab) -> Result:
     now = controls_seen(w)
     pulled = [int.from_bytes(now[i:i + 2], "little") - int.from_bytes(idle[i:i + 2], "little") for i in (21, 23)]
     own = [v for name, v in seen.items() if name != "4.7"]         # SELECT opens the screen's mode, not a game button
-    wire = Port(w.world, 921_600)                                  # our main program sends the rim no colors yet (B-26), so the test does
-    wire.sink = w.radio.chip.uarts[1].receive
-    wire.send(color(70, 80, 90))
-    w.run(60)
-    lit = light(w.rim.chip.lights[-1])[3] == bytes((70, 80, 90))
+    lit = light(w.rim.chip.lights[-1])[3] == bytes((0xEA, 0xEA, 0))  # from our main program, by radio (EV-374)
     lost = w.rim.chip.library.failed
-    held = (ready and all(own) and len(set(own)) == len(own) and clicks == [[1], [1], [2]] and min(pulled) > 60_000 and lit
+    w.held.add("POWER")
+    w.run(3200)
+    dark = max(map(max, light(w.rim.chip.lights[-1])[3:])) <= 2       # switched off, not blinking. Two never go out quite
+    w.held.discard("POWER")
+    held = (ready and all(own) and len(set(own)) == len(own) and clicks == [[1], [1], [2]] and min(pulled) > 60_000 and lit and dark
             and lost <= 2 and not w.world.missing and not w.world.misuse and not w.rim.chip.restarts and not w.radio.chip.restarts)
     return judge("our rim program", "logic", held,
                  "With our own programs in the rim, the radio, the panel and the main chip, every button, paddle and dial reaches the "
-                 "computer, and a color sent to the radio reaches the rim's lights.", w.world,
+                 "computer, and the rim's lights take the color our main program sends and go dark when the wheel is switched off.", w.world,
                  measured={"controls seen": f"{len(set(own))} of {len(own)}", "key presses per dial movement": str([len(c) for c in clicks]),
-                           "packets without an answer": lost, "paddles pulled": str(pulled), "a color reaches the lights": lit}, assumes=ASSUMES)
+                           "packets without an answer": lost, "paddles pulled": str(pulled), "a color reaches the lights": lit, "dark when off": dark}, assumes=ASSUMES)
 
 
 # -- alone ----------------------------------------------------------------------------------------------------

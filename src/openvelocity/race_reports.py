@@ -77,12 +77,13 @@ def open_button_bit(button: int) -> int:
     return 127 + button if button <= 36 else 259 + button
 
 
-_SPARE_NAMES = {open_button_bit(int(job[7:])): f"SPARE{i}" for i, job in enumerate(_settings.SPARE_BUTTONS, 1)}
+_OPEN_NAMES = {open_button_bit(int(job[7:])): f"SPARE{i}" for i, job in enumerate(_settings.SPARE_BUTTONS, 1)}
+_OPEN_NAMES |= _names(297, "E2- E2+")  # stock never reports this dial (openfw/main/main.c, report_build)
 
 
 def open_button_names(controls: "Controls") -> list[str]:
-    """Like `Controls.button_names`, for a wheel running our firmware: its spare buttons get names."""
-    return list(dict.fromkeys(_SPARE_NAMES.get(n) or button_name(n) for n in controls.buttons))
+    """Like `Controls.button_names`, for a wheel running our firmware: its spare buttons and E2 get names."""
+    return list(dict.fromkeys(_OPEN_NAMES.get(n) or button_name(n) for n in controls.buttons))
 
 
 # Bit order of report 0x4E: openfw/main/controls.h, FIRST_MEDIA in bit 0.

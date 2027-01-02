@@ -8,6 +8,7 @@ Start with the group that fits you. Front page: [README](../README.md). Question
 |---|---|
 | [Status](STATUS.md) | Where the project stands |
 | [Every chip](every-chip.md) | Which parts of the wheel have a program of ours |
+| [Motor review](motor-review.md) | What a qualified reviewer needs before our motor program may drive a real motor |
 | [v1 target](v1-target.md) | What the first release will do |
 | [Using the tools](using-the-tools.md) | What you can run today |
 | [Getting back to the original firmware](recovery.md) | What is known to work, and what isn't |
@@ -42,6 +43,7 @@ Start with the group that fits you. Front page: [README](../README.md). Question
 |---|---|
 | [Plan](open-firmware-plan.md) and [rules](../openfw/RULES.md) | What ours replaces, and what it must always do |
 | Our programs | [Radio](firmware/own-radio.md), [rim](firmware/own-rim.md), [pedals](firmware/own-pedals.md), [motor](firmware/own-motor.md) (simulation only); main and panel in the [source folder](../openfw/README.md) |
+| [Release](release.md) | What the first public release still needs, and who does it |
 | [Firmware package](firmware-package.md) | What is in our one file |
 | [Fidelity](simulation/fidelity.md) | How close the virtual wheel is to the real one |
 | [Methods](methods.md) and [build notes](firmware-build.md) | How we work things out and build |

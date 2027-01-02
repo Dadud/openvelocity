@@ -15,7 +15,7 @@ checkpoint file names and issue titles, so parallel work is easy to tell apart.
 | `display` | RMD display (DWIN DGUS) resources: show/init catalogs, page inventory, icon libraries, bindings, authored dashboard packages | `src/openvelocity/dgus_catalog.py`, `dgus_pages.py`, `dgus_icl.py`, `dgus_bindings.py`, `dashboard.py`, `skin_preview.py`, `tools/dashboard/` | `test_dgus_*.py`, `test_dashboard.py`, `test_skin_preview.py` | [wheel-ui-analysis](wheel-ui-analysis.md) |
 | `telemetry` | Game telemetry readers and the shared telemetry schema (no code yet; first target BeamNG OutGauge, after v1) | `src/openvelocity/telemetry/` (planned) | `test_telemetry_*.py` (planned) | [roadmap](../ROADMAP.md) |
 | `firmware` | Our own open firmware, stock patches, patch tool, offline Thumb interpreter, update model. No device access but `real_link.py` | `openfw/`, `src/openvelocity/fwpatch.py`, `motor_bench.py`, `settings.py`, `thumb_sim.py`, `riscv_sim.py`, `updater_sim.py`, `installer.py`, `real_link.py` (**the only file that can write to a wheel**, decision 0012), `vwheel/` (the virtual wheel), `tools/firmware-patch/`, `tools/mutate.py`, `tools/beamng/` | `test_real_link.py`, `test_panel_firmware.py`, `test_main_firmware.py`, `test_main_force.py`, `test_main_menu.py`, `test_controls.py`, `test_main_monkey.py`, `test_firmware_checks.py`, `test_fwpatch.py`, `test_thumb_sim.py`, `test_motor_bench.py`, `test_updater_sim.py`, `test_installer.py`, `test_wheel_together.py`, `test_vwheel.py`, `test_vwheel_stock.py`, `test_own_radio.py`, `test_own_rim.py`, `test_own_pedals.py`, `test_own_motor.py`, `test_mutate.py`, `test_thumb_sim_oracle.py` | [plan](open-firmware-plan.md), [methods](methods.md), [fidelity](simulation/fidelity.md), [rules](../openfw/RULES.md), [update sequence](protocol/firmware-update.md), [firmware patches](../tools/firmware-patch/README.md) |
-| `cli` | The `openvelocity` command and its subcommands | `src/openvelocity/cli.py`, `companion.py`, `companion_page.py`, `open_wheel.py`, `identity.py`, `__main__.py`, `wheel_info.py`, `health.py`, `monitor.py` | `test_cli.py`, `test_companion.py`, `test_companion_settings.py`, `test_identity.py`, `test_wheel_info.py`, `test_health.py`, `test_monitor.py`, `test_open_reports.py` | [README](../README.md) |
+| `cli` | The `openvelocity` command and its subcommands | `src/openvelocity/cli.py`, `companion.py`, `companion_page.py`, `updates.py`, `update_window.py`, `desktop.py`, `desktop_page.py`, `open_wheel.py`, `tools/build_app.py`, `tools/desktop/`, `tools/make_release.py`, `identity.py`, `__main__.py`, `wheel_info.py`, `health.py`, `monitor.py` | `test_cli.py`, `test_companion.py`, `test_desktop.py`, `test_companion_settings.py`, `test_updates.py`, `test_identity.py`, `test_wheel_info.py`, `test_health.py`, `test_monitor.py`, `test_open_reports.py` | [README](../README.md) |
 | `docs` | Process and project docs | `docs/`, `README.md`, `CONTRIBUTING.md`, `AGENTS.md` | `test_docs.py` | [documentation start page](README.md) |
 | `ci` | GitHub Actions and packaging | `.github/`, `pyproject.toml` | — | — |
 
@@ -48,10 +48,12 @@ python -m openvelocity.tuner_assets --help    # extract embedded RMD resources
 python -m openvelocity.usb_capture --help     # USBPcap/usbmon capture -> JSONL (protocol)
 ```
 
-`python -m openvelocity.vwheel generated/openfw stock-start stock-controls stock-panel stock-force stock-install stock-motor stock-radio stock-rim --stock FILE --rim RIMFILE`
+`python -m openvelocity.vwheel generated/openfw stock-start stock-controls stock-panel panel-left stock-force stock-install stock-motor stock-radio stock-rim --stock FILE --rim RIMFILE`
 `python -m openvelocity.vwheel generated/openfw own-radio own-radio-rim own-radio-compare own-rim own-rim-plug own-rim-compare own-pedals own-pedals-compare own-pedals-install own-pedals-back own-motor own-motor-trouble own-motor-compare own-wheel --stock FILE --rim RIMFILE --pedals PEDALSFILE` runs our radio, rim, pedals and motor programs, with ours and next to stock's
 `python -m openvelocity.update_recording CAPTURE.pcap STOCK_FILE` compares a recorded stock update with our plan ([install guide](install-guide.md))
+`python -m openvelocity.screen_recording CAPTURE.pcap TUNER_FILES` does the same for the Tuner's screen update ([decision 0013](decisions/0013-screen-write.md))
 `python -m openvelocity.vwheel.install generated/openfw --stock FILE --real-tool` rehearses the install guide with the command for a real wheel
+`python -m openvelocity.vwheel.pedals_install generated/openfw --pedals PEDALSFILE` does the same for the pedals, with the maker's own loader
 `python -m openvelocity.vwheel.screen generated/openfw ASSETS` draws the page our program shows; ASSETS comes from `openvelocity.tuner_assets`
 runs the stock programs on the virtual wheel. PyPy runs it three to four times faster.
 
@@ -60,7 +62,7 @@ which is gitignored.
 
 `tools/dashboard/build_skin.py --archive FOLDER OUT` draws our own look for the wheel's screen and packs it (EV-355). It needs Pillow and the font Inter.
 `tools/make_package.py BUILD OUT.ovfw` makes the [one file with everything](firmware-package.md), and `python -m openvelocity.package FILE` looks into it.
-`python -m openvelocity.vwheel.screen_install FILE.ovfw --archive DIR` writes the screen part on the virtual wheel, through stock's main program (EV-356).
+`python -m openvelocity.vwheel.screen_install FILE.ovfw --archive DIR` writes the screen part on the virtual wheel, through stock's main program (EV-356). On a real wheel the app does it with `real_link.py --part screen-pictures` and `screen-pages` (`ScreenLink`, EV-398).
 `tools/dashboard/build_demo.py` builds the demo dashboard. It needs Pillow
 (`python -m pip install -e '.[dashboard]'`) and finds the archive the usual way:
 `--archive`, `OPENVELOCITY_ARCHIVE` or `config.local.toml`. `--embedded` and `--out` change

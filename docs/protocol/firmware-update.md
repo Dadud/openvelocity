@@ -37,7 +37,7 @@ The rim, pedals and display have their own update paths.
 ## What this means for custom firmware
 
 - **Parts are erased and written separately.** An update that never names the motor
-  controller looks possible (inferred). Our update model refuses its tags in two places.
+  controller works: ours have never named it (EV-346, EV-378). Our update model refuses its tags in two places.
 - **Plan to rewrite the main program every time**, even for a panel-only change. Console mode
   damages it in step 2. PC mode doesn't, but nobody has seen what the loader does next, so
   don't count on a harmless trip into update mode.

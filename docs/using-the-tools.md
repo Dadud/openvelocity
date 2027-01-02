@@ -1,6 +1,6 @@
 # Using the tools
 
-Everything here runs on your computer. With a wheel plugged in, these tools **only listen**. Setup is in the
+Everything here runs on your computer. With a stock wheel plugged in, these tools **only listen**, unless you press a button on the app's Firmware page. Setup is in the
 [README](../README.md#try-it).
 
 ## With a wheel connected
@@ -15,6 +15,19 @@ python -m openvelocity companion  # the same in your browser
 The wheel reports a control only when it moves, so `monitor` stays quiet until you touch something. It also names
 profile and setting changes you make on the wheel. The [report layouts](protocol/tuner-report-layouts.md#confirmed-on-hardware)
 list which controls are confirmed on a real wheel. Put `--json` before the command for machine-readable output.
+
+### The app with our firmware
+
+Windows only, and for now for the owner's wheel ([decision 0016](decisions/0016-test-release-and-the-app.md)). Start `OpenVelocity.exe` from the unpacked test release.
+It is a program of its own, without a browser ([decision 0017](decisions/0017-a-windows-program.md)).
+
+| Page | What it does |
+|---|---|
+| Live | Controls and versions, with stock and with ours. Finds the wheel again after it was unplugged or changed |
+| Settings | Changes our firmware's settings on the wheel. With stock on it, the page says so and sends nothing |
+| Firmware | Installs our main, panel, radio and pedals programs, or puts stock back. It warns first, and shows how far it is in the same window |
+
+An update needs USBPcap and your own copy of the stock file. [The install guide](install-guide.md#steps-2-to-4-our-tool-go-for-each) says what to check afterwards.
 
 ### Linux
 

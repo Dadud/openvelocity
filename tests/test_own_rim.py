@@ -112,8 +112,30 @@ def test_a_damaged_answer_changes_nothing(programs):
 
 def test_it_restarts_when_the_main_loop_stops(tmp_path, monkeypatch):
     b = Bench(planted(tmp_path, monkeypatch, "rim/main.c", "        u32 now = ticks;\n\n        watchdog();", "        u32 now = ticks;\n"), True)
-    assert [why for _, why in b.chip.restarts] == ["watchdog"]
-    assert b.says() == message()                                  # and comes back
+    assert [why for _, why in b.chip.restarts][0] == "watchdog"
+    assert b.chip.mark_page and not b.world.misuse                # never reached by a computer: back to the loader
+
+
+NO_USB = ("rim/usb.c", "EXTRAS = yes ? EXTRAS | 2u : EXTRAS & ~2u;", "(void)yes;")       # what 0.1.0 of the base did (EV-347)
+SHORT = ("rim/main.c", "#define TRIAL_MS 60000u", "#define TRIAL_MS 1500u")
+
+
+@pytest.mark.parametrize("file, right, wrong, plug, back", [(*NO_USB, True, True), (*SHORT, False, True), (*SHORT, True, False)])
+def test_a_new_program_that_no_computer_reaches_goes_back_to_the_loader(tmp_path, monkeypatch, file, right, wrong, plug, back):
+    source = planted(tmp_path, monkeypatch, file, right, wrong)
+    if file != SHORT[0]:
+        path = tmp_path / SHORT[0]
+        path.write_text(path.read_text(encoding="utf-8").replace(*SHORT[1:]), encoding="utf-8")
+        source = compiled("rim", tmp_path / "out")
+    b = Bench(source, True, plug=plug)
+    b.run(1500)
+    assert (b.chip.mark_page is not None) == back and not b.world.misuse
+    if not back:                                                  # reached once: it stays, also without a computer
+        b.computer.plugged = False
+        b.chip.power(False)
+        b.chip.power()
+        b.run(2000)
+        assert b.chip.mark_page is None and b.says() == message()
 
 
 def test_a_computer_can_ask_for_the_loader(programs):

@@ -28,6 +28,7 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 ### firmware
 
+- Our main program sends the rim its light color and switches it off with the wheel, with the same messages as stock. Version 0.1.3. Simulation only.
 - Our own motor program (`openfw/motor`), **for simulation only**: gives stock's force next to stock's own program, lets go when something fails, and with it all six chips run our programs on the virtual wheel.
 - Our own program for the pedals, in simulation only (`openfw/pedals/`), compared with stock's (`vwheel/pedals_runs.py`). The maker's own pedals loader runs on the simulated chip, installs our program and puts stock's back.
 - The simulated flash forgot to clear its start bit, so a second erase could hit the page before (RM0008).
@@ -102,6 +103,8 @@ Add one line per change under **Unreleased**, in the section for your area (see
 
 ### cli
 
+- The app is a Windows program, `OpenVelocity.exe`, with a window of its own for the pages and one for installs. No browser, server, command window or installed Python (decision 0017).
+- The companion has three pages: Live, Settings and Firmware. It can install our main program or put stock back through the install tool's own window, change the settings of a wheel that runs ours, and finds the wheel again by itself (decision 0016). `tools/make_release.py` makes a folder that starts with a double click.
 - The companion's live controls show our firmware's media keys and name its spare buttons (SPARE1 to SPARE16). On Windows it reads the media keys from their own device path, and a failure there leaves the controls showing. Listens only; not yet tried on a wheel.
 - The app recognises our firmware before it touches its settings, and never asks a stock wheel anything (`identity`, decision 0009). `info` and `doctor` name it.
 - Settings page for the open firmware in `openvelocity companion --simulate`, on a simulated wheel only.

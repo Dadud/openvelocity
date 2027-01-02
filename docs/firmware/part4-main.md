@@ -37,7 +37,7 @@ Sums are 16-bit totals of all bytes before them, low byte first.
 | from motor | `25 01`, 28 bytes, sum | Status, 30 bytes in all. Byte 2: bit 5 position known, bit 2 finding it. 4–7 position (45.5 per degree, left positive). 8–12 panel bits and dials. 13 accessory types. 14–19 throttle, brake, clutch. 20–27 two accessories |
 | from motor | `1b 01 00`, `1d 02 00`, `1e 03 00` | Got it, for the three force messages below |
 | to motor | `45 0f 00 00` | Find the position. Repeated until byte 2 answers |
-| to motor | `45 01`, 14 bytes, sum | Settings, 18 bytes. 2–3 end-stop torque (stock limits it to ±9500), 4–5 rotation in degrees. Percentages: 7 force, 8 smoothing, 9 damper, 10 spring. 11–13 light color. 14 never used by the motor chip. 15 is 1 in the first 15 messages |
+| to motor | `45 01`, 14 bytes, sum | Settings, 18 bytes. 2–3 end-stop torque (stock limits it to ±9500), 4–5 rotation in degrees. Percentages: 7 force, 8 smoothing, 9 damper, 10 spring. 11–13 light color. 14 never used by the motor chip. 15 is 1 while the rim is heard: each rim message sets a count back to 0, and the mark goes after 15 settings (EV-389) |
 | to motor | `45 02 nn` …, sum | Center calibration, step 1 or 2 |
 | to motor | `1e 03 <counter>` + 21 bytes | A force report from the game, as received. Acted on when the counter changes |
 | to motor | `1d 02 <counter>` + 5 bytes | Create an effect |

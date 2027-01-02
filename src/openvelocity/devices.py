@@ -81,6 +81,7 @@ def enumerate_velocityone(mask: bool = True) -> dict:
             capture_output=True,
             text=True,
             timeout=60,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),   # or the app flashes up a black window
         )
     except (OSError, subprocess.TimeoutExpired) as e:
         return {"ok": False, "devices": [], "error": f"{type(e).__name__}: {e}"}

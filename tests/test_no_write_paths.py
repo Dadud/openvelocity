@@ -21,7 +21,7 @@ WRITE_APIS = [
     "libusb_control_transfer", "libusb_interrupt_transfer", "libusb_bulk_transfer",
     "ctrl_transfer", "HIDIOCSFEATURE", "HIDIOCSOUTPUT",
 ]
-WRITE_PATH_ALLOWLIST = {"src/openvelocity/real_link.py"}  # the install tool's connection, accepted by the owner in decision 0012
+WRITE_PATH_ALLOWLIST = {"src/openvelocity/real_link.py"}  # decisions 0012 and 0016
 
 
 def test_no_device_write_apis_outside_the_allowlist():
@@ -47,7 +47,10 @@ def test_only_one_file_may_write():
     assert WRITE_PATH_ALLOWLIST == {"src/openvelocity/real_link.py"}
     users = [p.relative_to(ROOT).as_posix() for folder in ("src", "tools") for p in (ROOT / folder).rglob("*.py")
              if "real_link" in p.read_text(encoding="utf-8")]
-    assert sorted(users) == ["src/openvelocity/installer.py", "src/openvelocity/real_link.py", "src/openvelocity/vwheel/install.py"]
+    assert sorted(users) == ["src/openvelocity/cli.py", "src/openvelocity/desktop.py", "src/openvelocity/installer.py", "src/openvelocity/open_wheel.py",
+                              "src/openvelocity/real_link.py",
+                             "src/openvelocity/update_window.py", "src/openvelocity/updates.py",
+                             "src/openvelocity/vwheel/install.py", "src/openvelocity/vwheel/pedals_install.py"]
 
 
 def test_tripwire_matches_write_calls():

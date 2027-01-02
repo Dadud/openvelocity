@@ -198,9 +198,11 @@ def test_update_command_restarts_into_the_loader(image):
 
 def test_light_commands(image):
     board = Board(image)
-    assert board.lights == [(0, 0, 0)] * 18
+    assert board.lights == [(0, 40, 0)] * 18, "green at first: this is how a person sees that it is ours"
     body = bytes((3, 0x21, 10, 20, 30))
     board.send(body + sum(body).to_bytes(2, "little"))
+    assert board.lights == [(0, 40, 0)] * 18
+    board.run(1000)
     assert board.lights == [(10, 20, 30)] * 18
     board.send(body[:2] + b"\xff\xff\xff" + b"\0\0")  # bad checksum: ignored
     assert board.lights == [(10, 20, 30)] * 18

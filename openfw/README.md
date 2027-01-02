@@ -28,6 +28,7 @@ the same inputs and compare the results. The simulation doesn't cover electrical
 - Runs at the chip family's documented 72 MHz. Stock runs it at about 216 MHz.
 - Light commands with a wrong checksum are ignored, as in stock. Lights are refreshed ten times
   a second.
+- The lights are green for the first second, so that a person can see whose program runs (EV-385).
 - Stock's USB and debug text output are left out. We found no use for them in the wheel.
 
 ## Differences from the stock main program

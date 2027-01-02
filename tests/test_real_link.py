@@ -4,9 +4,11 @@ from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
+from test_cable import HEAD, record, says
 from test_installer import PACKAGE, PROGRAM
+from test_usb_capture import usbpcap
 
-from openvelocity import fwpatch, installer, real_link
+from openvelocity import cable, fwpatch, identity, installer, real_link, settings
 from openvelocity.identity import STOCK_VENDOR, TEST_ID, Firmware, Usb
 from openvelocity.installer import OURS, STOCK, InstallError, fingerprint
 from openvelocity.real_link import UPDATE_MODE_USB, Gate, RealLink, run, sentence
@@ -29,6 +31,7 @@ class FakeBus:
         self.device.unlock_armed = True
         self.clock, self.out, self.queue, self.others, self.erased, self.deaf = 0.0, [], [], [], answer(ERASED), ()
         self.lose, self.mute, self.reply = set(), set(), ANSWER
+        self.looks, self.tuner_from = 0, None  # the stock Tuner is open from this look on
         self.stock_usb, self.boot_usb, self.path, self.taken = STOCK_USB, UPDATE_MODE_USB, "", 0
 
     def devices(self):
@@ -55,7 +58,7 @@ class FakeBus:
         if number in self.lose:
             return
         if self.device.feed(unfilled(report)) and number not in self.mute:
-            self.queue += [self.reply] + ([self.erased] if unfilled(report) == boot_packet_erase(MAIN) and self.erased else [])
+            self.queue += [self.reply] + ([self.erased] if unfilled(report) in [boot_packet_erase(t) for t in (RADIO, PANEL, MAIN)] and self.erased else [])
 
     def read(self, seconds):
         if self.queue:
@@ -71,6 +74,10 @@ class FakeBus:
 
     def hears(self, usb):
         return usb.product not in self.deaf
+
+    def tuner_is_open(self):
+        self.looks += 1
+        return self.tuner_from is not None and self.looks > self.tuner_from
 
     def wait(self, seconds):
         self.clock += seconds
@@ -176,6 +183,24 @@ def test_a_wheel_that_says_no_or_nothing_never_gets_finish(tmp_path, reply, says
     assert FINISH_PACKET not in main_only(bus) and len(bus.out) == (2 if says == "refused" else 4)
 
 
+def test_a_refusal_says_what_was_refused_and_if_the_tuner_is_open(tmp_path):
+    bus = FakeBus()
+    bus.reply, bus.tuner_from = answer(0xFE), 2
+    with pytest.raises(InstallError, match=r"Tuner is open and may have cut in.*the erase for the main chip \(answer fe\)"):
+        go(bus, tmp_path, "ours")
+    assert [real_link._named(p) for p in (b"\x01\xc1\x00", b"\x01\xb0\x38\x05\x01" + bytes(56))] == [
+        "the erase for the radio", "block 261 for the panel"]
+
+
+@pytest.mark.parametrize("looks,sent", [(0, 0), (1, 1)])
+def test_a_tuner_opened_during_the_run_stops_it_before_an_erase(tmp_path, looks, sent):
+    bus = FakeBus()
+    bus.tuner_from = looks
+    with pytest.raises(InstallError, match="Tuner is open"):
+        go(bus, tmp_path, "ours")
+    assert len(bus.out) == sent and bus.device.flash[MAIN].startswith(PACKAGE.part(MAIN))  # at most update mode was asked for
+
+
 def test_an_old_answer_does_not_count(tmp_path):
     bus = FakeBus()
     bus.queue, bus.mute = [ANSWER, answer(ERASED)], {1}
@@ -278,6 +303,7 @@ def test_the_command_refuses_write_without_a_person(tmp_path, capsys):
 
 def test_an_open_tuner_is_noticed():
     assert real_link.tuner_is_open('"VelocityOneTuner.exe","4242","Console","1","90,000 K"')
+    assert real_link.tuner_is_open('"App.exe","4242","90,000 K","TurtleBeachInc.TurtleBeachVelocityOneTuner_1.0.0.0_x64__x"')
     assert not real_link.tuner_is_open('"explorer.exe","1","Console","1","90,000 K"')
 
 
@@ -321,7 +347,7 @@ def test_a_still_wheel_is_asked_to_say_something(monkeypatch, capsys, product, t
     """Our program sends nothing while nothing changes, and it must still be possible to go back to stock."""
     usb = UPDATE_MODE_USB if product == 0x7078 else OURS_USB
     name, clock = (usb.vendor, usb.product), [0.0]
-    ear = SimpleNamespace(knows=lambda n: n == name, count={name: 0})
+    ear = SimpleNamespace(knows=lambda n: n == name, count={name: 0}, named=set())
 
     def sleep(seconds):
         clock[0] += seconds
@@ -330,8 +356,49 @@ def test_a_still_wheel_is_asked_to_say_something(monkeypatch, capsys, product, t
     monkeypatch.setattr(real_link.time, "sleep", sleep)
     bus = object.__new__(real_link.WindowsBus)
     bus.recorder = SimpleNamespace(ear=ear)
+    bus.devices = lambda: [(usb, "p")]
+    bus.feature = lambda *_: None
     assert bus.hears(usb) is (turns or product == 0x7078)
     assert ("Turn the rim" in capsys.readouterr().out) is (product != 0x7078)
+
+
+@pytest.mark.parametrize("number", [TEST_ID, (STOCK_VENDOR, 0x7077)])
+def test_our_silent_wheel_is_asked_for_its_name(monkeypatch, number):
+    """On 2027-01-02 an update stopped here: nobody turned the rim, and the request to do so had nowhere to appear (EV-394)."""
+    usb = OURS_USB if number == TEST_ID else replace(OURS_USB, vendor=number[0], product=number[1], feature_length=1 + settings.SIZE)
+    bus, ear, asked, said = object.__new__(real_link.WindowsBus), cable.Ear(), [], []
+    ear.feed(HEAD + says(5, *number))
+    monkeypatch.setattr(real_link.time, "sleep", lambda _: None)
+    bus.recorder, bus.devices, bus.say = SimpleNamespace(ear=ear), lambda: [(usb, "p")], said.append
+
+    def feature(path, report, length):
+        asked.append((path, report))
+        ear.feed(record(usbpcap(3, 5, 0x80, 2, identity.Firmware((0, 1, 3), True).encode(), completion=True, stage=3)))
+    bus.feature = feature
+    assert bus.hears(usb) and asked == [("p", identity.REPORT_ID)] and not said
+
+
+def test_requests_to_the_person_go_where_they_look(monkeypatch, tmp_path):
+    made = []
+
+    class Bus(FakeBus):
+        def __init__(self, part="wheel"):
+            super().__init__()
+            made.append(self)
+
+        def listen(self, names):
+            self.say("Turn the rim a little.")
+            raise InstallError("enough")
+
+        def stop(self):
+            pass
+    person, program = SimpleNamespace(_say=lambda _: None, _watch=lambda _: None, _ask=None), tmp_path / "x.ovfw"
+    monkeypatch.setattr(real_link, "WindowsBus", Bus)
+    monkeypatch.setattr(real_link, "tuner_is_open", lambda: False)
+    monkeypatch.setattr(installer, "load_stock_file", lambda _: PACKAGE)
+    monkeypatch.setattr(real_link.package, "main_program", lambda _: PROGRAM)
+    assert real_link.main(["ours", str(program), "--stock", "s", "--write", "--notes", str(tmp_path)], person) == 1
+    assert (tmp_path / installer.PROGRESS).read_text().splitlines()[0] == "Turn the rim a little."
 
 
 @pytest.fixture
@@ -378,3 +445,108 @@ def test_the_mark_is_one_figure():
     (edit,) = installer.MARK.edits
     assert edit.new == bytes((ord("9"), 0x20)) and edit.was == fingerprint(bytes((ord("1"), 0x20)))   # movs r0, #"1"
     assert installer.MARK.part == 4
+
+
+def test_a_rim_on_its_own_cable_is_only_looked_at():
+    stock = Usb(0x11FF, 0xF215, 0x0102, 1, 4, 20, 63, 64)
+    told = lambda *usbs: real_link.look_at_rim(SimpleNamespace(devices=lambda: [(u, "p") for u in usbs]))  # noqa: E731
+    assert told(stock) == installer.Seen(installer.RUNNING, STOCK, "1.02")
+    assert told().state == installer.GONE and told(Usb(0x1209, 2, 0x12, 1, 5, 10, 64, 33)).program == OURS
+    loader = told(Usb(0x10F5, 0x9699, 0x0100, 1, 4, 9, 65, 0))
+    assert loader.state == installer.UPDATING and "lengths 9 65 0" in loader.build
+    names = [set(n) for n in real_link.NAMES.values()]
+    assert not names[0] & names[1] and not names[1] & names[2] and not names[0] & names[2]
+    rim = object.__new__(real_link.WindowsBus)
+    rim.part = "rim"
+    with pytest.raises(OSError, match="only looked at"):
+        rim.open("x", True)
+
+
+# -- the control panel ------------------------------------------------------------------------------------
+
+PANEL_PROGRAM = (0x20002000).to_bytes(4, "little") + (0x08010101).to_bytes(4, "little") + bytes(range(256)) * 4
+
+
+def panel(bus, folder, action, **how):
+    goal, said = real_link.GOALS[action], how.pop("said", [])
+    return run(RealLink(bus, **how), action, PROGRAM, PACKAGE, folder / "update.json", lambda _: sentence(goal, "panel"), said.append, {"panel": PANEL_PROGRAM})
+
+
+@pytest.fixture
+def stock_runs(monkeypatch):
+    monkeypatch.setattr(installer, "PANEL_APPROVED", fingerprint(PANEL_PROGRAM))
+    return FakeBus()
+
+
+def test_the_panel_goes_on_and_back_and_the_main_program_with_it(tmp_path, stock_runs):
+    bus, said = stock_runs, []
+    for action, wanted in (("ours", PANEL_PROGRAM), ("stock", PACKAGE.part(PANEL))):
+        assert go(bus, tmp_path, "stock") == 0    # only from stock
+        bus.out.clear()
+        assert panel(bus, tmp_path, action, write=True, said=said) == 0
+        assert bus.device.flash[PANEL].startswith(wanted) and bus.device.flash[MAIN].startswith(PROGRAM)
+    assert bus.device.touched == {PANEL, MAIN} and "green" in "".join(said) and not (tmp_path / "update.json").exists()
+
+
+@pytest.mark.parametrize("kind", ["lose", "mute"])
+def test_a_missing_answer_about_the_panel_starts_over(tmp_path, stock_runs, kind):
+    setattr(stock_runs, kind, {4})
+    assert panel(stock_runs, tmp_path, "ours", write=True) == 0
+    assert stock_runs.device.flash[PANEL].startswith(PANEL_PROGRAM) and stock_runs.device.flash[MAIN].startswith(PROGRAM)
+
+
+def test_the_panel_only_from_stock_and_only_the_approved_one(tmp_path, stock_runs, monkeypatch):
+    """From our main program the real wheel refused the radio twice (EV-397), so nothing may be sent then."""
+    other = FakeBus()
+    assert go(other, tmp_path, "ours") == 0
+    other.out.clear()
+    for action in ("ours", "stock"):
+        with pytest.raises(InstallError, match="while the wheel runs stock"):
+            panel(other, tmp_path, action, write=True)
+    assert panel(stock_runs, tmp_path, "ours", write=False) == 0
+    monkeypatch.setattr(installer, "PANEL_APPROVED", "0" * 64)
+    with pytest.raises(InstallError, match="approved"):
+        panel(stock_runs, tmp_path, "ours", write=True)
+    assert other.out == [] and stock_runs.out == []
+
+
+def test_a_wheel_install_cannot_touch_the_panel_and_gets_out_of_an_unfinished_panel_update(tmp_path, stock_runs):
+    bus, said = stock_runs, []
+    with pytest.raises(InstallError):
+        Gate(safe_plan(PACKAGE, PACKAGE, (MAIN,)), (PANEL, MAIN))
+    for chips in ((MOTOR, MAIN), (RADIO, MOTOR, PANEL, MAIN), (RADIO, PANEL, MAIN)):
+        with pytest.raises(InstallError):
+            Gate(stock_plan(PACKAGE), chips)
+    bus.mute = set(range(3, 5000))
+    with pytest.raises(InstallError, match="keeps missing"):
+        panel(bus, tmp_path, "ours", write=True)
+    bus.mute = set()
+    assert go(bus, tmp_path, "stock", said=said) == 0
+    assert "write the panel again" in "".join(said) and bus.device.flash[MAIN].startswith(PACKAGE.part(MAIN))
+
+
+RADIO_PROGRAM = (0x0040006F).to_bytes(4, "little") + bytes(range(256)) * 5
+
+
+def test_the_radio_and_panel_go_on_together_and_back_one_by_one(tmp_path, stock_runs, monkeypatch):
+    monkeypatch.setattr(installer, "RADIO_APPROVED", fingerprint(RADIO_PROGRAM))
+    flash, both = stock_runs.device.flash, {"panel": PANEL_PROGRAM, "radio": RADIO_PROGRAM}
+
+    def go_on(action, *names, part):
+        assert go(stock_runs, tmp_path, "stock") == 0
+        stock_runs.out.clear()
+        return run(RealLink(stock_runs, write=True), action, PROGRAM, PACKAGE, tmp_path / "update.json",
+                   lambda _: sentence(real_link.GOALS[action], part), lambda _: None, {n: both[n] for n in names})
+    motor = bytes(flash[MOTOR])
+    assert go_on("ours", "panel", "radio", part="chips") == 0
+    assert flash[RADIO].startswith(RADIO_PROGRAM) and flash[PANEL].startswith(PANEL_PROGRAM) and flash[MAIN].startswith(PROGRAM)
+    assert go_on("stock", "radio", part="radio") == 0
+    assert flash[RADIO].startswith(PACKAGE.part(RADIO)) and flash[PANEL].startswith(PANEL_PROGRAM)
+    assert go_on("stock", "panel", "radio", part="chips") == 0
+    assert flash[PANEL].startswith(PACKAGE.part(PANEL)) and flash[MAIN].startswith(PROGRAM)
+    assert bytes(flash[MOTOR]) == motor and MOTOR not in stock_runs.device.touched
+    monkeypatch.setattr(installer, "RADIO_APPROVED", "0" * 64)
+    with pytest.raises(InstallError, match="approved"):
+        go_on("ours", "radio", part="radio")
+    with pytest.raises(InstallError, match="Only the panel and the radio"):
+        installer.ChipsInstaller(RealLink(stock_runs, write=True), PACKAGE, PROGRAM, tmp_path / "n", chips={"motor": RADIO_PROGRAM})

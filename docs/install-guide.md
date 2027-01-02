@@ -1,6 +1,6 @@
 # First install, step by step
 
-**On hold:** the owner decided on 2027-01-01 to install nothing until every chip runs our program ([decision 0014](decisions/0014-every-chip-ours.md)).
+**The [app](using-the-tools.md#the-app-with-our-firmware) now does steps 3 and 4 with two buttons** ([decision 0016](decisions/0016-test-release-and-the-app.md)). This page has the same with commands, what was done before, and what to check.
 
 For the owner's wheel: VelocityOne Race for PC/Xbox, stock 1.92, Windows. **Nothing here is a go-ahead.** Every step marked **GO** needs
 the owner's yes on that day. Why this order: [decision 0012](decisions/0012-first-install.md).
@@ -9,9 +9,9 @@ the owner's yes on that day. Why this order: [decision 0012](decisions/0012-firs
 
 ## The build
 
-`openvelocity-0.1.2.ovfw` is one file with everything we make ([what is in it](firmware-package.md)). This guide installs its `main.bin`, version 0.1.2, 16,872 bytes, SHA-256 `6b63b7982f64f5b51e19a96dceea353dc6d22c9bd98ca72c188cc45eea0b6887`. Two builds with
+`openvelocity-0.1.5.ovfw` is one file with everything we make ([what is in it](firmware-package.md)). This guide installs its `main.bin`, version 0.1.5, 17,412 bytes, SHA-256 `dd0e1bf413da05d2b7b99cfcb32b265c674424a8c6003f5df988d2cd3e041b4e`. Two builds with
 `arm-none-eabi-gcc` 13.2.1 gave the same bytes. Any change to `openfw/` makes this line wrong: build, rehearse and update it again.
-**It isn't ready until Windows sees it on the real wheel.** 0.1.0 started there, but had no USB (EV-347, EV-348). In simulation 18 of 22 drives match stock within 2%. The other four
+**0.1.5 hasn't been on the real wheel; 0.1.3 has, and Windows saw it (EV-378).** Since 0.1.4 it shows stock's USB number ([decision 0018](decisions/0018-the-stock-usb-number.md)), so keep the stock Tuner closed. 0.1.0 started there, but had no USB (EV-347, EV-348). In simulation 18 of 22 drives match stock within 2%. The other four
 differ on purpose: force ends when the USB cable is out (EV-248), a square wave has the strength the game asked for (EV-351), and with no or loose hands a swing is damped (EV-352, EV-357),
 also in a hard drift at full strength. One scenario fails on purpose: a bit flipped
 by noise between the main and motor chips can change a force, because stock's message has no check sum.
@@ -68,7 +68,7 @@ Send Claude the printed text, never the recording.
 Only after step 1 was a go. Close the Tuner, also in the tray. In PowerShell, in the repository's folder, with our build in `generated`:
 
 ```powershell
-$ours = "generated\openvelocity-0.1.2.ovfw"
+$ours = "generated\openvelocity-0.1.5.ovfw"
 $files = "D:\Projects\velocityone-firmware"
 python -m openvelocity.real_link look $ours --archive $files
 ```
@@ -88,7 +88,7 @@ first real test of it was step 2 on 2027-01-01, and it worked (EV-344).
 `look` sends nothing either. It should say `"state": "running"`, `"program": "stock"` and `"version": "1.92"`, and no unfinished update.
 
 Each step is then run twice: first as written here, which only says what it would do, and then with `--write` at the end. With `--write`
-it shows a sentence, and nothing happens until it is typed.
+it shows a sentence, and nothing happens until it is typed. The app does the same with a button instead.
 
 ```powershell
 python -m openvelocity.real_link stock $ours --archive $files    # step 2
@@ -104,7 +104,7 @@ power light blinking briefly every 2.4 seconds: hold the power button for one se
 |---|---|---|
 | 2 | Stock's main program, the same bytes as now. **Done on 2027-01-01** in one try (EV-344) | The wheel works as before: steering, pedals, paddles, buttons, a game |
 | 2b | Stock with one figure changed: the dash should show **V9.92** (EV-345). The tool makes it from the owner's stock file each time; nobody has to build or copy anything | **Done on 2027-01-01**: V9.92 on the dash, all else as before (EV-346) |
-| 3 | Our main program. **Tried once on 2027-01-01** with 0.1.0: it started, but Windows didn't see it (EV-347). Next is 0.1.2 | See the list below |
+| 3 | Our main program. **Tried once on 2027-01-01** with 0.1.0: it started, but Windows didn't see it (EV-347). 0.1.3 works (EV-378). Next is 0.1.5 | See the list below |
 | 4 | Stock's main program again, whenever you like. **Done on 2027-01-01** over our 0.1.0, in one try (EV-349) | The wheel and the Tuner work as before |
 
 **What step 2b tells us.** Whether the wheel starts a main program that isn't the maker's, byte for byte. One byte out of 156,184 differs. Back to stock: step 2's
@@ -114,7 +114,7 @@ command. If the dash still says V1.92, tell Claude. If the wheel stays in update
 **After step 3, hands off first.** Game force starts at 25%. Check in this order and stop at the first surprise:
 
 1. The wheel centers itself once and then stands still. The dash shows `OPEN`, 25% and 900°. If it says `NO USB`, the chip's clock part doesn't run: go back to stock.
-2. **Windows sees it:** `python -m openvelocity doctor` names OpenVelocity 0.1.2. If not within half a minute, stop here and go back to stock with View, below.
+2. **Windows sees it:** `python -m openvelocity doctor` names OpenVelocity 0.1.5. If not within half a minute, stop here and go back to stock with View, below.
 3. Holding the power button switches it off.
 4. In the companion: steering, pedals, paddles, every button.
 5. The menu: hold SELECT, D-pad, A, B. One dial click is one step.

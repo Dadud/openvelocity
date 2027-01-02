@@ -27,8 +27,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     pictures, pages = build_skin.design()
     data = package.make({
-        "main.bin": (args.build / "main.bin").read_bytes(),
-        "panel.bin": (args.build / "panel.bin").read_bytes(),
+        **{name: (args.build / name).read_bytes() for name in package.CHIPS},
         "screen-pictures.icl": dashboard.encode_library({n: (build_skin.jpeg(i), *i.size) for n, i in pictures.items()}),
         "screen-pages.json": json.dumps({"always": build_skin.ALWAYS, "pages": {str(n): [r.hex() for r in pages[n]] for n in sorted(pages)}},
                                         indent=0).encode(),

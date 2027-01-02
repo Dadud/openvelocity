@@ -1,10 +1,12 @@
 """Force feedback in our main firmware: a simulated game, and a model of the motor chip."""
+from dataclasses import replace
 from pathlib import Path
 import random
 
 import pytest
 
 from openvelocity.config import resolve_archive
+from openvelocity.settings import Profile, Settings
 from openvelocity.thumb_sim import ThumbSim
 from test_main_firmware import (BASE, MOTOR_RX, Board, board, image, motor_status, parse_reports,  # noqa: F401
                                 ready, stock_main, with_sum)
@@ -207,8 +209,10 @@ def test_descriptor_is_one_that_drivers_accept(ready):  # noqa: F811
             assert (g[0x14], g[0x24]) == (1, 13), purpose  # Linux takes the number of effects from this
         if usage in (0x50, 0x51, 0x54, 0x5C, 0x5E, 0x72):
             assert (g[0x64], g[0x54]) == (0x1003, 0xFD)  # milliseconds
-        elif usage == 0x71 or purpose == 0x21 and where == 0x57:
+        elif usage == 0x71:
             assert (g[0x64], g[0x54]) == (0x14, 0xFE)  # hundredths of a degree
+        elif purpose == 0x21 and where == 0x57:
+            assert (g[0x64], g[0x54]) == (0, 0xFE)  # a direction has no unit in stock, which Windows is known to handle (EV-388)
         else:
             assert not g.get(0x64) and not g.get(0x54)
     for where, usages in ((0x25, (0x26, 0x27, *range(0x30, 0x35), *range(0x40, 0x44))), (0x78, range(0x79, 0x7C)),
@@ -669,3 +673,63 @@ def test_stock_motor_ends_up_with_the_same_effects(ready, stock_motor):  # noqa:
         rig.send(b"\x0b\xff").run(30)
         theirs.call(0x0800CD68, b"\x0b\xff")
         assert ours.slots() == theirs.slots() == [(False, bytes(59))] * 15
+
+
+def test_the_app_can_see_what_the_game_asks_for(rig):
+    """For tracing a weak force (EV-388): the strongest push since the last look, and how the effect was described."""
+    from openvelocity.identity import game_force
+
+    def seen():
+        return game_force(rig.b.request(0xA1, 1, 0x0350, 0, 33))
+    assert seen()["level"] == 0
+    slot, _ = rig.create()
+    rig.send(bytes([13, 128]), set_effect(slot, gain=51, direction=64), constant(slot, 2000)).run()
+    rig.send(constant(slot, -6300)).run()
+    rig.send(constant(slot, 100)).run()
+    assert seen() == {"kind": 1, "axes": 4, "direction": 90, "gain": 20, "overall": 50, "level": 63, "updates": 0}
+    assert seen()["level"] == 0, "a look starts the next one from nothing"
+
+
+def test_a_direction_is_described_as_in_stock(ready):  # noqa: F811
+    """One byte for a full turn of 36000, without a unit. With degrees as its unit the force was very weak on Windows (EV-388)."""
+    d = ready.request(0x81, 6, 0x2200, 0, 4096)
+    at = d.index(bytes([0x0B, 1, 0, 0x0A, 0, 0x0B, 2, 0, 0x0A, 0]))
+    until = d.index(bytes([0x91, 2]), at)
+    assert d[at:until] == bytes([0x0B, 1, 0, 0x0A, 0, 0x0B, 2, 0, 0x0A, 0, 0x65, 0, 0x55, 0xFE, 0x15, 0, 0x26, 0xFF, 0, 0x35, 0,
+                                 0x47, 0xA0, 0x8C, 0, 0, 0x75, 8, 0x95, 2])
+
+
+def test_force_true_to_the_game_has_no_bend_and_never_asks_for_more(rig):
+    """Stock's motor program bends each constant force at half of full (EV-392). What we send it makes a straight line with the same top."""
+    def motor(level):   # the bend, measured with motor_bench on the owner's file: 1.015 and 0.338 units for each step
+        return level * 1.015 if level <= 5000 else 5075 + (level - 5000) * 0.3384
+
+    def switch(even):
+        data = replace(Settings(), profiles=(replace(Profile(), even=even),) * 4).encode()
+        assert rig.b.request(0x21, 9, 0x034F, 0, 113, bytes([0x4F]) + data) is not None
+        rig.run(60)
+    slot, _ = rig.create()
+    rig.send(set_effect(slot, gain=255), constant(slot, 9000), operation(slot)).run()
+    assert rig.motor.level(1) == 9000
+    switch(1)
+    assert rig.motor.level(1) == 8000, "a force that stays is sent again after the switch"
+    for level in (0, 1, 500, 3000, 7499, 7500, 7501, 9000, 10000):
+        for sign in (1, -1):
+            rig.send(constant(slot, sign * level)).run(12)
+            sent = rig.motor.level(1)
+            assert sent * sign >= 0 and abs(sent) <= level and motor(abs(sent)) == pytest.approx(0.6767 * level, abs=3)
+    switch(0)
+    assert rig.motor.level(1) == -10000
+
+
+def test_updates_are_counted_between_looks(rig):
+    from openvelocity.identity import game_force
+
+    def seen():
+        return game_force(rig.b.request(0xA1, 1, 0x0350, 0, 33))["updates"]
+    slot, _ = rig.create()
+    rig.send(set_effect(slot), operation(slot)).run()
+    seen()
+    for i in range(41):
+        rig.send(constant(slot, i)).run(4)
+    assert seen() == 40 and seen() == 0

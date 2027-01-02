@@ -83,13 +83,16 @@ def test_planted_mistakes_are_caught(tmp_path, monkeypatch, right, wrong):
         check_basics(bad)
 
 
-def planted(tmp_path, monkeypatch, right, wrong) -> bytes:
+def planted(tmp_path, monkeypatch, right, wrong, **also) -> bytes:
     for part in ("pedals", "plug", "common"):
         shutil.copytree(builder.HERE / part, tmp_path / part)
     source = tmp_path / "pedals/main.c"
     text = source.read_text(encoding="utf-8")
     assert right in text
-    source.write_text(text.replace(right, wrong), encoding="utf-8")
+    text = text.replace(right, wrong)
+    if also:
+        text = text.replace("#define TRIAL_MS 60000u", "#define TRIAL_MS 1500u")
+    source.write_text(text, encoding="utf-8")
     monkeypatch.setattr(builder, "HERE", tmp_path)
     monkeypatch.setattr(builder, "FLAGS", [f for f in builder.FLAGS if f != "-Werror"])
     return compiled(tmp_path / "out")
@@ -150,8 +153,8 @@ def test_a_message_the_size_of_the_buffer_does_no_harm(program):
 
 
 def test_it_restarts_when_the_main_loop_stops(tmp_path, monkeypatch):
-    right = "        WATCHDOG_KICK();\n        pedals_read(ms);"
-    b = Bench(planted(tmp_path, monkeypatch, right, "        pedals_read(ms);"))
+    right = "        WATCHDOG_KICK();\n        trial(0);"
+    b = Bench(planted(tmp_path, monkeypatch, right, "        trial(0);"))
     b.run(2500)
     assert "watchdog" in [why for _, why in b.chip.resets]
 
@@ -174,3 +177,29 @@ def test_on_the_whole_wheel(name, program, lab, tmp_path):  # noqa: F811
     if result.status == verdict.BLOCKED:
         pytest.skip(result.text)
     assert result.status == verdict.PASS, result
+
+
+TRIAL = 0x0802F800
+
+
+@pytest.mark.parametrize("right, wrong", [
+    ("USB_PULL_UP = yes ? 1u : 0u;", "(void)yes;"),                                            # what 0.1.0 of the base did (EV-347)
+    ("        tell_computer();\n", "        tell_computer();\n        if (ms == 50u)\n            for (;;)\n                ;\n"),
+    ("    settings_load();\n    inputs_init();", "    settings_load();\n    restart(); /* all that the fault handler does */"),
+])
+def test_a_new_program_that_no_computer_can_reach_goes_back_to_the_loader(tmp_path, monkeypatch, right, wrong):
+    """Without this, a mistake like 0.1.0's would leave pedals that can only be rescued by opening them."""
+    b = Bench(planted(tmp_path, monkeypatch, right, wrong, short_trial=True), start=False)
+    b.chip.power()
+    assert b.until(lambda: b.chip.state == "loader", 4_000)
+    assert b.chip.word(MARK) == 1
+
+
+def test_a_program_that_was_reached_once_stays(tmp_path, monkeypatch):
+    b = Bench(planted(tmp_path, monkeypatch, "#define SPEAK 4u", "#define SPEAK 4u", short_trial=True))
+    assert b.chip.word(TRIAL) == 0                                 # started, and reached
+    b.computer.plugged = False
+    b.chip.power(False)
+    b.chip.power()
+    b.run(2_500)
+    assert b.chip.state == "app" and b.chip.word(MARK) == 0xFFFFFFFF and b.clean

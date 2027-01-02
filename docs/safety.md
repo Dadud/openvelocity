@@ -7,7 +7,7 @@ for any human or agent working on OpenVelocity.
 
 1. No HID writes of any kind to the device, with one exception: the first install under
    [decision 0012](decisions/0012-first-install.md). Only `real_link.py` can do it, only the owner runs it with `--write`, and each run
-   needs their own yes. `writer.py`, `updater_sim.py` and `installer.py` build messages for a simulated wheel only.
+   needs their own yes. The companion app opens that same tool, for the wheel's main chip, control panel and radio or for the pedals on their own USB plug, and may change the settings of a wheel that runs **our** firmware ([decision 0016](decisions/0016-test-release-and-the-app.md)). `writer.py`, `updater_sim.py` and `installer.py` build messages for a simulated wheel only.
 2. No bootloader/update-mode entry, no erase/write/verify flashing commands, no forced
    flashing, no downgrade tricks, outside that same exception.
 3. No configuration modification via vendor protocol (even "read-modify-write one field").

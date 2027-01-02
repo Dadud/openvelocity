@@ -18,8 +18,13 @@ RACE_MAIN = 1
 STOCK_VENDOR = 0x10F5
 TEST_ID = (0x1209, 0x0001)
 """pid.codes' number for private testing. Other people's experiments use it too, so it proves nothing."""
+PEDALS_ID = (0x1209, 0x0003)
+"""Also for private testing. Not in USB_IDS, so nothing meant for the wheel ever finds the pedals."""
+PEDALS = 3
 USB_IDS = frozenset({TEST_ID})
-"""Numbers our firmware uses. The release number joins once we have one."""
+"""Numbers of our own. The release number joins once we have one."""
+STOCK_LOOK = (STOCK_VENDOR, 0x7077)
+"""From 0.1.4 our test builds show the stock wheel's number, so that games know the wheel (decision 0018)."""
 
 
 class NotOurs(Exception):
@@ -51,8 +56,17 @@ class Usb:
 
 
 def looks_like_ours(usb: Usb) -> bool:
-    return (usb.vendor != STOCK_VENDOR and (usb.vendor, usb.product) in USB_IDS and (usb.usage_page, usb.usage) == (1, 4)
-            and (usb.input_length, usb.output_length) == (57, 64) and usb.feature_length >= SIZE)
+    """From what Windows tells without asking the wheel anything. Stock never gets a request because of this: its longest
+    feature report has 5 bytes, ours has the settings, and its PC release numbers start at 1 where ours start at 0."""
+    if (usb.usage_page, usb.usage, usb.input_length, usb.output_length) != (1, 4, 57, 64):
+        return False
+    if (usb.vendor, usb.product) == STOCK_LOOK:
+        return usb.feature_length == 1 + settings.SIZE and usb.release < 0x0100
+    return (usb.vendor, usb.product) in USB_IDS and usb.feature_length >= SIZE
+
+
+def runs_stock(usb: Usb) -> bool:
+    return usb.vendor == STOCK_VENDOR and not looks_like_ours(usb)
 
 
 def release_version(bcd_device: int) -> str:
@@ -91,12 +105,21 @@ def decode(report: bytes | None) -> Firmware:
                     int.from_bytes(report[20:22], "little"), report[14])
 
 
+def game_force(report: bytes | None) -> dict | None:
+    """What a game last asked for, from the end of our report (force_told in openfw/main/force.c). None before 0.1.4."""
+    if not report or len(report) != SIZE or report[23] != 1:
+        return None
+    _, kind, axes, direction, _, gain, overall = report[23:30]
+    return {"kind": kind, "axes": axes, "direction": round(direction * 360 / 255), "gain": round(gain / 2.55),
+            "overall": round(overall / 2.55), "level": round(int.from_bytes(report[30:32], "little") / 100), "updates": report[32] * 4}
+
+
 def recognise(usb: Usb, read: Callable[[], bytes | None]) -> Firmware:
     """The firmware of a wheel whose settings this app can change, or NotOurs.
 
     `read` gets the identity report. It isn't called unless `usb` already looks like ours.
     """
-    if usb.vendor == STOCK_VENDOR:
+    if runs_stock(usb):
         raise NotOurs("This wheel runs the stock firmware. Use the stock Tuner for its settings.")
     if not looks_like_ours(usb):
         raise NotOurs("No wheel with OpenVelocity found.")
@@ -109,4 +132,15 @@ def recognise(usb: Usb, read: Callable[[], bytes | None]) -> Firmware:
         older = firmware.settings_format < settings.VERSION
         raise NotOurs(f"This wheel runs {firmware}, whose settings this app can't change. "
                       + ("Update the wheel's firmware." if older else "Update the app."))
+    return firmware
+
+
+def recognise_pedals(usb: Usb, read: Callable[[], bytes | None]) -> Firmware:
+    """The same for the pedals, which have a USB plug and a program of their own."""
+    if ((usb.vendor, usb.product) != PEDALS_ID
+            or (usb.usage_page, usb.usage, usb.input_length, usb.output_length, usb.feature_length) != (1, 4, 64, 64, SIZE)):
+        raise NotOurs("No pedals with OpenVelocity found.")
+    firmware = decode(read())
+    if firmware.board != PEDALS or release_version(usb.release) != ".".join(map(str, firmware.version)):
+        raise NotOurs("These pedals describe themselves in a way this app doesn't know.")
     return firmware

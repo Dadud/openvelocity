@@ -13,7 +13,7 @@ from pathlib import Path
 
 from .. import config, package
 from ..installer import RUNNING, STOCK, load_stock
-from ..screen_update import BLOCK, LENGTH, REPORT, ScreenError, Step, Writer
+from ..screen_update import BLOCK, LENGTH, REPORT, Gate, ScreenError, Step, Writer
 from .install import VirtualLink
 from .scenarios import Lab
 from .stock_runs import with_stock
@@ -27,6 +27,9 @@ class VirtualScreen:
         self.wheel, self.faults = wheel, {}   # by the number of the message
         self.sent, self.heard = 0, len(wheel.computer.reports)
 
+    def arm(self, step: Step, spare: int) -> None:
+        self.gate = Gate(step, spare)
+
     def stock_runs(self) -> bool:
         seen = VirtualLink(self.wheel).look()
         return seen.state == RUNNING and seen.program == STOCK
@@ -35,6 +38,7 @@ class VirtualScreen:
         w, fault = self.wheel, self.faults.get(self.sent)
         self.sent += 1
         assert len(packet) == LENGTH
+        self.gate.check(packet)
         if fault == "power cut":
             w.power(False).run(50)
         if not w.main.alive or w.computer.ready_at is None:
@@ -103,7 +107,7 @@ def main(argv: list[str] | None = None) -> int:
         fine &= holds(w, step)
         print(f"  {sum(map(len, step.blocks)):,} bytes in the screen's memory, {'the same as sent' if holds(w, step) else 'NOT WHAT WAS SENT'}"
               f", after {(w.world.now - started) / 1000 / MS:.0f} s on the wheel's clock", flush=True)
-    extra = set(w.screen.blocks) - {s.first + i for s in some for i in range(len(s.blocks))}
+    extra = set(w.screen.blocks) - {writer.spare} - {s.first + i for s in some for i in range(len(s.blocks))}
     print(f"Written anywhere else: {'nothing' if not extra else sorted(extra)}. Simulation only. {BLOCK // 1024} KB a block.")
     return 0 if fine and not extra else 1
 

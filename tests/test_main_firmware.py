@@ -492,7 +492,7 @@ def parse_reports(descriptor):
 
 def test_computer_can_identify_the_wheel(ready):
     device = ready.request(0x80, 6, 0x0100, 0, 64)
-    assert len(device) == 18 and device[8:12] == bytes.fromhex("09120100")  # the testing-only number
+    assert len(device) == 18 and device[8:12] == bytes.fromhex("f5107770")  # the stock number, the owner's choice for the test build (decision 0018)
     config = ready.request(0x80, 6, 0x0200, 0, 255)
     assert len(config) == 41 == int.from_bytes(config[2:4], "little")
     assert ready.request(0x80, 6, 0x0200, 0, 9) == config[:9]
@@ -567,13 +567,23 @@ def test_aligns_the_motor_then_sends_settings(ready):
     ready.feed(motor_status(500), times=200)
     frames = [m for _, m in ready.sent if m[0] == 0x45]
 
-    def settings(strength, first):
-        body = b"\x45\x01\0\0" + (900).to_bytes(2, "little") + bytes([0, strength, 100, strength, strength, 0, 0, 0, 0])
-        return with_sum(body + bytes([first]))
+    def settings(strength):
+        return with_sum(b"\x45\x01\0\0" + (900).to_bytes(2, "little") + bytes([0, strength, 100, strength, strength, 0, 0, 0, 0, 0]))
 
-    first = sum(f[15] for f in frames)  # stock marks its first 15 settings too
-    assert 13 <= first <= 16 and len(frames) > first
-    assert frames == [settings(min(i, 25), i < first) for i in range(len(frames))]  # half a second to full
+    assert [f[:15] for f in frames] == [settings(min(i, 25))[:15] for i in range(len(frames))]  # half a second to full
+
+
+def test_tells_the_motor_whether_a_rim_is_there(ready):
+    """As in stock, where every rim message sets the count of settings back to 0 and the mark goes after 15 (EV-389)."""
+    def marks():
+        ready.sent.clear()
+        ready.feed(motor_status(500), times=250)
+        return [m[15] for _, m in ready.sent if m[:2] == b"\x45\x01"]
+    marks()
+    assert set(marks()) == {0}
+    ready.feed(radio=radio_frame(rim_block()))
+    after = marks()
+    assert after[0] == 1 and after[-1] == 0 and 13 <= sum(after) <= 16
 
 
 def test_steering(ready):

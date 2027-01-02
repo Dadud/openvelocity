@@ -19,7 +19,7 @@ One task does all of this every 6 library ticks, about 3.75 ms (tick length infe
 - Two dials, counted by timers 3 and 4 over 11 rounds. Turned back across the place it started from, a dial loses one count (EV-365). Each movement is then repeated in 8 to 14 messages, so the base has to count it
   once (EV-245).
 - 20 lights on PA3, only sent when something changed. The first three stay dark. Lights 7 and 15 get a fifth of the color and never go out. Yellow (150, 150, 0)
-  until the base sends a color, and blinking 0.45 s on and off once 350 messages went unanswered. After "switch off" it stays dark (EV-362).
+  until the base sends a color (stock's main program does, 200 times a second, its own yellow 234, 234, 0; EV-374), and blinking 0.45 s on and off once 350 messages went unanswered. After "switch off" it stays dark (EV-362).
 
 ## Messages
 
@@ -36,9 +36,10 @@ four parts of up to 33 bytes.
 
 ## USB
 
-The rim has **no USB socket**: the owner never saw one (EV-366), and the FCC photos show only pads `USB5V`, `D+` and `BOOT0` on the board inside (EV-322).
-Its program still has a USB part, so both rims would be a USB device of their own if those pads were wired up: a 20-byte report. `64 fe 01` writes `0x12345678` to `0x0801f800` and
-restarts into the rim's loader (also seen in simulation, EV-364). How the maker updates a sold rim is unknown. A second routine does the same when three bytes in memory
+**The socket** is at the back of the rim, behind the lower-left knob: in the Tuner's drawing (EV-375), and the owner found it (EV-380).
+The program has a USB part that makes either rim a USB device of its own: a 20-byte report. `64 fe 01` writes `0x12345678` to `0x0801f800` and
+restarts into the rim's loader (also seen in simulation, EV-364). By the drawing, that is how the maker updates a sold rim. The Tuner then looks for `10F5:9699` (F1 style: `7108`) and sends the same messages as to the pedals (EV-381). In normal use the rim is `11FF:F215`. **The
+loader is in no file we have**, and nobody has seen its answers. A second routine does the same when three bytes in memory
 read `d1 38 07`. No button puts anything there in simulation, so what does isn't known.
 
 ## Start-up, interrupts, saved data

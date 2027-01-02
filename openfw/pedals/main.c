@@ -10,7 +10,9 @@
  *  1. It never writes the loader. Stock's program does, and a power cut then leaves dead pedals.
  *  2. The message 23 01 0f 0f from the base, 64 fe 01 from a computer, and damage to this program itself all lead to
  *     the loader. That is the way back to stock.
- *  3. No interrupts, and nothing in the main loop waits. A hang trips the watchdog.
+ *  3. A new program is on trial until a computer has set it up once: only then is there a way to ask it for the loader.
+ *     If that doesn't happen, or it stops, it goes back to the loader by itself.
+ *  4. No interrupts, and nothing in the main loop waits. A hang trips the watchdog.
  */
 #include "chip.h"
 #include "curves.h"
@@ -29,6 +31,8 @@
 #define SAVED 0x0800A000u
 #define MARK 0x0800D000u
 #define SAVED_KEY 0x11FF11FFu
+#define TRIAL 0x0802F800u    /* the last page the loader empties for a new program: first start, then proven */
+#define TRIAL_MS 60000u      /* a computer that looks for a driver first takes its time */
 
 static u16 readings[ROUNDS * PEDALS];
 static u16 value[PEDALS], lowest[PEDALS], highest[PEDALS], follow[PEDALS], out[PEDALS];
@@ -85,6 +89,37 @@ EARLY void check_program(void)
         total = (total ^ *at++) * 0x01000193u;
     if (total != *end)
         update();
+}
+
+static void trial_note(u32 at)
+{
+    flash_open();
+    FLASH_CR = 1u;
+    *(volatile u16 *)(TRIAL + at) = 0u;
+    flash_wait();
+    FLASH_CR = 0x80u;
+}
+
+/* Called once a millisecond, and once at the start with what caused it. */
+static void trial(int start)
+{
+    static u32 waited;
+    int crashed = start && (RCC_CSR & 3u << 28); /* the watchdog, or a fault that restarted us */
+
+    if (start)
+        RCC_CSR |= 1u << 24; /* or the loader's or the last program's trouble would count as ours */
+    if (*(const volatile u16 *)(TRIAL + 2u) != 0xFFFFu)
+        return;
+    if (start) {
+        if (*(const volatile u16 *)TRIAL == 0xFFFFu)
+            trial_note(0);
+        else if (crashed)
+            update();
+    } else if (plug_ready()) {
+        trial_note(2);
+    } else if (++waited > TRIAL_MS) {
+        update();
+    }
 }
 
 static void settings_save(void)
@@ -324,10 +359,10 @@ static void tell_base(void)
 /* ---- the pedals' own USB plug ------------------------------------------------------- */
 
 /* 1209:0003 is reserved for private testing by pid.codes. It must never ship. */
-const u8 plug_device[18] = {18, 1, 0, 2, 0, 0, 0, 64, 0x09, 0x12, 0x03, 0x00, 0x12, 0x00, 1, 2, 0, 1};
+const u8 plug_device[18] = {18, 1, 0, 2, 0, 0, 0, 64, 0x09, 0x12, 0x03, 0x00, 0x13, 0x00, 1, 2, 0, 1};
 /* Board 3 is the pedals. Compared with stock's 1.04. */
 const u8 plug_identity[IDENTITY_SIZE] = {
-    IDENTITY, 'O', 'p', 'e', 'n', 'V', 'e', 'l', 'o', 'c', 'i', 't', 'y', 1, 3, 0, 1, 2, 1, 0, 0x04, 0x01,
+    IDENTITY, 'O', 'p', 'e', 'n', 'V', 'e', 'l', 'o', 'c', 'i', 't', 'y', 1, 3, 0, 1, 3, 1, 0, 0x04, 0x01,
 };
 const char plug_name[] = "OpenVelocity pedals (test build)";
 const u8 plug_report[] = {
@@ -412,6 +447,7 @@ int main(void)
     SYST_CVR = 0;
     SYST_CSR = 5u;
 
+    trial(1);
     settings_load();
     inputs_init();
     link_init(crystal ? 78u : 69u); /* 72 or 64 MHz / 921600 */
@@ -426,6 +462,7 @@ int main(void)
             continue;
         /* once a millisecond */
         WATCHDOG_KICK();
+        trial(0);
         pedals_read(ms);
         if (ms < SETTLE)
             ms++;

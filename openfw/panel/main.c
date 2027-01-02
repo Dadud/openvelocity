@@ -93,6 +93,27 @@ static void lights_set(u8 red, u8 green, u8 blue)
     lights_changed = 1;
 }
 
+/* The first second after a start the lights are green, so that a person can see whose program runs: nothing else
+ * tells stock's and ours apart (EV-385). What the base asks for in the meantime is kept. */
+#define HELLO_MS 1000u
+static u32 hello;
+static u8 asked[3];
+
+static void lights_ask(u8 red, u8 green, u8 blue)
+{
+    asked[0] = red;
+    asked[1] = green;
+    asked[2] = blue;
+    if (!hello)
+        lights_set(red, green, blue);
+}
+
+static void lights_hello(void)
+{
+    if (hello && !--hello)
+        lights_set(asked[0], asked[1], asked[2]);
+}
+
 static void lights_poll(void)
 {
     if (!lights_changed || DMA_CNDTR(3))
@@ -113,14 +134,14 @@ static void handle_message(const u8 *m, u32 length)
         restart();
     if (length >= 3 && m[0] == 0x45 && m[1] == 0xA0) {
         if (m[2])
-            lights_set(200, 200, 0);
+            lights_ask(200, 200, 0);
         else
-            lights_set(0, 0, 0);
+            lights_ask(0, 0, 0);
     } else if (length >= 7 && m[0] == 0x03 && m[1] == 0x21) {
         for (i = 0; i < 5; i++)
             sum += m[i];
         if (sum == (m[5] | (u32)m[6] << 8))
-            lights_set(m[2], m[3], m[4]);
+            lights_ask(m[2], m[3], m[4]);
     }
 }
 
@@ -240,7 +261,8 @@ int main(void)
     dial_timer_init(TIM2);
     link_init();
     lights_init();
-    lights_set(0, 0, 0);
+    hello = HELLO_MS;
+    lights_set(0, 40, 0);
 
     SYST_RVR = 72000u - 1u;
     SYST_CVR = 0;
@@ -254,6 +276,7 @@ int main(void)
         WATCHDOG_KICK();
         buttons_poll();
         link_poll();
+        lights_hello();
         if (++refresh >= 100u) { /* repairs lights that caught a glitch */
             refresh = 0;
             lights_changed = 1;

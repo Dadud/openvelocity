@@ -23,6 +23,7 @@ TIM2, TIM3, TIM4 = 0x40000000, 0x40000400, 0x40000800
 GPIO, ADC, DMA, RCC, RTC, TICKS, CONTROL = 0x40010800, 0x40012400, 0x40020000, 0x40021000, 0x40002800, 0xE000F000, 0xE000E000
 USB, PMA, EXTRAS, DOG, FLASH_PART = 0x40005C00, 0x40006000, 0x40023800, 0x40003000, 0x40022000
 AIR, CORE_RESET, TICK, USB_LINE = RimAir.BASE, 0xE000E048, 12, 36
+TRIAL_PAGE = 0x0801F700                                     # ours: has a computer reached this program yet?
 MARK_PAGE, MARK = 0x0801F800, 0x12345678                  # what asks the loader to stay (EV-251)
 KEYS = [(4, 0x45670123), (4, 0xCDEF89AB), (0x24, 0x45670123), (0x24, 0xCDEF89AB)]
 PAD_LEFT, PAD_RIGHT = 9, 12                               # converter channels (EV-251)
@@ -43,10 +44,25 @@ class RimChip(RadioChip):
         self.counts = [0, 0]
         self.lights: list[bytes] = []                          # every set of light pulses sent
         self.usb = None                                        # `usb.Block`, once a computer is plugged in
-        self.mark_page: bytes | None = None                    # stays when the power goes
+        self.pages: dict[int, bytes] = {}                      # written by the program itself. They stay when the power goes
+        self.filling: tuple[int, bytearray] = (0, bytearray())
+        self.reasons = 0                                       # why it last started: bits 28 itself, 29 watchdog
         world.every(MS, self._convert)
 
+    @property
+    def mark_page(self) -> bytes | None:
+        return self.pages.get(MARK_PAGE)
+
+    def restart(self, why: str) -> None:
+        self.reasons |= 1 << (29 if why == "watchdog" else 28)
+        before = self.reasons
+        super().restart(why)
+        self.reasons = before
+
     def power(self, on: bool = True) -> None:
+        self.reasons = 0
+        # With the mark there, the loader stays and no program runs (EV-251: inferred, the loader was never seen).
+        on = on and (self.mark_page or b"")[:4] != MARK.to_bytes(4, "little")
         self.running, self.epoch = on, self.epoch + 1
         if on:
             self.t = self.world.time
@@ -91,8 +107,8 @@ class RimChip(RadioChip):
     def read(self, addr: int, size: int) -> int:
         if RAM <= addr <= RAM + RAM_SIZE - size:
             return int.from_bytes(self.ram[addr - RAM:addr - RAM + size], "little")
-        if MARK_PAGE <= addr < MARK_PAGE + 256 and self.mark_page:
-            return int.from_bytes(self.mark_page[addr - MARK_PAGE:][:size], "little")
+        if addr & ~255 in self.pages:
+            return int.from_bytes(self.pages[addr & ~255][addr & 255:][:size], "little")
         for start in (FLASH, ALIAS + FLASH):
             if start <= addr < start - FLASH + FLASH_SIZE:
                 return int.from_bytes(self.flash[addr - start:addr - start + size].ljust(size, b"\xff"), "little")
@@ -119,7 +135,7 @@ class RimChip(RadioChip):
         if a == RCC + 4:
             return value & ~12 | (value & 3) << 2
         if a in (RCC + 0x20, RCC + 0x24):
-            return value | (value & 1) << 1
+            return value | (value & 1) << 1 | (self.reasons if a == RCC + 0x24 else 0)
         if a == RTC + 4:
             return value | 0x28                                # the last write is done, the registers are in step
         if a in (RTC + 0x18, RTC + 0x1C):
@@ -149,7 +165,7 @@ class RimChip(RadioChip):
             self.usb.store(a, value)
             self.lines()
             return
-        if FLASH_PART <= a < FLASH_PART + 0x28 or MARK_PAGE <= a < MARK_PAGE + 256:
+        if FLASH_PART <= a < FLASH_PART + 0x28 or TRIAL_PAGE <= a < MARK_PAGE + 256:
             self._flash(a, value)
             return
         value = self.regs.get(a, 0) & ~(mask << shift) | (value & mask) << shift
@@ -160,6 +176,8 @@ class RimChip(RadioChip):
             self.enabled &= ~(value << 8 * (a - CONTROL - 0x180))
         elif CONTROL + 0x400 <= addr < CONTROL + 0x500 and size == 1:
             self.priority[addr - CONTROL - 0x400] = value >> shift & 255
+        elif a == RCC + 0x24 and value >> 24 & 1:
+            self.reasons, self.regs[a] = 0, value & 1
         elif a == RCC + 4:
             self._clock(value)
         elif a == ADC + 8:
@@ -194,24 +212,29 @@ class RimChip(RadioChip):
         self.world.at(when, ring)
 
     def _flash(self, a: int, value: int) -> None:
-        """Only what both programs do with it: erase and fill the page with the mark."""
+        """Only what the programs do with it: erase and fill the page with the mark, or the one before it."""
         if a < FLASH_PART:
             if self.keys != KEYS or not self.regs.get(FLASH_PART + 0x10, 0) >> 16 & 1:
                 self.world.misuse["rim: writes flash without unlocking it"] += 1
             else:
-                self.filling[a - MARK_PAGE:a - MARK_PAGE + 4] = value.to_bytes(4, "little")
+                self.filling[1][a & 255:(a & 255) + 4] = value.to_bytes(4, "little")
+                if a & ~255 != self.filling[0]:
+                    self.world.misuse["rim: fills another page than it erased"] += 1
             return
         at, was = a - FLASH_PART, self.regs.get(a, 0)
         self.regs[a] = value
         if at in (4, 0x24):
             self.keys = [*self.keys, (at, value)][-4:]
+            if self.keys == KEYS:                              # the keys clear both locks, as the chip's manual says
+                self.regs[FLASH_PART + 0x10] = self.regs.get(FLASH_PART + 0x10, 0) & ~0x8080
         elif at == 0x10 and self.keys == KEYS and value & ~was & 0x200040:
-            if value & 0x40 and not (value >> 17 & 1 and self.regs.get(FLASH_PART + 0x14) == MARK_PAGE):
-                self.world.misuse["rim: erases flash outside the mark's page"] += 1
+            if value & 0x40 and not (value >> 17 & 1 and self.regs.get(FLASH_PART + 0x14) in (MARK_PAGE, TRIAL_PAGE)):
+                self.world.misuse["rim: erases flash outside its two pages"] += 1
             elif value & 0x40:
-                self.mark_page, self.filling = b"\xff" * 256, bytearray(b"\xff" * 256)
+                self.filling = (self.regs[FLASH_PART + 0x14], bytearray(b"\xff" * 256))
+                self.pages[self.filling[0]] = bytes(self.filling[1])
             else:
-                self.mark_page = bytes(self.filling)
+                self.pages[self.filling[0]] = bytes(self.filling[1])
         if at == 0x10:
             self.regs[a] &= ~0x200040                          # done at once
             if value & 0x8080:

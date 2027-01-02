@@ -280,7 +280,17 @@ def comparators(b: Bench) -> dict[str, float]:
 
 
 # name: (what happens, what has to come of it, the fault bit)
+def program_stops(b: Bench) -> dict[str, float]:
+    """It stands still with the switches as they were. Only the watchdog can end that."""
+    b.chip.hang()
+    b.run(150)
+    held = b.chip.duties() is not None
+    b.run(60)
+    return {"held until then": held, "off after 0.21 s": b.chip.duties() is None, "started again": b.chip.running}
+
+
 TROUBLE = {
+    "the program stops": (program_stops, {"held until then": True, "off after 0.21 s": True, "started again": True}, 0),
     "the main chip goes silent": (main_goes_silent, {"kept for a while": True, "after 0.26 s": 0.0}, 0),
     "the supply drops to 11.5 V": (supply_low, {"off": True, "stays off": True}, 1),
     "the supply rises to 51 V": (supply_high, {"burns off": True, "off": True, "on again when calm": True, "burning": 0.0}, 0),

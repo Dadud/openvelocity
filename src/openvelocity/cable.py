@@ -15,10 +15,12 @@ import subprocess
 import threading
 import time
 
-from .identity import STOCK_VENDOR, USB_IDS
+from .identity import NAME, PEDALS_ID, REPORT_ID, STOCK_VENDOR, USB_IDS
 from .usb_capture import LINKTYPE_USBPCAP, MAX_PACKET, parse_usbpcap
 
 RECORDER = Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "USBPcap" / "USBPcapCMD.exe"
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)   # or a black window flashes up
+OURS = bytes([REPORT_ID]) + NAME.encode()   # how our firmware's answer to "who are you" begins
 KEPT = 256      # messages per wheel. Only the newest matter
 Name = tuple[int, int]   # vendor and product number
 
@@ -31,6 +33,7 @@ class Ear:
         self.addresses: dict[int, Name] = {}
         self.heard: dict[Name, deque[bytes]] = {}
         self.count: dict[Name, int] = {}
+        self.named: set[Name] = set()   # answered by name since we listen. The recorder itself never makes that up, as it does descriptors
         self.delay = 0.0     # s, the longest between the recorder's clock and our getting a message
         self.news = threading.Condition()
 
@@ -76,12 +79,15 @@ class Ear:
         if event.transfer == "control" and len(d) >= 12 and d[:2] == b"\x12\x01":   # a device says what it is
             vendor, product = struct.unpack_from("<HH", d, 8)
             name = (vendor, product)
-            if vendor == STOCK_VENDOR or name in USB_IDS:
+            if vendor == STOCK_VENDOR or name in USB_IDS or name == PEDALS_ID:
                 if self.addresses.get(event.device) != name:
                     self.heard[name], self.count[name] = deque(maxlen=KEPT), 0
                 self.addresses = {at: n for at, n in self.addresses.items() if n != name} | {event.device: name}
             else:
                 self.addresses.pop(event.device, None)
+        elif event.transfer == "control" and event.is_completion and d.startswith(OURS):
+            if known := self.addresses.get(event.device):
+                self.named.add(known)
         elif event.transfer == "interrupt" and event.endpoint & 0x80 and event.is_completion and d:
             known = self.addresses.get(event.device)
             if known:
@@ -114,7 +120,7 @@ class Recorder:
     def __init__(self, hub: str, program: Path = RECORDER):
         self.ear = Ear()
         self.process = subprocess.Popen([str(program), "-d", hub, "-A", "--inject-descriptors", "-b", "67108864", "-o", "-"],
-                                        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+                                        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, creationflags=NO_WINDOW)
         threading.Thread(target=self._listen, daemon=True).start()
 
     def _listen(self) -> None:
@@ -133,7 +139,8 @@ class Recorder:
 
 
 def hubs(program: Path = RECORDER) -> list[str]:
-    listing = subprocess.run([str(program), "--extcap-interfaces"], capture_output=True, text=True, errors="replace", timeout=30).stdout
+    listing = subprocess.run([str(program), "--extcap-interfaces"], capture_output=True, text=True, errors="replace", timeout=30,
+                             creationflags=NO_WINDOW).stdout
     return sorted(set(re.findall(r"\\\\\.\\USBPcap\d+", listing)))
 
 

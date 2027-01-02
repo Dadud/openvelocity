@@ -48,7 +48,7 @@ def test_handle_routes():
     app = companion.Companion(latest, info_fn=lambda: {"base": "1.92"},
                               health_fn=lambda _archive: {"ok": True})
     status, ctype, body = app.handle("/")
-    assert status == 200 and "OpenVelocity Companion" in body.decode()
+    assert status == 200 and "Live controls" in body.decode()
     status, body = app.handle("/api/info")[0], app.handle("/api/info")[2]
     assert status == 200 and json.loads(body)["base"] == "1.92"
     assert app.handle("/nope")[0] == 404
@@ -103,3 +103,8 @@ def test_settings_changes_flow_through_the_reader():
     snap = latest.snapshot()
     assert snap["controls"] is None
     assert snap["changes"], "settings page should surface as a change"
+
+
+def test_without_a_wheel_there_is_no_force_to_show():
+    app = companion.Companion(companion.Latest(), info_fn=dict, health_fn=lambda _a: {})
+    assert json.loads(app.handle("/api/force")[2]) == {"force": None}  # no wheel, no number

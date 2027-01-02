@@ -22,7 +22,7 @@ nothing converts it.
 | 3 | A tap on the power button | A job; 0 is how stock works |
 | 4–30 | Three ways to open the screen: long press, double press, toggle switch. 9 bytes each: the control that opens it, then the controls for previous, next, less, more, dial less, dial more, accept, back | Opener 0 means unused. Buttons for the first two, 25–29 for the toggle. No control twice in one way, nor one opener for both presses |
 | 31 | Zero | 0 |
-| 32–63 | Four profiles of 8 bytes: rotation in degrees (2 bytes), force, spring, damper, smoothing, two zeros | 90–2600, then 0–100 each |
+| 32–63 | Four profiles of 8 bytes: rotation in degrees (2 bytes), force, spring, damper, smoothing, force detail (1: in proportion to the game, since 0.1.5), a zero | 90–2600, 0–100 each, 0–1 |
 | 64–111 | 16 binds of 3 bytes: control, job of a press, job of a long press | No control twice. Unused ones are all 0 |
 
 **Controls.** 1–16 are the rim's button bits: A, B, X, Y, LT, RT, BACK, SELECT, gear down, gear up, RS1

@@ -94,6 +94,8 @@ def test_spare_buttons_get_names_on_our_firmware_only():
     controls = rr.decode_controls(controls_report(buttons=(128, first, last)))
     assert controls.button_names == ["A", f"#{first}", f"#{last}"]  # stock names nothing there
     assert rr.open_button_names(controls) == ["A", "SPARE1", "SPARE16"]
+    dial = rr.decode_controls(controls_report(buttons=(297, 298)))
+    assert rr.open_button_names(dial) == ["E2-", "E2+"]  # as the owner saw them on the wheel (EV-379)
 
 
 @pytest.mark.parametrize("value, keys", [(0, ()), (1, ("volume_up",)), (4, ("mute",)),

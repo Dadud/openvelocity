@@ -15,7 +15,8 @@
 struct profile {
     u16 rotation;      /* degrees from lock to lock, 90 to 2600 */
     u8 force, spring, damper, smoothing; /* 0 to 100 */
-    u8 zero[2];
+    u8 even;           /* 1: a game's constant force without stock's bend at half force (EV-392) */
+    u8 zero;
 };
 
 /* The ways to open the wheel's screen, and what a control does there. */
