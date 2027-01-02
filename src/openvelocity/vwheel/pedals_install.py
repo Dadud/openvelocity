@@ -86,6 +86,9 @@ class PedalsBus:
     def hears(self, usb: Usb) -> bool:
         return True
 
+    def tuner_is_open(self) -> bool:
+        return False
+
     def feature(self, path: str, report: int, length: int) -> bytes | None:
         answer = self.bench.computer.request(0xA1, 1, 0x0300 | report, length=length)
         self.bench.until(lambda: answer, 2000)

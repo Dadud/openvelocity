@@ -116,6 +116,7 @@ without editing the same lines.
 - [2027-01-02: 0.1.5, force detail](2027-01-02-firmware-force-detail.md)
 - [2027-01-02: installing in the app's own window](2027-01-02-cli-install-in-one-window.md)
 - [2027-01-02: updating a wheel that says nothing](2027-01-02-cli-silent-wheel.md)
+- [2027-01-02: a refused radio erase](2027-01-02-cli-refused-radio.md)
 - [2027-01-01: 0.1.4, stock's USB number and the weak force](2027-01-01-firmware-stock-number-and-force.md)
 - [2027-01-01: BeamNG knows our wheel](2027-01-01-cli-beamng-setup.md)
 - [2027-01-01: the app, and a test release](2027-01-01-cli-test-release.md)

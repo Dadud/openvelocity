@@ -17,7 +17,7 @@ python -m openvelocity.package generated\openvelocity-0.1.5.ovfw --archive D:\Pr
 | `screen-pages.json` | Screen, inside the owner's own page file | As the pictures |
 | `panel.bin` | Panel chip | Can be installed from the app, together with the main program (EV-385). Never run on a real panel. The wheel also works with stock's (EV-199) |
 | `pedals.bin` | Pedals | Can be installed from the app, rehearsed with the maker's own loader (EV-382). Never run on real pedals |
-| `radio.bin` | Radio chip | Can be installed from the app, rehearsed in simulation (EV-391). Never run on a real chip |
+| `radio.bin` | Radio chip | Can be installed from the app, rehearsed in simulation (EV-391). The real wheel refused the first try, likely because the stock Tuner was open (EV-395). Never run on a real chip |
 | `rim.bin` | Rim | In simulation only. Nothing installs it yet |
 | `motor.bin` | Motor chip | **Locked.** In simulation only, and no tool can send it, until the [safety gate](safety.md#path-out-of-these-prohibitions-roadmap-gates) is met |
 

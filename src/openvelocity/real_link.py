@@ -55,8 +55,9 @@ COMES_BACK = 60.0              # s. As long as the stock Tuner waits for the whe
 DEAF = "The USB recorder doesn't hear the wheel, so its answers would be missed. "
 XBOX_FORM = ("The wheel is in update mode for an Xbox, which this tool can't use. Nothing was sent. Unplug the power adapter and USB, "
              "wait 30 seconds, hold only View (two squares, not Menu), plug in the adapter and then USB, and hold it 5 more seconds.")
+TUNER = "The stock Tuner is open. Close it, also in the tray, and start again. Nothing was sent."
 PRESS = "If the wheel is dark, hold its power button for one second."
-REFUSED = ("The wheel refused a message, so this tool stopped. The old program may already be erased. Leave the wheel on and put "
+REFUSED = ("The wheel refused {what} (answer {verdict:02x}), so this tool stopped. That program may already be erased. Leave the wheel on and put "
            "stock back with the stock Tuner.")
 
 
@@ -76,6 +77,8 @@ class Bus(Protocol):
     def hears(self, usb: Usb) -> bool:
         """Would an answer from this wheel reach us? Found out without sending anything."""
         ...
+
+    def tuner_is_open(self) -> bool: ...
 
     def wait(self, seconds: float) -> None: ...
     def now(self) -> float: ...
@@ -113,6 +116,12 @@ class Gate:
         self.starts += self.next == 0
         self.next += 1
         self.closed = packet == FINISH_PACKET
+
+
+def _named(packet: bytes) -> str:
+    """A message in words, for the report. No part of the program is in it."""
+    chip = {RADIO: "radio", PANEL: "panel", MAIN: "main chip"}.get(packet[1] & 0xF0, "pedals")
+    return f"the erase for the {chip}" if len(packet) == 3 else f"block {int.from_bytes(packet[3:5], 'little')} for the {chip}"
 
 
 class RealLink:
@@ -212,6 +221,8 @@ class RealLink:
             raise InstallError("This isn't a wheel this tool knows. Nothing was sent.")
         if not self.bus.hears(found[0]):
             raise InstallError(DEAF + "Nothing was sent.")
+        if self.bus.tuner_is_open():   # again: it may have been opened since, and it starts an update by itself (EV-077)
+            raise InstallError(TUNER)
         try:
             pipe = self.bus.open(found[1], False)
             try:
@@ -234,6 +245,9 @@ class RealLink:
                 if not self.bus.hears(found[0]):
                     raise InstallError(DEAF + "It is in update mode and nothing was erased. Run this again.")
                 self.pipe = self._alone(found[1])
+                if self._tuner():   # it may have begun before this tool had the wheel to itself
+                    raise InstallError("The stock Tuner is open, and the wheel is in update mode. Let the Tuner finish if it is "
+                                       "updating the wheel. If not, close it, also in the tray, and run this again.")
             while self.pipe.read(0) is not None:  # an old answer must not count for this message
                 pass
             self.gate.check(packet)
@@ -257,6 +271,12 @@ class RealLink:
             self.close()
             raise
 
+    def _tuner(self) -> bool:
+        try:
+            return self.bus.tuner_is_open()
+        except (InstallError, OSError):   # must not hide the refusal
+            return False
+
     def _alone(self, path: str) -> Pipe:
         for _ in range(10):  # Windows itself looks at a device that just arrived
             try:
@@ -277,7 +297,10 @@ class RealLink:
                 taken = True
             elif verdict != ERASED:
                 self.gate.closed = True
-                raise InstallError(REFUSED)
+                text = REFUSED.format(what=_named(packet), verdict=verdict)
+                if self._tuner():
+                    text = "The stock Tuner is open and may have cut in. " + text
+                raise InstallError(text)
             if taken and (verdict == ERASED or not erase or not self.erase_says_twice):  # after an erase the first block waits for both answers
                 return True
         self.gate.gap = True
@@ -531,6 +554,9 @@ class WindowsBus:
             time.sleep(0.1)
         return False
 
+    def tuner_is_open(self) -> bool:
+        return tuner_is_open()
+
     def _ask_name(self, usb: Usb) -> None:
         """Only so that the recorder can hear the answer."""
         try:
@@ -588,11 +614,12 @@ class WindowsBus:
 
 
 def tuner_is_open(listing: str | None = None) -> bool:
-    """Is the vendor's app running? Raises InstallError if that can't be found out."""
+    """Is the vendor's app running? It comes from the Microsoft Store, so its package's name counts as well as its program's.
+    Raises InstallError if that can't be found out."""
     if listing is None:
         try:
-            listing = subprocess.run(["tasklist", "/FO", "CSV", "/NH"], capture_output=True, text=True, errors="replace",
-                                     timeout=30, check=True, creationflags=cable.NO_WINDOW).stdout
+            listing = "".join(subprocess.run(["tasklist", *more, "/FO", "CSV", "/NH"], capture_output=True, text=True, errors="replace",
+                                             timeout=30, check=True, creationflags=cable.NO_WINDOW).stdout for more in ((), ("/APPS",)))
         except (OSError, subprocess.SubprocessError) as exc:
             raise InstallError("Can't tell whether the stock Tuner is open, so nothing was started.") from exc
     return "velocityone" in listing.lower()
@@ -725,7 +752,7 @@ def main(argv: list[str] | None = None, person=None) -> int:
         if person:
             person._watch(link)
         if args.write and tuner_is_open():
-            raise InstallError("The stock Tuner is open. Close it, also in the tray, and start again.")
+            raise InstallError(TUNER)
         if args.write:
             bus.listen(PEDAL_SETS if pedals else WHEELS)
         note = args.notes / ("pedals.json" if pedals else "update.json")

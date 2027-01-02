@@ -31,6 +31,7 @@ class FakeBus:
         self.device.unlock_armed = True
         self.clock, self.out, self.queue, self.others, self.erased, self.deaf = 0.0, [], [], [], answer(ERASED), ()
         self.lose, self.mute, self.reply = set(), set(), ANSWER
+        self.looks, self.tuner_from = 0, None  # the stock Tuner is open from this look on
         self.stock_usb, self.boot_usb, self.path, self.taken = STOCK_USB, UPDATE_MODE_USB, "", 0
 
     def devices(self):
@@ -73,6 +74,10 @@ class FakeBus:
 
     def hears(self, usb):
         return usb.product not in self.deaf
+
+    def tuner_is_open(self):
+        self.looks += 1
+        return self.tuner_from is not None and self.looks > self.tuner_from
 
     def wait(self, seconds):
         self.clock += seconds
@@ -178,6 +183,24 @@ def test_a_wheel_that_says_no_or_nothing_never_gets_finish(tmp_path, reply, says
     assert FINISH_PACKET not in main_only(bus) and len(bus.out) == (2 if says == "refused" else 4)
 
 
+def test_a_refusal_says_what_was_refused_and_if_the_tuner_is_open(tmp_path):
+    bus = FakeBus()
+    bus.reply, bus.tuner_from = answer(0xFE), 2
+    with pytest.raises(InstallError, match=r"Tuner is open and may have cut in.*the erase for the main chip \(answer fe\)"):
+        go(bus, tmp_path, "ours")
+    assert [real_link._named(p) for p in (b"\x01\xc1\x00", b"\x01\xb0\x38\x05\x01" + bytes(56))] == [
+        "the erase for the radio", "block 261 for the panel"]
+
+
+@pytest.mark.parametrize("looks,sent", [(0, 0), (1, 1)])
+def test_a_tuner_opened_during_the_run_stops_it_before_an_erase(tmp_path, looks, sent):
+    bus = FakeBus()
+    bus.tuner_from = looks
+    with pytest.raises(InstallError, match="Tuner is open"):
+        go(bus, tmp_path, "ours")
+    assert len(bus.out) == sent and bus.device.flash[MAIN].startswith(PACKAGE.part(MAIN))  # at most update mode was asked for
+
+
 def test_an_old_answer_does_not_count(tmp_path):
     bus = FakeBus()
     bus.queue, bus.mute = [ANSWER, answer(ERASED)], {1}
@@ -280,6 +303,7 @@ def test_the_command_refuses_write_without_a_person(tmp_path, capsys):
 
 def test_an_open_tuner_is_noticed():
     assert real_link.tuner_is_open('"VelocityOneTuner.exe","4242","Console","1","90,000 K"')
+    assert real_link.tuner_is_open('"App.exe","4242","90,000 K","TurtleBeachInc.TurtleBeachVelocityOneTuner_1.0.0.0_x64__x"')
     assert not real_link.tuner_is_open('"explorer.exe","1","Console","1","90,000 K"')
 
 

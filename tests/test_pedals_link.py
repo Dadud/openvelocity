@@ -88,6 +88,9 @@ class FakePedals:
     def hears(self, usb):
         return not self.deaf
 
+    def tuner_is_open(self):
+        return False
+
     def wait(self, seconds):
         self.clock += seconds
 

@@ -189,6 +189,9 @@ class VirtualBus:
     def hears(self, usb: Usb) -> bool:
         return True
 
+    def tuner_is_open(self) -> bool:
+        return False
+
     def feature(self, path: str, report: int, length: int) -> bytes | None:
         return self.link._ask(report, length)
 
