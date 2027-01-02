@@ -207,8 +207,10 @@ def test_descriptor_is_one_that_drivers_accept(ready):  # noqa: F811
             assert (g[0x14], g[0x24]) == (1, 13), purpose  # Linux takes the number of effects from this
         if usage in (0x50, 0x51, 0x54, 0x5C, 0x5E, 0x72):
             assert (g[0x64], g[0x54]) == (0x1003, 0xFD)  # milliseconds
-        elif usage == 0x71 or purpose == 0x21 and where == 0x57:
+        elif usage == 0x71:
             assert (g[0x64], g[0x54]) == (0x14, 0xFE)  # hundredths of a degree
+        elif purpose == 0x21 and where == 0x57:
+            assert (g[0x64], g[0x54]) == (0, 0xFE)  # a direction has no unit in stock, which Windows is known to handle (EV-388)
         else:
             assert not g.get(0x64) and not g.get(0x54)
     for where, usages in ((0x25, (0x26, 0x27, *range(0x30, 0x35), *range(0x40, 0x44))), (0x78, range(0x79, 0x7C)),
