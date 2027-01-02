@@ -42,6 +42,7 @@ STOCK_VERSION = "1.92"
 START, OUR_END = 0x08010000, 0x20000
 TRIES = 3
 PROGRESS = "progress.txt"  # what the tool said, beside the note, for the app's page
+HOW_FAR = "running.json"   # how far it is, while the app's own helper runs, and how it ended
 APPROVED = {
     "stock": "3dc2ae502e611257203f6c13a11a6d032b9581b9df350a6875192c76d9f33d21",     # the base file of 1.92
     "ours": "dd0e1bf413da05d2b7b99cfcb32b265c674424a8c6003f5df988d2cd3e041b4e",      # docs/install-guide.md

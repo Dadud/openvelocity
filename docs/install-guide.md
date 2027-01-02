@@ -88,7 +88,7 @@ first real test of it was step 2 on 2027-01-01, and it worked (EV-344).
 `look` sends nothing either. It should say `"state": "running"`, `"program": "stock"` and `"version": "1.92"`, and no unfinished update.
 
 Each step is then run twice: first as written here, which only says what it would do, and then with `--write` at the end. With `--write`
-it shows a sentence, and nothing happens until it is typed.
+it shows a sentence, and nothing happens until it is typed. The app does the same with a button instead.
 
 ```powershell
 python -m openvelocity.real_link stock $ours --archive $files    # step 2

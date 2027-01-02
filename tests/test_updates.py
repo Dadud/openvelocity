@@ -1,6 +1,7 @@
 """The app's firmware page, and its way to the settings of a real wheel. On made-up wheels: nothing here can reach a device."""
 from dataclasses import replace
 import json
+import os
 import subprocess
 import sys
 import urllib.error
@@ -64,14 +65,14 @@ def test_the_page_says_what_is_there_and_keeps_the_motor_locked(page):
         "motor.bin": "locked"}
 
 
-def test_a_press_opens_one_window_that_asks_for_the_sentence(page):
+def test_a_press_starts_the_tool_once(page):
     made, window, folder = page
     status, _, _ = app(made).post("/api/firmware", b'{"goal": "ours"}')
     assert status == 200 and len(window.opened) == 1
     script, goal, file, *rest = window.opened[0]
     assert script == str(updates.WINDOW) and goal == "ours" and file.endswith("x.ovfw") and "--write" in rest
     status, _, body = app(made).post("/api/firmware", b'{"goal": "stock"}')   # one at a time
-    assert status == 409 and "already open" in json.loads(body)["error"] and len(window.opened) == 1
+    assert status == 409 and "already running" in json.loads(body)["error"] and len(window.opened) == 1
     made.look = lambda: pytest.fail("the app must leave the wheel alone now")
     assert made.state()["busy"]
 
@@ -120,6 +121,24 @@ def test_the_pedals_have_their_own_part_and_their_own_way_back(page):
     assert app(made).post("/api/firmware", b'{"goal": "ours", "part": "pedals"}')[0] == 200
     (opened,) = window.opened
     assert opened[-2:] == ["--part", "pedals"] and opened[opened.index("--stock") + 1].endswith(installer.PEDALS_FILE)
+
+
+def test_it_sees_the_helper_also_after_the_app_was_started_again(page):
+    made, window, folder = page
+    (folder / "notes").mkdir()
+    file = folder / "notes" / installer.HOW_FAR
+    file.write_text('{"part": 0.5, "code": null}')
+    made.look = lambda: pytest.fail("the app must leave the wheel alone now")
+    assert made.state()["busy"] and made.state()["change"]["part"] == 0.5
+    with pytest.raises(updates.UpdateProblem):
+        made.start("ours")
+    os.utime(file, (1, 1))   # the helper died
+    assert not made.busy
+    made.look = lambda: Seen(RUNNING, STOCK, "1.92")
+    file.write_text('{"part": 1.0, "code": 0}')
+    assert not made.busy and made.state()["change"]["code"] == 0
+    made.start("ours")
+    assert made.state()["change"]["code"] is None, "the last result must not pass for this one's"
 
 
 def test_no_to_windows_starts_nothing(page):

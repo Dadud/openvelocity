@@ -23,7 +23,7 @@ The rows below are needed as well, and are written for the main chip.
 | R-3 | An installer other people can use. The app now does it with two buttons. Still needed: Python, a USB recorder, and the stock file by hand | Works in the app. Rules for others proposed ([decision 0015](decisions/0015-installer-for-others.md)) |
 | R-4 | It refuses every wheel that isn't the PC/Xbox Race with stock 1.92 or ours, and says why | Built (`installer.py`), seen on one wheel |
 | R-5 | The companion changes settings on a real wheel that runs ours | Built ([decision 0016](decisions/0016-test-release-and-the-app.md)), not yet tried on the wheel (EV-377) |
-| R-6 | A warning that can't be missed: it can ruin the wheel, and the maker's warranty may not cover it | On the app's page and before the sentence. The warranty isn't named yet |
+| R-6 | A warning that can't be missed: it can ruin the wheel, and the maker's warranty may not cover it | In the app, above the button that starts it. The warranty isn't named yet |
 
 ## Only the owner can do these
 

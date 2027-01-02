@@ -5,7 +5,8 @@ Date: 2027-01-01 · Status: **asked for by the owner** on 2027-01-01 ("Work on p
 ## What changes
 
 People start `OpenVelocity.exe`. It has its own window and icon. There is no browser, no command window, no local server and no open port, and Python
-doesn't have to be installed. The same program opens a second window, as administrator, for an install.
+doesn't have to be installed. For an install the same program runs a second time as administrator, without a window, and the
+first one shows how far it is.
 
 | Part | What it is |
 |---|---|
@@ -29,9 +30,9 @@ Decisions [0012](0012-first-install.md) and [0016](0016-test-release-and-the-app
 
 | Rule | How it is kept |
 |---|---|
-| A person starts a write | Windows asks for permission, and the sentence has to be typed in a window that runs as administrator. Pasting is off |
-| Nothing else can press the button | The window has no address. A program without administrator rights can't type into it |
-| No closing halfway | The window can't be closed while it writes. A command window could, at any moment |
+| A person starts a write | A button under the warning, with Cancel preselected. Then Windows asks for permission ([decision 0016](0016-test-release-and-the-app.md#updates-from-the-app)) |
+| No web page can press the button | The window has no address |
+| No closing halfway | The window can't be closed while it writes. If it is killed, the helper goes on, and the app finds it again |
 | The pages can ask for four things only | `tests/test_desktop.py` counts them, because the library offers every public name |
 
 ## Known limits

@@ -1,5 +1,5 @@
-# Starts the built program on a Windows machine without a wheel, the way a person gets it, and looks at both windows.
-# A picture of each goes into the log as text. Nothing is written anywhere: there is no wheel and no stock file.
+# Starts the built program on a Windows machine without a wheel, the way a person gets it, looks at its window and runs its helper.
+# A picture goes into the log as text. Nothing is written anywhere: there is no wheel and no stock file.
 param([string]$Folder)
 $ErrorActionPreference = 'Stop'
 $exe = Join-Path $Folder 'OpenVelocity.exe'
@@ -38,6 +38,15 @@ function Look($name, [string[]]$arguments, $wanted) {
   if ($answer -notmatch $wanted -or -not ($answer | ConvertFrom-Json).ready) { throw "$name isn't what it should be" }
 }
 Look 'app' @() "(?s)No wheel found.*Wheel settings.*can't be used"   # the firmware file here isn't one
+# The helper that changes firmware has no window. It says what it did in the notes, and here it has to stop: there is no stock file.
 $firmware = (Get-ChildItem (Join-Path $Folder 'firmware') -Filter *.ovfw)[0].FullName
-Look 'change' @('--change', 'ours', $firmware, '--stock', (Join-Path $Folder 'stock\none.bin'), '--notes', (Join-Path $Folder 'notes')) 'STOPPED: No usable copy'
-Write-Output 'Both windows work.'
+$notes = Join-Path $Folder 'notes'
+$how = New-Object Diagnostics.ProcessStartInfo $exe, "--change ours `"$firmware`" --stock `"$Folder\stock\none.bin`" --write --notes `"$notes`" --part wheel"
+$how.UseShellExecute = $false
+$p = [Diagnostics.Process]::Start($how)
+if (-not $p.WaitForExit(40000)) { taskkill /T /F /PID $p.Id | Out-Null; throw "the helper didn't end" }
+$said = Get-Content (Join-Path $notes 'progress.txt') -Raw
+$far = Get-Content (Join-Path $notes 'running.json') -Raw
+Write-Output "helper: exit code $($p.ExitCode), $far, $said"
+if ($p.ExitCode -ne 1 -or ($far | ConvertFrom-Json).code -ne 1 -or $said -notmatch 'STOPPED: No usable copy') { throw "the helper isn't what it should be" }
+Write-Output 'The window and the helper work.'

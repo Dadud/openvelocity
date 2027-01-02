@@ -29,6 +29,7 @@ whose program doesn't start. Don't pass this on: it shows the stock wheel's USB 
 2. Live shows your controls. It works with stock too, and sends nothing.
 3. Firmware installs OpenVelocity and puts stock back. The first press does the main chip. Press it again once the
    wheel runs ours: it then does the main chip, the control panel and the radio in one go.
+   It asks you once, then Windows asks for permission. The rest happens in the app's window.
    It needs USBPcap, and your own copy of the stock firmware {stock}:
    D:\\Projects\\velocityone-firmware is found by itself. Otherwise choose {file} on the Firmware page.
    The pedals have a part of their own there. Plug their USB cable into the computer, not the wheel.

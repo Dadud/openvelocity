@@ -114,6 +114,7 @@ without editing the same lines.
 - [2027-01-01: the panel program from the app](2027-01-01-cli-panel-from-the-app.md)
 - [2027-01-01: the app as a Windows program](2027-01-01-cli-a-windows-program.md)
 - [2027-01-02: 0.1.5, force detail](2027-01-02-firmware-force-detail.md)
+- [2027-01-02: installing in the app's own window](2027-01-02-cli-install-in-one-window.md)
 - [2027-01-01: 0.1.4, stock's USB number and the weak force](2027-01-01-firmware-stock-number-and-force.md)
 - [2027-01-01: BeamNG knows our wheel](2027-01-01-cli-beamng-setup.md)
 - [2027-01-01: the app, and a test release](2027-01-01-cli-test-release.md)

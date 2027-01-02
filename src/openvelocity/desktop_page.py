@@ -1,4 +1,4 @@
-"""The frame around the app's pages in its own window, and the page of the window that changes firmware."""
+"""The frame around the app's pages in its own window."""
 from __future__ import annotations
 
 import json
@@ -60,36 +60,3 @@ window.told=page=>frames[page].document.body.innerText;
 show('live');
 </script></body></html>"""
 
-
-CHANGE_HTML = """<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>OpenVelocity update</title><style>
- html,body{height:100%;margin:0;background:#12141a;color:#e8eaed;font:15px/1.5 'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif}
- body{display:flex;flex-direction:column;box-sizing:border-box;padding:22px 26px;gap:14px} h1{font-size:20px;margin:0;font-weight:600}
- #log{flex:1;overflow:auto;background:#1b1e26;border:1px solid #2a2e3a;border-radius:8px;padding:12px 16px} #log p{margin:0 0 8px;white-space:pre-wrap}
- #log p.bad{color:#f0a0a0} #log p.good{color:#9fd0a8} progress{width:100%;height:10px;accent-color:#5aa56a} [hidden]{display:none!important}
- form{display:grid;gap:8px} .line{display:flex;gap:10px} input{flex:1;background:#242835;color:inherit;border:1px solid #4a5268;border-radius:6px;padding:9px 12px;font:inherit}
- button{background:#242835;color:inherit;border:1px solid #3a4052;border-radius:6px;padding:9px 18px;font:inherit;cursor:pointer} button.main:enabled{background:#2f6b40;border-color:#5aa56a}
- button:disabled{opacity:.45;cursor:default} #stay{background:#4a3c14;border-radius:6px;padding:8px 12px} code{background:#242835;border-radius:4px;padding:2px 7px;font-size:15px;user-select:none}
- :focus-visible{outline:2px solid #9fd0a8;outline-offset:2px}
-</style></head><body>
-<h1 id="title" role="status">Getting ready…</h1><progress id="bar" max="1" value="0" hidden></progress>
-<p id="stay" hidden>The update is running, so this window stays open. Leave the cables in.</p>
-<div id="log" aria-live="polite"></div>
-<form id="form" hidden><label for="typed">To go on, type <code id="wanted"></code></label>
- <div class="line"><input id="typed" autocomplete="off" spellcheck="false"><button class="main" id="go" disabled>Write</button><button type="button" id="no">Cancel</button></div></form>
-<script>
-const $=id=>document.getElementById(id);let count=0,asked=false,wanted='';
-const plain=t=>t.replace(/\\s+/g,' ').trim();
-$('typed').oninput=()=>{$('go').disabled=plain($('typed').value)!==wanted};$('typed').onpaste=e=>e.preventDefault();
-$('form').onsubmit=e=>{e.preventDefault();pywebview.api.type($('typed').value);$('form').hidden=true};
-$('no').onclick=()=>{pywebview.api.type('');$('form').hidden=true};
-async function tick(){
- const s=await pywebview.api.state();
- for(const t of s.lines.slice(count)){const p=document.createElement('p');p.textContent=t;p.className=/^STOPPED/.test(t)?'bad':/^Done/.test(t)?'good':'';$('log').append(p);p.scrollIntoView()}
- count=s.lines.length;$('stay').hidden=!s.stay;
- if(s.question&&!asked){asked=true;wanted=(s.question.match(/"(.*)"/)||['',''])[1];$('wanted').textContent=wanted;$('form').hidden=false;$('typed').focus()}
- $('bar').hidden=!s.part||s.code!==null;$('bar').value=s.part;
- $('title').textContent=s.code!==null?(s.lines.some(t=>/^Done/.test(t))?'Done':s.code?'Stopped':'Nothing was changed'):s.part?'Writing. Leave the cables in ('+Math.floor(s.part*100)+'%)':s.question?'Read this first':'Getting ready…';
- if(s.code===null)setTimeout(tick,200);else $('form').hidden=true}
-if(window.pywebview&&pywebview.api&&pywebview.api.state)tick();else addEventListener('pywebviewready',tick);
-</script></body></html>"""

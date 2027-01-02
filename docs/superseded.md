@@ -58,6 +58,7 @@ Evidence rows are never edited: a new row corrects the old one.
 | The Tuner's Part Two writes two screen files, 14 and 22 (EV-020) | It writes four: 14, 16, 22 and 23 (EV-356) |
 | A spare wheel proves recovery before the first flash | No spare wheel; a read-only backup comes first (decision 0010) |
 | Stock marks its first 15 settings to the motor chip | The mark says that a rim is there (EV-389) |
+| An install from the app opens a second window and asks for a typed sentence | One window and a button ([decision 0016](decisions/0016-test-release-and-the-app.md#updates-from-the-app)) |
 | The app puts a BeamNG setup under our own USB number | Our test build shows stock's number ([decision 0018](decisions/0018-the-stock-usb-number.md)) |
 | The radio chip's ports 2 and 3 interrupt as 34 and 35 | 33 and 34 (EV-358). Our simulated chip had it wrong too, so stock's radio hung there on any message on port 2 |
 | A fully open radio needs a whole other Bluetooth program; keep stock | Not for the rim: a public driver covers that link ([our radio program](firmware/own-radio.md)) |

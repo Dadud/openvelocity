@@ -76,6 +76,10 @@ FIRMWARE_HTML = """<!doctype html>
 """ + _STYLE + _NAV_STYLE + """ table{border-collapse:collapse;width:100%} td,th{text-align:left;padding:.4rem .6rem .4rem 0;border-bottom:1px solid #2a2e3a;font-weight:normal}
  th{color:#aab0bd} .bar{display:flex;gap:.6rem;flex-wrap:wrap} .problems:empty{display:none} .problems{background:#4a3c14;border-radius:5px;padding:.6rem 1.6rem;margin:0 0 1rem}
  pre{white-space:pre-wrap;margin:0;font:inherit} label{display:block;margin:.6rem 0} .warn{border-color:#7a4a2a}
+ dialog{background:#1b1e26;color:inherit;border:1px solid #3a4052;border-radius:10px;padding:1.4rem 1.6rem;width:min(38rem,calc(100vw - 5rem));box-sizing:border-box}
+ dialog:focus-visible{outline:none} dialog::backdrop{background:#0008} dialog h2{font-size:1.15rem;color:inherit} dialog .bar{justify-content:flex-end;margin-top:1.2rem}
+ button.risk:enabled{background:#8a4a1c;border-color:#c9773a} progress{width:100%;height:10px;accent-color:#5aa56a}
+ #log{max-height:14rem;overflow:auto;background:#12141a;border-radius:6px;padding:.7rem 1rem;margin-top:1rem} #log p{margin:0 0 .4rem} #log:empty{display:none} .good{color:#9fd0a8} [hidden]{display:none!important}
 </style></head><body><main>
 """ + _NAV + """
 <h1 id="wheel" role="status">Looking for the wheel…</h1>
@@ -83,15 +87,12 @@ FIRMWARE_HTML = """<!doctype html>
 <p id="stockfile" hidden><button id="choose">Choose the stock firmware files…</button> <span id="chosen" role="status"></span></p>
 <section class="warn"><h2>Wheel, control panel and radio</h2>
  <p id="covers"></p>
- <p>This erases programs and writes others. <strong>It can cost the wheel.</strong> Our panel and radio programs have never run on real chips. There is no backup of its chips, and nobody has tried the rescue on a wheel whose program doesn't start.</p>
- <ul><li>Rim on, hands off, nothing within its reach.</li><li>Adapter firmly in. USB cable straight into the PC, no hub.</li><li>Close the stock Tuner, also in the tray, and games and Steam.</li></ul>
- <label><input type="checkbox" id="read"> I've read this.</label>
  <div class="bar"><button class="main" id="ours">Install OpenVelocity</button></div>
- <p class="note">Windows asks for permission first. Then a window opens that tells you what to type. Nothing is written before that.</p>
+ <p class="note">You see what it does and what can go wrong first. Nothing is written before you say so.</p>
  <p id="message" role="status"></p>
 </section>
 <section class="warn"><h2>Back to stock</h2>
- <p>Tick the box above first. Put stock back on the panel and radio before the wheel. If only the rim or pedals stopped working after an install, the radio alone is enough.</p>
+ <p>Put stock back on the panel and radio before the wheel. If only the rim or pedals stopped working after an install, the radio alone is enough.</p>
  <div class="bar" id="panelwork"><button id="chipsstock">1. Put stock back on the panel and radio</button><button id="radiostock">Only on the radio</button></div>
  <div class="bar"><button id="stock">2. Put stock back on the wheel</button></div>
 </section>
@@ -99,7 +100,6 @@ FIRMWARE_HTML = """<!doctype html>
  <p id="pedals" role="status"></p>
  <ul class="problems" id="pedalproblems"></ul>
  <div id="pedalwork"><p>Our pedals program has never run on real pedals. <strong>It can cost them.</strong> If this computer can't reach it within a minute, it goes back to update mode by itself.</p>
- <label><input type="checkbox" id="readpedals"> I've read this, and the pedals stay plugged in until the window says Done.</label>
  <div class="bar"><button class="main" id="pedalsours">Install OpenVelocity on the pedals</button><button id="pedalsstock">Put stock back on the pedals</button></div></div>
 </section>
 <section><h2>Rim</h2><p id="rim" role="status"></p></section>
@@ -113,28 +113,33 @@ FIRMWARE_HTML = """<!doctype html>
  <li><strong>It stopped halfway:</strong> leave the wheel on and press the same button here again.</li>
  <li><strong>It doesn't start, or Windows doesn't see it:</strong> unplug the adapter and USB for 30 seconds. Hold only View (two squares, not Menu), plug in the adapter, then USB, and hold it 5 more seconds. The rim flashes yellow. Then press Put stock back on the wheel, or open the stock Tuner.</li></ul></section>
 </main>
+<dialog id="sure" aria-labelledby="suretitle"><h2 id="suretitle"></h2><p id="surewhat"></p><p id="surerisk"></p><ul id="surelist"></ul><p class="note" id="sureafter"></p>
+ <div class="bar"><button id="no" autofocus>Cancel</button><button class="risk" id="yes"></button></div></dialog>
+<dialog id="work" aria-labelledby="worktitle"><h2 id="worktitle" role="status"></h2><progress id="far" max="1"></progress><p id="workhint"></p><div id="log" aria-live="polite"></div>
+ <div class="bar"><button id="close">Close</button><button class="main" id="next">Go on with the panel and radio</button></div></dialog>
 <script>
 """ + _HERE + """const $=id=>document.getElementById(id);
 const STATES={'can be installed':'Can be installed','not yet':'Stays stock for now','locked':'Locked, stays stock'};
-let last=null,asking=false;
+const own=!!window.saveFile; // in the Windows program. In a browser a command window does the rest
+let last=null,asking=false,following=false,job=null,turn=0,well=false,logged='';
 const panelok=s=>s.wheel.state==='running'&&s.wheel.program==='OpenVelocity'||s.wheel.state==='update mode'&&s.wheel.unfinished;
 function buttons(){
- const s=last,w=s&&s.wheel,can=s&&!s.busy&&!s.problems.length&&$('read').checked&&!asking;
+ const s=last,w=s&&s.wheel,can=s&&!s.busy&&!s.problems.length&&!asking;
  const known=w&&(w.state==='update mode'||w.state==='running'&&w.program!=='something unknown');
  $('ours').disabled=!(can&&known);$('stock').disabled=!(can&&known&&!(w.state==='running'&&w.program==='stock'&&!w.unfinished));
  $('chipsstock').disabled=$('radiostock').disabled=!(can&&panelok(s));
  const p=s&&s.pedals,here=p&&(p.state==='update mode'||p.state==='running'&&p.program!=='something unknown');
- const may=s&&!s.busy&&!s.problems.length&&!p.problems.length&&$('readpedals').checked&&!asking&&here;
+ const may=s&&!s.busy&&!s.problems.length&&!p.problems.length&&!asking&&here;
  $('pedalsours').disabled=!may;$('pedalsstock').disabled=!(may&&!(p.state==='running'&&p.program==='stock'&&!p.unfinished))}
 function show(s){
  last=s;const w=s.wheel;
- $('wheel').textContent=s.busy?'Updating. Follow the other window':w.state==='running'?'The wheel runs '+(w.build||(w.program==='stock'?'stock '+w.version:w.program)):
+ $('wheel').textContent=s.busy?'The firmware is being written':w.state==='running'?'The wheel runs '+(w.build||(w.program==='stock'?'stock '+w.version:w.program)):
   w.state==='update mode'?'The wheel is in update mode':w.state==='problem'?w.problem:'No wheel found. Connect it and switch it on';
  $('problems').replaceChildren(...s.problems.map(p=>{const l=document.createElement('li');l.textContent=p;return l}));
  $('covers').textContent=panelok(s)?'Installs our programs on the wheel\\'s main chip, its control panel and its radio, in one go. Afterwards the panel\\'s lights are green for a second at every start.':'Installs our program on the wheel\\'s main chip. Once the wheel runs it, press the same button again for the control panel and the radio.';
  $('stockfile').hidden=!window.chooseStock||![...s.problems,...s.pedals.problems].some(t=>/stock/i.test(t));
  const p=s.pedals,there=p.state==='running'||p.state==='update mode';
- $('pedals').textContent=s.busy?'Follow the other window':p.state==='running'?'The pedals run '+(p.build||(p.program==='stock'?'stock '+p.version:p.program)):p.state==='update mode'?'The pedals are in update mode':
+ $('pedals').textContent=s.busy?'An update is running':p.state==='running'?'The pedals run '+(p.build||(p.program==='stock'?'stock '+p.version:p.program)):p.state==='update mode'?'The pedals are in update mode':
   p.state==='problem'?p.problem:'To update the pedals, plug their USB cable into this computer instead of the wheel.';
  $('pedalwork').hidden=!there;$('pedalproblems').replaceChildren(...(there?p.problems:[]).map(t=>{const l=document.createElement('li');l.textContent=t;return l}));
  const m=s.rim;
@@ -143,22 +148,63 @@ function show(s){
  $('happened').hidden=!s.progress.length;$('progress').textContent=s.progress.join('\\n');
  $('version').textContent=s.version||'';
  $('parts').replaceChildren(...s.parts.map(p=>{const r=document.createElement('tr');for(const t of [p.place,(p.bytes/1024).toFixed(1)+' KB',STATES[p.state]||p.state]){const c=document.createElement('td');c.textContent=t;r.append(c)}return r}));
- buttons()}
+ if(own)follow(s);buttons()}
 async function refresh(){
- try{const r=await fetch('/api/firmware'),b=await r.json();
+ const mine=turn;
+ try{const r=await fetch('/api/firmware'),b=await r.json();if(mine!==turn)throw 0; // asked before the press, so it's old
   if(r.ok)show(b);else{last=null;$('wheel').textContent=b.error;buttons()}
- }catch(e){last=null;$('wheel').textContent='The app has stopped. Start it again.';buttons()}
- setTimeout(refresh,1500)}
-async function start(goal,part='wheel'){
- asking=true;buttons();$('message').className='';$('message').textContent='Look for the Windows question. It can hide in the taskbar.';
+ }catch(e){if(mine===turn){last=null;$('wheel').textContent='The app has stopped. Start it again.';buttons()}}
+ setTimeout(refresh,following?500:1500)}
+const WHEEL_LIST=['Rim on, hands off, nothing within its reach.','Adapter firmly in. USB cable straight into the PC, no hub.','Close the stock Tuner, also in the tray, and games and Steam.'];
+function confirmation(goal,part){ // what the person agrees to
+ const ours=goal==='ours',both=last&&panelok(last);
+ if(part==='pedals')return{title:ours?'Install OpenVelocity on the pedals?':'Put stock back on the pedals?',yes:ours?'Erase and install':'Erase and put stock back',
+  what:ours?"This erases the pedals' program and writes ours.":"This erases the pedals' program and writes the stock one.",
+  risk:'It can cost the pedals: there is no backup of their chip.'+(ours?' Our program has never run on real pedals.':" At its first start stock rewrites the pedals' loader, and pedals unplugged at that moment would stay dead."),
+  list:['Leave the pedals plugged in until it says Done.','Close the stock Tuner, also in the tray.']};
+ const chips=part==='radio'?'radio':part==='chips'||part==='all'&&both?'control panel and radio':'';
+ return{title:ours?'Install OpenVelocity?':'Put stock back'+(chips?' on the '+chips+'?':' on the wheel?'),yes:ours?'Erase and install':'Erase and put stock back',
+  what:!chips?"This erases the program of the wheel's main chip and writes "+(ours?'ours.':'the stock one.'):
+   ours?"This erases the programs of the wheel's main chip, its control panel and its radio, and writes ours.":'This puts stock on the '+chips+', and then writes our main program again.',
+  risk:"It can cost the wheel: there is no backup of its chips, and nobody has tried the rescue on a wheel whose program doesn't start."+(ours&&chips?' Our panel and radio programs have never run on real chips.':''),
+  list:WHEEL_LIST}}
+function ask(goal,part='wheel'){
+ const c=confirmation(goal,part);job={goal,part,first:part==='all'&&!panelok(last)};$('work').close();
+ $('suretitle').textContent=c.title;$('surewhat').textContent=c.what;$('surerisk').textContent=c.risk;$('yes').textContent=c.yes;
+ $('surelist').replaceChildren(...c.list.map(t=>{const l=document.createElement('li');l.textContent=t;return l}));
+ $('sureafter').textContent=own?'Windows then asks for permission. Everything else happens in this window.':'Windows then asks for permission, and a command window asks you to type a sentence.';
+ $('sure').showModal()}
+function lines(texts){
+ if(texts.join('\\n')===logged)return;logged=texts.join('\\n');
+ $('log').replaceChildren(...texts.map(t=>{const p=document.createElement('p');p.textContent=t;p.className=/^STOPPED/.test(t)?'bad':/^Done/.test(t)?'good':'';return p}));$('log').scrollTop=$('log').scrollHeight}
+function work(title,hint,part,ended){
+ $('worktitle').textContent=title;$('workhint').textContent=hint;$('far').hidden=ended;if(part)$('far').value=part;else $('far').removeAttribute('value');
+ $('close').hidden=!ended;$('next').hidden=true;if(!$('work').open)$('work').showModal()}
+function follow(s){ // the update, in this window
+ const c=s.change;
+ if(s.busy&&!asking){following=true;lines(s.progress);
+  work(c.part?'Writing, '+Math.floor(c.part*100)+'%':'Getting ready',"Leave the cables in and don't switch anything off.",c.part,false)}
+ else if(following&&!asking){following=false;lines(s.progress);
+  const done=well=c.code===0;
+  work(done?'Done':'Stopped',done?'':s.progress.length?'Read what it says below.':'It ended without saying why. Leave the wheel on and press the same button again.',0,true)}
+ if($('work').open&&!following&&!asking)$('next').hidden=!(well&&job&&job.goal==='ours'&&job.first&&panelok(s)&&!s.problems.length)}
+async function start(){
+ const {goal,part}=job;$('sure').close();asking=true;well=false;turn++;buttons();$('message').className='';
+ if(own){lines([]);work('Windows asks for permission','Say yes there. The question can hide in the taskbar.',0,false)}
+ else $('message').textContent='Look for the Windows question. It can hide in the taskbar.';
+ let bad='';
  try{const r=await fetch('/api/firmware',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({goal,part})}),b=await r.json();
-  $('message').className=r.ok?'':'bad';$('message').textContent=r.ok?'The update window is open. Follow it.':b.error;
- }catch(e){$('message').className='bad';$('message').textContent='The app does not answer.'}
- asking=false;buttons()}
+  if(!r.ok)bad=b.error}catch(e){bad='The app does not answer.'}
+ asking=false;turn++;
+ if(!own){$('message').className=bad?'bad':'';$('message').textContent=bad||'The command window is open. Follow it.'}
+ else if(bad)work('Nothing was changed',bad,0,true);else{following=true;work('Getting ready','',0,false)}
+ buttons()}
+$('no').onclick=()=>$('sure').close();$('yes').onclick=start;$('close').onclick=()=>$('work').close();$('next').onclick=()=>ask('ours','all');
+$('work').oncancel=e=>{if($('close').hidden)e.preventDefault()};$('work').onkeydown=e=>{if(e.key==='Escape'&&$('close').hidden)e.preventDefault()};
 $('choose').onclick=async()=>{$('chosen').textContent=await chooseStock()};
-$('read').onchange=buttons;$('ours').onclick=()=>start('ours','all');$('stock').onclick=()=>start('stock');
-$('chipsstock').onclick=()=>start('stock','chips');$('radiostock').onclick=()=>start('stock','radio');
-$('readpedals').onchange=buttons;$('pedalsours').onclick=()=>start('ours','pedals');$('pedalsstock').onclick=()=>start('stock','pedals');
+$('ours').onclick=()=>ask('ours','all');$('stock').onclick=()=>ask('stock');
+$('chipsstock').onclick=()=>ask('stock','chips');$('radiostock').onclick=()=>ask('stock','radio');
+$('pedalsours').onclick=()=>ask('ours','pedals');$('pedalsstock').onclick=()=>ask('stock','pedals');
 buttons();refresh();
 </script></body></html>"""
 

@@ -16,7 +16,7 @@ has seen. What the tool may send stays as it is. What changes is who runs it, an
 | Before the first write the person puts stock over stock | It shows that their wheel takes an update and that the tool hears its answers, with nothing of ours involved |
 | Before that, they open update mode once with View and leave it again | The rescue has to be known before it is needed |
 | Only the PC/Xbox Race, stock 1.92, loader 0.32. Any other version stops | Nothing else has been tried |
-| One page before the sentence to type: it can ruin the wheel, there is no backup, no rescue has been tried on a wheel whose program doesn't start, and the warranty may be gone | They have to know what the owner knew |
+| One page before the button that starts it: it can ruin the wheel, there is no backup, no rescue has been tried on a wheel whose program doesn't start, and the warranty may be gone | They have to know what the owner knew |
 | No USB recorder set up by hand, if it can be avoided | It needs an administrator and can record typed keys. Windows may hide the wheel's answers without it (EV-341), so this needs a test at the wheel |
 
 ## When it would be lifted

@@ -1,7 +1,7 @@
 """The app as a Windows program: a window of its own, without a browser, a server or an open port.
 
     OpenVelocity.exe                    the app
-    OpenVelocity.exe --change ...       the window that changes firmware. The app opens it as administrator (`updates.py`)
+    OpenVelocity.exe --change ...       the app's helper that changes firmware, without a window. The app starts it as administrator (`updates.py`)
 
 The pages are `companion_page.py`'s. They ask `Bridge` directly, inside this process. WebView2, a part of Windows, draws them
 (decision 0017). Only `webview` and the message boxes need Windows; the rest is tested everywhere.
@@ -17,6 +17,7 @@ import time
 import traceback
 
 from . import desktop_page
+from .installer import HOW_FAR, PROGRESS
 from .updates import UpdateProblem
 
 NAME = "OpenVelocity"
@@ -79,60 +80,36 @@ class Bridge:
             return str(exc)
 
     def _may_close(self) -> bool:
+        if self._app.updates and self._app.updates.busy:
+            message("The firmware is being written. This window can close when it's done. Leave the cables in.")
+            return False
         return not self._dirty or message("The settings have changes that aren't saved to the wheel. Close anyway?", ask=True)
 
 
-class Person:
-    """The person at the window that changes firmware. Stands where the keyboard of a command window would be."""
+class Pressed:
+    """Stands where the keyboard of a command window would be. The person already said yes: the app starts this after the button under the
+    warning (`companion_page.py`), for the one goal and part that are on the command line."""
 
-    def __init__(self) -> None:
-        self._lines: list[str] = []
-        self._question, self._typed = "", ""
-        self._answered = threading.Event()
-        self._link = None
-        self._code: int | None = None
-        self._warned = 0.0
+    def __init__(self, notes: Path | None = None) -> None:
+        self._notes, self._link = notes, None
 
-    # what the tool calls
     def _say(self, text: str) -> None:
-        if not text.startswith("{"):   # the long list from `inspect`
-            self._lines.append(text)
+        """The app's page reads it from the notes (`real_link.told`)."""
 
     def _ask(self, question: str) -> str:
-        self._question = question
-        self._answered.wait()
-        self._question = ""
-        return self._typed
+        return question.split('"')[1]
 
     def _watch(self, link) -> None:
         self._link = link
 
-    def _end(self, code: int) -> None:
-        self._code = code
-
-    # what the page calls
-    def state(self) -> dict:
+    def _far(self, code: int | None = None) -> None:
+        """For the app's page. Must never stop an update."""
         gate = getattr(self._link, "gate", None)
-        part = gate.next / len(gate.plan) if gate else 0.0
-        return {"lines": self._lines, "question": self._question, "part": part, "code": self._code,
-                "stay": time.monotonic() - self._warned < 6}
-
-    def type(self, text: str) -> None:
-        if self._question and not self._answered.is_set():
-            self._typed = str(text)
-            self._answered.set()
-
-    # what the window calls
-    def _may_close(self) -> bool:
-        """Closing counts as no before the sentence. After it, the window stays until the tool has ended."""
-        if self._code is not None:
-            return True
-        if self._answered.is_set():
-            self._warned = time.monotonic()
-            return False
-        self._typed = ""
-        self._answered.set()
-        return True
+        if self._notes:
+            try:
+                (self._notes / HOW_FAR).write_text(json.dumps({"part": gate.next / len(gate.plan) if gate else 0.0, "code": code}), encoding="utf-8")
+            except OSError:
+                pass
 
 
 def _show(html: str, api, size: tuple[int, int], title: str, check: Path | None, ready) -> None:
@@ -157,9 +134,9 @@ def _show(html: str, api, size: tuple[int, int], title: str, check: Path | None,
             time.sleep(0.2)
         told = {}
         for page in ("live", "settings", "firmware"):
-            window.evaluate_js(f"window.show&&show('{page}')")
+            window.evaluate_js(f"show('{page}')")
             time.sleep(3)   # for the answers, and for a picture from outside
-            told[page] = window.evaluate_js(f"(window.told?told('{page}'):document.body.innerText)")
+            told[page] = window.evaluate_js(f"told('{page}')")
         told["ready"] = bool(ready())
         check.write_text(json.dumps(told), encoding="utf-8")
         window.destroy()
@@ -204,29 +181,34 @@ def app(home: Path, check: Path | None) -> int:
     return 0
 
 
-def change(argv: list[str], check: Path | None) -> int:
+def change(argv: list[str]) -> int:
+    """The app's helper: changes firmware, as administrator and without a window. The app shows how far it is."""
     from . import real_link
 
-    person = Person()
+    notes = Path(argv[argv.index("--notes") + 1]) if "--notes" in argv[:-1] else None
+    person, done = Pressed(notes), [1]
 
     def work() -> None:
-        code = 1
         try:
-            code = real_link.main(argv, person)
-        except SystemExit as exc:   # argparse
-            person._say("STOPPED: this window wasn't started the right way.")
-            code = int(bool(exc.code))
+            done[0] = real_link.main(argv, person)
+        except SystemExit:   # argparse
+            pass
         except Exception as exc:   # noqa: BLE001  the person has to see it
-            person._say(f"STOPPED: {type(exc).__name__}. If an update had started, leave the wheel on and run the same again.")
             keep_error()
-        finally:
-            person._end(code)
+            if notes:
+                try:
+                    with open(notes / PROGRESS, "a", encoding="utf-8") as fh:
+                        fh.write(f"STOPPED: {type(exc).__name__}. If an update had started, leave the wheel on and run the same again.\n")
+                except OSError:
+                    pass
 
-    worker = threading.Thread(target=work, daemon=True)
+    worker = threading.Thread(target=work)
     worker.start()
-    _show(desktop_page.CHANGE_HTML, person, (760, 620), NAME + " update", check, lambda: person._code is not None or person._question)
-    worker.join(15)   # so that the USB recorder is switched off
-    return person._code or 0
+    while worker.is_alive():
+        person._far()
+        worker.join(0.5)
+    person._far(done[0])
+    return done[0]
 
 
 def home_folder() -> Path:
@@ -252,7 +234,7 @@ def main(argv: list[str] | None = None) -> int:
     if argv[:1] == ["--check"]:
         check, argv = Path(argv[1]), argv[2:]
     try:
-        return change(argv[1:], check) if argv[:1] == ["--change"] else app(home_folder(), check)
+        return change(argv[1:]) if argv[:1] == ["--change"] else app(home_folder(), check)
     except Exception as exc:   # noqa: BLE001  there is no command window to show it in
         path = keep_error()
         message(f"OpenVelocity can't start: {exc}" + (f"\n\nMore is in {path.parent.name}\\{path.name}." if path else ""))

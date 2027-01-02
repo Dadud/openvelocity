@@ -1,4 +1,4 @@
-"""What the app opens in a window of its own to change the wheel: `real_link.py`, as administrator, with a person at the keyboard.
+"""What the browser version of the app opens in a command window to change the wheel: `real_link.py`, as administrator, with a person at the keyboard.
 
 Started by its path, because Windows gives a program opened as administrator another working folder.
 """

@@ -668,7 +668,7 @@ def listen(bus: WindowsBus, seconds: float = 10.0) -> dict:
 
 
 def main(argv: list[str] | None = None, person=None) -> int:
-    """`person` is the window of `desktop.py`, where somebody reads and types. Without one it is the command window."""
+    """`person` stands for somebody who already said yes in the app (`desktop.Pressed`). Without one it is the command window, where they type."""
     parser = argparse.ArgumentParser(prog="python -m openvelocity.real_link", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--part", choices=("wheel", "panel", "radio", "chips", "pedals"), default="wheel",
