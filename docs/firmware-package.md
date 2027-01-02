@@ -13,11 +13,11 @@ python -m openvelocity.package generated\openvelocity-0.1.5.ovfw --archive D:\Pr
 | Part | Goes to | State |
 |---|---|---|
 | `main.bin` | Main chip | Can be installed with the [install guide](install-guide.md), with the owner's yes each time. 0.1.3 runs on the owner's wheel (EV-378), 0.1.5 hasn't been there yet |
-| `screen-pictures.icl` | Screen, slots 48 to 59 | Ready and rehearsed in simulation. No tool for a real screen yet ([decision 0013](decisions/0013-screen-write.md)) |
+| `screen-pictures.icl` | Screen, slots 48 to 59 | Can be written from the app while stock runs, rehearsed in simulation (EV-398, [decision 0013](decisions/0013-screen-write.md)). Never on a real screen |
 | `screen-pages.json` | Screen, inside the owner's own page file | As the pictures |
 | `panel.bin` | Panel chip | Can be installed from the app, together with the main program (EV-385). Never run on a real panel. The wheel also works with stock's (EV-199) |
 | `pedals.bin` | Pedals | Can be installed from the app, rehearsed with the maker's own loader (EV-382). Never run on real pedals |
-| `radio.bin` | Radio chip | Can be installed from the app, rehearsed in simulation (EV-391). The real wheel refused the first try, likely because the stock Tuner was open (EV-395). Never run on a real chip |
+| `radio.bin` | Radio chip | Can be installed from the app, rehearsed in simulation (EV-391). The real wheel refused it twice when started from our program; now it starts from stock, untried (EV-397). Never run on a real chip |
 | `rim.bin` | Rim | In simulation only. Nothing installs it yet |
 | `motor.bin` | Motor chip | **Locked.** In simulation only, and no tool can send it, until the [safety gate](safety.md#path-out-of-these-prohibitions-roadmap-gates) is met |
 

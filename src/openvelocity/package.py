@@ -30,7 +30,7 @@ PARTS = {  # name: where it goes, and how far it is
     "pedals.bin": ("pedals, over their own USB plug", "can be installed from the app. Never run on real pedals. The wheel works with stock's too"),
     "rim.bin": ("rim", "not installed yet: in simulation only, and it needs a way in (docs/firmware/rim.md)"),
     "motor.bin": ("motor chip", "LOCKED: no tool installs it until the motor's safety gate is met (docs/safety.md)"),
-    "screen-pictures.icl": ("screen, slots 48 to 59", "ready, but there is no tool for a real screen yet (decision 0013)"),
+    "screen-pictures.icl": ("screen, slots 48 to 59", "can be written from the app while the wheel runs stock (decision 0013). Never on a real screen yet"),
     "screen-pages.json": ("screen, slot 14, inside the owner's own page file", "as the pictures"),
 }
 

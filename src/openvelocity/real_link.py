@@ -18,6 +18,9 @@ What keeps it narrow:
 - It hears the wheel through the USBPcap recorder (cable.py). Without that it doesn't even ask for update mode.
 - It can't read the wheel's memory and has no message for motor values or calibration.
 
+`ScreenLink` writes our look into the screen (decision 0013): only the two approved files, only while the wheel runs stock, and it never
+asks for update mode.
+
 `WheelSettings` is the app's way to our own program's settings (decision 0016). It has nothing to do with the install:
 it only talks to a wheel that runs ours, and only about the one settings report.
 """
@@ -32,7 +35,7 @@ import sys
 import time
 from typing import Protocol
 
-from . import cable, config, installer, inventory, package, settings
+from . import cable, config, installer, inventory, package, screen_update, settings
 from .identity import (PEDALS_ID, REPORT_ID, SIZE, STOCK_VENDOR, USB_IDS, Firmware, NotOurs, Usb, looks_like_ours, recognise, runs_stock,
                        recognise_pedals)
 from .installer import (GONE, MARKED, OURS, PROGRESS, RUNNING, STOCK, TRIES, UNKNOWN, UPDATING, CHIPS, ChipsInstaller, Installer,
@@ -51,6 +54,7 @@ RIM, RIM_UPDATE, RIM_OURS = (0x11FF, 0xF215), (STOCK_VENDOR, 0x9699), (0x1209, 0
 COMMAND_LENGTH = 64            # the report that carries 67 64, in stock and in ours
 PACE = 0.03                    # s between two messages, as the stock Tuner does. 3 ms worked too, once (EV-344)
 ANSWER_WAIT = 15.0             # s. The main chip's erase took 3.4 s on the owner's wheel (EV-341)
+SCREEN_PACE = 0.002            # s between two messages for the screen. The stock Tuner needed 155 s for 74,000 (EV-396)
 COMES_BACK = 60.0              # s. As long as the stock Tuner waits for the wheel
 DEAF = "The USB recorder doesn't hear the wheel, so its answers would be missed. "
 XBOX_FORM = ("The wheel is in update mode for an Xbox, which this tool can't use. Nothing was sent. Unplug the power adapter and USB, "
@@ -79,6 +83,10 @@ class Bus(Protocol):
         ...
 
     def tuner_is_open(self) -> bool: ...
+
+    def next_message(self, name: cable.Name, seconds: float) -> bytes | None:
+        """What the wheel says next, by itself or as an answer."""
+        ...
 
     def wait(self, seconds: float) -> None: ...
     def now(self) -> float: ...
@@ -429,6 +437,69 @@ class WheelSettings:
 # -- Windows ------------------------------------------------------------------------------------------
 
 
+class ScreenLink:
+    """The way to the real screen, for `screen_update.Writer`. Stock's main program passes the messages on, as it does for the stock Tuner."""
+
+    simulated = False
+
+    def __init__(self, bus: Bus, write: bool = False, say: Callable[[str], None] = lambda text: None):
+        self.bus, self.may_write, self.wheel = bus, write, RealLink(bus, False, say)
+        self.gate: screen_update.Gate | None = None
+        self.pipe: Pipe | None = None
+
+    def close(self) -> None:
+        if self.pipe:
+            self.pipe.close()
+        self.pipe = None
+
+    def stock_runs(self) -> bool:
+        seen = self.wheel.look()
+        return seen.state == RUNNING and seen.program == STOCK and seen.version == installer.STOCK_VERSION
+
+    def arm(self, step: screen_update.Step, spare: int) -> None:
+        if not self.may_write:
+            raise InstallError("This is a dry run, so nothing was sent.")
+        if step.fingerprint != screen_update.APPROVED.get(step.name):
+            raise InstallError("This isn't a screen file this tool was made for. Nothing was sent.")
+        found = self.wheel._find()
+        if not found or not self.stock_runs() or found[0].output_length != screen_update.LENGTH:
+            raise InstallError("The wheel has to run stock for this. Nothing was sent.")
+        if not self.bus.hears(found[0]):
+            raise InstallError(DEAF + "Nothing was sent.")
+        if self.bus.tuner_is_open():
+            raise InstallError(TUNER)
+        self.close()
+        # not alone: Windows itself keeps game controllers open. What only others read does no harm
+        self.pipe, self.gate = self.bus.open(found[1], False), screen_update.Gate(step, spare)
+
+    def send(self, packet: bytes) -> None:
+        if not self.gate or not self.pipe:
+            raise InstallError("Nothing is planned, so nothing may be sent.")
+        try:
+            self.gate.check(packet)
+            self.bus.wait(SCREEN_PACE)
+            self.pipe.write(packet)
+        except OSError as exc:
+            self.close()
+            raise ConnectionError(str(exc)) from exc
+
+    def answer(self, seconds: float) -> bytes | None:
+        end = self.bus.now() + seconds
+        try:
+            while (left := end - self.bus.now()) > 0:
+                message = self.bus.next_message((STOCK_VENDOR, RACE), left)
+                if message and message[0] == screen_update.REPORT:
+                    return message
+        except OSError as exc:
+            raise ConnectionError(str(exc)) from exc
+        return None
+
+    def back(self) -> bool:
+        self.close()
+        self.wheel._until(lambda product: product is None, 10)
+        return self.wheel._until(lambda product: product == RACE, COMES_BACK)
+
+
 class WindowsPipe:
     """One open device. Also works on an ordinary file, which is how it is tested without a wheel.
 
@@ -557,6 +628,11 @@ class WindowsBus:
     def tuner_is_open(self) -> bool:
         return tuner_is_open()
 
+    def next_message(self, name: cable.Name, seconds: float) -> bytes | None:
+        if not self.recorder:
+            raise OSError("the recorder isn't running")
+        return self.recorder.ear.read(name, seconds)
+
     def _ask_name(self, usb: Usb) -> None:
         """Only so that the recorder can hear the answer."""
         try:
@@ -607,7 +683,12 @@ class WindowsBus:
             hw.kernel32.CloseHandle(handle)
 
     def wait(self, seconds: float) -> None:
-        time.sleep(seconds)
+        if seconds < 0.01:   # Windows may sleep 16 ms instead, and the screen takes 53,000 messages
+            end = time.perf_counter() + seconds
+            while time.perf_counter() < end:
+                pass
+        else:
+            time.sleep(seconds)
 
     def now(self) -> float:
         return time.monotonic()
@@ -685,6 +766,31 @@ def run(link: RealLink, action: str, program: bytes, stock, note: Path, ask: Cal
     return 0
 
 
+def write_screen(link: ScreenLink, name: str, steps: tuple[screen_update.Step, screen_update.Step], note: Path, ask: Callable[[str], str],
+                 say: Callable[[str], None] = print) -> int:
+    """One of the two steps. The pages wait until the pictures are there, or they would show nothing."""
+    number = [s.name for s in steps].index(name)
+    if number and not installer.pictures_written(note):
+        raise InstallError("Write our pictures first, and look at the screen. Nothing was sent.")
+    writer = screen_update.Writer(link, steps, say)
+    if not link.may_write:
+        say(f"DRY RUN. {len(steps[number].blocks)} blocks would go to the screen. Nothing was sent.")
+        return 0
+    wanted = f"write our {name} to my screen"
+    say("This writes into the wheel's screen. The screen has never taken our files. " + screen_update.BACK)
+    if ask(f'Type "{wanted}" to go on: ').strip() != wanted:
+        say("Not the sentence. Nothing was sent.")
+        return 1
+    try:
+        writer.write(number)
+    finally:
+        link.close()
+    if not number:
+        note.write_text(json.dumps({"pictures": steps[0].fingerprint}), encoding="utf-8")
+        say("Now look at the wheel's screen. Nothing on it may have changed. If something did, stop here and run the Tuner's Part Two.")
+    return 0
+
+
 PEDAL_SETS = [(STOCK_VENDOR, PEDALS), (STOCK_VENDOR, PEDALS_UPDATE), PEDALS_ID]
 WHEELS = [(STOCK_VENDOR, RACE), (STOCK_VENDOR, UPDATE_MODE), *sorted(USB_IDS)]
 NAMES = {"wheel": [*WHEELS, *((STOCK_VENDOR, p) for p in PS5)], "pedals": PEDAL_SETS, "rim": [RIM, RIM_UPDATE, RIM_OURS]}
@@ -711,8 +817,8 @@ def main(argv: list[str] | None = None, person=None) -> int:
     """`person` stands for somebody who already said yes in the app (`desktop.Pressed`). Without one it is the command window, where they type."""
     parser = argparse.ArgumentParser(prog="python -m openvelocity.real_link", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--part", choices=("wheel", "panel", "radio", "chips", "pedals"), default="wheel",
-                        help="the wheel's main chip, its control panel, its radio, those two together, or the pedals on their own USB")
+    parser.add_argument("--part", choices=("wheel", "panel", "radio", "chips", "pedals", *installer.SCREEN), default="wheel",
+                        help="the wheel's main chip, its control panel, its radio, those two together, the pedals on their own USB, or a step for the screen")
     parser.add_argument("action", choices=("listen", "look", *GOALS))
     parser.add_argument("program", type=Path, nargs="?", help="our package or main program")
     parser.add_argument("--archive", help="the private firmware archive")
@@ -725,6 +831,9 @@ def main(argv: list[str] | None = None, person=None) -> int:
     pedals = args.part == "pedals"
     if args.part != "wheel" and args.action in ("listen", "marked"):
         parser.error("that one is for the wheel only")
+    screen = installer.SCREEN.get(args.part)
+    if screen and args.action != "ours":
+        parser.error("the stock Tuner's Part Two puts the screen back")
     bus: WindowsBus | None = None
     say: Callable[[str], None] = person._say if person else lambda text: print(text, file=sys.stderr)
     try:
@@ -737,6 +846,19 @@ def main(argv: list[str] | None = None, person=None) -> int:
             return 0 if heard["hears the wheel"] else 1
         args.notes.mkdir(parents=True, exist_ok=True)
         say = told(args.notes / PROGRESS, *([person._say] if person else []))
+        if screen:
+            steps = package.read(args.program.read_bytes()).screen(*installer.load_screen_files(
+                args.stock or Path(config.resolve_archive(args.archive)) / inventory.FIRMWARE_DIRNAME / installer.SCREEN_FILE))
+            bus = WindowsBus()
+            bus.say = say
+            way = ScreenLink(bus, args.write, say)
+            if person:
+                person._watch(way)
+            if args.write:
+                if tuner_is_open():
+                    raise InstallError(TUNER)
+                bus.listen([(STOCK_VENDOR, RACE)])
+            return write_screen(way, screen, steps, args.notes / installer.SCREEN_NOTE, person._ask if person else input, say)
         if pedals:
             stock: object = installer.load_pedals_file(args.stock or Path(config.resolve_archive(args.archive)) /
                                                        inventory.FIRMWARE_DIRNAME / installer.PEDALS_FILE)
@@ -757,7 +879,7 @@ def main(argv: list[str] | None = None, person=None) -> int:
             bus.listen(PEDAL_SETS if pedals else WHEELS)
         note = args.notes / ("pedals.json" if pedals else "update.json")
         return run(link, args.action, program, stock, note, person._ask if person else input, say, chips)
-    except (InstallError, package.PackageError, OSError) as exc:
+    except (InstallError, screen_update.ScreenError, package.PackageError, OSError) as exc:
         say(f"STOPPED: {exc}")
         return 1
     except KeyboardInterrupt:

@@ -17,7 +17,7 @@ import threading
 import time
 from typing import Protocol
 
-from . import cable, config, installer, inventory, package
+from . import cable, config, installer, inventory, package, screen_update
 
 GOALS = ("ours", "stock")
 PARTS = {"wheel": "update.json", "panel": "update.json", "radio": "update.json", "chips": "update.json", "pedals": "pedals.json"}   # what can be updated, and the note the tool keeps for it
@@ -54,6 +54,9 @@ def find_stock(places: list[Path], part: str = "wheel") -> tuple[Path | None, st
                      (installer.load_stock_file, installer.STOCK_VERSION))
     if part == "pedals":
         places = [path.with_name(installer.PEDALS_FILE) for path in places]
+    if part in installer.SCREEN:
+        places = [path.with_name(installer.SCREEN_FILE) for path in places]
+        load, version = installer.load_screen_files, "and 22_Config.bin"
     for path in places:
         try:
             load(path)
@@ -128,6 +131,7 @@ class Updates:
                 self._read = package.read(self.firmware.read_bytes())
                 if (installer.fingerprint(self._read.main) != installer.APPROVED["ours"]
                         or installer.fingerprint(self._read.parts["pedals.bin"]) != installer.PEDALS_APPROVED["ours"]
+                        or installer.fingerprint(self._read.parts["screen-pictures.icl"]) != screen_update.APPROVED["pictures"]
                         or any(installer.fingerprint(self._read.parts[f"{n}.bin"]) != chip.approved() for n, chip in installer.CHIPS.items())):
                     self._read = None
                     raise UpdateProblem("This firmware file isn't the one this app was made for.")
@@ -162,7 +166,13 @@ class Updates:
                 except installer.InstallError as exc:
                     found[part] = {"state": "problem", "problem": str(exc)}
             found[part]["unfinished"] = part in PARTS and (self.notes / PARTS[part]).exists()
+        found["wheel"]["joins"] = False
+        if not found["busy"]:
+            with suppress(UpdateProblem):
+                found["wheel"]["joins"] = self._next() != "wheel"   # would the panel and the radio be written too?
         found["pedals"]["problems"] = [problem] if (problem := find_stock(self.places, "pedals")[1]) else []
+        found["screen"] = {"problems": [problem] if (problem := find_stock(self.places, "screen-pictures")[1]) else [],
+                           "pictures": installer.pictures_written(self.notes / installer.SCREEN_NOTE)}
         return {**found, "problems": problems}
 
     def add_stock(self, path: Path) -> str:
@@ -177,23 +187,30 @@ class Updates:
             if path.resolve() != place.resolve():
                 shutil.copyfile(path, place)
             return f"{name} is in place."
+        with suppress(OSError):
+            known = {wanted: name for name, wanted in installer.SCREEN_APPROVED.items()}
+            if name := known.get(installer.fingerprint(path.read_bytes())):
+                place = self.places[-1].with_name(name)
+                place.parent.mkdir(parents=True, exist_ok=True)
+                if path.resolve() != place.resolve():
+                    shutil.copyfile(path, place)
+                return f"{name} is in place."
         raise UpdateProblem(f"{path.name} isn't one of the stock files this app knows.")
 
     def _next(self) -> str:
-        """Everything that can go on through the wheel's own cable. The run for the radio and the panel writes the main program too, but only on a
-        wheel that already runs ours (decision 0016), so a stock wheel takes two presses."""
+        """Everything that can go on through the wheel's own cable. The radio and the panel only join while the wheel runs stock (EV-397)."""
         try:
-            note = installer.Note.read(self.notes / PARTS["wheel"])
-            if note:    # finish what was started
-                return note.part if installer.chips_of(note.part) else "wheel"
-            return "chips" if self.look().program == installer.OURS else "wheel"
+            seen, note = self.look(), installer.Note.read(self.notes / PARTS["wheel"])
+            if seen.state == installer.UPDATING:    # finish what was started
+                return note.part if note and installer.chips_of(note.part) else "wheel"
+            return "chips" if seen.program == installer.STOCK else "wheel"
         except installer.InstallError as exc:
             raise UpdateProblem(str(exc)) from exc
 
     def start(self, goal: str, part: str = "wheel") -> None:
         if part == "all":
             part = self._next()
-        if goal not in GOALS or part not in PARTS:
+        if goal not in GOALS or part not in PARTS and (part not in installer.SCREEN or goal != "ours"):
             raise UpdateProblem("The app can install OpenVelocity or put stock back, nothing else.")
         with self._lock:
             if self.busy:

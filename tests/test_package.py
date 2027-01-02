@@ -7,7 +7,7 @@ import zipfile
 import pytest
 
 from openvelocity import dashboard, installer, package, screen_update
-from openvelocity.screen_update import ASK, BLOCK, LENGTH, RESTART, ScreenError, Step, Writer, done, keep, pieces
+from openvelocity.screen_update import ASK, BLOCK, LENGTH, RESTART, Gate, ScreenError, Step, Writer, done, keep, pieces
 from openvelocity.updater_sim import PackageError
 from test_installer import named as program
 
@@ -110,7 +110,10 @@ class Fake:
     def __init__(self, blocks=0x200, stock=True):
         self.size, self.stock, self.n = blocks, stock, 0
         self.faults, self.left, self.at, self.ram = {}, b"", 0, bytearray(BLOCK * 2)
-        self.memory, self.restarts, self.replies, self.gone = {}, 0, [], False
+        self.memory, self.restarts, self.replies, self.gone, self.kept, self.gate = {}, 0, [], False, [], None
+
+    def arm(self, step, spare):
+        self.gate = Gate(step, spare)
 
     def stock_runs(self):
         return self.stock
@@ -119,7 +122,8 @@ class Fake:
         return not self.gone
 
     def send(self, packet):
-        assert len(packet) == LENGTH
+        if self.gate:
+            self.gate.check(packet)
         fault = self.faults.get(self.n)
         self.n += 1
         if fault == "power cut":
@@ -132,12 +136,13 @@ class Fake:
         at, data = int.from_bytes(frame[4:6], "big"), frame[6:]
         if frame[3] == 0x83:
             if fault != "answer lost":
-                self.replies.append(b"\x24\x09" + bytes.fromhex("5aa5068300aa01") + bytes([0, 2]))
+                self.replies.append(b"\x24\x09" + bytes.fromhex("5aa5068300aa01") + (b"\x5a\x02" if fault == "busy" else b"\0\x02"))
         elif at >= 0x8000:
             self.left += data
             while len(self.left) >= 240:
                 self._put(240)
         elif at == 0xAA:
+            self.kept.append(int.from_bytes(data[2:4], "big"))
             self._put(len(self.left))
             self.at = 0
             self.memory[int.from_bytes(data[2:4], "big") % self.size] = bytes(self.ram[:BLOCK])
@@ -164,7 +169,8 @@ def test_both_steps_arrive_whole_and_nowhere_else():
     writer.write(0)
     assert link.restarts == 1 and 14 * 8 not in link.memory          # nothing shows before the second step
     writer.write(1)
-    assert all(map(link.holds, steps())) and set(link.memory) == {112, 384, 385} and link.restarts == 2
+    assert all(map(link.holds, steps())) and set(link.memory) == {112, 384, 385, 386}   # 386: the spare one
+    assert set(link.kept[:1]) == {386} and link.kept.count(112) == 1 and link.restarts == 2
 
 
 def test_an_old_rest_in_stocks_buffer_does_no_harm():
@@ -176,9 +182,19 @@ def test_an_old_rest_in_stocks_buffer_does_no_harm():
 
 def test_a_lost_answer_only_means_asking_again():
     link = Fake()
-    link.faults = {1: "answer lost", 590: "answer lost"}
+    link.faults = {1: "answer lost", 591: "answer lost", 593: "busy", 595: "busy"}
     Writer(link, steps()).write(0)
     assert link.holds(steps()[0])
+    # first the message that empties the buffer, then each block's; each goes again when the answer is lost or says busy (EV-396)
+    assert link.kept == [386] * 2 + [384] * 4 + [385]
+
+
+def test_an_answer_to_an_earlier_question_does_not_count():
+    link = Fake()
+    link.replies.append(b"\x24\x09" + bytes.fromhex("5aa5068300aa010002"))
+    link.faults = {1: "answer lost"}
+    Writer(link, steps()).write(0)
+    assert link.kept[:3] == [386, 386, 384]
 
 
 def test_a_power_cut_is_told_and_can_be_done_again():
@@ -205,14 +221,14 @@ def test_it_stops_without_an_answer_without_stock_and_for_a_real_wheel():
     assert ours.n == 0
     real = Fake()
     real.simulated = False
-    with pytest.raises(ScreenError, match="0013"):
+    with pytest.raises(ScreenError, match="made for"):
         Writer(real, steps())
 
 
 def test_a_smaller_memory_only_hits_what_part_two_puts_back():
     """With 8 MB, our slots would be 16 to 27. The Tuner writes 14, 16 to 21, 22 and 23 to 31 (EV-356)."""
     link = Fake(blocks=0x100)
-    whole = Step.of("pictures", 48, bytes(screen_update.SLOT * 12)), steps()[1]
+    whole = Step.of("pictures", 48, bytes(screen_update.SLOT * 12 - BLOCK)), steps()[1]
     Writer(link, whole).write(0)
     assert {n // 8 for n in link.memory} == set(range(16, 28))
 

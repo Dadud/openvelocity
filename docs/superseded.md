@@ -62,3 +62,5 @@ Evidence rows are never edited: a new row corrects the old one.
 | The app puts a BeamNG setup under our own USB number | Our test build shows stock's number ([decision 0018](decisions/0018-the-stock-usb-number.md)) |
 | The radio chip's ports 2 and 3 interrupt as 34 and 35 | 33 and 34 (EV-358). Our simulated chip had it wrong too, so stock's radio hung there on any message on port 2 |
 | A fully open radio needs a whole other Bluetooth program; keep stock | Not for the rim: a public driver covers that link ([our radio program](firmware/own-radio.md)) |
+| The first refused radio erase was likely the open Tuner (EV-395) | It happened again at the same moment. Likely the radio can't be erased when update mode is entered from our program (EV-397) |
+| The Tuner asks again until the screen answers, whatever it says (EV-356) | When the screen is busy or silent, it sends the write message again and then asks (EV-396) |

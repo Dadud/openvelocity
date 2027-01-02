@@ -46,6 +46,23 @@ def test_the_expected_update_is_recognised():
     assert got["where"][0] == "slot 14: blocks 0x70 to 0x71"
 
 
+def test_a_write_message_sent_again_changes_nothing():
+    """What the real Tuner does when the screen is busy (EV-396)."""
+    told, more = update(), []
+    for x in told:
+        if x == (True, bytes.fromhex("24075aa5048300aa01")) and more[-1] == (False, BUSY):
+            more.append(next(y for y in reversed(more) if y[1][:6] == bytes.fromhex("24125aa50f82")))
+        more.append(x)
+    got = study(more)
+    assert got[sr.WRITES] and got[sr.ANSWERS] and got["write messages sent again"] == 12 == got["blocks the screen said it wrote"]
+    assert all(v is True for v in got["same as the Tuner's file"].values())
+    # but not for a block whose pieces never came
+    first = more.index(next(y for y in more if y[1][:6] == bytes.fromhex("24125aa50f82")))
+    other = bytearray(more[first][1])
+    other[11] += 9
+    assert not study(more[:first + 1] + [(True, bytes(other))] + more[first + 1:])[sr.WRITES]
+
+
 def changed(told, n, data):
     return [*told[:n], (told[n][0], data), *told[n + 1:]]
 

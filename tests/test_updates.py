@@ -11,7 +11,7 @@ from test_installer import PACKAGE, named
 from test_package import parts
 from test_real_link import OURS_USB, STOCK_USB
 
-from openvelocity import companion, identity, installer, package, real_link, updates, wheel
+from openvelocity import companion, identity, installer, package, real_link, screen_update, updates, wheel
 from openvelocity import settings as fmt
 from openvelocity.installer import GONE, OURS, RUNNING, STOCK, InstallError, Seen, fingerprint
 from openvelocity.open_wheel import SettingsStore
@@ -41,6 +41,7 @@ def page(tmp_path, monkeypatch):
     monkeypatch.setattr(installer, "APPROVED", {"stock": fingerprint(PACKAGE.data), "ours": fingerprint(PROGRAM)})
     monkeypatch.setattr(installer, "PEDALS_APPROVED", {"stock": fingerprint(b"stock pedals"), "ours": fingerprint(parts()["pedals.bin"])})
     monkeypatch.setattr(installer, "PANEL_APPROVED", fingerprint(parts()["panel.bin"]))
+    monkeypatch.setitem(screen_update.APPROVED, "pictures", fingerprint(parts()["screen-pictures.icl"]))
     monkeypatch.setattr(installer, "RADIO_APPROVED", fingerprint(parts()["radio.bin"]))
     (tmp_path / "stock").mkdir()
     (tmp_path / "stock" / installer.PEDALS_FILE).write_bytes(b"stock pedals")
@@ -154,7 +155,7 @@ def test_a_wheel_that_can_not_be_read_is_a_message(page):
     def look():
         raise InstallError("Found 2 wheels.")
     page[0].look = look
-    assert page[0].state()["wheel"] == {"state": "problem", "problem": "Found 2 wheels.", "unfinished": False}
+    assert page[0].state()["wheel"] == {"state": "problem", "problem": "Found 2 wheels.", "unfinished": False, "joins": False}
     page[0].look = lambda: Seen(GONE)
     assert page[0].state()["wheel"]["state"] == GONE
 
@@ -328,11 +329,33 @@ def test_the_panel_has_its_own_part_and_uses_the_wheels_way_back(page, monkeypat
 
 
 def test_one_button_takes_every_chip_it_can(page):
-    """Ours on the wheel first. On a wheel that runs ours, the panel and the radio join. An unfinished update is finished first."""
+    """From stock, the panel and the radio join. From ours only the main chip (EV-397). An unfinished update is finished first."""
     made, window, _ = page
-    assert made._next() == "wheel"
+    assert made._next() == "chips" and made.state()["wheel"]["joins"]
     made.look = lambda: Seen(RUNNING, installer.OURS, "0.1.4")
-    assert made._next() == "chips"
+    assert made._next() == "wheel" and not made.state()["wheel"]["joins"]
     made.notes.mkdir(exist_ok=True)
-    installer.Note(installer.OURS, "a", "b").write(made.notes / updates.PARTS["wheel"])
+    note = made.notes / updates.PARTS["wheel"]
+    for part, wanted in (("main", "wheel"), ("chips", "chips")):
+        installer.Note(installer.OURS, "a", "b", part=part).write(note)
+        made.look = lambda: Seen(installer.UPDATING)
+        assert made._next() == wanted
+    made.look = lambda: Seen(RUNNING, installer.OURS, "0.1.4")   # it was refused, and something else came after
     assert made._next() == "wheel"
+
+
+def test_the_screen_needs_the_owners_page_files_and_its_steps_in_order(page, monkeypatch):
+    made, window, folder = page
+    assert made.state()["screen"]["problems"] and not made.state()["problems"]
+    status, _, body = app(made).post("/api/firmware", b'{"goal": "ours", "part": "screen-pictures"}')
+    assert status == 409 and "14ShowFile.bin" in json.loads(body)["error"] and not window.opened
+    monkeypatch.setattr(installer, "SCREEN_APPROVED", {"14ShowFile.bin": fingerprint(b"pages"), "22_Config.bin": fingerprint(b"start")})
+    for name, data in (("a copy (1).bin", b"pages"), ("22_Config.bin", b"start")):   # known by what is in them
+        (folder / name).write_bytes(data)
+        made.add_stock(folder / name)
+    assert made.state()["screen"] == {"problems": [], "pictures": False}
+    assert app(made).post("/api/firmware", b'{"goal": "stock", "part": "screen-pages"}')[0] == 409   # the Tuner does that
+    assert app(made).post("/api/firmware", b'{"goal": "ours", "part": "screen-pictures"}')[0] == 200
+    assert window.opened[0][-1] == "screen-pictures" and window.opened[0][4].endswith("14ShowFile.bin")
+    (folder / "notes" / installer.SCREEN_NOTE).write_text(json.dumps({"pictures": screen_update.APPROVED["pictures"]}))
+    assert made.state()["screen"]["pictures"]

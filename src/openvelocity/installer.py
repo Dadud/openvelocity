@@ -26,7 +26,7 @@ import sys
 import tempfile
 from typing import Callable, Iterable, Protocol
 
-from . import config, fwpatch, identity, inventory, settings
+from . import config, fwpatch, identity, inventory, screen_update, settings
 from .updater_sim import (BLOCK_DATA, ENTER_BOOT_PACKET, FINISH_PACKET, MAIN, PANEL, RADIO, SLOTS, BootDevice, Loader, PackageError, SimulationError,
                           StockPackage, boot_packet_block, boot_packet_erase, check_packets, safe_plan, with_main, with_panel, with_radio)
 
@@ -35,6 +35,12 @@ def fingerprint(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+SCREEN = {"screen-pictures": "pictures", "screen-pages": "pages"}   # what a run may ask for, and the step in screen_update.py
+SCREEN_FILE, SCREEN_NOTE = "14ShowFile.bin", "screen.json"
+SCREEN_APPROVED = {   # the stock Tuner's, as it wrote them to the owner's screen (EV-396)
+    SCREEN_FILE: "1cfc1140168b93c68cf4715dbdd75f2a6356c84b0745d70b006916c70e0ed717",
+    "22_Config.bin": "3011eca08550f2bba9ff84eed5325179ee57d613a595b1b336805bd8566db5b6",
+}
 STOCK_FILE = "VelocityOneTuner_Firmware.bin"
 PEDALS_FILE = "VelocityOneTuner_Pedals_Firmware.bin"
 STOCK_VERSION = "1.92"
@@ -133,6 +139,28 @@ def load_stock_file(path: Path) -> StockPackage:
     if fingerprint(data) != APPROVED["stock"]:
         raise InstallError(f"{path.name} isn't the stock firmware {STOCK_VERSION}, or it is damaged. Nothing was started.")
     return StockPackage(data)
+
+
+def load_screen_files(path: Path) -> tuple[bytes, bytes]:
+    """The owner's page file and, next to it, the screen's start-up file. Our pages are put into a copy of the first."""
+    found = []
+    for name, wanted in SCREEN_APPROVED.items():
+        try:
+            data = path.with_name(name).read_bytes()
+        except OSError as exc:
+            raise InstallError(f"Your copy of {name}, a stock screen file, isn't here: {exc.strerror}") from exc
+        if fingerprint(data) != wanted:
+            raise InstallError(f"{name} isn't the stock screen file this tool knows, or it is damaged. Nothing was started.")
+        found.append(data)
+    return found[0], found[1]
+
+
+def pictures_written(note: Path) -> bool:
+    """Whether step one of the screen was finished with the pictures that belong to these pages."""
+    try:
+        return json.loads(note.read_text(encoding="utf-8"))["pictures"] == screen_update.APPROVED["pictures"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
 
 
 def check_program(program: bytes) -> bytes:
@@ -435,8 +463,10 @@ class Installer:
 
 
 class ChipsInstaller(Installer):
-    """The control panel's and the radio's programs, through the wheel's own update mode. The main chip gets our program again after
-    them, as in every update the wheel has seen: nobody knows what its loader does when only another chip is named."""
+    """The control panel's and the radio's programs, through the wheel's own update mode. The main chip gets our program after
+    them, as in every update the wheel has seen: nobody knows what its loader does when only another chip is named.
+
+    Only from stock, which is how the stock Tuner does it. From our main program the real wheel refused the radio's erase twice (EV-397)."""
 
     no_answers = ("The wheel never answered, so this tool can't tell whether anything arrives, and stopped. Some old programs may "
                   "already be erased. Don't try again: put stock back with the stock Tuner, which writes every chip.")
@@ -453,7 +483,7 @@ class ChipsInstaller(Installer):
             whole = CHIPS[name].put(whole, CHIPS[name].check(data))
         self.chip = part_of(chips)
         names = " and ".join(name for name in CHIPS if name in chips)
-        self.warning = (f"This erases the programs of the {names} and writes {{goal}} there, and then writes our main program again. It can cost "
+        self.warning = (f"This erases the programs of the {names} and writes {{goal}} there, and then writes our main program. It can cost "
                         "the wheel: there is no backup of its chips.\nLeave the adapter and USB plugged in until it says Done.")
         self.look_at = {OURS: " Switch it off and on." + "".join(CHIPS[n].look_at for n in CHIPS if n in chips),
                         STOCK: f" The {names} should have stock again. Try the buttons."}
@@ -467,8 +497,8 @@ class ChipsInstaller(Installer):
     def _ready(self, goal: str) -> bool:
         super()._ready(goal)
         seen = self.link.look()
-        if seen.state == RUNNING and seen.program != OURS:
-            raise InstallError("The wheel has to run OpenVelocity before its other chips can be changed.")
+        if seen.state == RUNNING and seen.program != STOCK:
+            raise InstallError("The panel and radio can only be written while the wheel runs stock. Put stock back on the wheel first. Nothing was sent.")
         return True
 
 

@@ -14,7 +14,7 @@
 
 <img src="docs/images/screen-dash.png" width="640" alt="Our screen design: strength, profile, rotation, steering arc, pedal bars and shift lights">
 
-<sub>Our own design for the wheel's screen, drawn by a simulator. It has not been on a real screen yet.</sub>
+<sub>Our own design for the wheel's screen, drawn by a simulator. It can be written from the app now, but has not been on a real screen yet.</sub>
 
 </div>
 
@@ -45,7 +45,7 @@ All of this happened on the owner's own wheel. Everything else on this page is t
 | ✅ | **Installing from the app** | The owner put 0.1.3 on with the app's Firmware page |
 | ⬜ | **Controls, settings changes, menus, force feedback and the new screen design with our program** | Not reported from the wheel yet |
 
-The wheel runs 0.1.3 now. The details are in the [evidence register](docs/evidence.tsv), EV-324 to EV-349, EV-378 and EV-379.
+The wheel is back on the original firmware for now. The details are in the [evidence register](docs/evidence.tsv), EV-324 to EV-349, EV-378 and EV-379.
 
 ## What works today
 
@@ -56,11 +56,11 @@ The wheel runs 0.1.3 now. The details are in the [evidence register](docs/eviden
 | **Motor program** | Written, and gives the original's force in simulation. It needs a [safety review](docs/safety.md) before it may drive a real motor |
 | **All six together** | The simulated wheel runs on our programs alone: it starts, finds its center, and a computer sees the rim, the pedals and the panel, and can push the wheel |
 | **Virtual wheel** | Runs our programs and the original ones, so they can be compared. [How close it is to the real thing](docs/simulation/fidelity.md) |
-| **Control panel and radio programs from the app** | The tool installs them with the main program in one go and puts the originals back on the simulated wheel, also after a power cut halfway. Not yet done on the real one |
+| **Control panel and radio programs from the app** | The tool installs them with the main program in one go and puts the originals back on the simulated wheel, also after a power cut halfway. The real wheel refused the radio twice when started from our program, before anything was written, so it now starts from the original (EV-397) |
 | **Pedals program from the app** | The tool installs it and puts the original back on simulated pedals that run the maker's own loader |
 | **Companion app** | A Windows program with its own window, tried on the owner's PC. Shows a real wheel's versions, steering, pedals and buttons on Windows. Has pages to change our firmware's settings and to install or remove it. Installing and reading settings worked on the real wheel; changing them there isn't reported yet |
 | **Back to the original firmware** | **Worked on a real wheel**, also with our firmware on it. Never tried on a wheel that doesn't start |
-| **New screen design** | Drawn. Not written to a real screen yet |
+| **New screen design** | Drawn, and the app can write it. Tested in simulation only, not on a real screen yet |
 
 The first public release waits until every chip has a program of ours ([why](docs/decisions/0014-every-chip-ours.md)). Until then the owner tests on their own wheel.
 See [each chip](docs/every-chip.md), the [full status](docs/STATUS.md) and the [roadmap](ROADMAP.md).

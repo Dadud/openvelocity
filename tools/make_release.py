@@ -27,14 +27,17 @@ whose program doesn't start. Don't pass this on: it shows the stock wheel's USB 
 1. Unpack the whole folder, then start OpenVelocity.exe. Nothing has to be installed.
    Windows may warn that it doesn't know the program, because it isn't signed. "More info" shows the button that runs it.
 2. Live shows your controls. It works with stock too, and sends nothing.
-3. Firmware installs OpenVelocity and puts stock back. The first press does the main chip. Press it again once the
-   wheel runs ours: it then does the main chip, the control panel and the radio in one go.
+3. Firmware installs OpenVelocity and puts stock back. With stock on the wheel it does the main chip,
+   the control panel and the radio in one go. "Only on the main chip" leaves the other two alone.
+   Twice the wheel refused the radio when it was started from OpenVelocity. Starting from stock is untried.
    It asks you once, then Windows asks for permission. The rest happens in the app's window.
    It needs USBPcap, and your own copy of the stock firmware {stock}:
    D:\\Projects\\velocityone-firmware is found by itself. Otherwise choose {file} on the Firmware page.
    The pedals have a part of their own there. Plug their USB cable into the computer, not the wheel.
    Our pedals, panel and radio programs have never run on the real parts. The pedals' way back needs {pedals}.
-   If the rim or pedals go quiet after an install, press "Only on the radio" under Back to stock.
+   If the rim or pedals go quiet after an install, put stock back on the wheel, then run the Tuner's Part One.
+   Our screen design has its own two buttons there. They need stock on the wheel. Press 1, look at the screen: nothing
+   may have changed. Then press 2. If the screen stays blank or torn, run the Tuner's Part Two.
 4. Settings works once OpenVelocity runs on the wheel.
 
 After the install, hands off first, and stop at the first surprise:

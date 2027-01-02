@@ -48,7 +48,8 @@ def compare(frames: list[Frame], files: dict[int, list[bytes]]) -> dict:
     as_ours, waits, writes = True, [], []
     other: Counter[str] = Counter()
     shapes: Counter[str] = Counter()
-    questions = unread = busy = confirmed = restarts = 0
+    questions = unread = busy = confirmed = restarts = again = 0
+    last: int | None = None
     open_block = False
     for f in frames:
         if f.data[:1] != bytes([REPORT]):
@@ -70,7 +71,10 @@ def compare(frames: list[Frame], files: dict[int, list[bytes]]) -> dict:
         message = f.data
         as_ours &= len(message) == LENGTH
         number = _keeps(message)
-        if number is not None:
+        if number is not None and not sent and number == last:   # the Tuner says it again while the screen is busy or silent (EV-396)
+            again += 1
+        elif number is not None:
+            last = number
             body = b"".join(m[8:2 + m[1]] for m in sent)
             # the same pieces, in the same order, for the same addresses
             as_ours &= bool(sent) and len(body) <= BLOCK and not len(body) % 2 and sent == [p.ljust(LENGTH, b"\0") for p in pieces(body)]
@@ -95,7 +99,7 @@ def compare(frames: list[Frame], files: dict[int, list[bytes]]) -> dict:
                                      for s in FILES},
         WRITES: as_ours and bool(blocks) and not sent and not other and restarts == 1,
         ANSWERS: bool(blocks) and confirmed >= len(blocks) and not unread,
-        "blocks the screen said it wrote": confirmed, "questions": questions, "answers that mean still busy": busy,
+        "blocks the screen said it wrote": confirmed, "write messages sent again": again, "questions": questions, "answers that mean still busy": busy,
         "answers our writer can't read": unread, "restart messages": restarts, "other messages": dict(other.most_common(8)),
         "answers": dict(shapes.most_common(8)),
         "longest wait for an answer, ms": round(max(waits), 1) if waits else None,

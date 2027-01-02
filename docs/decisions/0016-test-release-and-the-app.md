@@ -31,7 +31,7 @@ Why not the panel, radio and pedals yet: our main program has not been seen on U
 
 | Rule | How it is kept |
 |---|---|
-| Our main program first | Refused unless the wheel runs OpenVelocity. So a fault after this can only come from the panel |
+| Only from stock | Refused unless the wheel runs stock. Until 2027-01-02 it was the other way round, but from our main program the real wheel refused the radio twice (EV-397) |
 | The main program goes on again with it | Every update the wheel has seen ended with the main chip. What its loader does when only the panel is named, nobody knows |
 | Same connection, wider gate only when asked | The gate takes the main chip, or the radio, the panel or both and then the main chip. The others only after they were chosen. The motor stays refused |
 | Approved files only | `installer.PANEL_APPROVED`, the approved main program, and the owner's stock file |
@@ -47,7 +47,8 @@ in the order the stock Tuner uses. The rules are the panel's, and these:
 | Rule | How it is kept |
 |---|---|
 | Our radio driver has never met a real chip (A-55) | The app says so before it starts. If it doesn't work, the rim, pedals and panel go quiet. The wheel's own USB doesn't need the radio, so stock can still be put back |
-| Each chip can go back by itself | "Only on the radio" puts stock on the radio and leaves the rest. So a fault can be tracked down after one big install |
+| Each chip can go back by itself | With stock on the main chip, the app can put stock on the radio, or on the radio and panel, and ours on the main chip. So a fault can be tracked down after one big install |
+| The main chip alone stays possible | "Only on the main chip" |
 | The motor stays out | The plan, the gate and `installer.CHIPS` have no way to name it |
 | Approved files only | `installer.RADIO_APPROVED` |
 
