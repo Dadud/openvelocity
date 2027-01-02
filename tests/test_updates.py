@@ -132,6 +132,8 @@ def test_it_sees_the_helper_also_after_the_app_was_started_again(page):
     assert made.state()["busy"] and made.state()["change"]["part"] == 0.5
     with pytest.raises(updates.UpdateProblem):
         made.start("ours")
+    file.write_text("")   # caught while it writes
+    assert made.busy
     os.utime(file, (1, 1))   # the helper died
     assert not made.busy
     made.look = lambda: Seen(RUNNING, STOCK, "1.92")

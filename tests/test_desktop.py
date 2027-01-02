@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import re
+import time
 
 import pytest
 
@@ -77,8 +78,15 @@ def test_the_helper_tells_how_far_it_is_and_gives_the_tool_its_yes(tmp_path, mon
         class Link:
             gate = type("Gate", (), {"next": 3, "plan": range(12)})
         person._watch(Link)
-        person._far()
-        seen.append(far(tmp_path))
+        end = time.monotonic() + 10
+        while time.monotonic() < end:   # the helper writes it from another thread
+            try:
+                if (now := far(tmp_path))["part"]:
+                    seen.append(now)
+                    break
+            except ValueError:
+                pass
+            time.sleep(0.01)
         seen.append(person._ask('Type "write ours to my wheel" to go on: '))
         return 0
     monkeypatch.setattr(real_link, "main", main)

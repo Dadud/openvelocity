@@ -28,11 +28,14 @@ FRESH = 5.0   # s. The helper writes how far it is twice a second
 def how_far(notes: Path) -> dict:
     """What the helper last wrote about itself. It also counts when this app was started again in the middle."""
     path = notes / installer.HOW_FAR
+    part, code = 0.0, None
     try:
-        found = json.loads(path.read_text(encoding="utf-8"))
-        part, code = float(found["part"]), found["code"]
-        return {"part": part, "code": code, "alive": code is None and abs(time.time() - path.stat().st_mtime) < FRESH}
-    except (OSError, ValueError, KeyError, TypeError):   # none yet, or read while it was being written
+        fresh = abs(time.time() - path.stat().st_mtime) < FRESH
+        with suppress(ValueError, KeyError, TypeError):   # read while it was being written: still a sign of life
+            found = json.loads(path.read_text(encoding="utf-8"))
+            part, code = float(found["part"]), found["code"]
+        return {"part": part, "code": code, "alive": code is None and fresh}
+    except OSError:   # none yet
         return {"part": 0.0, "code": None, "alive": False}
 
 
