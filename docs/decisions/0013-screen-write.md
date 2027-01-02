@@ -41,6 +41,7 @@ anything but a simulated wheel. Rehearsed through stock's own main program with 
 
 1. Our main program is seen over USB on the real wheel, then stock goes back on.
 2. The owner runs the Tuner's **Part Two** once while USBPcap records, as in step 1 of the [install guide](../install-guide.md). It tries the way back before we need it,
-   and the recording shows whether the screen answers as we think.
+   and the recording shows whether the screen answers as we think. This compares it, offline, and its printed result may be shared:
+   `python -m openvelocity.screen_recording CAPTURE.pcap TUNER_FILES`. Asked of the owner on 2027-01-02, after "Let's try it on hardware".
 3. The owner accepts this decision. Only then is a connection to a real wheel built, as in [0012](0012-first-install.md).
 4. With stock on the wheel: our pictures, a look at the screen, our pages, a look again. Then our main program. Each has its own yes.
