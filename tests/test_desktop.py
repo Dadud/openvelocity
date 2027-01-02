@@ -84,7 +84,7 @@ def test_the_helper_tells_how_far_it_is_and_gives_the_tool_its_yes(tmp_path, mon
                 if (now := far(tmp_path))["part"]:
                     seen.append(now)
                     break
-            except ValueError:
+            except (OSError, ValueError):   # not there yet, or half written
                 pass
             time.sleep(0.01)
         seen.append(person._ask('Type "write ours to my wheel" to go on: '))
